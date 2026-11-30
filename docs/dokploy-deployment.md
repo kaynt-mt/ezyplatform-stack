@@ -95,6 +95,19 @@ Until the first super admin is created, `/setup-admin` is unauthenticated. Treat
 - Strongly recommended: protect `admin.<domain>` behind **Cloudflare Access**, VPN, IP allowlist, or Traefik BasicAuth middleware in Dokploy so the Admin panel is not exposed to the open internet.
 - Do **not** expose EzyPlatform Socket ports (`3005`, `2208`, `2812/udp`) unless your base bundle explicitly requires the Socket runtime.
 
+### Domain naming behind Cloudflare (hard-won lesson)
+
+Cloudflare Universal SSL covers only the apex and **single-level** subdomains (`example.com`, `*.example.com`). It does **not** cover multi-level subdomains such as `admin.site-a.example.com` — the TLS handshake fails at the Cloudflare edge before reaching the origin (Windows schannel `SEC_E_ILLEGAL_MESSAGE`), regardless of origin certificates. Therefore:
+
+- Use a **single-level** subdomain pair per instance, e.g. web `site-a.example.com` and admin `site-a-admin.example.com` — never `admin.site-a.example.com`.
+- A wildcard DNS record `*.example.com` (proxied) then covers both names with no per-instance DNS edits.
+- The first boot takes several minutes (Java + migrations); a `404` with a 19-byte `text/plain` body is Traefik's default "no route / no healthy backend yet", not an application failure. Wait for boot before diagnosing routing.
+- Cloudflare bot protection blocks the default `Python-urllib` user agent even for authenticated Dokploy API calls (error 1010 `browser_signature_banned`); send a conventional browser user agent.
+
+### Automating with the API instead of the UI
+
+`deploy/dokploy-template/deploy-instance.py` performs the whole flow through the Dokploy REST API (`x-api-key` header): resolve/create the project and its default environment, optionally seed the ghcr registry login, create the compose service from the blueprint (`sourceType: raw`), write fresh random DB passwords, attach the two HTTPS/Let's Encrypt domains, redeploy, and report the compose id. It is idempotent by name and safe to re-run. Required environment: `DOKPLOY_BASE_URL`, `DOKPLOY_API_KEY`; optional `GHCR_USERNAME`/`GHCR_PAT` for private images. Private-registry note: a Compose deploy does not run `docker login` by itself — if the golden image is private, seed the login once with `registry.create` (cloud type) targeting the deploy server, or keep the image public as the current free-only bundle does.
+
 ---
 
 ## 4. RAM budgeting & scaling across servers
