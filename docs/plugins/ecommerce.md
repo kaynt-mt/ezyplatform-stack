@@ -23,20 +23,22 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown
 
 ### Domain areas (admin API route families, runtime-counted)
 
+*Approximate family table from the first pass — superseded by the exact 47-family enumeration in the Complete endpoint inventory below (products 62, shops 37, product-categories 32, orders 20, vouchers 12, delivery-orders+services 17, affiliate-tokens 9, shop-sellers+agencies 17, geography 32, currencies+exchange-rates+banks 19, warehouses+price-lists 18, payment-services 5). Kept for the narrative shape; trust the inventory for numbers.*
+
 | Family | Routes | What it covers |
 |---|---|---|
-| products | 60 | catalog CRUD, media, colors, materials, sizes, prices, inventory |
-| shops | 36 | multi-merchant shops, branches, agencies, sellers |
-| product-categories | 31 | taxonomy incl. i18n |
-| orders | 19 | order lifecycle, histories, recipients |
-| vouchers | 11 | discount vouchers incl. commission-type vouchers |
-| delivery-orders + delivery-services | 15 | fulfillment/delivery pipeline |
-| affiliate-tokens | 8 | affiliate tracking |
-| shop-sellers + shop-agencies | 16 | seller commissions, agency hierarchy |
-| countries/provinces/districts/wards/administrative-units | 36 | Vietnam-shaped administrative geography built in |
-| currencies + exchange-rates + banks | 16 | multi-currency + bank directory |
-| warehouses + price-lists | 8 | inventory warehousing, wholesale price lists |
-| payment-services | 4+ | payment provider configuration (see ezypayment deep-dive) |
+| products | 62 | catalog CRUD, media, colors, materials, sizes, prices, inventory |
+| shops | 37 | multi-merchant shops, branches, agencies, sellers |
+| product-categories | 32 | taxonomy incl. i18n |
+| orders | 20 | order lifecycle, histories, recipients |
+| vouchers | 12 | discount vouchers incl. commission-type vouchers |
+| delivery-orders + delivery-services | 17 | fulfillment/delivery pipeline |
+| affiliate-tokens | 9 | affiliate tracking |
+| shop-sellers + shop-agencies | 17 | seller commissions, agency hierarchy |
+| countries/provinces/districts/wards/administrative-units | 32 | Vietnam-shaped administrative geography built in |
+| currencies + exchange-rates + banks | 19 | multi-currency + bank directory |
+| warehouses + price-lists (+products) | 18 | inventory warehousing, wholesale price lists |
+| payment-services | 5 | payment provider configuration (see ezypayment deep-dive) |
 
 ### Key behaviors
 
@@ -73,7 +75,7 @@ The ecommerce web plugin ships cart/checkout/order controllers, but they only mo
 
 | Method+Path | Purpose |
 |---|---|
-| `POST /products/add` · `GET /products` `/search` `/suggest` `/export` · `GET/PUT/DELETE /products/{id}` · `DELETE /products` (9) | product CRUD, bulk delete, export |
+| `POST /products/add` · `GET /products` `/search` `/suggest` `/export` · `PUT/DELETE /products/{id}` · `DELETE /products` (bulk) — **8 routes** (there is no `GET /products/{id}` — single-product read is absent; the matrix/description/media GETs serve that role) | product CRUD, bulk delete, export |
 | `PUT /products/publish` `/draft` `/archive` `/coming-soon` `/stop-selling` `/update-status` `/update-type` (7) | lifecycle status machine |
 | `PUT /products/discount` `/cancel-discount` `/prices` `/quantities` (4) | bulk pricing/inventory ops |
 | `GET /products/{id}/histories` · `POST .../make-a-copy` · `PUT .../display-order` · `GET .../price` (4) | audit, duplication, ordering |
@@ -88,21 +90,21 @@ The ecommerce web plugin ships cart/checkout/order controllers, but they only mo
 | `GET .../category-names` `/tag-names` `/agency-names` `/warehouses` (4) | naming/lookup helpers |
 | `PUT/DELETE /products/{id}/book` (2) | book-type product flag |
 
-(9+7+4+4+2+4+2+4+3+3+4+1+5+5+4+2 = 62 ✓)
+(8+7+4+4+2+4+2+4+3+3+5+5+5+4+2 = 62 ✓ — matrix row is the 5 size-color routes counted together)
 
 **Companion singleton families — 14 routes:** `DELETE /product-sizes/{sizeId}` (1) · `DELETE /product-colors/{colorId}` + `GET/PUT .../medias` + `PUT/DELETE .../medias/{mediaId}` (5) · same shape for `product-materials` (5) · `DELETE /product-metadata/{metadataId}` (1) · `DELETE /product-size-color-prices/{id}` (1) · `DELETE /product-size-color-quantities/{id}` (1) — deletion of variant axes and matrix cells happens at top level while creation/update hangs off the product.
 
 #### Catalog — product-categories (32)
 
-`POST /product-categories/add` · `GET /product-categories` `/search` `/suggest` · `GET/PUT/DELETE .../{categoryId}` · `PUT .../activate` `/deactivate` · `PUT .../{id}/display-order` · `POST .../{id}/make-a-copy` · `GET .../child-names` `/parent-names` · `PUT/DELETE .../children/{childId}` · `PUT/DELETE .../parents/{parentId}` (tree wiring, 4) · `GET/PUT .../i18n` (2) · `GET/PUT .../medias` + `PUT/DELETE .../medias/{mediaId}` (4) · `GET/PUT .../product-medias` · products-in-category: `GET/POST/DELETE .../products[/add]` + `POST/DELETE .../products/{productId}[/add]` + `PUT .../products/{productId}/display-order` + `DELETE .../products/{productId}/medias/{mediaId}` (9)
+`POST /product-categories/add` · `GET /product-categories` `/search` `/suggest` · `GET/PUT/DELETE .../{categoryId}` · `PUT .../activate` `/deactivate` · `PUT .../{id}/display-order` · `POST .../{id}/make-a-copy` · `GET .../child-names` `/parent-names` · `PUT/DELETE .../children/{childId}` · `PUT/DELETE .../parents/{parentId}` (tree wiring, 4) · `GET/PUT .../i18n` (2) · `GET/PUT .../medias` + `PUT/DELETE .../medias/{mediaId}` (4) · `GET/PUT .../product-medias` (2) · products-in-category (7): `GET/POST/DELETE .../products[/add]` (3) + `POST/DELETE .../products/{productId}[/add]` (2) + `PUT .../products/{productId}/display-order` + `DELETE .../products/{productId}/medias/{mediaId}`. Reconciliation: 1+3+3+2+1+1+2+4+2+4+2+7 = 32 ✓ (add, list-trio, id-trio, activate-pair, display-order, copy, names-pair, tree, i18n, medias, product-medias, products-in-category).
 
 #### Catalog — product-tags (12) + books/authors (3)
 
-`POST /product-tags/add` `/add-tag-product` · `GET /product-tags` `/search` `/suggest` · `DELETE /product-tags` · `PUT/DELETE .../{tagId}` · `POST/DELETE .../{tagId}/products[/add]` · `POST/DELETE .../{tagId}/products/{productId}[/add]` (4) — tags with bulk and per-product wiring. **Books:** `GET /product-books/{id}/user-authors` · `POST /product-books/{productId}/user-authors/{userId}/add` · `DELETE /product-book-user-author-meta/{id}` — book products carry user-author attribution.
+**product-tags (12):** `POST /product-tags/add` `/add-tag-product` (2) · `GET /product-tags` `/search` `/suggest` (3) · `DELETE /product-tags` (bulk) · `PUT/DELETE .../{tagId}` (2) · `POST/DELETE .../{tagId}/products[/add]` (2) · `POST/DELETE .../{tagId}/products/{productId}[/add]` (2) — reconciliation 2+3+1+2+2+2 = 12 ✓. **Books/authors (3):** `GET /product-books/{id}/user-authors` · `POST /product-books/{productId}/user-authors/{userId}/add` · `DELETE /product-book-user-author-meta/{id}` — book products carry user-author attribution.
 
 #### Multi-merchant — shops (37)
 
-`POST /shops/add` · `GET /shops` `/search` `/suggest` · `PUT/DELETE /shops/{id}` · `PUT .../set-as-default` (shop CRUD, 8) · **branches** `POST .../branches/add` · `GET .../branches` · `PUT/DELETE .../branches/{branchId}` · `PUT .../activate` `/deactivate` `/set-as-headquarters` (7) · **bank accounts** `GET/POST .../bank-accounts[/add]` · `PUT/DELETE .../{bankAccountId}` · `PUT .../activate` `/deactivate` (6) · **agencies** `POST .../agencies/add` · `PUT/DELETE .../agencies/{agencyId}` · `PUT .../activate` `/deactivate` (5) · **warehouses** `POST .../warehouses/add` · `GET .../warehouses` · `PUT/DELETE .../{warehouseId}` · `PUT .../activate` `/deactivate` `/set-as-main` (7) · **sellers** `POST .../sellers/add` · per-shop catalog lookups `GET .../product-colors/search` `/suggest` + `.../product-materials/search` `/suggest` (4)
+`POST /shops/add` · `GET /shops` `/search` `/suggest` · `PUT/DELETE /shops/{id}` · `PUT .../set-as-default` (shop CRUD, **7** — there is no `GET /shops/{id}`) · **branches** `POST .../branches/add` · `GET .../branches` · `PUT/DELETE .../branches/{branchId}` · `PUT .../activate` `/deactivate` `/set-as-headquarters` (7) · **bank accounts** `GET/POST .../bank-accounts[/add]` · `PUT/DELETE .../{bankAccountId}` · `PUT .../activate` `/deactivate` (6) · **agencies** `POST .../agencies/add` · `PUT/DELETE .../agencies/{agencyId}` · `PUT .../activate` `/deactivate` (5) · **warehouses** `POST .../warehouses/add` · `GET .../warehouses` · `PUT/DELETE .../{warehouseId}` · `PUT .../activate` `/deactivate` `/set-as-main` (7) · **sellers + per-shop catalog lookups** `POST .../sellers/add` · `GET .../product-colors/search` `/suggest` + `.../product-materials/search` `/suggest` (5). Reconciliation: 7+7+6+5+7+5 = 37 ✓.
 
 #### Multi-merchant — sellers/agencies/branches (25)
 
@@ -112,12 +114,12 @@ The ecommerce web plugin ships cart/checkout/order controllers, but they only mo
 
 **orders (20):** `POST /orders/create` · `GET /orders` `/export` · `GET/PUT/DELETE /orders/{id}` · `PUT .../approve` `/reject` `/complete-draft` · `GET .../histories` · `POST/GET .../products[/add]` + `POST .../products/save` · `GET .../invoice-information` · `POST .../generate-invoice-number` · `PUT .../invoice-file` · `POST .../send-payment-request-notification` · `GET .../affiliate-token-usage-histories` `.../voucher-usage-histories` · `POST /orders/{orderId}/generate-payment-qr-code` — full back-office order lifecycle incl. invoice issuance and payment chasing.
 **order-recipients (8):** `GET /order-recipients` · `PUT .../{id}` `/address` `/full-name` `/phone-number` · `POST .../deliver` · `PUT .../delivered` `/reject` — per-recipient fulfillment workflow.
-**delivery-orders (11) + delivery-services (6) + delivery-order-histories (1):** `GET /delivery-orders` · `PUT .../status` (bulk) · per-order `PUT/{id}` `/status` `/notes` `/tracking-id` `/delivered` `/reject` · `POST .../deliver` · `GET .../products` `/histories` · services CRUD `POST /delivery-services/add` · `GET` · `PUT .../{code}` `/activate` `/deactivate` `/set-as-default` · `GET /delivery-order-histories/{id}/metadata-text-value-map`.
+**delivery-orders (11):** `GET /delivery-orders` · `PUT /delivery-orders/status` (bulk) · per-order `PUT .../{id}` + `PUT .../status` `/notes` `/tracking-id` `/delivered` `/reject` (7) · `POST .../deliver` · `GET .../products` `/histories` (2). **delivery-services (6):** `POST /delivery-services/add` · `GET /delivery-services` · `PUT .../{code}` `/activate` `/deactivate` `/set-as-default`. **delivery-order-histories (1):** `GET /delivery-order-histories/{id}/metadata-text-value-map`.
 **order-products (2) + invoices (1):** `PUT/DELETE /order-products/{id}` · `GET /invoices`.
 
 #### Vouchers + affiliates (23)
 
-**vouchers (12):** `POST /vouchers/add` · `GET /vouchers` `/search` `/suggest` · `PUT/DELETE .../{id}` · `PUT .../activate` `/deactivate` · `POST .../make-a-copy` · `GET/POST .../targets[/save]` · `GET .../usage-histories`. **affiliate-tokens (9):** same CRUD/activate/targets/usage shape. **singleton targets (2):** `DELETE /voucher-targets/{id}` · `DELETE /affiliate-token-targets/{id}`.
+**vouchers (12):** `POST /vouchers/add` · `GET /vouchers` `/search` `/suggest` (4) · `PUT/DELETE .../{id}` (2) · `PUT .../activate` `/deactivate` (2) · `POST .../make-a-copy` · `GET/POST .../targets[/save]` (2) · `GET .../usage-histories`. **affiliate-tokens (9):** same shape minus search/suggest/make-a-copy — `add` + list + `PUT/DELETE {id}` + activate/deactivate + targets GET/save + usage-histories. **singleton targets (2):** `DELETE /voucher-targets/{id}` · `DELETE /affiliate-token-targets/{id}`.
 
 #### Geography — Vietnam-shaped administrative masterdata (32)
 

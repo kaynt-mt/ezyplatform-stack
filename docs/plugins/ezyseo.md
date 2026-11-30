@@ -13,8 +13,8 @@ SEO operations: sitemaps, link management, robots directives — configuration-d
 | **Sitemap management** | ✅ routes | `GET/PUT` sitemap admin API routes + web-lane `/api/v1/sitemaps` — sitemaps are editable configuration served to crawlers, not generated-only artifacts. Carried-forward probe: `/api/v1/sitemaps` → 200 |
 | **Robots directives** | ✅ live-probed 1.6.1 | `GET /robots.txt` → 200 with content `User-agent: *\nDisallow:` (permissive default, served dynamically) |
 | **Sitemap index behavior** | ✅ live-probed 1.6.1 | `GET /api/v1/sitemaps` → 200 valid XML **sitemapindex** with XSL stylesheet reference — **empty index on fresh install** (content presumably populates as content publishes/curates); `/sitemap.xml` serves the HTML error page — the canonical sitemap URL is NOT the index endpoint (exact serving URL layout ❓) |
-| Link management | ✅ routes | 3 admin API routes for links (exact semantics — internal-linking rules? redirect/rewrite targets? — ❓ unverified) |
-| Settings | ✅ routes | settings GET/PUT pair — `EzySeoSettingService`/`WebEzySeoSettingService` in artifact scan |
+| Link management | ✅ routes | 4 admin API routes for links (corrected from 3 by verbatim enumeration) — exact semantics (internal-linking rules? redirect/rewrite targets?) ❓ unverified |
+| Settings | ✅ routes | settings PUT route (no admin GET registered) — `EzySeoSettingService`/`WebEzySeoSettingService` in artifact scan |
 | **Zero own tables** | ✅ measured | no `ezyseo_*` tables in information_schema — all state lives in `ezy_settings` / filesystem (`EzySeoFileSystemManager` in artifact scan — **SEO artifacts are files rendered to the web root**, consistent with how crawlers must fetch them) |
 | Scale | measured | 8 admin API routes — small, single-purpose plugin |
 

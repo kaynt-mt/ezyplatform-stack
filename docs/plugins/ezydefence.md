@@ -117,7 +117,7 @@ Security layer: IP policies, allowlists/blocklists, HTTP request filtering, regi
 ## Evidence log — 2026-11-30
 
 1. Installed ezydefence 0.1.6 on the sandbox compose project, activated, restarted; admin+web 200, migrations applied.
-2. Route inventory: **27 admin API routes** from live admin-server.log — families: settings 4, whitelist 3, monitored-services 3, blacklist 3, admin-ips 3, ip-regions 2 + misc.
+2. Route inventory: **27 admin API routes** from live admin-server.log — initial family estimate superseded by the verbatim enumeration 2026-11-30: settings 6 (incl. appender control) · blacklist 4 · whitelist 4 · admin-ips 3 · ip-regions 3 · monitored-services 4 · requested-* 3 = 27 ✓; web lane: 0 plugin routes (interceptor-based enforcement needs no API surface) — full enumeration in the inventory section above.
 3. Tables: **7 `ezydefence_*` tables** in information_schema, matching artifact DDL exactly.
 4. Carried forward from artifact-scan run: admin `/ezydefence/blacklist` + `/whitelist` → 200; interceptor classes on both lanes.
 

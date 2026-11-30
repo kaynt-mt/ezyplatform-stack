@@ -114,29 +114,29 @@ The previously undocumented keys are now concrete: `graphql.enable` gates the la
 | `GET /mcp/tools` | enumerate the 78 admin MCP tools (verified) |
 | `GET /mcp/web/tools` | enumerate the web-lane MCP tool list |
 
-**Schema introspection — admin schemas (10)**
+**Schema introspection — admin schemas (9)**
 
 | Method+Path | Purpose |
 |---|---|
 | `GET /schemas/admin/classes` | all admin-side script-visible classes |
 | `GET /schemas/admin/entity-class` | entity class schema |
-| `GET /schemas/admin/event` · `GET /schemas/admin/event/by-name` | event schema lookup (all / by name) |
+| `GET /schemas/admin/event` · `GET /schemas/admin/event/by-name` | event schema lookup — collection + by-name are 2 distinct routes (2) |
 | `GET /schemas/admin/ezy-function` | platform function schema |
 | `GET /schemas/admin/singletons` | Java singleton services scripts can call |
 | `GET /schemas/admin/template-parameters` | template parameter schema |
-| `GET /schemas/admin/view` · `GET /schemas/admin/view/by-uri` | view schema lookup |
+| `GET /schemas/admin/view` · `GET /schemas/admin/view/by-uri` | view schema lookup (2) |
 
-**Schema introspection — web schemas (8)**
+**Schema introspection — web schemas (7)**
 
 | Method+Path | Purpose |
 |---|---|
 | `GET /schemas/web/classes` | web-side classes |
-| `GET /schemas/web/event` · `GET /schemas/web/event/by-name` | web event schemas |
+| `GET /schemas/web/event` · `GET /schemas/web/event/by-name` | web event schemas (2) |
 | `GET /schemas/web/ezy-function` | web function schema |
 | `GET /schemas/web/singletons` | web singletons |
-| `GET /schemas/web/view` · `GET /schemas/web/view/by-uri` | web view schemas |
+| `GET /schemas/web/view` · `GET /schemas/web/view/by-uri` | web view schemas (2) |
 
-(note: web schemas have no `entity-class`/`template-parameters` variants — 8 vs 10 routes)
+(admin 9 vs web 7: web lacks the `entity-class` and `template-parameters` variants)
 
 **GraphQL schema documents (4)**
 
@@ -154,15 +154,15 @@ The previously undocumented keys are now concrete: `graphql.enable` gates the la
 | `GET /rest/admin/swagger.yaml` | generated swagger for admin REST |
 | `GET /rest/web/swagger.yaml` | generated swagger for web REST |
 
-**Enum/metadata descriptions — i18n enum documentation (8)**
+**Enum/metadata descriptions — i18n enum documentation (9)**
 
 | Method+Path | Purpose |
 |---|---|
 | `GET /content-type-descriptions` | content-type enum labels |
 | `GET /page-type-descriptions` | page-type enum labels |
-| `GET /post-status-descriptions` · `GET /post-type-descriptions` | post enums |
-| `GET /product-status-descriptions` · `GET /product-type-descriptions` | product enums |
-| `GET /product-category-status-descriptions` · `GET /product-category-type-descriptions` | product-category enums |
+| `GET /post-status-descriptions` · `GET /post-type-descriptions` | post enums (2) |
+| `GET /product-status-descriptions` · `GET /product-type-descriptions` | product enums (2) |
+| `GET /product-category-status-descriptions` · `GET /product-category-type-descriptions` | product-category enums (2) |
 | `GET /template-type-descriptions` | template-type enum labels |
 
 ### Management lane — `/management/api/v1/` (11, registered on the web container)
@@ -187,7 +187,7 @@ Plus the non-API management endpoint `GET /management/graphql/schema` (operation
 | `GET /graphql/schema` | web schema introspection (JSON-shaped) |
 | `GET /api/v1/graphql/schema.graphql` | web schema document |
 
-**Reconciliation:** 45 admin = 3 authoring + 5 system-endpoints + 1 system-event + 3 data access (incl. `PUT /settings`) + 2 MCP + 10 admin schemas + 8 web schemas + 4 graphql schema docs + 2 REST swagger + 8 enum descriptions — every measured route accounted for; matches the runtime extraction exactly.
+**Reconciliation:** 45 admin = 3 authoring + 5 system-endpoints + 1 system-event + 3 data access (incl. `PUT /settings`) + 2 MCP + 9 admin schemas + 7 web schemas + 4 graphql schema docs + 2 REST swagger + 9 enum descriptions = **45** ✓ — matches the runtime extraction exactly.
 
 ## Runtime corrections to integration-surfaces.md
 
