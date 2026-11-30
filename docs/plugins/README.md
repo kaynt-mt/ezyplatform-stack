@@ -65,4 +65,4 @@ This catalog covers the **40 free Marketplace entries** tracked in the [installe
 
 See the [stack's plugin build skill](../../skills/ezy-build-plugin/SKILL.md) for agent skills and new plugin builds. This index covers runtime plugins and evidence from installed packages.
 
-For new Java plugins, use the end-to-end [plugin lifecycle verification recipe](pilot-verification.md) before treating the runtime as proven.
+For new Java plugins, use the end-to-end [plugin lifecycle verification recipe](pilot-verification.md) before treating the runtime as proven. When several plugins must share one host as a unified internal app, follow the [multi-plugin coexistence checklist](coexistence.md); for when to reuse a core service versus own your pipeline, see [core service reuse boundaries](../research/core-service-reuse-boundaries.md).
