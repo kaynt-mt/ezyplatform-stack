@@ -196,6 +196,7 @@ three (`process_payment_subscription_order`, `expired_payment_subscription`,
 
 ## Known gaps + open questions
 
+- **Payment audit-trail gap (found by adversarial red-team, 2026-11-30):** orders flipped to PAID through the webhook pipeline write **zero rows to `ecommerce_payment_histories`** and carry **`payment_service_code=UNKNOWN`** on the order row. So an order can be PAID with no transaction audit trail and no attribution to the payment service that processed it. This was true even for the correctly-configured SEPAY pipeline. Whether this is a simulated-webhook artifact or a genuine platform gap needs a real provider payload to disambiguate — treat order status alone as insufficient evidence of a complete payment trail; verify the history tables.
 - **OQ-002 (partially open):** automatic detection is bytecode-verified and endpoint-validation-verified, and the full webhook → PAID → activation → renewal pipeline is now execution-verified against a simulated webhook on the live endpoint (2026-11-30). What remains specifically unknown: whether a REAL provider's payload (real SePay/Pay2S sandbox) byte-matches the `content`/`transferAmount`/`Authorization: Apikey` shape — needs provider credentials.
 - **OQ-012 (resolved):** the stack pin has been moved to ecommerce 1.6.0 (marketplace latest); no incompatibility was observed in this verification, so the pin mismatch is gone.
 - Renewal appenders off-by-default is now documented behavior, but *why* (deliberate ops opt-in vs oversight) is a maintainer question — folded into OQ-003's resolution note.
