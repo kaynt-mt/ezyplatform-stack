@@ -81,11 +81,11 @@ The template directory (`meta.json`, `docker-compose.yml`, `template.toml`, `log
 1. Create or open a Project → **Create Service → Template → EzyPlatform Base**.
 2. Pick the target **Server** (Server 1 while below ~75% RAM, or Server 2+ as you scale out).
 3. Dokploy automatically generates unique 32-character `MYSQL_ROOT_PASSWORD` and `MYSQL_PASSWORD` values and attaches an isolated Docker network to Traefik.
-4. In the **Domains** tab, replace the two placeholder domains:
-   - Service `ezyplatform`, Port `8080` → `site-a.com` (enable HTTPS / Let's Encrypt)
-   - Service `ezyplatform`, Port `9090` → `admin.site-a.com` (enable HTTPS / Let's Encrypt)
+4. In the **Domains** tab, replace the two placeholder domains with a **single-level** subdomain pair (see the Cloudflare naming lesson below — never use a multi-level `admin.site-a.example.com`):
+   - Service `ezyplatform`, Port `8080` → `site-a.example.com` (enable HTTPS / Let's Encrypt)
+   - Service `ezyplatform`, Port `9090` → `site-a-admin.example.com` (enable HTTPS / Let's Encrypt)
 5. Click **Deploy**.
-6. **Immediately** open `https://admin.site-a.com/setup-admin` and create the super admin account.
+6. **Immediately** open `https://site-a-admin.example.com/setup-admin` and create the super admin account.
 
 ### Hardening `/setup-admin` and the Admin domain
 
