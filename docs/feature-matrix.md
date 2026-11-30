@@ -114,7 +114,10 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | **Scriptable OCR pipelines** (Python business scripts, draft→publish) | ezyocr | ✅ live-probed | full — seeded CN-waybill script verified; desktop station app | [ezyocr](plugins/ezyocr.md) |
 | OCR desktop-app update distribution (signed, cached) | ezyocr | ✅ live-probed | full | [ezyocr](plugins/ezyocr.md) |
 | IoT device registry (MQTT credential shape, live connection status) | ezyiot | ✅ schema+routes | partial — registry only, no telemetry; socket lane unverified | [ezyiot](plugins/ezyiot.md) |
-| **Game platform core** (games/rooms/achievements/metrics/bundles/releases) | ezygame | ✅ routes | **⚠️ broken on 1.6.1** — migrations incomplete (OQ-32 ASK-MAINTAINER); 51-table schema, largest data footprint in catalog | [ezygame](plugins/ezygame.md) |
+| **Game platform core** (games/rooms/achievements/metrics/bundles/releases) | ezygame | ✅ live-probed | partial — management plane works on 1.6.1 (9/9 probes 200); narrow defect: first-boot metric seeding lost (OQ-32); 51-table Silkroad-shaped MMORPG world model socket-only | [ezygame](plugins/ezygame.md) |
+| Game-client distribution (versioned bundles/releases, force-update, checksums) | ezygame | ✅ routes+schema | full-looking — self-hosted Steam-style update channel | [ezygame](plugins/ezygame.md) |
+| SQL/JS-defined game metrics + leaderboards + threshold achievements | ezygame | ✅ schema+routes | full-looking — admin-authored expressions | [ezygame](plugins/ezygame.md) |
+| Bot account provisioning (role-based, game-master assigned) | ezygame | ✅ routes + UI-verified | full | [ezygame](plugins/ezygame.md) |
 | Game-server fleet orchestration (instances, heartbeat, **bot scaling**, broker connections) | game-master-server | ✅ routes | partial — socket-dependent; broker architecture artifact | [game-master-server](plugins/game-master-server.md) |
 | Prize-wheel gamification | lucky-wheel | ✅ probed | partial — reference implementation of 5 module types; wheel logic socket-only, zero persistence, prizes static-config | [lucky-wheel](plugins/lucky-wheel.md) |
 | Socket-app architecture pattern (games as socket applications in own zones) | lucky-wheel + ezychat | 🫙 artifact | reference implementation exists — socket lane unverifiable in dev compose | [lucky-wheel](plugins/lucky-wheel.md) |

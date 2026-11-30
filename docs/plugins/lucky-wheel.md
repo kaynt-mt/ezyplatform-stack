@@ -1,6 +1,6 @@
 # lucky-wheel
 
-Prize-wheel gamification demo — **the ecosystem's reference implementation of all five module types in one package** (admin-plugin, web-plugin, theme, socket-plugin, socket-app), and the only free plugin shipping a `socket-app`. Functionally a skeleton: the wheel logic, prizes, and gameplay live entirely in the socket lane + a Phaser.js theme, with effectively no admin surface.
+Prize-wheel gamification demo — **the ecosystem's reference implementation of all five module types in one package** (admin-plugin, web-plugin, theme, socket-plugin, socket-app); one of only two free plugins shipping a `socket-app` (the other is ezychat). Functionally a skeleton: the wheel logic, prizes, and gameplay live entirely in the socket lane + a Phaser.js theme, with effectively no admin surface.
 
 - **Marketplace version on core 1.6.1:** `0.0.1` — first-and-only release, unchanged since the 1.5.9 era. · **Verified:** 2026-11-30 on sandbox core 1.6.1 (all five lanes installed).
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); route extraction from runtime registrations; live page/API probes; artifact inspection inside the container (socket lanes cannot run in the sandbox — no socket server process).
@@ -44,7 +44,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 |---|---|
 | `GET /lucky-wheel/settings` | settings page shell (200-verified, no functional fields) |
 
-The `/lucky-wheel` index and `/lucky-wheel/dashboard` paths render (200) but **do not appear in the runtime route extraction** — they resolve through the plugin's page fallback/menu mechanism rather than registered controllers, consistent with the artifact finding of a single `SettingsController` class.
+The `/lucky-wheel` index and `/lucky-wheel/dashboard` paths render (200-probed) but **do not appear in the runtime route extraction** — exactly how they resolve (view-controller fallback, menu mechanism) is undetermined; the artifact shows only a single `SettingsController` class in the admin lane.
 
 ### Web lane (1)
 
@@ -75,7 +75,9 @@ Verified live: `SELECT table_name ... LIKE 'lucky%' OR LIKE '%wheel%'` → empty
   {"index": 1, "prizeType": "STAR",  "prizeValue": 50,  "quantity": 1000, "ratio": 10},
   {"index": 2, "prizeType": "STAR",  "prizeValue": 500, "quantity": 1000, "ratio": 10},
   {"index": 3, "prizeType": "EMPTY", "quantity": 0,    "ratio": 20},
-  {"index": 4-6, "prizeType": "STAR", "prizeValue": 200/100/150, "quantity": 0, "ratio": 10},
+  {"index": 4, "prizeType": "STAR",  "prizeValue": 200, "quantity": 0,    "ratio": 10},
+  {"index": 5, "prizeType": "STAR",  "prizeValue": 100, "quantity": 0,    "ratio": 10},
+  {"index": 6, "prizeType": "STAR",  "prizeValue": 150, "quantity": 0,    "ratio": 10},
   {"index": 7, "prizeType": "EMPTY", "ratio": 20}
 ]}
 ```
