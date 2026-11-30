@@ -1,0 +1,39 @@
+MIT License
+
+Copyright (c) 2026 kaynt-mt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+NOTE ON THIRD-PARTY CONTENT: This MIT license applies only to the original
+code, scripts, and documentation authored in this repository. It does NOT
+grant rights over bundled third-party materials, which retain their own
+terms:
+
+- CPPAI materials (ezyplatform-cli, ezyplatform-docker, agents-plugins) carry
+  their own MIT notice — see skills/README.md.
+- Young Monkeys / EzyPlatform packages and skills are governed by the
+  EzyPlatform license (https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt)
+  and their own terms; several skill ZIPs carry no separate license.
+- AgentKit kits are commercial and may not be redistributed — see
+  docs/template-setup.md section 4.
+
+Before redistributing a copy of this stack, confirm you have the rights to
+its third-party contents.

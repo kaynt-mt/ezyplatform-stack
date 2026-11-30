@@ -141,3 +141,7 @@ For a Java plugin, use the stack's scaffold helper in the [plugin build skill](s
 For deploying multiple isolated EzyPlatform instances across one or more Dokploy servers using a private Golden Image (`deploy/golden/`) and a Dokploy Custom Template (`deploy/dokploy-template/`), see the [Dokploy deployment runbook](docs/dokploy-deployment.md).
 
 Resources: [EzyPlatform Guide](https://youngmonkeys.org/projects/ezyplatform?tab=guide) · [FAQ](https://ezyplatform.com/faq) · [Blog index and background for agents](docs/research/ezyplatform-blogs/README.md).
+
+## License and security
+
+This repository's own code and documentation are under the [MIT License](LICENSE) — but bundled third-party materials (CPPAI, Young Monkeys/EzyPlatform, AgentKit) keep their own terms; read the note in the LICENSE file before redistributing. For reporting vulnerabilities and the secrets/security checklist, see [SECURITY.md](SECURITY.md). To create the keys and tokens needed for deployment, follow [docs/credentials-setup.md](docs/credentials-setup.md).
