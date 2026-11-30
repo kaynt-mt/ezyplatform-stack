@@ -6,12 +6,29 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import posixbash
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ezy_runner.py"
 SPEC = importlib.util.spec_from_file_location("ezy_runner", SCRIPT)
 RUNNER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RUNNER)
 
 REPO = Path(__file__).resolve().parents[1]
+
+# A real POSIX bash (Git-Bash on Windows, system bash on macOS/Linux). The ezy
+# launcher is a bash script; on Windows it must be invoked through bash rather than
+# exec'd directly (which raises WinError 193, "not a valid Win32 application").
+BASH = posixbash.find_posix_bash()
+
+
+def ezy_argv(ezy, *args):
+    """Argv that runs the bash ``ezy`` launcher through a POSIX bash.
+
+    On macOS/Linux ``BASH`` is the system bash and this is equivalent to invoking the
+    script with bash explicitly; on Windows it routes through Git-Bash so the shebang
+    script actually executes instead of raising WinError 193.
+    """
+    return [BASH, posixbash.to_msys_path(ezy), *args]
 
 SCAFFOLD_SNIPPET = '''create_command() {
     require_dev
@@ -116,6 +133,7 @@ class EzydevPatchTests(unittest.TestCase):
             self.assertTrue((copied / "VENDORED.json").is_file())
 
 
+@posixbash.requires_bash
 class LauncherIntegrationTests(unittest.TestCase):
     def make_checkout(self, root):
         scripts = root / "scripts"
@@ -145,7 +163,7 @@ class LauncherIntegrationTests(unittest.TestCase):
     def run_ezy(self, ezy, *args, env=None, check=True):
         env = os.environ.copy() if env is None else env
         env.pop("EZY_LOCAL_IMAGE", None)
-        return subprocess.run([str(ezy), *args], capture_output=True, text=True, env=env, check=check)
+        return subprocess.run(ezy_argv(ezy, *args), capture_output=True, text=True, env=env, check=check)
 
     def test_local_new_pins_local_image_and_keeps_user_override(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -155,12 +173,12 @@ class LauncherIntegrationTests(unittest.TestCase):
 
             for mode_args in (("--mode", "local"), ("--mo", "local"), ("--mod=both",)):
                 first = self.run_ezy(ezy, "new", "app", *mode_args)
-                self.assertIn("image=ezyplatform-stack/core:1.6.1-1.5.8-84a5a5d", first.stdout)
+                self.assertIn("image=ezyplatform-stack/core:1.6.1-1.5.8-4cd08df", first.stdout)
 
             env = os.environ.copy()
             env["EZY_LOCAL_IMAGE"] = "example/custom:1"
             second = subprocess.run(
-                [str(ezy), "new", "app", "--mode", "local"],
+                ezy_argv(ezy, "new", "app", "--mode", "local"),
                 capture_output=True,
                 text=True,
                 env=env,
@@ -183,7 +201,7 @@ class LauncherIntegrationTests(unittest.TestCase):
             env = os.environ.copy()
             env["EZY_LOCAL_IMAGE"] = "example/custom:1"
             override = subprocess.run(
-                [str(ezy), "new", "app", "--mode", "local"],
+                ezy_argv(ezy, "new", "app", "--mode", "local"),
                 capture_output=True,
                 text=True,
                 env=env,
@@ -214,7 +232,7 @@ class LauncherIntegrationTests(unittest.TestCase):
             env["PRINT_EZYDEV"] = "1"
 
             create = subprocess.run(
-                [str(ezy), "dev", "create"], capture_output=True, text=True, env=env, check=True,
+                ezy_argv(ezy, "dev", "create"), capture_output=True, text=True, env=env, check=True,
             )
             self.assertIn('mkdir "$out/$name"', create.stdout)
             patched_path = next(
@@ -223,13 +241,13 @@ class LauncherIntegrationTests(unittest.TestCase):
             self.assertNotEqual(patched_path, str(original_skills))
 
             status = subprocess.run(
-                [str(ezy), "dev", "status"], capture_output=True, text=True, env=env, check=True,
+                ezy_argv(ezy, "dev", "status"), capture_output=True, text=True, env=env, check=True,
             )
             self.assertIn(f"skills={original_skills}", status.stdout)
             self.assertNotIn('mkdir "$out/$name"', status.stdout)
 
             plain = subprocess.run(
-                [str(ezy), "skills-path"], capture_output=True, text=True, env=env, check=True,
+                ezy_argv(ezy, "skills-path"), capture_output=True, text=True, env=env, check=True,
             )
             self.assertIn(f"skills={original_skills}", plain.stdout)
             self.assertNotIn('mkdir "$out/$name"', plain.stdout)

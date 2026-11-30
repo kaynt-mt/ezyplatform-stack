@@ -2,3 +2,6 @@
 /.upstream/
 /.agents/skills/
 __pycache__/
+
+# Generated QA/audit output (screenshots, reports) — not source.
+/target/

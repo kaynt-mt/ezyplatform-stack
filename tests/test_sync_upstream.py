@@ -11,6 +11,8 @@ from pathlib import Path
 from unittest import mock
 from zipfile import ZipFile, ZipInfo
 
+import posixbash
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "sync-upstream.py"
 SPEC = importlib.util.spec_from_file_location("sync_upstream", SCRIPT)
 SYNC = importlib.util.module_from_spec(SPEC)
@@ -261,6 +263,7 @@ class AgentKitSyncTests(unittest.TestCase):
                 self.assertEqual(env["HOME"], str(temp_home))
                 self.assertEqual(env["XDG_CACHE_HOME"], str(temp_home / ".cache"))
 
+    @posixbash.requires_posix_native
     def test_uses_cached_agentkit_kits_without_network(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -289,6 +292,7 @@ class AgentKitSyncTests(unittest.TestCase):
                 dirs = SYNC.sync_agentkit(config, require=True, root=root)
             self.assertEqual(dirs, [kit_dir / "skills"])
 
+    @posixbash.requires_posix_native
     def test_skips_or_fails_when_unauthenticated(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -323,6 +327,48 @@ class AgentKitSyncTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unsupported on Windows"):
                     SYNC.sync_agentkit(config, require=True, root=root)
 
+    def test_ak_version_matches_returns_false_for_shell_script_on_windows(self):
+        # The ak CLI is a POSIX shell script; it can never execute natively on
+        # Windows. On win32, os.access(X_OK) is True for any file, so without a
+        # platform guard the version probe would try to exec the script and
+        # raise WinError 193 instead of reporting a clean version mismatch.
+        with tempfile.TemporaryDirectory() as temp:
+            ak_bin = Path(temp) / "ak"
+            ak_bin.write_text("#!/bin/sh\necho 'ak 3.2.0'\n")
+            with mock.patch.object(SYNC.sys, "platform", "win32"):
+                self.assertFalse(SYNC.ak_version_matches(ak_bin, "3.2.0"))
+
+    def test_cached_agentkit_kits_skip_gracefully_on_windows(self):
+        # With a POSIX-authored checkout carried onto Windows, both the kits and
+        # the ak shell script exist on disk. sync_agentkit must reach the
+        # Windows gate and skip gracefully instead of crashing in the probe.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            config = {
+                "cli_version": "3.2.0",
+                "installer_sha256": "a" * 64,
+                "channel": "stable",
+                "target": "portable",
+                "kits": {"engineer": "3.2.0"},
+            }
+            ak_bin = root / ".upstream" / "agentkit" / "bin" / "ak"
+            ak_bin.parent.mkdir(parents=True)
+            ak_bin.write_text("#!/bin/sh\necho 'ak 3.2.0'\n")
+            kit_dir = root / ".upstream" / "agentkit" / "kits" / "engineer"
+            make_skill(kit_dir / "skills", "ak-plan", "cached")
+            (kit_dir / ".pin.json").write_text(json.dumps({
+                "cli_version": "3.2.0",
+                "channel": "stable",
+                "target": "portable",
+                "version": "3.2.0",
+            }))
+            with mock.patch.object(SYNC.sys, "platform", "win32"), \
+                 mock.patch.object(SYNC, "ensure_ak_cli", side_effect=AssertionError("should not install on win32")):
+                self.assertEqual(SYNC.sync_agentkit(config, require=False, root=root), [])
+                with self.assertRaisesRegex(ValueError, "unsupported on Windows"):
+                    SYNC.sync_agentkit(config, require=True, root=root)
+
+    @posixbash.requires_posix_native
     def test_installer_network_error_skips_in_default_mode_only(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -338,6 +384,7 @@ class AgentKitSyncTests(unittest.TestCase):
                 with self.assertRaisesRegex(OSError, "unreachable"):
                     SYNC.sync_agentkit(config, require=True, root=root)
 
+    @posixbash.requires_posix_native
     def test_skips_unlicensed_kit_without_blocking_licensed_kit(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
