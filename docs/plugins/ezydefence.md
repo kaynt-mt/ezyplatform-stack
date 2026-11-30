@@ -9,11 +9,11 @@ Security layer: IP policies, allowlists/blocklists, HTTP request filtering, regi
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Blacklist / whitelist** | ✅ routes | 3 admin API routes each — IP blocklists and allowlists are managed entities, backed by `ezydefence_blocking_ips` + `ezydefence_white_uri_ips` tables. Carried-forward probe: admin `/ezydefence/blacklist` and `/whitelist` → 200 |
+| **Blacklist / whitelist** | ✅ routes | 4 admin API routes each (corrected from 3 by verbatim enumeration) — IP blocklists and allowlists are managed entities, backed by `ezydefence_blocking_ips` + `ezydefence_white_uri_ips` tables. Carried-forward probe: admin `/ezydefence/blacklist` and `/whitelist` → 200 |
 | **Admin-IP restrictions** | ✅ routes | 3 admin API routes + `ezydefence_admin_ips` table — **the admin panel itself can be IP-restricted**, the single highest-value hardening feature for internet-facing deployments |
-| **IP regions** | ✅ routes | 2 admin API routes — region-based IP rules (artifact scan shows `IpRegionScriptPostRepository` — region logic is script-extensible, likely the platform's Rhino mechanism ❓ unverified) |
+| **IP regions** | ✅ routes | 3 admin API routes (corrected from 2 — `GET /ip-regions` + GET/PUT `/selected`) — region-based IP rules (artifact scan shows `IpRegionScriptPostRepository` — region logic is script-extensible, likely the platform's Rhino mechanism ❓ unverified) |
 | **Monitored services — active health-checking** | ✅ routes+schema | `GET/POST /monitored-services` `[/add]` + `PUT/DELETE .../{id}` + **controllable appender** `PUT /settings/monitored-service-status-appender/start|stop|restart`; schema carries `health_check_url`, `ping_period_in_seconds`, `ok_condition`, `next_checking_time` — **active probing of external services with configurable success conditions**, shop/user-linkable |
-| Settings | ✅ routes | 4 admin API routes — filtering behavior is configuration-driven |
+| Settings | ✅ routes | 6 admin API routes (incl. the 3 monitored-service-appender control routes) — filtering behavior is configuration-driven |
 | **Request-observation storage** | ✅ measured | `ezydefence_requested_ips`, `ezydefence_requested_uris`, `ezydefence_requested_ip_uris` tables — **the plugin records which IPs hit which URIs**, i.e. traffic-observation data feeding blocklist decisions, not just static rules |
 | Enforcement machinery | 🫙 artifact | `AdminEzyDefenceInterceptor` + `WebEzyDefenceInterceptor` + `WebEzyDefenceWatcherConfig` in artifact scan — **interceptors exist on both lanes**, so filtering is enforced in-process at the HTTP layer; actual block/allow behavior untested |
 | Scale | measured | 27 admin API routes, 7 tables — a substantial security subsystem, not a toy |

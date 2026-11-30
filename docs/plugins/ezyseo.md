@@ -18,6 +18,46 @@ SEO operations: sitemaps, link management, robots directives — configuration-d
 | **Zero own tables** | ✅ measured | no `ezyseo_*` tables in information_schema — all state lives in `ezy_settings` / filesystem (`EzySeoFileSystemManager` in artifact scan — **SEO artifacts are files rendered to the web root**, consistent with how crawlers must fetch them) |
 | Scale | measured | 8 admin API routes — small, single-purpose plugin |
 
+## Complete endpoint inventory
+
+**Counting convention:** runtime-extracted route registrations, deduplicated by exact method+path. **8 admin API routes** under `/ezyseo/api/v1/` — matches the claimed count exactly. **Web lane:** 4 functional crawler-facing routes (the plugin's whole reason to exist).
+
+### Admin lane — `/ezyseo/api/v1/` (8)
+
+**Sitemaps (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /sitemaps` | read current sitemap configuration (verified 200) |
+| `PUT /sitemaps` | update sitemap configuration |
+| `GET /sitemaps/{linkType}/links` | per-link-type sitemap link listing — sitemaps are typed collections of links |
+
+**Links (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /links` · `POST /links/add` | list/create managed links (2) |
+| `PUT /links/{linkId}` · `DELETE /links/{linkId}` | update/delete (2) |
+
+**Settings (1)**
+
+| Method+Path | Purpose |
+|---|---|
+| `PUT /settings` | plugin settings |
+
+**Reconciliation:** 3 sitemaps + 4 links + 1 settings = **8** ✓ — matches the runtime extraction exactly. The feature-inventory's "GET/PUT sitemap" + "3 links" + "settings pair" approximate description resolves to this exact shape: links is 4 (not 3 — list+add+update+delete), settings is a PUT-only route (no admin GET registered).
+
+### Web lane — crawler-facing surface (4)
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /robots.txt` | dynamic robots directives — verified live: `User-agent: *\nDisallow:` permissive default |
+| `GET /api/v1/sitemaps` | XML **sitemapindex** with XSL reference (verified 200; empty on fresh install) |
+| `GET /api/v1/sitemaps/{linkType}` | per-link-type sitemap document |
+| `GET /xsl/sitemap.xsl` | the stylesheet the sitemap XML references (+ its HEAD twin) |
+
+Notably `/sitemap.xml` is NOT a registered route — it serves the HTML error page; the canonical sitemap entry is `/api/v1/sitemaps`.
+
 ## Entity model
 
 No own tables. Configuration in `ezy_settings`; rendered artifacts (sitemap XML, robots.txt) managed through the filesystem manager — meaning sitemap/robots state survives in the settings store while the served files are materialized on disk. Exact settings keys unextracted.
@@ -48,7 +88,7 @@ No own tables. Configuration in `ezy_settings`; rendered artifacts (sitemap XML,
 ## Evidence log — 2026-11-30
 
 1. Installed ezyseo 0.1.2 on the sandbox compose project, activated, restarted; admin+web 200.
-2. Route inventory: **8 admin API routes** from live admin-server.log — families: sitemaps (GET/PUT), links (3), settings.
+2. Route inventory: **8 admin API routes** from live admin-server.log — exact split per verbatim extraction: sitemaps 3 (incl. `GET /sitemaps/{linkType}/links`) · links 4 · settings 1 (PUT only); web lane: `GET /robots.txt` + `GET /api/v1/sitemaps[/{linkType}]` + `GET /xsl/sitemap.xsl` — full enumeration in the inventory section above.
 3. Tables: **0 `ezyseo_*` tables** in information_schema — settings/filesystem-backed design confirmed.
 4. **Re-probed live on 1.6.1 (2026-11-30):** `GET /robots.txt` (web lane, no auth) → 200 len 23, content `User-agent: *\nDisallow:`; admin `/ezyseo/api/v1/sitemaps` → 200. The "carried-forward" caveat in the method line is now obsolete — these two probes ARE 1.6.1-runtime-verified.
 

@@ -9,10 +9,10 @@ AI service configuration, skills, and the marketplace skill library — the plat
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Skill library** | ✅ routes | **19 admin API routes — the largest family in the plugin.** Full lifecycle: `GET /skill-library` `/categories` · `POST /skill-library/add` `/add-package` · `GET/PUT/DELETE /skill-library/{skillId}` · per-skill packaging `POST .../package` · downloads `GET .../download` `/revision/download` + `POST .../web-download-link` · **dual publish workflow**: `PUT .../publish` `/unpublish` `/internal-publish` (internal vs public publication — marketplace vs in-house distribution) · **review workflow** `PUT .../revision/approve` `/revision/reject` · per-language `GET/PUT/DELETE .../languages[/{languageCode}]` · **pricing** `GET .../prices` — **skills can be priced/sold through the library** (marketplace commerce!) · Web lane: public catalog pages `/ezyai/skill-library[/{slug}]` + download + per-account library. This is the server side of the ezyplatform.com skill marketplace the `ezyplatform-publish-skill` agent skill targets |
+| **Skill library** | ✅ routes | **20 admin API routes — the largest family in the plugin** (corrected from 19 by verbatim enumeration, see inventory). Full lifecycle: `GET /skill-library` `/categories` · `POST /skill-library/add` `/add-package` · `GET/PUT/DELETE /skill-library/{skillId}` · per-skill packaging `POST .../package` · downloads `GET .../download` `/revision/download` + `POST .../web-download-link` · **dual publish workflow**: `PUT .../publish` `/unpublish` `/internal-publish` (internal vs public publication — marketplace vs in-house distribution) · **review workflow** `PUT .../revision/approve` `/revision/reject` · per-language `GET/PUT/DELETE .../languages[/{languageCode}]` · **pricing** `GET .../prices` — **skills can be priced/sold through the library** (marketplace commerce!) · Web lane: public catalog pages `/ezyai/skill-library[/{slug}]` + download + per-account library. This is the server side of the ezyplatform.com skill marketplace the `ezyplatform-publish-skill` agent skill targets |
 | AI chat services | ✅ routes | 10 admin API routes: service registry + `set-as-default` per service, per-service profiles CRUD + `set-as-default` per profile, **`PUT .../profiles/{profileId}/skill-post-ids` + `GET .../profiles/{profileId}/skills` — profiles bind skills to chat services** (which skills a given chat profile may use), **`GET .../profiles/{profileId}/skills` + skill access control via `ai-skills/{skillId}/allowed-tool-names`**, **streaming probe** `POST /{serviceName}/chat/stream` + `GET /{serviceName}/models` — the admin can test-drive services and enumerate available models from the admin UI |
 | AI skills (site-local skills, distinct from the library catalog) | ✅ routes | 6 admin API routes — CRUD at `/ai-skills` + **`GET/PUT /ai-skills/{skillId}/allowed-tool-names` — per-skill tool whitelisting** (a skill declares/limits which tools it may invoke — the security boundary for agentic tool use) |
-| Settings | ✅ routes | `GET /settings` + `PUT /api/v1/settings` |
+| Settings | ✅ routes | 1 admin API route — `PUT /settings` (no GET variant registered) |
 | **Zero own tables** | ✅ measured | information_schema shows no `ezyai_*` tables — all state persists in platform stores (`ezy_settings` and/or core content storage; exact split ❓ unextracted — see entity model). Implication: backup follows core-store machinery, not per-plugin tables |
 | Chat provider adapters | 🫙 artifact | `ChatGptChatService`, `ClaudeChatService`, `DeepSeekChatService` classes exist (artifact scan) — multiple provider adapters ship, but no provider was configured or called in verification |
 | Knowledge-search tooling | 🫙 artifact | `SearchKnowledgeDataToolEventHandler` / `SearchKnowledgeDataListToolEventHandler` on all three lanes — tool-call handlers connecting chat to knowledge data (the ezyrag connection point), not executed |
@@ -54,7 +54,7 @@ AI service configuration, skills, and the marketplace skill library — the plat
 | `PUT .../profiles/{profileId}/set-as-default` | default profile per service |
 | `PUT .../profiles/{profileId}/skill-post-ids` · `GET .../profiles/{profileId}/skills` | **profiles bind skills** — which skills a chat profile may use (2) |
 
-**AI skills — site-local, distinct from the library catalog (5)**
+**AI skills — site-local, distinct from the library catalog (6)**
 
 | Method+Path | Purpose |
 |---|---|
@@ -105,7 +105,7 @@ No own tables — verified in information_schema (zero `ezyai_*` tables) and zer
 
 - **No behavior-level verification:** no AI provider was configured, no chat completion executed, no skill published or downloaded. All rows above are route-existence, not functional proof.
 - Where skill-library entities persist exactly (no own tables — core content store? settings?) — not extracted; matters for backup/migration planning.
-- The distinction between `ai-skills` (5 routes) and `skill-library` (19 routes) — local vs marketplace scope inferred from names and templates, not verified.
+- The distinction between `ai-skills` (6 routes) and `skill-library` (20 routes) — local vs marketplace scope inferred from names and templates, not verified.
 - Which fields a chat-service profile carries (API keys, model names, temperature) — unverified; needed before any provider onboarding estimate. Profile credential custody (encryption at rest) is the same open question class as ezymail provider credentials.
 - Skill-package format (what `add-package` accepts — zip layout, manifest, versioning) — unverified despite being the publish/download currency of the marketplace library.
 - Socket lane entirely unexercised.
@@ -113,7 +113,7 @@ No own tables — verified in information_schema (zero `ezyai_*` tables) and zer
 ## Evidence log — 2026-11-30
 
 1. Installed ezyai 0.2.0 on the sandbox compose project, activated with graphql + ezychat dependencies, restarted; admin+web 200, migrations applied (no plugin tables expected or found).
-2. Route inventory: **37 admin API routes** counted from live admin-server.log — families: skill-library 19, ai-chat-services 10, ai-skills 5, settings + misc.
+2. Route inventory: **37 admin API routes** counted from live admin-server.log — initial family estimate (skill-library 19, ai-skills 5) corrected by the verbatim enumeration in item 5.
 3. Tables: **0 `ezyai_*` tables** in information_schema — verified state-in-settings design.
 4. Earlier artifact scan (carried forward): provider adapter classes, knowledge-search tool handlers, web catalog templates (`skill-library.html`, `my-skill-library.html`).
 5. Full endpoint enumeration 2026-11-30: 37 admin API routes verbatim extraction — exact family split **skill-library 20 · ai-chat-services 10 · ai-skills 6 · settings 1** (corrects the feature-inventory's "19" for skill-library); web lane inventory — 5 public catalog API routes + 8 per-account API routes + 2 catalog pages — all in the inventory section above.
