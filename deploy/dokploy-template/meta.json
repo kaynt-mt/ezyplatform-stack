@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ezyplatform-base",
+    "name": "EzyPlatform Base",
+    "version": "1.6.1-base.1",
+    "description": "Isolated EzyPlatform 1.6.1 instance with fixed base plugin/theme Golden Image, memory-tuned MySQL 8.0, and dual Traefik domains for Web (8080) and Admin (9090).",
+    "logo": "logo.svg",
+    "links": {
+      "github": "https://github.com/youngmonkeys/ezyplatform",
+      "website": "https://ezyplatform.com",
+      "docs": "https://youngmonkeys.org/projects/ezyplatform?tab=guide"
+    },
+    "tags": [
+      "cms",
+      "ezyplatform",
+      "java",
+      "web"
+    ]
+  }
+]
