@@ -211,8 +211,12 @@ that matter to the verification questions, not all of them:
 $headers = @{ Authorization = "Bearer $token" }
 # list payment plans — note the /ezypayment/ mount prefix
 curl.exe -s -H "Authorization: Bearer $token" "http://127.0.0.1:19090/ezypayment/api/v1/payment-plans?size=5"
-# create a payment plan (example — actual fields from the deep-dive)
-curl.exe -s -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"name":"Test Plan","price":100000,"currency":"VND"}' http://127.0.0.1:19090/ezypayment/api/v1/payment-plans/add
+# create a payment plan. CORRECTED 2026-11-30 (execution-validated): the real
+# AdminSavePaymentPlanRequest schema is itemType/itemId/planType/categoryName/
+# subscriptionType/paymentProductId/periodUnit/periodValue/autoRenew/status — there is
+# NO name/price/currency field on a plan (price lives on the linked ecommerce product,
+# and itemType must be the literal table name 'ecommerce_products' for a product plan):
+curl.exe -s -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"itemType":"ecommerce_products","itemId":1,"planType":"default","categoryName":"saas","subscriptionType":"RECURRING","paymentProductId":1,"periodUnit":"MONTH","periodValue":1,"autoRenew":"YES","status":"PUBLISHED"}' http://127.0.0.1:19090/ezypayment/api/v1/payment-plans/add
 ```
 
 ### Web lane (port 18080)

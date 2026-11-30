@@ -130,9 +130,73 @@ Extracted from `information_schema` on the sandbox MySQL (migrations confirmed a
 | **Provides to other plugins** | subscription state queryable via web/admin APIs; `OrderActionEvent` chain means any plugin can react to payment approval; payment-required interstitial pattern (`WebPaymentInterceptor`, `WebDefaultValidateUserPaymentRequiredEventHandler` — artifact) lets other plugins gate features behind payment |
 | **ezyoa integration hook** | ezyoa ships payment-confirmation-notification event handlers (see ezyoa deep-dive when written) — the OrderActionEvent chain is the connection point |
 
+## Execution-validated end-to-end recipe (verified live 2026-11-30, full subscription lifecycle)
+
+A blind executor set up a complete subscription-SaaS purchase-and-renewal cycle on the sandbox.
+This is the corrected recipe it converged on — including the traps the docs previously got wrong
+or omitted. **Each correction below was hit as a real failure before being solved.**
+
+### The corrected setup sequence
+
+```
+1. Create a shop first — products fail {"shopId":"invalid"} until one exists:
+   POST /ecommerce/api/v1/shops/add {"shopName":"...","shopStatus":"ACTIVATED"} → 200 {"addedId":N}
+2. Activate a currency — orders fail {"currencyId":"invalid"} until one is ACTIVATED
+   (all seeded currencies start INACTIVATED):
+   PUT /ecommerce/api/v1/currencies/6/activate  +  PUT /ecommerce/api/v1/currencies/6/set-as-default
+3. Create the product:
+   POST /ecommerce/api/v1/products/add {productName, productCode, productType, price, currencyId, shopId, status:PUBLISHED} → {"addedId":N}
+4. Create the payment plan. REAL schema (no name/price/currency — price lives on the product):
+   POST /ezypayment/api/v1/payment-plans/add
+   {"itemType":"ecommerce_products","itemId":<productId>,"planType":"default","categoryName":"saas",
+    "subscriptionType":"RECURRING","paymentProductId":<productId>,"periodUnit":"MONTH","periodValue":1,
+    "autoRenew":"YES","status":"PUBLISHED"} → {"createdId":N}
+5. Configure the payment service — the provider codes are BUILT-IN SINGLETONS, you configure via PUT
+   (POST /add returns misleading {"code":"duplicated"} even though nothing exists yet):
+   PUT /ecommerce/api/v1/payment-services/SEPAY {clientKey, secretKey, handlingService:"SEPAY", currencyId, status:"ACTIVATED"}
+   PUT /ecommerce/api/v1/payment-services/SEPAY/activate
+6. Buyer: POST /api/v1/ezypayment/subscriptions/create-from-product {productId, planId} → {"subscriptionId":N}
+   then checkout + order create, then the webhook flips the order PAID and the appender auto-activates/renews.
+```
+
+### Corrections to prior documentation (each verified by a real failure)
+
+- **Plan payload has NO name/price/currency.** Earlier examples in this corpus showed
+  `{"name","price","currency"}` — those fields do not exist on `AdminSavePaymentPlanRequest`. Price
+  lives on the linked ecommerce product; `paymentProductId` is the linkage.
+- **`itemType` must be the literal table name `ecommerce_products`** for a product plan — not
+  `"product"`. Passing `product` later fails at subscribe time with `{"productId":"invalid"}`.
+- **Payment-service provider codes are built-in singletons.** `POST /add` with code `SEPAY` returns
+  `{"code":"duplicated"}` even when the table is empty — you do not create them, you `PUT
+  /ecommerce/api/v1/payment-services/{CODE}` to configure the auto-materialized row, then `/activate`.
+- **The secretKey is not stored on the service row** — it lands in `ezy_settings` as
+  `ecommerce_payment_service_{CODE}_secret_key`.
+- **Currency must be ACTIVATED before any order** — all seeded currencies start INACTIVATED.
+- **A shop must exist before products** — `{"shopId":"invalid"}` otherwise.
+- **The webhook memo format is whitespace-sensitive:** `PAYUser{userId}Order{orderId}` exactly —
+  `PAY User 1 Order 1` fails `{"code":"invalid"}` while `PAYUser1Order1` succeeds.
+
+### Renewal automation verified working (not just present)
+
+The renewal machinery was exercised end-to-end: webhook PAID → process-subscription-order appender
+activated the subscription and wrote a RENEW history within ~1s. The request-payment appender
+autonomously generated a renewal order, and a second webhook payment renewed again, extending
+`expiry_at` by exactly one month per cycle. Webhook validation confirmed: wrong amount →
+`400 {"amount":"invalid"}`, unknown order → `404 {"order":"notFound"}`, duplicate webhook is
+idempotent (no duplicate RENEW). The appenders are off-by-default on a fresh install — start all
+three (`process_payment_subscription_order`, `expired_payment_subscription`,
+`request_payment_subscription`) via `PUT /api/v1/settings/data-appenders/{name}/start`.
+
+> **Note on how this was verified:** the renewal-request appender was triggered by advancing
+> `next_payment_notification_time` into the past in the DB rather than waiting days — a legitimate
+> simulation of time passage. The webhook was simulated against the live `/payment/verify/sepay`
+> endpoint with a sandbox-configured clientKey/secretKey, so endpoint validation and the full
+> pipeline are proven, but byte-level compatibility with a real provider's payload still needs
+> real credentials (OQ-002 residual).
+
 ## Known gaps + open questions
 
-- **OQ-002 (partially open):** automatic detection is bytecode-verified and endpoint-validation-verified, but a live end-to-end webhook (real SePay/Pay2S sandbox → `/payment/verify/sepay` → order approved) has not been executed — needs provider credentials. What remains specifically unknown: exact expected `content` message format the `PaymentInformationExtractor` parses (the format determines what merchants must instruct buyers to put in transfer memos).
+- **OQ-002 (partially open):** automatic detection is bytecode-verified and endpoint-validation-verified, and the full webhook → PAID → activation → renewal pipeline is now execution-verified against a simulated webhook on the live endpoint (2026-11-30). What remains specifically unknown: whether a REAL provider's payload (real SePay/Pay2S sandbox) byte-matches the `content`/`transferAmount`/`Authorization: Apikey` shape — needs provider credentials.
 - **OQ-012 (resolved):** the stack pin has been moved to ecommerce 1.6.0 (marketplace latest); no incompatibility was observed in this verification, so the pin mismatch is gone.
 - Renewal appenders off-by-default is now documented behavior, but *why* (deliberate ops opt-in vs oversight) is a maintainer question — folded into OQ-003's resolution note.
 - PayPal capture flow, VNPay depth, PayFS specifics: unverified, low priority (Pay2S/SePay cover the Vietnam use-cases).
