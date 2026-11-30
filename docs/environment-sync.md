@@ -82,11 +82,28 @@ nothing exists yet. Two ways over it:
    → `200 {"id":4,...}`. **Note:** posts use the same `/posts` endpoints with
    `postType:"POST"`; pages and posts share the posts API in ezyarticle.
 
-> **Open gap (OQ):** a first-class bulk-create promotion tool does not exist yet. The
-> skills themselves note "if this keeps coming up, propose adding create support." The
-> create endpoints are verified and documented above, but there is no maintained script
-> that walks a local project and creates everything on a fresh target. Track this in
-> [open-questions.md](open-questions.md).
+**The bulk-create walker now exists: `scripts/content_create.py`.** It walks a local
+project's `pages/`, `posts/`, and `page-fragments/` folders and creates every item on
+the target — pages/posts via `POST /posts/add`, fragments via the verified
+auto-vivify-then-PUT recipe. Usage:
+
+```bash
+python3 scripts/content_create.py <project_root> <admin_url> <token>           # dry-run scan
+python3 scripts/content_create.py <project_root> <admin_url> <token> --yes --put-content
+```
+
+After creating, run `ezy-publish` for localized variants and to control status precisely.
+**Validated caveats (found by checking the database directly, not visible from API
+responses — read the script header):** slug conflicts are silently *renamed* by the
+server (the item is not where you asked), some fragment names like `header` are
+theme-owned and do not auto-vivify, and `posts/add` does not dedupe. The walker checks
+existence first and verifies the returned slug.
+
+> **Residual open gap (OQ-57):** the walker handles pages/posts/fragments. It does not
+> yet create media files (use `ezy-media`), mail templates, content templates, terms, or
+> i18n messages — those still move only through the sync tooling (which *can* create some
+> of them) or by hand. And `header`-type theme-owned fragments are out of its scope.
+> Track in [open-questions.md](open-questions.md).
 
 **Ordering within a content promotion** (from the ezy-publish skill): publish
 theme/CSS fragments → shared fragments (header/footer) → pages; upload referenced media
