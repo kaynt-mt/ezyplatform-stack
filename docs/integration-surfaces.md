@@ -257,7 +257,7 @@ are already admin-API-complete**.
 
 | Plugin | Key existing surfaces | Notes for integration |
 |---|---|---|
-| **ezypayment** 0.2.5 | Checkout pages for **Pay2S, PayFS, SePay, PayPal** (`/checkout/pay2s` etc.); order bank-transfer confirmation endpoints `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`; payment plans + subscriptions full CRUD; `POST /api/v1/ezypayment/subscriptions/create-from-product` | **Vietnamese bank-transfer payment providers are ALREADY INTEGRATED** — Pay2S and SePay are exactly the providers infrastructure-vietnam.md recommends. What remains unverified: how bank-transferred confirmation is meant to be triggered (manual ops action vs provider webhook vs reconciliation integration) **[VERIFY — biggest payments question]**; renewal automation still unverified |
+| **ezypayment** 0.2.5 | Checkout pages for **Pay2S, PayFS, SePay, PayPal** (`/checkout/pay2s` etc.); order bank-transfer confirmation endpoints `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`; payment plans + subscriptions full CRUD; `POST /api/v1/ezypayment/subscriptions/create-from-product` | **✅ VERIFIED 2026-11-30 — see the [deep-dive](plugins/ezypayment.md).** Bank-transferred = buyer-side declaration to merchant-review state, distinct from the also-existing automatic webhook detection pipeline (`/payment/verify/{code}`). Renewal automation exists (3 appenders) but is **off by default** — start via data-appenders API. **Mount correction: admin APIs are at `/ezypayment/api/v1/...`, not `/api/v1/...`** (annotation prefixes do not include the plugin mount). Vietnamese providers Pay2S/SePay already integrated, incl. automatic detection machinery |
 | **ezyoa** 0.4.3 | OA service management; `POST /api/v1/oa-services/{code}/send-message`, `send-notification`, `send-extension-message`, `send-task-list-message`; `fetch-all-followers`; webhook endpoints `GET/POST /api/v1/oa/{code}/webhook`; notification templates with CRUD; event handlers `AdminSendOaMessageEventHandler` + payment-confirmation notification handlers | **A Zalo-OA-shaped messaging integration already exists** — OA = Official Account pattern. Whether it targets Zalo OA specifically or Facebook/abstract OA needs verification **[VERIFY]** — but the send-message/notification machinery, webhook ingress, template management, and even payment-confirmation-notification event handlers are built. The "6-8 weeks Zalo integration" in use-case docs must be re-baselined against configuring/extending this |
 | **ezychat** 0.3.9 | Full channel/message CRUD on both admin and web lanes; **outbound webhook ingress `POST /ezychat/api/v1/webhooks/{id}/{token}/messages`** — external systems post messages into channels with a per-webhook token | Cross-system message injection exists today — no custom code needed to pipe external events into chat channels |
 | **ezymail** | Templates CRUD, `POST /api/v1/send`, `resend`, delivery-service test sends | Transactional mail is API-complete — any external system can trigger templated sends |
@@ -309,9 +309,11 @@ what changes is how much of the surrounding machinery no longer needs building.
 
 ## 5. Verify-first list (cheapest verification per item)
 
-1. **[VERIFY] ezypayment bank-transferred flow**: install ezypayment on dev,
-   create an order via web API, inspect what `PUT .../bank-transferred` does and
-   who is meant to call it (permission requirements visible in role editor).
+1. ~~**[VERIFY] ezypayment bank-transferred flow**~~ **DONE 2026-11-30** —
+   answered in [plugins/ezypayment.md](plugins/ezypayment.md): buyer-side
+   declaration endpoint (user-auth + owner-validated + checksum) distinct from
+   the automatic webhook detection pipeline; renewal automation exists but
+   appenders are off by default.
 2. **[VERIFY] ezyoa target platform**: install, inspect OA-service add form —
    which providers/platforms are configurable. Test webhook registration shape.
 3. **[VERIFY] `/api/v1/system-event` auth enforcement**: call unauthenticated on

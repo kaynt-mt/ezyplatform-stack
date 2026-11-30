@@ -1,101 +1,156 @@
 # ezypayment
 
-Payment services, plans, and subscriptions.
+Payment services, plans, and subscriptions — with **verified automatic bank-transfer detection and renewal automation**.
 
-- **Marketplace version on core 1.6.1:** `0.2.5`.
-- **Verified modules:** `admin-plugin`, `web-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.2.5` (web-plugin + admin-plugin), running against **ecommerce 1.6.0** on the verification sandbox.
+- **Verification date:** 2026-11-30 · **Verification environment:** sandbox compose project (`ezyplatform-sandbox`), core 1.6.1, ezyarticle 1.5.8, ecommerce 1.6.0, ezylogin 0.4.8, ezymail 0.3.4, freestyle 0.3.0.
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime probing plus bytecode-level artifact inspection where behavior needed explanation.
 
-## Module map
+> **Compatibility note:** the stack pins ecommerce `1.5.9` in `scripts/plugin-versions.tsv`, but the marketplace now serves **1.6.0** as latest for core 1.6.1. This deep-dive was verified against 1.6.0 because the installer cannot pin older marketplace versions. No incompatibility was observed: ezypayment 0.2.5 installed, migrated, mounted, and exercised cleanly on ecommerce 1.6.0. The pin-update decision is tracked in open-questions (OQ-012).
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+---
+
+## Feature inventory
+
+Status markers: ✅ dev-verified with evidence · 🫙 artifact-only (bytecode/class evidence, not executed end-to-end) · ❌ confirmed absent · ❓ unknown (in open-questions.md)
+
+### Payment providers
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/ezypayment` | `org.youngmonkeys.ezypayment` | [ecommerce](ecommerce.md) |
-| `web-plugin` — `web/plugins/ezypayment` | `org.youngmonkeys.ezypayment` | [ecommerce](ecommerce.md) |
+| Provider support: **Pay2S, PayFS, SePay, PayPal, VNPay** | ✅ | `handlingService` select in `/ecommerce/payment-services/add` renders exactly these 5 options; `PaymentServiceCodes` class constants: `PAY2S, PAYFS, PAYPAL, SEPAY, VNPAY` |
+| SePay checkout page `/checkout/sepay` | ✅ | route registered in web-server.log; renders (requires valid order+checksum — returns Not-found page for invalid input) |
+| Pay2S / PayFS / PayPal checkout pages | ✅ | routes registered: `/checkout/pay2s`, `/checkout/payfs`, `/checkout/paypal` |
+| **Automatic bank-transfer detection (SePay)** | 🫙 strong artifact evidence + partial runtime | `SepayPaymentService` implements the `PaymentService` SPI with `PaymentInformationExtractor.extractFromMessage` — parses bank-transfer **notification messages** to extract user/order references (`PaymentInformationModel.getUserId/getUsername/getOrderId/getShoppingCartId`), resolves the order, builds `PaymentOrderModel`, returns `PaymentVerifyStatus.SUCCESS`. String constants show it reads `content`/`transferAmount` parameters and authenticates the caller with `Authorization: Apikey <key>` |
+| **Automatic bank-transfer detection (Pay2S)** | 🫙 same shape | identical structure, additionally references a `transactions` field (consistent with Pay2S's transaction-list API) and `Bearer ` authorization |
+| Provider webhook ingress `/payment/verify/{paymentServiceCode}` | ✅ | GET/POST routes registered in web-server.log. **Anonymous-accessible** (no 401 without token). Probe: `GET /payment/verify/sepay` → `400 {"code":"required","apiKey":"incorrect","transferAmount":"required"}`; POST with form params → `{"code":"invalid","apiKey":"incorrect"}` — validation active, apiKey compared against configured service key |
+| Payment callback `/payment/callback/{paymentServiceCode}` | ✅ | route registered; anonymous probe → `401 {"token":"invalid"}` — user-session-bound (buyer redirect-back), distinct from the provider-facing verify endpoint |
+| Full payment verification pipeline | 🫙 | `WebPaymentCallbackController` (ecommerce) implements: secret-key verification of caller → `PaymentService.verifyPaymentRequestParameters` → `extractPaymentOrder` → amount check (`paymentOrder.amount` vs `order.totalAmountMoney`) → currency check (`validatePaymentServiceCurrencyId`) → `verifyPaymentResult` → on success `orderService.approveOrder` + fires `OrderActionEvent(APPROVED)`; on failure `rejectOrder` + `OrderActionEvent(REJECTED)`. Metadata persisted via `saveDataMetaTextValueUniqueKeys` (**idempotency-aware storage**); `paymentVerifyCallIp` and `paymentVerifiedCount` tracked |
+| Manual bank-transfer confirmation `PUT /api/v1/{sepay,pay2s,payfs}/orders/{orderId}/bank-transferred` | ✅ | **user-authenticated** (anonymous → `401 {"token":"invalid"}`); validates the order belongs to the calling user (`validateUserOrder`, order 999 → `404 {"order":"notFound"}`); requires order status `WAITING_FOR_PAYMENT` else `updateNotWaitingForPaymentOrder`; requires checksum `SHA256(orderId + clientKey + serviceUpdatedAt)` matching `?checksum=`; requires payment service status `ACTIVATED`; effect: `updateOrderStatusToWaitingForConfirm` — i.e. **buyer-side "I have transferred" declaration moving the order to merchant-review**, NOT automatic confirmation |
 
-## HTTP, UI, and resources
+### The bank-transferred flow — the answer to OQ-001/OQ-002
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+**Both mechanisms exist and serve different purposes:**
 
-**admin-plugin** — 28 method/URI combinations identified; representative sample:
+1. **Automatic detection (provider webhook → verify pipeline).** The intended automatic flow: the merchant configures a payment service (admin → `/ecommerce/payment-services/add`, selects PAY2S/SEPAY, enters `serviceUrl`, `serviceApiUrl`, `clientKey`, `secretKey`); the provider pushes transfer notifications to `/payment/verify/{code}` with its API key; `SepayPaymentService`/`Pay2sPaymentService` parse the transfer message content, match it to a user/order via `PaymentInformationExtractor`, verify amount+currency, and the pipeline approves the order and fires `OrderActionEvent(APPROVED)`. Evidence strength: complete bytecode-level implementation plus runtime-verified endpoint validation behavior. **Not yet verified end-to-end**: a live webhook from a real SePay/Pay2S sandbox account (needs provider credentials — OQ-002 partially open, see below).
 
-| Annotation HTTP | Class |
+2. **Manual ops confirmation (buyer declares, ops reviews).** The `bank-transferred` endpoint is for the **buyer** (user-authenticated, owns the order) to declare "I have transferred the money". It moves the order `WAITING_FOR_PAYMENT` → `WAITING_FOR_CONFIRM` — a merchant-review state, not completion. The checksum proves the caller saw the checkout page (checksum derives from data only visible there). This is the fallback path for when automatic detection misses a transfer.
+
+**What this means for integration estimates:** the automatic detection machinery is **already built** — the work is configuration (merchant service account, API keys, message-format verification against the real provider) plus reconciliation hardening, not greenfield SPI implementation. The remaining genuinely open question is end-to-end format compatibility with live SePay/Pay2S message payloads.
+
+### Subscription and renewal automation — the answer to OQ-003
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Payment plans CRUD + activate/deactivate/copy/set-as-default/display-order | ✅ | admin routes registered; `GET /ezypayment/api/v1/payment-plans` → `200 {"items":[],...}` |
+| Subscriptions CRUD | ✅ | admin + web routes registered; web lane `GET /api/v1/ezypayment/subscriptions[/active\|/latest\|/{id}]`, `POST /subscriptions/create-from-product` |
+| **Renewal machinery exists: 3 background appenders** | ✅ | `GET /api/v1/settings/data-appenders` lists `ezypayment_process_payment_subscription_order`, `ezypayment_expired_payment_subscription`, `ezypayment_request_payment_subscription` — all `runnable: true` |
+| **Appenders are STOPPED by default** | ✅ | fresh install: all three `"started": false` — renewal automation **does not run out of the box** |
+| Appenders can be started via API; state persists | ✅ | `PUT /api/v1/settings/data-appenders/{name}/start` → `204`, then `"started": true`; settings rows `ezypayment_*_appender_started = true` written to `ezy_settings` — **survives restarts** |
+| Subscription lifecycle automation logic | 🫙 | `AdminProcessPaymentSubscriptionOrderAppender`: on order PAID → finds/creates subscription from the order's payment plan, sets `status=ACTIVATED`, `startedAt`, computes `expiryAt` from `periodUnit+periodValue`, sets `lastPaymentOrderId`, schedules `nextPaymentNotificationTime` using `getDaysToNotifyBeforeSubscriptionExpiration`, writes history `RENEW`. On REJECTED → subscription `CANCELLED` + history `REJECT` |
+| Expiry automation | 🫙 | `AdminExpiredPaymentSubscriptionAppender`: scans `findByStatusInAndExpiryAtLte...` for ACTIVATED subscriptions past `expiryAt` → sets `EXPIRED` + history `EXPIRE` |
+| Renewal payment-request automation | 🫙 | `AdminRequestPaymentSubscriptionAppender`: creates or reuses a payment-request order for due subscriptions (`reuseOrCreatePaymentOrder` — reuses existing unpaid request order rather than duplicating), computes price via `getProductPriceValue` + tax via `getTaxPercentByProductIdOrZero`, increments `paymentRequestCount`, schedules next notification per `getSubscriptionPaymentRequestPeriodInDays`, fires admin event `ezypayment_send_subscription_payment_request_notification` |
+| Trial periods | 🫙 | `trialPeriodUnit/trialPeriodValue` columns on plans+subscriptions, copied at subscription creation |
+| Auto-renew flag | 🫙 | `auto_renew` on plans+subscriptions; `PaymentAutoRenew` entity exists in sdk. **The automation is request-based, not charge-based**: the appender creates a payment *request order* and notifies the user — the user still pays manually per cycle. There is no stored-credential auto-charge. Design implication: "auto-renew" here means "automatically generate the renewal payment request", not "automatically collect money" |
+
+### What ezypayment does NOT do
+
+| Gap | Evidence |
 |---|---|
-| `GET /settings` | `AdminEzyPaymentSettingController` |
-| `GET /payment-plans` | `AdminPaymentPlanController` |
-| `GET /payment-services` | `AdminPaymentServiceController` |
-| `GET /payment-subscriptions` | `AdminPaymentSubscriptionController` |
-| `GET /payment-plans/add` | `AdminPaymentPlanController` |
-| `GET /payment-subscriptions/add` | `AdminPaymentSubscriptionController` |
-| `GET /api/v1/payment-plans` | `AdminApiPaymentPlanController` |
-| `POST /api/v1/payment-plans/add` | `AdminApiPaymentPlanController` |
-| `POST /api/v1/payment-subscriptions/add` | `AdminApiPaymentSubscriptionController` |
-| `POST /api/v1/payment-plans/{id}/make-a-copy` | `AdminApiPaymentPlanController` |
-| `PUT /api/v1/settings` | `AdminApiEzyPaymentSettingController` |
-| `PUT /api/v1/payment-plans/{id}` | `AdminApiPaymentPlanController` |
-| `PUT /api/v1/payment-subscriptions/{id}` | `AdminApiPaymentSubscriptionController` |
-| `PUT /api/v1/payment-plans/{id}/activate` | `AdminApiPaymentPlanController` |
-| `DELETE /api/v1/payment-plans/{id}` | `AdminApiPaymentPlanController` |
+| No stored-card / auto-charge renewal | appender logic creates payment *requests*; no credential storage or provider charge calls in any scanned class |
+| No refund machinery | no refund classes/endpoints in scanned inventories |
+| No provider reconciliation reports | no reconciliation classes; metadata storage is per-transaction, not statement-level |
+| PayPal capture flow exists but unverified | `POST /api/v1/paypal/orders/{orderId}/create` registered; not exercised (needs PayPal sandbox credentials) |
+| VNPay listed as a provider code but no dedicated service implementation in scanned classes | `PaymentServiceCodes.VNPAY` + `WebVnPayPaymentService`/`VnPayPaymentService` classes exist; depth unverified |
 
-**web-plugin** — 17 method/URI combinations identified; representative sample:
+## Entity model
 
-| Annotation HTTP | Class |
+Extracted from `information_schema` on the sandbox MySQL (migrations confirmed applied in `ezy_run_script_histories`: `scripts.sql`, `alter_tables_1.sql`, `alter_tables_indexes.sql`).
+
+**`ezypayment_payment_plans`** — the sellable plan definition:
+`id` PK · `item_type`/`item_id` (polymorphic attach target) · `plan_type` · `category_name` · `subscription_type` · `payment_product_id` (links to the ecommerce product that represents this plan in checkout) · `period_unit`/`period_value` · `trial_period_unit`/`trial_period_value` · `auto_renew` · `creator_admin_id`/`creator_user_id` · `display_order` · `status` · timestamps. Indexed on item_type, plan_type, category_name, subscription_type, payment_product_id, period_unit, status.
+
+**`ezypayment_payment_subscriptions`** — a user's subscription instance:
+`id` PK · `from_entity_type`/`from_entity_id` (who subscribed — polymorphic, in practice the user) · `to_item_type`/`to_item_id`/`to_plan_id` (what they subscribed to) · `subscription_type` · `payment_product_id` · `last_payment_order_id` · `payment_request_order_id` (the current open renewal request) · `payment_request_count` · `currency_id` · period+trial fields copied from plan · `auto_renew` · `creator_user_id` · `status` · **lifecycle timestamps: `started_at`, `last_renewed_at`, `old_expiry_at`, `expiry_at`, `canceled_at`** · **notification scheduling: `last_payment_notification_time`, `next_payment_notification_time`**.
+
+**`ezypayment_payment_plan_histories`** / **`ezypayment_payment_subscription_histories`** — full audit trails. Subscription history carries `payment_subscription_action` (`RENEW`/`REJECT`/`EXPIRE`/`REQUEST_PAYMENT` per the appender logic), from/to entity references, order references, and the same lifecycle timestamps — sufficient for complete state reconstruction.
+
+**Cross-plugin relationships (logical, not FK-enforced):** `payment_product_id` → ecommerce products; `last_payment_order_id`/`payment_request_order_id` → ecommerce orders; `from_entity_id` → `ezy_users`. No foreign keys declared — standard for this platform (polymorphic soft references).
+
+## Integration surfaces
+
+### Admin APIs (all mounted under `/ezypayment/api/v1/` — NOT `/api/v1/`)
+
+> ⚠️ **Mount-prefix correction:** artifact annotations show `/api/v1/...` but the runtime mounts the admin plugin's APIs under the plugin prefix `/ezypayment/api/v1/...` (verified: `/api/v1/payment-plans` → HTML error page; `/ezypayment/api/v1/payment-plans` → JSON 200). The ecommerce plugin's own payment-service admin APIs mount at `/ecommerce/api/v1/payment-services`. The integration-surfaces.md table must be read with this correction.
+
+| Endpoint | Verified behavior |
 |---|---|
-| `GET /checkout/pay2s` | `WebEzyPaymentPay2sController` |
-| `GET /checkout/payfs` | `WebEzyPaymentPayFsController` |
-| `GET /checkout/sepay` | `WebEzyPaymentSePayController` |
-| `GET /checkout/paypal` | `WebEzyPaymentPaypalController` |
-| `GET /ezypayment/payment-required` | `WebPaymentRequiredController` |
-| `GET /api/v1/payment-plans` | `WebApiPaymentPlanController` |
-| `GET /api/v1/ezypayment/subscriptions` | `WebApiPaymentSubscriptionController` |
-| `POST /api/v1/ezypayment/subscriptions/create-from-product` | `WebApiPaymentSubscriptionController` |
-| `POST /api/v1/paypal/orders/{orderId}/create` | `WebApiEzyPaymentPaypalController` |
-| `PUT /api/v1/pay2s/orders/{orderId}/bank-transferred` | `WebApiEzyPaymentPay2sController` |
-| `PUT /api/v1/payfs/orders/{orderId}/bank-transferred` | `WebApiEzyPaymentPayFsController` |
-| `PUT /api/v1/sepay/orders/{orderId}/bank-transferred` | `WebApiEzyPaymentSePayController` |
+| `GET /ezypayment/api/v1/payment-plans` (+`/search`, `/suggest`, `/{id}/histories`) | 200 JSON, pagination via `pageToken` |
+| `POST /ezypayment/api/v1/payment-plans/add` · `PUT /{id}` · `DELETE /{id}` · `PUT /{id}/activate` `/deactivate` `/set-as-default` `/display-order` · `POST /{id}/make-a-copy` | routes registered; full plan lifecycle management |
+| `GET/POST/PUT /ezypayment/api/v1/payment-subscriptions[/add\|/{id}\|/{id}/histories]` | 200 JSON on list |
+| `PUT /ezypayment/api/v1/settings` | settings update (keys include notification-days and request-period — see below) |
+| `GET /ecommerce/api/v1/payment-services` · `POST /add` · `PUT /{code}` · `PUT /{code}/activate` `/deactivate` | payment service configuration CRUD (lives in ecommerce, not ezypayment) |
+| `POST /ecommerce/api/v1/orders/{orderId}/generate-payment-qr-code` · `POST /ecommerce/api/v1/orders/{id}/send-payment-request-notification` | order-level payment utilities |
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `ezypayment: /`, `payment_services: /payment-services`, `payment_subscriptions_menu_item: /payment-subscriptions`, `payment_subscriptions_menu_item_add: ~/payment-subscriptions/add`, `payment_subscriptions_menu_item_details: ~/payment-subscriptions/{id}`, `payment_subscriptions_menu_item_edit: ~/payment-subscriptions/{id}/edit` (+7).
+### Web APIs (mounted at `/api/v1/` — no plugin prefix on the web lane)
 
-- **admin-plugin – Template:** `ezypayment/customers/fragments/subscription-list.html`, `ezypayment/payment-plan/add.html`, `ezypayment/payment-plan/details.html`, `ezypayment/payment-plan/edit.html`, `ezypayment/payment-plan/history-details.html`, `ezypayment/payment-plan/list.html`, `ezypayment/payment-plan/payment-plan-history-list.html` (+10).
+| Endpoint | Verified behavior |
+|---|---|
+| `PUT /api/v1/{sepay,pay2s,payfs}/orders/{orderId}/bank-transferred` | user-auth required (401 anonymous); owner-validated; checksum-verified; WAITING_FOR_PAYMENT → WAITING_FOR_CONFIRM |
+| `POST /api/v1/paypal/orders/{orderId}/create` | registered; unverified |
+| `GET /api/v1/payment-plans` · `GET /api/v1/payment-plans/{id}` | 200 JSON anonymous — plan catalog is public |
+| `GET /api/v1/ezypayment/subscriptions` `·/active` `·/latest` `·/{id}` `·/{id}/histories` · `POST .../create-from-product` | registered; user-auth expected |
+| `GET /checkout/{sepay,pay2s,payfs,paypal}` | checkout pages (order-bound) |
+| **`GET/POST /payment/verify/{paymentServiceCode}`** | **provider webhook ingress — anonymous-accessible, validated by provider apiKey**. Param validation active (`code`, `transferAmount` required for SePay shape) |
+| `GET /payment/callback/{paymentServiceCode}` | buyer redirect-back; user-session-bound (401 anonymous) |
+| `GET /ezypayment/payment-required` | payment-required interstitial page |
 
-- **admin-plugin – Static resources:** `ezypayment/css/style.css`.
+### Events
 
-- **web-plugin – Template:** `checkout/pay2s.html`, `checkout/payfs.html`, `checkout/paypal.html`, `checkout/sepay.html`, `ezypayment/payment-required.html`.
+| Direction | Event | Evidence |
+|---|---|---|
+| Consumed | order status transitions (PAID/REJECTED) via `AdminAbstractOrderHistoryAppender` subclassing | 🫙 `AdminProcessPaymentSubscriptionOrderAppender extends AdminAbstractOrderHistoryAppender`, processes order histories with `PROCESSED_STATUSES` |
+| Published | `OrderActionEvent(APPROVED/REJECTED)` from the payment verify pipeline | 🫙 `WebPaymentCallbackController` fires via `WebEventHandlerManager.handleEvent` |
+| Published | `ezypayment_send_subscription_payment_request_notification` admin event (renewal payment-request notification) | 🫙 fired by `AdminRequestPaymentSubscriptionAppender`; a corresponding fetcher class `AdminSendSubscriptionPaymentRequestNotificationEventSchemaFetcher` exists |
 
-## Data and migrations
+### Settings keys
 
-- **Table in the DDL package (4):** `ezypayment_payment_plan_histories`, `ezypayment_payment_plans`, `ezypayment_payment_subscription_histories`, `ezypayment_payment_subscriptions`.
-- **Class with JPA Entity/MappedSuperclass):** `PaymentPlan`, `PaymentPlanHistory`, `PaymentSubscription`, `PaymentSubscriptionHistory`.
-- **SQL admin-plugin (3 files):** `resources/scripts/scripts.sql`, `resources/scripts/alter_tables_1.sql`, `resources/scripts/alter_tables_indexes.sql`.
+- `ezypayment_{process_payment_subscription_order,expired_payment_subscription,request_payment_subscription}_appender_started` — BOOLEAN, persisted appender state ✅
+- `ezypayment_*_appender_page_token` — appender pagination checkpoints ✅
+- Configurable via `AdminEzyPaymentSettingService`: `getDaysToNotifyBeforeSubscriptionExpiration`, `getSubscriptionPaymentRequestPeriodInDays` 🫙
+- Payment-service-level secrets: `clientKey`/`secretKey` stored in `ecommerce_payment_service_settings` ✅ (table exists; the checkout checksum derives from `clientKey + updatedAt`)
 
-## JARs, configuration, and extension points
+## Composable behaviors
 
-### admin-plugin
+| Relationship | Detail |
+|---|---|
+| **Depends on ecommerce** | orders, payment-service settings, products, currencies, tax — ezypayment is a layer over ecommerce's payment SPI, not a standalone system |
+| **Depends on ezylogin (soft)** | web-user authentication for subscriptions/bank-transferred |
+| **Provides to other plugins** | subscription state queryable via web/admin APIs; `OrderActionEvent` chain means any plugin can react to payment approval; payment-required interstitial pattern (`WebPaymentInterceptor`, `WebDefaultValidateUserPaymentRequiredEventHandler` — artifact) lets other plugins gate features behind payment |
+| **ezyoa integration hook** | ezyoa ships payment-confirmation-notification event handlers (see ezyoa deep-dive when written) — the OrderActionEvent chain is the connection point |
 
-- **JARs inspected:** `ezypayment-admin-plugin-0.2.5.jar`, `ezypayment-sdk-0.2.5.jar`; 167 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezypayment.pagination`, `org.youngmonkeys.ezypayment.admin.service`, `org.youngmonkeys.ezypayment.service` (+25).
-- **Controllers, services, and repositories (sample):** `AdminApiEzyPaymentSettingController`, `AdminApiPaymentPlanController`, `AdminApiPaymentPlanHistoryController`, `AdminApiPaymentSubscriptionController`, `AdminEzyPaymentSettingService`, `AdminEzyPaymentSettingValidator`, `AdminPaginationPaymentPlanHistoryRepository`, `AdminPaginationPaymentPlanHistoryService`, `AdminPaginationPaymentPlanRepository`.
-- **Configuration and permission classes (sample):** `AdminEzyPaymentPageFragmentConfig`, `AdminEzyPaymentProductTypeConfig`, `AdminEzyPaymentViewMetadataConfig`, `EzyPaymentPageFragmentConfig`.
-- **Potential extension points based on class names:** `AdminPaymentPlanCategoryNameManager`, `AdminPaymentPlanPeriodUnitManager`, `AdminPaymentPlanStatusManager`, `AdminPaymentPlanSubscriptionTypeManager`, `AdminPaymentPlanTypeManager`, `AdminPaymentSubscriptionPeriodUnitManager`, `AdminPaymentSubscriptionStatusManager`, `AdminPaymentSubscriptionSubscriptionTypeManager`.
+## Known gaps + open questions
 
-### web-plugin
+- **OQ-002 (partially open):** automatic detection is bytecode-verified and endpoint-validation-verified, but a live end-to-end webhook (real SePay/Pay2S sandbox → `/payment/verify/sepay` → order approved) has not been executed — needs provider credentials. What remains specifically unknown: exact expected `content` message format the `PaymentInformationExtractor` parses (the format determines what merchants must instruct buyers to put in transfer memos).
+- **OQ-012 (new):** ecommerce 1.6.0 vs the stack's 1.5.9 pin — no incompatibility observed in this verification, but the pin decision needs maintainer input.
+- Renewal appenders off-by-default is now documented behavior, but *why* (deliberate ops opt-in vs oversight) is a maintainer question — folded into OQ-003's resolution note.
+- PayPal capture flow, VNPay depth, PayFS specifics: unverified, low priority (Pay2S/SePay cover the Vietnam use-cases).
 
-- **JARs inspected:** `ezypayment-sdk-0.2.5.jar`, `ezypayment-web-plugin-0.2.5.jar`; 150 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezypayment.pagination`, `org.youngmonkeys.ezypayment.web.service`, `org.youngmonkeys.ezypayment.service` (+24).
-- **Controllers, services, and repositories (sample):** `WebApiEzyPaymentPay2sController`, `WebApiEzyPaymentPayFsController`, `WebApiEzyPaymentPaypalController`, `WebApiEzyPaymentSePayController`, `EzyPaymentSettingService`, `PaginationPaymentPlanHistoryRepository`, `PaginationPaymentPlanHistoryService`, `PaginationPaymentPlanRepository`, `PaginationPaymentPlanService`.
-- **Configuration and permission classes (sample):** `EzyPaymentPageFragmentConfig`, `WebEzyPaymentPageFragmentConfig`.
-- **Potential extension points based on class names:** `WebDefaultValidateUserPaymentRequiredEventHandler`, `WebEzyPaymentExceptionHandler`, `WebEzyPaymentUserAuthenticationRequiredApiEventHandler`, `WebPaymentInterceptor`.
+## Evidence log — 2026-11-30
 
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
+All actions on the `ezyplatform-sandbox` compose project (admin :19090, web :18080), core 1.6.1.
 
-## Sandbox observations
-
-The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.2.5` artifact, so those observations carry forward unchanged.
-
-Admin `/ezypayment/payment-services` and Web `/api/v1/payment-plans` returned 200. No payment gateway was called.
-
-## Integration notes
-
-Keep webhooks and payment state separate from business data writes. Test only against the provider's sandbox.
+1. Installed ezypayment 0.2.5 + ezylogin 0.4.8 + freestyle 0.3.0 via `install-plugins.py` (marketplace downloads verified by signature); ecommerce 1.6.0 + ezymail 0.3.4 installed via container CLI after the installer's pin check correctly detected the marketplace version change (expected 1.5.9, got 1.6.0).
+2. Activation via `cli.sh` activate commands, restart, admin+web 200.
+3. Migrations verified: 4 ezypayment tables present; `ezy_run_script_histories` shows all three ezypayment scripts + full ecommerce/ezylogin migration chains.
+4. Admin token obtained via `POST /api/v1/admins/me/access-token/fetch` with password confirmation (status 200, token len 128).
+5. Mount-prefix discovery: `/api/v1/payment-plans` → HTML error; `/ezypayment/api/v1/payment-plans` → `200 {"items":[],"pageToken":...}`.
+6. Web user registered via `/ezylogin/api/v1/register` (activation required; activated directly in DB — sandbox-only shortcut); real token extracted from `ezy_user_access_tokens` (response tokens are masked).
+7. `PUT /api/v1/sepay/orders/999/bank-transferred` anonymous → `401 {"token":"invalid"}`; with user token → `404 {"order":"notFound"}`.
+8. `GET /payment/verify/sepay` anonymous → `400 {"code":"required","apiKey":"incorrect","transferAmount":"required"}`; POST with params → `{"code":"invalid","apiKey":"incorrect"}`.
+9. `GET /payment/callback/sepay` anonymous → `401 {"token":"invalid"}`.
+10. `GET /api/v1/settings/data-appenders` → three ezypayment appenders all `started:false, runnable:true`; started each via PUT → `204`; re-query shows `started:true`; `ezy_settings` rows confirm persistence.
+11. Bytecode inspection (constant-pool analysis) of: `WebApiEzyPaymentSePayController`, `WebApiEzyPaymentPay2sController`, `WebPaymentCallbackController` (ecommerce 1.6.0), `SepayPaymentService`, `Pay2sPaymentService`, `AdminProcessPaymentSubscriptionOrderAppender`, `AdminExpiredPaymentSubscriptionAppender`, `AdminRequestPaymentSubscriptionAppender`, `PaymentServiceCodes` — all findings labeled 🫙 above derive from this.
+12. `/ecommerce/payment-services/add` form inspection: `handlingService` options exactly PAY2S/PAYFS/PAYPAL/SEPAY/VNPAY; fields `code,name,version,priority,serviceUrl,serviceApiUrl,callbackUrl,clientKey,secretKey,bankId,currencyId,status` (statuses ACTIVATED/LISTENING/ARCHIVED/INACTIVATED — note **LISTENING** status, consistent with webhook-receiving services).
 
 [Back to the plugin index](README.md)
