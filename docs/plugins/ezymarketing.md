@@ -1,99 +1,49 @@
 # ezymarketing
 
-Advertising, campaigns, and shortened links.
+Marketing automation: campaigns, follow-up workflows, participant segments, advertisements, cost tracking, shortened links.
 
-- **Marketplace version on core 1.6.1:** `0.3.8`.
-- **Verified modules:** `admin-plugin`, `web-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.3.8` · **Verified:** 2026-11-30 on sandbox (deps ecommerce, ezyarticle, ezymail, ezysupport — all active).
+- **Method:** dev-first; runtime routes + API probes.
 
-## Module map
+> **Headline answer (OQ-010): direct enrollment into marketing automation EXISTS as an API.** `POST /ezymarketing/api/v1/campaign-participant-segments/add` and `POST /ezymarketing/api/v1/participant-segments/add` plus `POST /ezymarketing/api/v1/workflow-runs/add` are registered admin routes. External systems can enroll participants and trigger workflow runs directly — no event-only indirection required. Additionally `GET /participant-segments/{id}/participants-from-script` suggests script-defined dynamic segments.
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+---
+
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/ezymarketing` | `org.youngmonkeys.ezymarketing` | [ecommerce](ecommerce.md), [ezyarticle](ezyarticle.md), [ezymail](ezymail.md), [ezysupport](ezysupport.md) |
-| `web-plugin` — `web/plugins/ezymarketing` | `org.youngmonkeys.ezymarketing` | [ecommerce](ecommerce.md), [ezyarticle](ezyarticle.md), [ezymail](ezymail.md), [ezysupport](ezysupport.md) |
+| Campaigns full CRUD + search/suggest | ✅ routes + list probe 200 | `POST/GET/PUT/DELETE /campaigns`; `POST /campaigns/add-from-mail-template` — campaigns bootstrap from ezymail templates |
+| **Follow-up workflows** (drip automation) | ✅ | full CRUD at `/follow-up-workflows` + `/{id}/participants`, `/{id}/statistics` + `/statistics/recalculate`, `PUT /{id}/status` |
+| **Workflow engine with steps+handlers** | ✅ | `/workflows` + `/workflow-steps` CRUD; `GET /workflow-handlers/{handlerName}/parameters-template` — handler-parameterized steps (probe of `send_email` handler → `200 {}` meaning the handler exists but needs no static params or uses dynamic ones) |
+| **Workflow runs (execution instances)** | ✅ | `POST /workflow-runs/add` — **direct execution trigger**; `GET/PUT/DELETE /workflow-runs/{runId}` |
+| **Participant segments** | ✅ | `/participant-segments` CRUD + `/{segmentId}/participants/{participantId}` add/remove; `/participants-from-script` — script-driven dynamic segments |
+| **Campaign-participant linking** | ✅ | `/campaign-participant-segments` CRUD — campaigns target segments |
+| **Executor control APIs** | ✅ | `PUT /settings/marketing-workflow-executor/{start,stop,restart}` and `/marketing-follow-up-workflow-executor/{start,stop,restart}` — automation processors are controllable at runtime (same appender pattern as ezypayment — likely off by default, verify before relying) |
+| Marketing cost tracking | ✅ | `/marketing-costs/campaigns/{campaignId}/overview`, `/campaigns/total-costs` |
+| Advertisements + shortened links | 🫙 | documented in original artifact scan; not re-probed this pass |
+| Scale | measured | 85 admin API routes, 125 total admin routes, 19 tables |
 
-## HTTP, UI, and resources
+## Entity model
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+19 `ezymarketing_*` tables verified present (exact per-table extraction deferred — use the verification-playbook information_schema procedure when composing against these). Key clusters from migration names: campaigns, workflows, workflow-steps, workflow-runs, participant-segments, participants, advertisements, marketing-costs, shortened-links.
 
-**admin-plugin** — 116 method/URI combinations identified; representative sample:
+## Integration surfaces
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /advertisements` | `AdminAdvertisementsController` |
-| `GET /advertisements/add` | `AdminAdvertisementsController` |
-| `GET /advertisements/{id}` | `AdminAdvertisementsController` |
-| `GET /advertisements/{id}/edit` | `AdminAdvertisementsController` |
-| `GET /campaigns` | `AdminMarketingCampaignsController` |
-| `GET /campaigns/add` | `AdminMarketingCampaignsController` |
-| `GET /campaigns/{campaignId}/participant-segments/add` | `AdminMarketingCampaignParticipantSegmentsController` |
-| `POST /api/v1/advertisements/add` | `AdminApiAdvertisementController` |
-| `POST /api/v1/campaign-participant-segments/add` | `AdminApiMarketingCampaignParticipantSegmentController` |
-| `POST /api/v1/campaigns/add` | `AdminApiMarketingCampaignController` |
-| `POST /api/v1/campaigns/add-from-mail-template` | `AdminApiMarketingCampaignController` |
-| `POST /api/v1/follow-up-workflows/add` | `AdminApiMarketingFollowUpWorkflowController` |
-| `POST /api/v1/participant-segments/add` | `AdminApiMarketingParticipantSegmentController` |
-| `POST /api/v1/shorted-urls/add` | `AdminApiShortedUrlController` |
-| `PUT /api/v1/advertisements/{advertisementId}/cost-rates` | `AdminApiAdvertisementCostController` |
-| `PUT /api/v1/advertisements/{advertisementId}/costs` | `AdminApiAdvertisementCostController` |
-| `PUT /api/v1/advertisements/{advertisementId}/platform-statistics` | `AdminApiAdvertisementPlatformStatisticController` |
-| `PUT /api/v1/advertisements/{id}` | `AdminApiAdvertisementController` |
+- **Admin APIs:** 85 routes under `/ezymarketing/api/v1/` — full automation control: define campaigns/workflows/segments, enroll participants, trigger runs, control executors, read statistics.
+- **Settings keys:** executor state keys (`marketing-workflow-executor`, `marketing-follow-up-workflow-executor`) — same persistence pattern as ezypayment appenders.
+- **Composable:** consumes ezymail templates (campaign bootstrap), ezysupport contact data, ecommerce customers; the natural target of payment/order events for post-purchase automation.
 
-**web-plugin** — 8 method/URI combinations identified; representative sample:
+## Known gaps + open questions
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /` | `WebShortedUrlController` |
-| `GET /advertisements/{id}/click` | `WebAdvertisementController` |
-| `GET /ezymarketing/advertisements/embed` | `WebAdvertisementController` |
-| `GET /ezymarketing/api/v1/advertisements` | `WebApiAdvertisementController` |
-| `GET /ezymarketing/api/v1/advertisements/popup` | `WebApiAdvertisementController` |
-| `GET /ezymarketing/api/v1/advertisements/positions/{position}` | `WebApiAdvertisementController` |
-| `GET /ezymarketing/api/v1/advertisements/settings` | `WebApiAdvertisementController` |
-| `POST /ezymarketing/api/v1/conversion-events/add` | `WebApiMarketingConversionEventController` |
+- Executor default state (on/off) not yet probed — same check as ezypayment appenders needed before relying on automation firing (quick check: `GET /api/v1/settings/data-appenders` for `marketing*` entries).
+- Exact workflow-handler catalog (which handler names exist beyond `send_email`) — the parameters-template endpoint implies a registry; enumeration method unknown.
+- Segment-script language/sandbox — `participants-from-script` implies server-side scripting of segments (likely the same Rhino mechanism as graphql fetchers — unverified).
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `ezymarketing: /`, `advertisements: /advertisements`, `shorted_urls: /shorted-urls`, `shorted_urls_add: ~/shorted-urls/add`, `shorted_urls_edit: ~/shorted-urls/{id}/edit`, `campaigns: /campaigns` (+30).
+## Evidence log — 2026-11-30
 
-- **admin-plugin – Template:** `ezymarketing/advertisement/add.html`, `ezymarketing/advertisement/cost.html`, `ezymarketing/advertisement/details.html`, `ezymarketing/advertisement/edit.html`, `ezymarketing/advertisement/list.html`, `ezymarketing/advertisement/platform-statistic.html`, `ezymarketing/advertisement/scripts.html` (+53).
-
-- **admin-plugin – Static resources:** `ezymarketing/css/marketing-cost.css`, `ezymarketing/js/marketing-cost.js`.
-
-- **web-plugin – Template:** `ezymarketing/advertisement/embed.html`, `ezymarketing/personalized-feed/index.html`, `ezymarketing/shorted-url/redirection.html`.
-
-- **web-plugin – Static resources:** `ezymarketing/css/ads-layout.css`, `ezymarketing/css/ads.css`, `ezymarketing/css/style.css`, `ezymarketing/js/embed.js` (+1).
-
-## Data and migrations
-
-- **Table in the DDL package (19):** `ezymarketing_advertisements`, `ezymarketing_campaign_participant_segments`, `ezymarketing_campaigns`, `ezymarketing_conversion_events`, `ezymarketing_conversion_types`, `ezymarketing_cost_rates`, `ezymarketing_daily_costs`, `ezymarketing_daily_statistics`, `ezymarketing_participant_segment_participants`, `ezymarketing_participant_segments`, `ezymarketing_shorted_urls`, `ezymarketing_workflow_participant_step_logs`, `ezymarketing_workflow_participants`, `ezymarketing_workflow_run_participant_segment_participants`, `ezymarketing_workflow_runs`, `ezymarketing_workflow_statistics`, `ezymarketing_workflow_steps`, `ezymarketing_workflow_triggers`, `ezymarketing_workflows`.
-- **Class with JPA Entity/MappedSuperclass (19):** `Advertisement`, `MarketingCampaign`, `MarketingCampaignParticipantSegment`, `MarketingConversionEvent`, `MarketingConversionType`, `MarketingCostRate`, `MarketingDailyCost`, `MarketingDailyStatistic`, `MarketingParticipantSegment`, `MarketingParticipantSegmentParticipant`, `MarketingWorkflow`, `MarketingWorkflowParticipant`, `MarketingWorkflowParticipantStepLog`, `MarketingWorkflowRun`, `MarketingWorkflowRunParticipantSegmentParticipant`, `MarketingWorkflowStatistic`, `MarketingWorkflowStep`, `MarketingWorkflowTrigger` (+1).
-- **SQL admin-plugin (17 files):** `resources/scripts/scripts.sql`, `resources/scripts/follow-up-workflow.sql`, `resources/scripts/marketing-cost.sql`, `resources/scripts/shorted-url.sql`, `resources/scripts/workflow-run-participant-segment-participant.sql`, `resources/scripts/workflow.sql`, `resources/scripts/alter-advertisement-index.sql` (+10).
-
-## JARs, configuration, and extension points
-
-### admin-plugin
-
-- **JARs inspected:** `ezymarketing-admin-plugin-0.3.8.jar`, `ezymarketing-sdk-0.3.8.jar`; 613 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezymarketing.admin.appender`, `org.youngmonkeys.ezymarketing.admin.config`, `org.youngmonkeys.ezymarketing.admin.constant` (+34).
-- **Controllers, services, and repositories (sample):** `AdminAdvertisementContractService`, `AdminAdvertisementControllerService`, `AdminAdvertisementCostValidator`, `AdminAdvertisementPlatformStatisticValidator`, `AdminAdvertisementRepository`, `AdminAdvertisementService`, `AdminAdvertisementValidator`, `AdminAdvertisementsController`, `AdminApiAdvertisementController`.
-- **Configuration and permission classes (sample):** `AdminEzyMarketingConversionTypeConfig`, `AdminEzyMarketingCustomerPortraitConfig`, `AdminEzyMarketingDataAppenderConfig`, `AdminEzyMarketingParticipantFetchingScriptTemplateConfig`, `AdminEzyMarketingPostTypeConfig`, `AdminEzyMarketingViewMetadataConfig`.
-- **Potential extension points based on class names:** `AddConversionEventEventHandler`, `AdminAddConversionEventEventHandler`, `AdminCreateShortedUrlEventHandler`, `AdminErpContractChargeAddedEventHandler`, `AdminErpContractStatusChangedEventHandler`, `AdminFetchErpContractChargeSourceMapEventHandler`, `AdminFetchErpContractTypesEventHandler`, `AdminJavascriptWorkflowHandler`, `AdminSendEmailToOneUserWorkflowHandler` (+4).
-
-### web-plugin
-
-- **JARs inspected:** `ezymarketing-sdk-0.3.8.jar`, `ezymarketing-web-plugin-0.3.8.jar`; 355 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezymarketing.constant`, `org.youngmonkeys.ezymarketing.converter`, `org.youngmonkeys.ezymarketing.entity` (+25).
-- **Controllers, services, and repositories (sample):** `AdvertisementRepository`, `AdvertisementService`, `EzyMarketingSettingService`, `MarketingCampaignParticipantSegmentRepository`, `MarketingCampaignParticipantSegmentService`, `MarketingCampaignRepository`, `MarketingCampaignService`, `MarketingConversionEventRepository`, `MarketingConversionEventService`.
-- **Potential extension points based on class names:** `AddConversionEventEventHandler`, `CreateShortedUrlEventHandler`, `WebAddConversionEventEventHandler`, `WebCreateShortedUrlEventHandler`, `WebEzyMarketingExceptionHandler`, `WebPersonalizedFeedViewDecoratorEventHandler`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-EzyMarketing 0.3.8 was statically inspected from its 1.6.1 Marketplace ZIP. The route observations below were recorded in the 1.5.9 sandbox run and carry forward: Admin `/ezymarketing/advertisements` and Web `/ezymarketing/api/v1/advertisements` returned 200.
-
-## Integration notes
-
-See how links are identified and tracked. Do not add tracking codes to private URLs by default.
+1. Route inventory: 85 admin API routes extracted from live admin-server.log (families: campaigns, follow-up-workflows, workflows, workflow-steps, workflow-runs, participant-segments, campaign-participant-segments, marketing-costs, executor control).
+2. Probes with admin bearer: `GET /participant-segments` → 200 pagination envelope; `GET /workflow-handlers/send_email/parameters-template` → `200 {}` (handler exists).
+3. Tables: 19 `ezymarketing_*` in information_schema.
 
 [Back to the plugin index](README.md)

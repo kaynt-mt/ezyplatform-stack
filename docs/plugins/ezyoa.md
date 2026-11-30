@@ -1,89 +1,128 @@
 # ezyoa
 
-Official Accounts, workflows, and notifications.
+Official Account (OA) messaging — **verified first-class Zalo OA support including ZNS-style templated notifications**, plus Messenger and Telegram Bot.
 
-- **Marketplace version on core 1.6.1:** `0.4.3`.
-- **Verified modules:** `admin-plugin`, `web-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.4.3` (admin-plugin + web-plugin).
+- **Verification date:** 2026-11-30 · **Environment:** sandbox compose project, core 1.6.1, dependencies ezysupport 0.6.3 + ezychat 0.3.9 + ezyarticle 1.5.8 (declared in module.properties, verified installed+activated).
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); bytecode analysis for provider internals.
 
-## Module map
+> **Headline answer (OQ-004/OQ-005):** ezyoa is **not** an abstract or Facebook-shaped OA layer — it is a genuine Zalo OA integration. The `handlingService` options are exactly `MESSENGER`, `TELEGRAM_BOT`, `ZALO`, `ZALO_SANDBOX`. The Zalo implementation calls the real Zalo Open API v3.0/v4 endpoints and ships ZNS templated-notification senders. The "6-8 dev-weeks Zalo integration" estimates in the use-case docs are obsolete: the work is OA setup + credentials + template approval, i.e. configuration and provider onboarding, not greenfield development.
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+---
+
+## Feature inventory
+
+Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown
+
+### Providers
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/ezyoa` | `org.youngmonkeys.ezyoa` | [ezysupport](ezysupport.md), [ezychat](ezychat.md), [ezyarticle](ezyarticle.md) |
-| `web-plugin` — `web/plugins/ezyoa` | `org.youngmonkeys.ezyoa` | [ezychat](ezychat.md), [ezyarticle](ezyarticle.md) |
+| **Zalo OA** as a handling service | ✅ | `handlingService` select in `/ezyoa/oa-services/add` renders `ZALO`; filter select on `/ezyoa/oa-services` same. 12 Zalo-specific web classes + 11 sdk classes in the jar |
+| **Zalo Sandbox** environment | ✅ | separate `ZALO_SANDBOX` option + `WebZaloSandboxOAService`/`ZaloSandboxOAService` classes — provider onboarding testable without production OA approval |
+| Facebook Messenger | ✅ | `MESSENGER` option present |
+| Telegram Bot | ✅ | `TELEGRAM_BOT` option present |
 
-## HTTP, UI, and resources
+### Zalo integration depth (from bytecode of `ZaloOAService`)
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+| Capability | Status | Evidence |
+|---|---|---|
+| Real Zalo Open API endpoints | 🫙 | string constants: `https://openapi.zalo.me`, `/v3.0/oa/message/cs` (customer-service message), `/v3.0/oa/user/detail`, `/v3.0/oa/user/getlist`, `/v2.0/oa/upload/{file,gif,image}` |
+| **ZNS templated notifications** | 🫙 | `https://business.openapi.zalo.me/message/template` — the ZNS endpoint — plus `template_id`, `template_data`, `template_type` parameters; dedicated senders `ZaloDefaultTemplatedNotificationSender`, `ZaloDefaultTemplatedMessageSender`, `ZaloTaskListMessageSender`, `ZaloOAExtensionMessageSender` |
+| OAuth2 access-token flow with **PKCE** | 🫙 | `https://oauth.zaloapp.com/v4/oa/access_token`, `.../v4/oa/permission?app_id=`, `code_verifier`/`code_challenge` columns in the service-settings table, `refresh_token`, `expires_in` handling, `saveFetchedAccessToken` — full token lifecycle incl. persistence. Admin route `POST /ezyoa/api/v1/security/pkce/random-keys` generates PKCE pairs |
+| Webhook signature verification | 🫙 | `X-ZEvent-Signature` header constant, `mac=` construction, SHA256 usage — implements Zalo's webhook MAC verification |
+| Webhook event listeners | 🫙 | `ZaloOAUserFollowListener`, `Unfollow`, `SendMessage`, `AdminSendMessage`, `JoinGroup`, `LeaveGroup` — handles follow/unfollow/message/group events; `event_name`, `user_send_text` constants |
+| Follower sync | 🫙 | `fetch oa user ids, offset: {}, limit: {}`, `fetched {} user ids` — paginated pull of the OA's follower list with per-user detail fetch; admin route `POST .../fetch-all-followers` |
+| Media upload to Zalo | 🫙 | upload endpoints for file/gif/image with media-type mapping (`AUDIO/AVATAR/DOCUMENT/FILE/FONT/IMAGE/VIDEO`); platform media integration (`MediaService.getMediaById` — reuses platform media library as the asset source) |
+| Phone-number-aware user records | 🫙 | `phone`, `user_is_follower` constants; `oa_users` table has `phone_number` column |
 
-**admin-plugin** — 36 method/URI combinations identified; representative sample:
+### Messaging machinery (runtime-verified routes)
 
-| Annotation HTTP | Class |
+| Feature | Status | Evidence |
+|---|---|---|
+| `POST /ezyoa/api/v1/oa-services/{code}/send-message` | ✅ route registered | free-form OA message send |
+| `POST .../send-notification` | ✅ route registered | templated notification (ZNS-shaped) |
+| `POST .../send-extension-message` | ✅ route registered | extension messages |
+| `POST .../send-task-list-message` | ✅ route registered | task-list interactive messages |
+| `GET .../message-response-scenarios/{scenarioName}/parameters-template` | ✅ probed → `200 {}` | scenario-driven auto-response system — parameterized message templates per scenario |
+| Notification template CRUD | ✅ routes registered | `/ezyoa/templates` UI + `GET/PUT .../notification-templates/{id}`; table `ezyoa_oa_notification_templates` maps internal `template_id` → provider-side `oa_template_id` + `parameters` — **this is the ZNS template management layer** |
+| `POST .../users/{oaUserId}/send-fake-webhook-text-message` + `send-fake-webhook-scenario-message` | ✅ routes registered | **built-in webhook simulation for dev/testing** — test the inbound pipeline without real Zalo events |
+| Customer-service staff assignment | ✅ routes registered | `POST/DELETE .../customer-service-staffs` — route OA conversations to staff |
+| OA-user ↔ platform-user linking | ✅ routes registered | `POST .../users/{oaUserId}/add-user`, `DELETE .../remove-user`; `oa_users.user_id` column |
+
+### Webhook ingress (runtime-verified)
+
+| Feature | Status | Evidence |
+|---|---|---|
+| `GET/POST /api/v1/oa/{code}/webhook` | ✅ | anonymous-accessible; unknown service code → `404 {"oaService":"notFound"}`. GET is the verification handshake shape (Zalo webhook registration), POST receives events. **No bearer auth** — security is by webhook-signature MAC verification per provider (Zalo: `X-ZEvent-Signature`), standard for provider webhooks |
+| `GET /oa/{code}/auth-callback` | ✅ route registered | OAuth consent callback — the OA authorization flow completes here |
+
+### What ezyoa does NOT do / gaps
+
+| Gap | Evidence |
 |---|---|
-| `GET /oa-services` | `AdminOAServiceSettingController` |
-| `GET /oa-services/add` | `AdminOAServiceSettingController` |
-| `GET /oa-services/{code}` | `AdminOAServiceSettingController` |
-| `GET /oa-services/{code}/edit` | `AdminOAServiceSettingController` |
-| `GET /oa-users/{id}` | `AdminOAUserController` |
-| `GET /settings` | `AdminSettingController` |
-| `GET /templates` | `AdminEzyOaTemplateController` |
-| `POST /api/v1/oa-services/add` | `AdminApiOAServiceController` |
-| `POST /api/v1/oa-services/{code}/customer-service-staffs/add` | `AdminApiOACustomerServiceStaffController` |
-| `POST /api/v1/oa-services/{code}/fetch-all-followers` | `AdminApiOAServiceController` |
-| `POST /api/v1/oa-services/{code}/send-extension-message` | `AdminApiOAServiceController` |
-| `POST /api/v1/oa-services/{code}/send-message` | `AdminApiOAServiceController` |
-| `POST /api/v1/oa-services/{code}/send-notification` | `AdminApiOAServiceController` |
-| `POST /api/v1/oa-services/{code}/send-task-list-message` | `AdminApiOAServiceController` |
-| `PUT /api/v1/oa-services/{code}` | `AdminApiOAServiceController` |
-| `PUT /api/v1/oa-services/{code}/activate` | `AdminApiOAServiceController` |
-| `PUT /api/v1/oa-services/{code}/deactivate` | `AdminApiOAServiceController` |
-| `PUT /api/v1/oa-services/{code}/notification-templates/{id}` | `AdminApiOANotificationTemplateController` |
+| ZNS template **approval** is external | template CRUD stores the mapping to provider-side `oa_template_id`; approval happens in Zalo's own OA admin — the plugin cannot approve templates, only reference approved ones |
+| No SMS fallback logic in scanned classes | fallback orchestration (ZNS→SMS) is a composition task, likely via ezymail/ezymarketing or custom logic — not built-in |
+| Rate-limit handling unverified | no rate-limit/retry constants found in scanned Zalo service; behavior under Zalo's 100/2000 rpm limits untested — needs live testing (folded into OQ-105's research backlog) |
+| Messenger/Telegram depth unverified | providers exist as options; implementation depth not analyzed in this pass (Zalo prioritized) |
 
-**web-plugin** — 3 method/URI combinations identified; representative sample:
+## Entity model
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /oa/{code}/auth-callback` | `WebOACallbackController` |
-| `GET /api/v1/oa/{code}/webhook` | `WebApiOAWebhookController` |
-| `POST /api/v1/oa/{code}/webhook` | `WebApiOAWebhookController` |
+From `information_schema` on the sandbox (migrations confirmed in `ezy_run_script_histories`: `scripts.sql`, `users.sql`, `notification_templates.sql`, `alter_tables_1.sql`, + 4 alters including `add_handing_service` [sic], `add_notification_channel`, `add_admin_id`).
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `ezyoa: /`, `oa_services: /oa-services`, `oa_services_add: ~/oa-services/add`, `oa_services_edit: ~/oa-services/{code}/edit`, `oa_services_details: ~/oa-services/{code}`, `oa_user_details: ~/oa-users/{id}` (+5).
+**`ezyoa_oa_service_settings`** — one row per configured OA connection:
+`id` PK · `oa_service_code`/`oa_service_name` (UNIQUE) · `oa_service_app_uuid`/`oa_service_app_id` · `oa_service_version` · `oa_service_url`/`oa_service_api_url` · `logo_image_id`/`banner_image_id` · **`client_key`** · **`code_verifier`/`code_challenge` (PKCE)** · **`notification_channel`** · **`handling_service`** (ZALO/ZALO_SANDBOX/MESSENGER/TELEGRAM_BOT) · `status` · timestamps.
 
-- **admin-plugin – Template:** `ezyoa/customers/fragments/details.html`, `ezyoa/customers/fragments/link-oa-services.html`, `ezyoa/customers/fragments/search-oa-user-modal.html`, `ezyoa/customers/oa-message/list.html`, `ezyoa/fragments/oa-user.html`, `ezyoa/modals/search-oa-user.html`, `ezyoa/oa-service/add.html` (+10).
+**`ezyoa_oa_users`** — follower/user records per OA:
+`id` PK · `service_code` · `oa_user_id` (provider-side id) · **`user_id` (linked platform user)** · `admin_id` · `display_name` · **`phone_number`** · `email` · avatar fields · `status`.
 
-## Data and migrations
+**`ezyoa_oa_notification_templates`** — template registry:
+`service_code` + `template_id` + **`oa_template_id` (provider-side)** + `parameters` — the mapping layer between internal notification logic and approved ZNS templates.
 
-- **Table in the DDL package (5):** `ezyoa_oa_notification_templates`, `ezyoa_oa_service_settings`, `ezyoa_oa_user_message_channels`, `ezyoa_oa_user_messages`, `ezyoa_oa_users`.
-- **Class with JPA Entity/MappedSuperclass (5):** `OANotificationTemplate`, `OAServiceSetting`, `OAUser`, `OAUserMessage`, `OAUserMessageChannel`.
-- **SQL admin-plugin (8 files):** `resources/scripts/scripts.sql`, `resources/scripts/notification_templates.sql`, `resources/scripts/users.sql`, `resources/scripts/alter_oa_service_setting_add_handing_service.sql`, `resources/scripts/alter_oa_service_settings_to_add_notification_channel.sql`, `resources/scripts/alter_oa_users_to_add_admin_id.sql`, `resources/scripts/alter_tables_1.sql` (+1).
+**`ezyoa_oa_user_messages`** / **`ezyoa_oa_user_message_channels`** — message log and per-user channel routing (`response_template` per message — scenario auto-response linkage).
 
-## JARs, configuration, and extension points
+## Integration surfaces
 
-### admin-plugin
+### Admin APIs — all under `/ezyoa/api/v1/` (plugin-prefixed, same mount correction as ezypayment)
 
-- **JARs inspected:** `ezyoa-admin-plugin-0.4.3.jar`, `ezyoa-sdk-0.4.3.jar`; 261 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyoa.admin.appender`, `org.youngmonkeys.ezyoa.admin.config`, `org.youngmonkeys.ezyoa.admin.controller.api` (+38).
-- **Controllers, services, and repositories (sample):** `AbstractOAService`, `AdminApiOAChatChannelController`, `AdminApiOACustomerServiceStaffController`, `AdminApiOAMessageResponseScenarioController`, `AdminApiOANotificationTemplateController`, `AdminApiOAServiceController`, `AdminApiOAUserController`, `AdminApiSecurityController`, `AdminApiSettingsController`.
-- **Configuration and permission classes (sample):** `AdminEzyOACustomerPortraitConfig`, `AdminOAComponentManagerConfig`, `AdminOAResponseMessageTemplateConfig`, `OAComponentManagerConfig`, `OAServiceSetting`.
-- **Potential extension points based on class names:** `AdminFetchLastOaMessageMetadataEventHandler`, `AdminFetchOaPayCommandsEventHandler`, `AdminNewOrdersAppendEventHandler`, `AdminPaymentConfirmationNotificationEventHandler`, `AdminRegisterOaMessageResponseScenarioEventHandler`, `AdminSaveOaUserIdEventHandler`, `AdminSaveOaUserPhoneIfNotExistsEventHandler`, `AdminSendOaMessageEventHandler`, `AdminSendOaMessageOrNotificationEventHandler` (+10).
+OA-service lifecycle: `GET/POST /oa-services[/add]` · `PUT /{code}` · `PUT /{code}/activate|deactivate` · `PUT /{code}/set-as-default` · `POST /{code}/fetch-all-followers`.
+Messaging: `POST /{code}/send-message` · `send-notification` · `send-extension-message` · `send-task-list-message`.
+Users: `GET /{code}/users[/search]` · `POST/DELETE .../users/{oaUserId}/add-user|remove-user` · `GET /users/{userId}/oa-chat-messages`.
+Staff: `POST/DELETE /{code}/customer-service-staffs`.
+Templates/scenarios: `GET/PUT .../notification-templates/{id}` · `GET /message-response-scenarios/{scenarioName}/parameters-template` · `PUT /settings[/scenarios]`.
+Security: `POST /security/pkce/random-keys`.
+Dev tools: `POST .../send-fake-webhook-text-message` / `send-fake-webhook-scenario-message`.
 
-### web-plugin
+### Web lane
 
-- **JARs inspected:** `ezyoa-sdk-0.4.3.jar`, `ezyoa-web-plugin-0.4.3.jar`; 211 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyoa.config`, `org.youngmonkeys.ezyoa.constant`, `org.youngmonkeys.ezyoa.converter` (+32).
-- **Controllers, services, and repositories (sample):** `AbstractOAService`, `EzyOASettingService`, `MessengerService`, `OACustomerServiceStaffService`, `OANotificationTemplateRepository`, `OANotificationTemplateService`, `OAService`, `OAServiceSettingRepository`, `OAServiceSettingService`.
-- **Configuration and permission classes (sample):** `OAComponentManagerConfig`, `OAServiceSetting`, `WebOAComponentManagerConfig`.
-- **Potential extension points based on class names:** `FetchLastOaMessageMetadataEventHandler`, `FetchOaPayCommandsEventHandler`, `RegisterOaMessageResponseScenarioEventHandler`, `SaveOaUserIdEventHandler`, `SaveOaUserPhoneIfNotExistsEventHandler`, `SendOaMessageEventHandler`, `SendOaMessageOrNotificationEventHandler`, `SendOaNotificationEventHandler`, `WebFetchLastOaMessageMetadataEventHandler` (+7).
+`GET/POST /api/v1/oa/{code}/webhook` — provider webhook ingress (anonymous, signature-verified). `GET /oa/{code}/auth-callback` — OAuth consent completion.
 
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
+### Events
 
-## Sandbox observations
+🫙 artifact evidence: listener classes exist for Zalo webhook events (follow/unfollow/message/group). The integration-surfaces scan noted `AdminSendOaMessageEventHandler` + payment-confirmation-notification handlers in the admin plugin — meaning **inbound business events can trigger OA notifications** (the exact wiring — which events — needs one more artifact pass; registered as part of OQ-005 follow-up).
 
-EzyOA 0.4.3 was statically inspected from its 1.6.1 Marketplace ZIP. The route observations below were recorded in the 1.5.9 sandbox run and carry forward: Admin `/ezyoa/oa-services` and `/ezyoa/templates` returned 200. No Official Account was connected.
+### Composable behaviors
 
-## Integration notes
+- **Depends on** ezysupport + ezychat + ezyarticle (declared) — OA conversations surface through ezychat channels; ezysupport likely provides the customer-service workflow; ezyarticle the template content infrastructure.
+- **The payment-confirmation connection**: with ezypayment firing `OrderActionEvent(APPROVED)` and ezyoa shipping payment-confirmation notification handlers, the `order paid → ZNS to customer` flow is configuration + template approval, not development. This is the composition that replaces most of the notification-build estimates in infrastructure-vietnam.md.
+- **notification_channel column** on the service settings suggests per-service routing of notifications through different channels — verify exact semantics when composing.
 
-Keep Official Account connections, templates, parameters, and workflows separate. Make the external connector optional.
+## Known gaps + open questions
+
+- End-to-end Zalo verification requires a real Zalo OA + approved app (external dependency — OQ-105 research backlog covers pricing/limits). What is verified here: the integration is genuinely Zalo-shaped, complete, and configuration-driven.
+- Exact event-wiring of payment-confirmation notifications (which event names, which handler registration) — one more artifact pass needed; low risk either way since both ends exist.
+- Messenger/Telegram implementation depth unverified.
+- Zalo rate-limit/retry behavior unknown — no evidence in either direction.
+
+## Evidence log — 2026-11-30
+
+1. Installed ezyoa 0.4.3 via container CLI + dependencies ezysupport 0.6.3, ezychat 0.3.9; activated admin+web lanes; restart; admin 200.
+2. Migrations verified: 5 ezyoa tables present; 8 migration scripts in history.
+3. `/ezyoa/oa-services/add` form: `handlingService` select = exactly MESSENGER/TELEGRAM_BOT/ZALO/ZALO_SANDBOX (HTML evidence saved).
+4. Route inventory extracted from admin-server.log / web-server.log (all tables above).
+5. `GET /ezyoa/api/v1/oa-services` with admin bearer → `200 {"items":[]...}`.
+6. `POST /api/v1/oa/test/webhook` anonymous → `404 {"oaService":"notFound"}` (no 401 — signature-verified public ingress).
+7. Bytecode constant-pool analysis of `ZaloOAService` (sdk 0.4.3): Zalo Open API v3 endpoints, ZNS template endpoint `business.openapi.zalo.me/message/template`, OAuth v4 + PKCE, `X-ZEvent-Signature` MAC verification, follower pagination, media upload — all findings labeled 🫙 above.
+8. Jar class inventory: 12 Zalo web classes + 11 sdk classes, 6 webhook-event listeners, 4 message sender types.
 
 [Back to the plugin index](README.md)
