@@ -49,7 +49,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Payment plans + subscriptions | ezypayment | ✅ | full | [ezypayment](plugins/ezypayment.md) |
 | **Subscription renewal automation** | ezypayment | ✅ | partial — exists but off by default; payment-**request**-based, not auto-charge | [ezypayment](plugins/ezypayment.md) |
 | Trial periods | ezypayment | 🫙 | full-looking | [ezypayment](plugins/ezypayment.md) |
-| Storefront/cart/checkout web APIs | ecommerce | ❌ default-off | config — requires graphql `packages_to_scan` activation ❓ | [ecommerce](plugins/ecommerce.md) |
+| Storefront/cart/checkout web APIs | ecommerce + graphql | ✅ | config — automatic once graphql installed (default scan covers ecommerce) | [ecommerce](plugins/ecommerce.md), [graphql](plugins/graphql.md) |
 | Refunds | — | ❌ absent | build | [ezypayment](plugins/ezypayment.md) |
 | Stored-credential auto-charge | — | ❌ absent | build | [ezypayment](plugins/ezypayment.md) |
 
@@ -105,11 +105,11 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 |---|---|---|---|---|
 | System-account bearer automation over all admin APIs | core + all plugins | ✅ | full — 1000+ admin routes measured across plugins | [integration-surfaces](integration-surfaces.md) |
 | Outbound webhooks (platform → external) | graphql plugin | 🫙 artifact | config (fire-and-forget, no retry) | integration-surfaces §2c — deep-dive pending |
-| Inbound event bridge `/api/v1/system-event` | graphql plugin | 🫙 artifact | config; auth enforcement ❓ OQ-006 | integration-surfaces §2d |
-| Low-code Rhino fetchers/handlers | graphql plugin | 🫙 artifact | partial — hardening ❓ OQ-008 | integration-surfaces §2a/b |
-| MCP server for agent operation | graphql plugin | 🫙 artifact | full-looking | integration-surfaces §2f |
-| Controlled read-only SQL/JPQL data fetching | graphql plugin | 🫙 artifact | full | integration-surfaces §2e |
-| REST exposure of plugin web controllers (packages_to_scan) | graphql plugin | ❓ | config — end-to-end steps unverified | graphql deep-dive pending |
+| Inbound event bridge `/graphql/api/v1/system-event` | graphql plugin | ✅ | config — auth + whitelist both enforced | [graphql](plugins/graphql.md) |
+| Low-code Rhino fetchers/handlers | graphql plugin | ✅ authoring API verified | partial — hardening ❓ OQ-008 | [graphql](plugins/graphql.md) |
+| MCP server for agent operation | graphql plugin | ✅ | full — 78 admin tools enumerated | [graphql](plugins/graphql.md) |
+| Controlled read-only JPQL data fetching | graphql plugin | ✅ | full — JPQL-against-entities is the practical mode | [graphql](plugins/graphql.md) |
+| REST exposure of plugin web controllers (packages_to_scan) | graphql plugin | ✅ | automatic — default scan covers ezyarticle+ecommerce; override for custom packages | [graphql](plugins/graphql.md) |
 | Host infrastructure management (nginx/certbot/cron) | ezysupport | ✅ routes | full — **security-critical surface** | [ezysupport](plugins/ezysupport.md) |
 | Runtime i18n message editing | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 

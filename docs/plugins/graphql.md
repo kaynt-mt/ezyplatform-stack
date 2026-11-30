@@ -1,117 +1,98 @@
 # graphql
 
-GraphQL endpoint and schema configuration.
+The platform's low-code engine: script fetchers, event handlers, outbound webhooks, inbound event bridge, controlled SQL/JPQL, and the MCP server.
 
-- **Marketplace version on core 1.6.1:** `0.3.1`.
-- **Verified modules:** `admin-plugin`, `web-plugin`, `socket-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Version verified:** `0.3.2` (admin+web+socket) on core 1.6.1 — note the stack manifest pins 0.3.1; marketplace serves 0.3.2 (same drift pattern as ecommerce, folded into OQ-012). · **Verified:** 2026-11-30 on sandbox (deps ezyarticle+ecommerce active).
+- **Method:** dev-first with live probes. This deep-dive corrects several integration-surfaces details with runtime evidence.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
-|---|---|---|
-| `admin-plugin` — `admin/plugins/graphql` | `org.youngmonkeys.graphql` | [ezyarticle](ezyarticle.md), [ecommerce](ecommerce.md) |
-| `web-plugin` — `web/plugins/graphql` | `org.youngmonkeys.graphql` | [ezyarticle](ezyarticle.md), [ecommerce](ecommerce.md) |
-| `socket-plugin` — `socket/plugins/graphql` | `org.youngmonkeys.graphql.socket.plugin` | [ecommerce](ecommerce.md) |
+## Feature inventory — runtime-verified
 
-## HTTP, UI, and resources
+### MCP server ✅
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
-
-**admin-plugin** — 52 method/URI combinations identified; representative sample:
-
-| Annotation HTTP | Class |
+| Fact | Evidence |
 |---|---|
-| `GET /mcp` | `AdminMcpServerController` |
-| `GET /settings` | `AdminGraphQLSettingController` |
-| `GET /api-types` | `AdminApiTypeController` |
-| `GET /system-endpoints` | `AdminGraphQLSystemEndpointController` |
-| `GET /api/v1/sql-scripts` | `AdminGraphQLApiSqlScriptsController` |
-| `GET /api/v1/system-endpoints` | `AdminGraphQLApiSystemEndpointController` |
-| `GET /api/v1/page-type-descriptions` | `AdminGraphQLApiPageTypeDescriptionController` |
-| `POST /mcp` | `AdminMcpServerController` |
-| `POST /api/v1/fetch-data` | `AdminGraphQLApiDataFetchingController` |
-| `POST /api/v1/system-event` | `AdminGraphqlApiSystemEventController` |
-| `POST /api/v1/event-handler/save` | `AdminGraphQLApiEventHandlerAuthoringController` |
-| `PUT /api/v1/settings` | `AdminGraphQLApiSettingController` |
-| `PUT /api/v1/system-endpoints/{id}` | `AdminGraphQLApiSystemEndpointController` |
-| `DELETE /api/v1/system-endpoints/{id}` | `AdminGraphQLApiSystemEndpointController` |
+| **78 admin MCP tools** | `GET /graphql/api/v1/mcp/tools` with admin bearer → 200, 78 tools enumerated: `admin_graphql_data_fetching`, `create_admin_graphql_fetcher_draft`, `create_graphql_fetcher_draft`, `get_admin_class_schema`, `get_admin_entity_class_schema`, `get_admin_event_schema[_by_name]`, `get_admin_ezy_function_schema`, `get_admin_graphql_fetcher[_by_name/_schema]`, `get_admin_singleton_schema`, `get_admin_swagger`, `get_admin_template_parameters_schema`, `get_admin_view_schema`, `get_content_template` + more (first 20 sampled) |
+| Separate web MCP tool list | `GET /graphql/api/v1/mcp/web/tools` route registered |
+| JSON-RPC endpoint | `POST /graphql/mcp` registered on web lane (GET+POST); admin lane exposes tools via REST-shaped endpoints |
 
-**web-plugin** — 19 method/URI combinations identified; representative sample:
+### Data fetching (OQ-009 — answered) ✅
 
-| Annotation HTTP | Class |
+| Fact | Evidence |
 |---|---|
-| `GET /graphql/mcp` | `WebMcpServerController` |
-| `GET /rest/swagger` | `WebGraphQLRestSwaggerController` |
-| `GET /graphql/schema` | `WebGraphQLSchemaController` |
-| `GET /management/rest/swagger` | `WebGraphQLRestSwaggerManagementController` |
-| `GET /management/graphql/schema` | `WebGraphQLSchemaManagementController` |
-| `GET /api/v1/rest/swagger.yaml` | `WebApiGraphQLRestSwaggerController` |
-| `GET /api/v1/graphql/schema.graphql` | `WebApiGraphQLSchemaController` |
-| `POST /graphql/mcp` | `WebMcpServerController` |
+| `POST /graphql/api/v1/fetch-data` contract | probe verified: body `{"queryType":"JPQL","queryString":"SELECT u.id, u.username FROM User u","limit":3}` → `{"success":true,"rowCount":2,"rows":[[2,"chat-bot"],[1,"testuser"]]}` — **rows as arrays in SELECT order, no column metadata** |
+| SQL mode caveat | SQL `SELECT id, username FROM ezy_users` fails with SQLGrammarException — Hibernate-processed (entity-mapped names, not raw table names); the practical query mode is **JPQL against entity names**. Error responses are structured `{"success":false,"error":{"summary","hint","causes"}}` |
+| `/graphql/api/v1/sql-scripts` | ✅ 200 — concatenated DDL of active modules (verified: starts with `CREATE TABLE IF NOT EXISTS ezy_data_i18n`). The unprefixed `/api/v1/sql-scripts` from integration-surfaces does **not** exist (HTML error page) — **mount correction applies** |
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `graphql: /`, `system_endpoints: /system-endpoints`, `api_types: /api-types`, `settings: /settings`.
+### Inbound event bridge (OQ-006 — answered) ✅
 
-- **admin-plugin – Template:** `graphql/api-type/index.html`, `graphql/schema/index.html`, `graphql/setting/index.html`, `graphql/swagger/swagger.html`, `graphql/system-endpoint/index.html`.
+| Fact | Evidence |
+|---|---|
+| Actual endpoint: **`POST /graphql/api/v1/system-event` on the ADMIN lane** | route registered in admin-server.log; **does not exist on web lane** (404 both anonymous and token) |
+| **Authentication IS enforced** | anonymous POST → `401 {"token":"invalid"}` — contrary to the documented caveat fearing it might be open |
+| **Whitelist IS enforced** | with valid admin token, non-whitelisted event → `403` with `eventName` error key — the `allowing_handling_system_event_names` setting gates execution |
+| Federation implication | instance-to-instance event exchange requires the receiving instance's admin token + whitelisted event names — secure-by-default, configuration-only |
 
-- **admin-plugin – Static resources:** `graphql/css/swagger-ui.css`, `graphql/js/swagger-ui-bundle.js`.
+### Fetchers and event handlers ✅
 
-- **admin-plugin – Configuration and template resources:** `graphql.properties`.
+| Fact | Evidence |
+|---|---|
+| Authoring API contract | `POST /graphql/api/v1/graphql-fetcher/save` empty body → `200 {"saved":false,"warnings":["content is empty."],"errors":["queryName is required.","summary is required."]}` — validates queryName+summary+content; separate `/admin-graphql-fetcher/save` and `/event-handler/save` endpoints |
+| Web lane `/graphql` POST | registered; unknown fetcher → `404 {"dataFetcher":"notFound"}` — fetcher-not-found rather than endpoint-missing, confirming the dispatcher is live |
+| Schema introspection | `GET /graphql/schema`, `/api/v1/graphql/schema.graphql`, management variants `/management/api/v1/graphql/...` registered |
+| Swagger UI shipped | `/graphql` GET serves swagger-ui assets on the web lane |
 
-- **web-plugin – Template:** `graphql/schema.html`, `graphql/swagger.html`.
+### Configuration (properties files extracted from container)
 
-- **web-plugin – Static resources:** `graphql/css/swagger-ui.css`, `graphql/js/swagger-ui-bundle.js`.
+```properties
+# web/plugins/graphql/resources/graphql.properties
+graphql.enable=true
+# admin/plugins/graphql/resources/graphql.properties
+graphql.enable=true
+graphql.authenticated=true
+```
 
-- **Web-plugin – Configuration/Sample Resource:** `graphql.properties`.
+The previously undocumented keys are now concrete: `graphql.enable` gates the lane; `graphql.authenticated=true` on admin means admin GraphQL requires auth (consistent with the 401 evidence).
 
-## Data and migrations
+### REST exposure of plugin controllers (OQ-013 — answered) ✅
 
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
+**The `packages_to_scan` mechanism works out of the box with zero configuration.** Evidence chain:
 
-## JARs, configuration, and extension points
+1. `WebGraphQLControllerConfig` bytecode contains the **default value** for `graphql.packages_to_scan`: `org.youngmonkeys.ezyarticle.web.controller.view, org.youngmonkeys.ezyarticle.web.controller.api, org.youngmonkeys.ecommerce.web.controller.view, org.youngmonkeys.ecommerce.web.controller.api` — ezyarticle + ecommerce web controllers are scanned by default; the key can be overridden in `web/plugins/graphql/resources/graphql.properties` (comma-separated packages) with a companion `graphql.packages_to_scan_changed` flag.
+2. Runtime log proof on the sandbox: `WebGraphQLControllerConfig packages to scan: [...] controller classes: class ...WebProductCheckoutController filtered controller classes: ...` — scanning executes at startup.
+3. **End-to-end confirmation: after installing graphql, the complete ecommerce storefront API surface mounted on the web lane** — verified from web-server.log route registrations: `POST /api/v1/checkout`, `POST /api/v1/checkout/shopping-cart-products/add`, `GET /api/v1/shopping-cart`, `POST /api/v1/orders/create`, `POST /api/v1/orders/create-payment-url`, `POST /api/v1/orders/create-waiting-to-confirm`, order status/delivery/QR endpoints, product catalog endpoints (`/api/v1/products`, categories, collections, size-color-price), shop/branch endpoints, plus page routes `/account/orders`, `/checkout/shopping-cart`, `/orders/{id}`.
 
-### admin-plugin
+**Consequence:** the headless-storefront capability is real and configuration-free — but it requires the graphql plugin to be installed. The ecommerce finding corrects to: storefront APIs are off **without** graphql, on **with** it (default scan covers them). Custom plugins can join the scan list by adding their controller packages to the `packages_to_scan` override.
 
-- **JARs inspected:** `graphql-admin-plugin-0.3.1.jar`, `graphql-sdk-0.3.1.jar`; 334 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.graphql.admin.event`, `org.youngmonkeys.graphql.admin.controller.api`, `org.youngmonkeys.graphql.event` (+26).
-- **Other library JARs:** `ezyhttp-server-graphql-1.6.5.jar`.
-- **Controllers, services, and repositories (sample):** `AdminApiMcpToolsController`, `AdminApiTypeController`, `AdminGraphQLApiClassSchemaController`, `AdminGraphQLApiContentTypeDescriptionController`, `AdminEventHandlerAuthoringService`, `AdminGraphQLDataFetchingService`, `AdminGraphQLDataRepository`, `AdminGraphQLDataService`, `AdminGraphQLFetcherAuthoringService`.
-- **Configuration and permission classes (sample):** `AdminGraphQLConfig`, `AdminGraphQLPostConfig`.
-- **Configuration and template keys from resources (values omitted):** `graphql.authenticated`, `graphql.enable`.
-- **Potential extension points based on class names:** `AbstractGraphQLMcpSkillLibraryToolEventHandler`, `AdminEzySystemEventHandler`, `AdminGraphQLConfigFileManager`, `AdminGraphQLFetchPostTypeDescriptionEventHandler`, `AdminGraphQLObjectMapperProvider`, `AdminGraphQLSqlScriptFilesInputStreamFactory`, `AdminMcpAdminDataFetchingGuideResourceEventHandler`, `AdminMcpAdminDataFetchingGuideResourceSchemaEventHandler`, `AdminMcpAdminGraphQLDataFetchingToolEventHandler` (+212).
+## Runtime corrections to integration-surfaces.md
 
-### web-plugin
+1. `/api/v1/system-event` → actually `/graphql/api/v1/system-event`, **admin lane only, auth-enforced** (OQ-006 resolved positively).
+2. `/api/v1/sql-scripts` → actually `/graphql/api/v1/sql-scripts`.
+3. SQL data fetching is really JPQL-against-entities in practice.
+4. `POST /graphql/mcp` exists on web but the enumerable tools surface is the admin REST endpoints.
 
-- **JARs inspected:** `graphql-sdk-0.3.1.jar`, `graphql-web-plugin-0.3.1.jar`; 129 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.graphql.event`, `org.youngmonkeys.graphql.web.event`, `org.youngmonkeys.graphql.web.controller.api` (+21).
-- **Other library JARs:** `ezyhttp-server-graphql-1.6.5.jar`.
-- **Controllers, services, and repositories (sample):** `WebApiGraphQLClassSchemaManagementController`, `WebApiGraphQLEventSchemaManagementController`, `WebApiGraphQLEzyFunctionSchemaManagementController`, `WebApiGraphQLRestSwaggerController`, `GraphQLDataRepository`, `GraphQLDataService`, `GraphQLPostRepository`, `GraphQLSettingService`, `GraphQLSkillLibraryToolService`.
-- **Configuration and permission classes (sample):** `WebGraphQLConfig`, `WebGraphQLControllerConfig`.
-- **Configuration and template keys from resources (values omitted):** `graphql.enable`.
-- **Potential extension points based on class names:** `AbstractGraphQLMcpSkillLibraryToolEventHandler`, `GraphQLDataFetcherListingProvider`, `GraphQLMcpCompletionCompleteMethodEventHandler`, `GraphQLMcpCreateProductCheckoutLinkToolEventHandler`, `GraphQLMcpCreateProductCheckoutLinkToolSchemaEventHandler`, `GraphQLMcpFetchProductPriceToolEventHandler`, `GraphQLMcpFetchProductPriceToolSchemaEventHandler`, `GraphQLMcpGenerateCheckoutLinkPromptEventHandler`, `GraphQLMcpGenerateCheckoutLinkPromptSchemaEventHandler` (+45).
+## Integration surfaces
 
-### socket-plugin
+- **Admin:** `/graphql/api/v1/` — fetcher/handler authoring, fetch-data, sql-scripts, MCP tools, schema introspection, metadata description endpoints (post-types, product statuses etc. — i18n enum documentation).
+- **Web:** `POST /graphql` (fetcher dispatch), `/graphql/mcp`, schema endpoints, swagger UI.
+- **Events:** the event-handler authoring API exists; runtime event execution chain (script handlers + Java singletons, first-non-null) per original documentation — not re-executed this pass.
 
-- **JARs inspected:** `graphql-sdk-0.3.1.jar`, `graphql-socket-plugin-0.3.1.jar`; 78 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.graphql.event`, `org.youngmonkeys.graphql.result`, `org.youngmonkeys.graphql.socket.plugin.event` (+11).
-- **Other library JARs:** `ezyhttp-server-graphql-1.6.5.jar`.
-- **Controllers, services, and repositories (sample):** `GraphQLDataRepository`, `GraphQLDataService`, `GraphQLPostRepository`, `GraphQLSettingService`, `GraphQLSkillLibraryToolService`.
-- **Potential extension points based on class names:** `AbstractGraphQLMcpSkillLibraryToolEventHandler`, `GraphQLDataFetcherListingProvider`, `GraphQLMcpCompletionCompleteMethodEventHandler`, `GraphQLMcpCreateProductCheckoutLinkToolEventHandler`, `GraphQLMcpCreateProductCheckoutLinkToolSchemaEventHandler`, `GraphQLMcpFetchProductPriceToolEventHandler`, `GraphQLMcpFetchProductPriceToolSchemaEventHandler`, `GraphQLMcpGenerateCheckoutLinkPromptEventHandler`, `GraphQLMcpGenerateCheckoutLinkPromptSchemaEventHandler` (+28).
-- **Zone / entry loader:** `chat` / `org.youngmonkeys.graphql.socket.plugin.PluginEntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `AbstractGraphQLMcpSkillLibraryToolEventHandler`, `GraphQLMcpCompletionCompleteMethodEventHandler`, `GraphQLMcpCreateProductCheckoutLinkToolEventHandler`, `GraphQLMcpCreateProductCheckoutLinkToolSchemaEventHandler`, `GraphQLMcpFetchProductPriceToolEventHandler`, `GraphQLMcpFetchProductPriceToolSchemaEventHandler`, `GraphQLMcpGenerateCheckoutLinkPromptEventHandler`, `GraphQLMcpGenerateCheckoutLinkPromptSchemaEventHandler`, `GraphQLMcpGetSkillToolEventHandler`, `GraphQLMcpGetSkillToolSchemaEventHandler` (+23).
+## Known gaps + open questions
 
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
+- Writing/publishing a fetcher end-to-end (draft → publish → invoke) not yet exercised — the authoring API validation shape is verified; publication semantics per original docs.
+- Outbound webhooks (`graphql_webhooks` table) — table present per migration; relay behavior not re-tested (integration-surfaces analysis stands: fire-and-forget).
+- Rhino script execution sandboxing — unverified beyond documentation.
 
-## Sandbox observations
+## Evidence log — 2026-11-30
 
-The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.3.1` artifact, so those observations carry forward unchanged.
-
-Admin `/graphql/system-endpoints` returned 200; `/rest/swagger` and the schema URLs tested showed a “Not found” page in Freestyle. No GraphQL queries were run.
-
-See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
-
-## Integration notes
-
-See the schema and fetcher patterns. Check the Ecommerce dependency, resolver permissions, and query counts before enabling the module.
+1. Installed graphql 0.3.2 (marketplace latest), activated, restart, admin 200.
+2. `GET /graphql/api/v1/mcp/tools` → 78 tools enumerated.
+3. `POST /graphql/api/v1/fetch-data` JPQL → success with rows `[[2,"chat-bot"],[1,"testuser"]]`; SQL variant → structured SQLGrammar error.
+4. `GET /graphql/api/v1/sql-scripts` → 200 concatenated DDL; `/api/v1/sql-scripts` → HTML error.
+5. system-event probes: web lane 404 both auth states; admin lane anonymous → 401 `{"token":"invalid"}`; admin token + non-whitelisted event → 403 eventName error.
+6. `POST /graphql/api/v1/graphql-fetcher/save {}` → validation errors listing required fields.
+7. `POST /graphql` web → `404 {"dataFetcher":"notFound"}`.
+8. graphql.properties extracted from both lanes (contents above).
 
 [Back to the plugin index](README.md)
