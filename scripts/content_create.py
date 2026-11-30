@@ -159,7 +159,12 @@ def create_page_or_post(item, base, token, put_content):
     if slug_exists(item['slug'], base, token):
         return 200, json.dumps({'skipped': 'exists'})
     f = local_fields(item['folder'])
-    post_type = item['meta'].get('postType') or ('POST' if item['kind'] == 'post' else 'PAGE')
+    # Key-mismatch fix (found by adversarial eval T4, 2026-11-30): ezy_sync writes the
+    # server's postType into meta.json under the key 'pageType', not 'postType'. Accept
+    # either so a synced-then-recreated item keeps its real type (e.g. STANDALONE_PAGE)
+    # instead of silently downgrading to the kind default.
+    post_type = (item['meta'].get('postType') or item['meta'].get('pageType')
+                 or ('POST' if item['kind'] == 'post' else 'PAGE'))
     body = {
         'slug': item['slug'],
         'title': f['title'] or item['slug'],

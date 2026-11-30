@@ -60,11 +60,13 @@ EZY_ENV=staging    python3 ezy_publish.py apply page:home --yes   # apply on sta
 EZY_ENV=production python3 ezy_publish.py apply page:home --yes
 ```
 
-**The critical limitation — `ezy-publish` only updates, it does not create.** Verified in
-`ezy_publish.py`: publishing a target that does not already exist on the server raises
-`SystemExit: '<target> does not exist on the server; publish it once with the VS Code
-extension first'`. The publish path is `PUT /ezyarticle/api/v1/posts/{id}` — an update
-of an existing row.
+**The critical limitation — `ezy-publish` only updates, it does not create.** Publishing a
+target that does not already exist on the server fails. **Error-contract correction
+(verified 2026-11-30):** in practice you get `EzyError: HTTP 404 {"post":"notFound"}`
+(exit 2), because the existence check in `fetch_live` raises on the 404 before the friendlier
+`SystemExit '<target> does not exist on the server…'` message can fire — that message only
+appears when the server returns 200 with an empty body. Either way the publish cannot create.
+The publish path is `PUT /ezyarticle/api/v1/posts/{id}` — an update of an existing row.
 
 This matters most for the **first** promotion to a fresh production instance, where
 nothing exists yet. Two ways over it:
@@ -104,6 +106,41 @@ existence first and verifies the returned slug.
 > i18n messages — those still move only through the sync tooling (which *can* create some
 > of them) or by hand. And `header`-type theme-owned fragments are out of its scope.
 > Track in [open-questions.md](open-questions.md).
+
+### Verification traps when promoting content (all verified live 2026-11-30)
+
+These three traps cost real time in an adversarial execution and none are obvious:
+
+1. **The `web_url` trap — `ezy_verify` can test the WRONG instance.** `ezy_verify.py live`
+   derives the web base URL from the instance's `web_url` *setting* (`ezy_settings` row).
+   In a port-remapped or multi-instance deployment that setting still points at the stock
+   ports (`http://localhost:8080` / `http://localhost:9090`). Worse, on a machine running
+   more than one instance those ports may belong to a **different** instance — verified:
+   the sandbox (host ports 18080/19090) had `web_url=http://localhost:8080`, which is the
+   LOCAL checkout's web lane, so `ezy_verify` fetched the wrong server and reported
+   "not found" for content that was actually live. **Always probe the instance's real
+   host port directly** (e.g. `http://127.0.0.1:18080/<slug>`) instead of trusting
+   `web_url`, or fix the `web_url`/`admin_url` settings first.
+
+2. **`pageType`/`postType` key mismatch silently downgrades the post type.** `ezy_sync`
+   writes the server's `postType` into `meta.json` under the key **`pageType`**, but
+   `scripts/content_create.py` historically read **`postType`**. An item authored as
+   `STANDALONE_PAGE` therefore came back as a plain `PAGE` after create-through-walker.
+   Fixed in `content_create.py` (accepts both keys) — but if you use other tooling, check
+   which key your `meta.json` actually carries.
+
+3. **Round-trip is NOT byte-faithful on Windows.** `ezy_sync` writes pulled files in text
+   mode, so LF line endings become CRLF. The server stores the original LF bytes exactly;
+   the pulled local file differs only by `\n`→`\r\n` (e.g. 293→298 bytes). Content compares
+   equal newline-insensitively, but git diffs will show noise and byte hashes will differ.
+   Not a correctness bug, but know it before you diff pulled content byte-for-byte.
+
+4. **Fragment `contentType` may not round-trip as declared.** A fragment authored with
+   `contentType: THYMELEAF` was stored in `ezyarticle_posts` with `content_type=HTML`,
+   yet still inlined correctly at render time. The inlining appears driven by the
+   `<ezy:block>` reference/`postType=FRAGMENT` rather than the fragment's `contentType`.
+   Mechanism not fully explained — treat fragment `contentType` as unreliable metadata
+   until proven otherwise.
 
 **Ordering within a content promotion** (from the ezy-publish skill): publish
 theme/CSS fragments → shared fragments (header/footer) → pages; upload referenced media
