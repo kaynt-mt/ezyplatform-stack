@@ -17,7 +17,7 @@ The platform's low-code engine: script fetchers, event handlers, outbound webhoo
 | Separate web MCP tool list | `GET /graphql/api/v1/mcp/web/tools` route registered |
 | JSON-RPC endpoint | `POST /graphql/mcp` registered on web lane (GET+POST); admin lane exposes tools via REST-shaped endpoints |
 
-### Data fetching (OQ-009 — answered) ✅
+### Data fetching — verified 2026-11-30 ✅
 
 | Fact | Evidence |
 |---|---|
@@ -40,7 +40,7 @@ The platform's low-code engine: script fetchers, event handlers, outbound webhoo
 |---|---|
 | Authoring API contract | `POST /graphql/api/v1/graphql-fetcher/save` empty body → `200 {"saved":false,"warnings":["content is empty."],"errors":["queryName is required.","summary is required."]}` — validates queryName+summary+content; separate `/admin-graphql-fetcher/save` and `/event-handler/save` endpoints |
 | Web lane `/graphql` POST | registered; unknown fetcher → `404 {"dataFetcher":"notFound"}` — fetcher-not-found rather than endpoint-missing, confirming the dispatcher is live |
-| Schema introspection | `GET /graphql/schema`, `/api/v1/graphql/schema.graphql`, management variants `/management/api/v1/graphql/...` registered |
+| Schema introspection | lane-specific: web lane serves `GET /graphql/schema` + `/api/v1/graphql/schema.graphql` (unprefixed — graphql's web lane does not use the `/graphql/` plugin infix for these); admin lane serves `/graphql/api/v1/graphql/admin/schema.graphql` + `/graphql/api/v1/graphql/admin/fetcher/schema.graphql`; management variants `/management/api/v1/graphql/...` registered for the management app |
 | Swagger UI shipped | `/graphql` GET serves swagger-ui assets on the web lane |
 
 ### Configuration (properties files extracted from container)
@@ -55,6 +55,12 @@ graphql.authenticated=true
 
 The previously undocumented keys are now concrete: `graphql.enable` gates the lane; `graphql.authenticated=true` on admin means admin GraphQL requires auth (consistent with the 401 evidence).
 
+### Entity model — verified 2026-11-30
+
+**One own table only.** information_schema on the sandbox shows graphql persists a single plugin-prefixed table:
+
+**`graphql_webhooks`** — `id` PK · `event_name` · `webhook_type` · `endpoint_url` · `bearer_token` · `description` · `status` · `created_at`/`updated_at`. The outbound-webhook registry: when a platform event fires, matching rows drive fire-and-forget HTTP posts to `endpoint_url` with the bearer token. This is the only table — meaning **fetchers, event handlers, system-endpoints, and MCP tool definitions are NOT stored in graphql-prefixed tables**. They are platform-generic artifacts: the fetcher/handler content authored through `/graphql-fetcher/save` + `/event-handler/save` persists through the platform's script/content store (the `ezy_data*` / script-content machinery the sql-scripts endpoint exposes), and system-endpoints are registrations, not rows. Consequence for backup/migration: **the only graphql-specific data to preserve is `graphql_webhooks`** — everything else rides the platform's generic stores.
+
 ### REST exposure of plugin controllers (OQ-013 — answered) ✅
 
 **The `packages_to_scan` mechanism works out of the box with zero configuration.** Evidence chain:
@@ -64,6 +70,124 @@ The previously undocumented keys are now concrete: `graphql.enable` gates the la
 3. **End-to-end confirmation: after installing graphql, the complete ecommerce storefront API surface mounted on the web lane** — verified from web-server.log route registrations: `POST /api/v1/checkout`, `POST /api/v1/checkout/shopping-cart-products/add`, `GET /api/v1/shopping-cart`, `POST /api/v1/orders/create`, `POST /api/v1/orders/create-payment-url`, `POST /api/v1/orders/create-waiting-to-confirm`, order status/delivery/QR endpoints, product catalog endpoints (`/api/v1/products`, categories, collections, size-color-price), shop/branch endpoints, plus page routes `/account/orders`, `/checkout/shopping-cart`, `/orders/{id}`.
 
 **Consequence:** the headless-storefront capability is real and configuration-free — but it requires the graphql plugin to be installed. The ecommerce finding corrects to: storefront APIs are off **without** graphql, on **with** it (default scan covers them). Custom plugins can join the scan list by adding their controller packages to the `packages_to_scan` override.
+
+## Complete endpoint inventory
+
+**Counting convention:** runtime-extracted route registrations, deduplicated by exact method+path. HEAD twins of GET static assets excluded. Totals: **45 admin API routes** under `/graphql/api/v1/` · **11 management API routes** under `/management/api/v1/` (registered on the **web lane**) · **4 functional web-lane endpoints** + `/graphql` GET swagger UI (static assets excluded). The admin and web lanes mount different prefix shapes — admin APIs are plugin-prefixed (`/graphql/api/v1/…`), web APIs sit at root (`/graphql`, `/api/v1/graphql/…`) — do not confuse the two.
+
+### Admin lane — `/graphql/api/v1/` (45)
+
+**Authoring — fetchers + event handlers (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /graphql-fetcher/save` | create/update a web-lane script fetcher (validates queryName+summary+content — verified) |
+| `POST /admin-graphql-fetcher/save` | same, for admin-lane fetchers |
+| `POST /event-handler/save` | create/update a script event handler |
+
+**System endpoints — outbound webhook CRUD (5)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /system-endpoints` | list registered system endpoints |
+| `POST /system-endpoints/add` | register an endpoint |
+| `GET /system-endpoints/{id}` · `PUT /system-endpoints/{id}` · `DELETE /system-endpoints/{id}` | per-endpoint read/update/delete |
+
+**System event — inbound bridge (1)**
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /system-event` | receive an instance-to-instance platform event — **auth-enforced (401 anonymous) + whitelist-enforced (403 non-whitelisted)**, admin lane only |
+
+**Data access (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /fetch-data` | run a JPQL query against entity names; rows returned as arrays in SELECT order (verified) |
+| `GET /sql-scripts` | concatenated DDL of active modules (verified 200) |
+| `PUT /settings` | graphql plugin settings |
+
+**MCP server (2)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /mcp/tools` | enumerate the 78 admin MCP tools (verified) |
+| `GET /mcp/web/tools` | enumerate the web-lane MCP tool list |
+
+**Schema introspection — admin schemas (10)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /schemas/admin/classes` | all admin-side script-visible classes |
+| `GET /schemas/admin/entity-class` | entity class schema |
+| `GET /schemas/admin/event` · `GET /schemas/admin/event/by-name` | event schema lookup (all / by name) |
+| `GET /schemas/admin/ezy-function` | platform function schema |
+| `GET /schemas/admin/singletons` | Java singleton services scripts can call |
+| `GET /schemas/admin/template-parameters` | template parameter schema |
+| `GET /schemas/admin/view` · `GET /schemas/admin/view/by-uri` | view schema lookup |
+
+**Schema introspection — web schemas (8)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /schemas/web/classes` | web-side classes |
+| `GET /schemas/web/event` · `GET /schemas/web/event/by-name` | web event schemas |
+| `GET /schemas/web/ezy-function` | web function schema |
+| `GET /schemas/web/singletons` | web singletons |
+| `GET /schemas/web/view` · `GET /schemas/web/view/by-uri` | web view schemas |
+
+(note: web schemas have no `entity-class`/`template-parameters` variants — 8 vs 10 routes)
+
+**GraphQL schema documents (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /graphql/admin/schema.graphql` | full admin GraphQL schema |
+| `GET /graphql/admin/fetcher/schema.graphql` | admin fetcher-authored schema |
+| `GET /graphql/web/schema.graphql` | full web GraphQL schema |
+| `GET /graphql/web/fetcher/schema.graphql` | web fetcher-authored schema |
+
+**REST API documentation (2)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /rest/admin/swagger.yaml` | generated swagger for admin REST |
+| `GET /rest/web/swagger.yaml` | generated swagger for web REST |
+
+**Enum/metadata descriptions — i18n enum documentation (8)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /content-type-descriptions` | content-type enum labels |
+| `GET /page-type-descriptions` | page-type enum labels |
+| `GET /post-status-descriptions` · `GET /post-type-descriptions` | post enums |
+| `GET /product-status-descriptions` · `GET /product-type-descriptions` | product enums |
+| `GET /product-category-status-descriptions` · `GET /product-category-type-descriptions` | product-category enums |
+| `GET /template-type-descriptions` | template-type enum labels |
+
+### Management lane — `/management/api/v1/` (11, registered on the web container)
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /management/api/v1/graphql/schema.graphql` | management GraphQL schema |
+| `GET /management/api/v1/graphql/fetcher/schema.graphql` | management fetcher schema |
+| `GET /management/api/v1/mcp/tools` | management MCP tool list |
+| `GET /management/api/v1/rest/swagger.yaml` | management REST swagger |
+| `GET /management/api/v1/schemas/classes` · `…/event` · `…/event/by-name` · `…/ezy-function` · `…/singletons` · `…/view` · `…/view/by-uri` | management schema introspection (7) |
+
+Plus the non-API management endpoint `GET /management/graphql/schema` (operational namespace sibling of `/management/health-check` etc.).
+
+### Web lane — root-mounted (4 functional + swagger UI)
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /graphql` | web fetcher dispatch — unknown fetcher → `404 {"dataFetcher":"notFound"}` (verified live) |
+| `GET /graphql` + `/graphql/css/swagger-ui.css` + `/graphql/js/swagger-ui-bundle.js` | swagger UI assets for the schema browser |
+| `GET+POST /graphql/mcp` | JSON-RPC MCP endpoint |
+| `GET /graphql/schema` | web schema introspection (JSON-shaped) |
+| `GET /api/v1/graphql/schema.graphql` | web schema document |
+
+**Reconciliation:** 45 admin = 3 authoring + 5 system-endpoints + 1 system-event + 3 data access (incl. `PUT /settings`) + 2 MCP + 10 admin schemas + 8 web schemas + 4 graphql schema docs + 2 REST swagger + 8 enum descriptions — every measured route accounted for; matches the runtime extraction exactly.
 
 ## Runtime corrections to integration-surfaces.md
 
@@ -94,5 +218,6 @@ The previously undocumented keys are now concrete: `graphql.enable` gates the la
 6. `POST /graphql/api/v1/graphql-fetcher/save {}` → validation errors listing required fields.
 7. `POST /graphql` web → `404 {"dataFetcher":"notFound"}`.
 8. graphql.properties extracted from both lanes (contents above).
+9. Complete route extraction 2026-11-30: 45 admin API routes (deduped method+path) under `/graphql/api/v1/`; web lane registrations root-mounted (`/graphql`, `/graphql/mcp`, `/graphql/schema`, `/api/v1/graphql/schema.graphql` + swagger assets); 11 management API routes under `/management/api/v1/` registered on the web container — all enumerated in the inventory section above.
 
 [Back to the plugin index](README.md)

@@ -25,7 +25,7 @@ Backup infrastructure — **a realtime backup client-server system**: the platfo
 
 | Gap | Status |
 |---|---|
-| Restore/rollback execution | ❓ no restore endpoints in the inventory — restoration is presumably manual/server-side; restore-time behavior unverified (OQ candidate) |
+| Restore/rollback execution | ❓ no restore endpoints in the inventory — restoration is presumably manual/server-side; restore-time behavior unverified (OQ-42) |
 | Encryption at rest / in transit for backups | ❓ not visible in route surface |
 | The backup server itself | ❌ not part of this plugin — this plugin is the platform-side integration; the server is a separate component (the client/server split in the route names implies an external backup server product) |
 
@@ -84,7 +84,8 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 
 ## Known gaps
 
-- Restore execution path — no API; OQ candidate (how is a snapshot restored? manual mysql import? server-side tooling?).
+- **⚠ VERIFIED DEFECT (test-report): automatic backup fails out-of-the-box on the standard Docker deployment** — the app container lacks the MySQL/MariaDB CLI (`mysqldump`/`mysql`), so the snapshot tool cannot execute ([test-report.md](test-report.md) data-backup row). "No fatal startup errors" is true but misleading: the failure surfaces at backup-run time, not startup. **Anyone relying on this plugin for database snapshots must install the MySQL client into the app container or use the volume-level backup procedure in [../backup-restore.md](../backup-restore.md) instead.** Restore was not tested for the same reason.
+- Restore execution path — no API; OQ-42 (how is a snapshot restored? manual mysql import? server-side tooling?).
 - Exact wire protocol between client and backup server (push vs pull, auth mechanism) — ❓ unextracted; route shapes suggest server pulls from client endpoints.
 - Whether MySQL binlog-based continuous replication is involved ("realtime" in the name) vs scheduled dumps — the scheduler settings + snapshot files suggest dump-based with frequent scheduling; unverified.
 

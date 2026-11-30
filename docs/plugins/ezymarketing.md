@@ -96,7 +96,7 @@ Grouped (all under `/ezymarketing/api/v1/`):
 - **Depends on** ezymail (delivery) + ecommerce (conversion sources, participant identities).
 - **ezycrm complement**: ezycrm owns customer master + RFM portraits; ezymarketing consumes segments of those customers for campaigns. The portrait `segment` column and marketing `participant_segments` are different granularity — CRM segmentation is analytical, marketing segmentation is operational.
 - **ezyoa composition**: marketing mails go through ezymail; **no built-in ZNS step type exists** (catalog below) — ZNS composition requires the `java_script_worflow_handler` calling ezyoa's API or a custom plugin registering a dedicated handler.
-- The follow-up-workflow engine + ezypayment subscription appenders = the renewal-reminder chain architecture (OQ-4's missing link candidates).
+- The follow-up-workflow engine + ezypayment subscription appenders = the renewal-reminder chain architecture (OQ-004's missing link candidates).
 
 ## Workflow handler catalog — verified 2026-11-30
 

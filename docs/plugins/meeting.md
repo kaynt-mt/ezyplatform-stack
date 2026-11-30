@@ -152,7 +152,7 @@ Extracted from sandbox `information_schema`:
 - **Web APIs + pages:** full end-user meeting lifecycle — this is a **user-facing product**, not just an admin tool (unlike task).
 - **Embedded media-server management:** LiveKit install/start/stop/restart + Jitsi Docker setup — the plugin partially **self-provisions its media infrastructure**, unusual for a plugin.
 - **Static ML assets:** MediaPipe selfie-segmentation + LiveKit track processors served from the plugin — in-browser virtual backgrounds without server-side GPU.
-- **Settings keys:** `PUT /settings` (exact keys unverified — OQ candidate).
+- **Settings keys:** `PUT /settings` (exact keys unverified — batched into OQ-55).
 
 ## Composable behaviors
 
@@ -163,10 +163,10 @@ Extracted from sandbox `information_schema`:
 ## Known gaps + open questions
 
 - **No end-to-end media session ever verified** — the central caveat. A pilot requires deploying LiveKit (the plugin can install it) or Jitsi and joining a real room.
-- Transcription capture source unknown: segments are stored with machine-shaped confidence/timing, but no capture mechanism verified — ❓ OQ candidate.
+- Transcription capture source unknown: segments are stored with machine-shaped confidence/timing, but no capture mechanism verified — ❓ OQ-45.
 - Guest `participant_type` value and guest identity persistence unverified.
 - Which provider (LiveKit vs Jitsi) is the more mature path unverified — both are coded.
-- Settings keys content unverified.
+- Settings keys content unverified — batched into OQ-55.
 - No recording support found (❌ absent — confirm before promising it).
 
 ## Evidence log — 2026-11-30

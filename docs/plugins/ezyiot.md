@@ -79,7 +79,7 @@ Extracted from sandbox `information_schema` (complete — the smallest schema of
 - **Admin APIs:** the 5 device routes — minimal but automation-complete for registry provisioning (register/configure/decommission fleets).
 - **Socket lane:** the realtime device channel — MQTT-shaped messaging over the platform's socket infrastructure; other plugins can presumably subscribe/publish through it (artifact-evidenced, runtime-unverified).
 - **Web lane services:** device services/repositories packaged in web-plugin with no HTTP routes — **consumed in-process by other web plugins/themes**, an internal SDK surface.
-- **Settings:** `/ezyiot/settings` page exists; exact keys unverified (likely broker connection parameters — OQ candidate).
+- **Settings:** `/ezyiot/settings` page exists; exact keys unverified (likely broker connection parameters — batched into OQ-55).
 - **No events/webhooks surface** visible in routes.
 
 ## Composable behaviors
@@ -91,12 +91,12 @@ Extracted from sandbox `information_schema` (complete — the smallest schema of
 
 ## Known gaps + open questions
 
-- Socket-lane runtime verification — no real device/client connected during verification; MQTT-over-socket wire protocol unverified (top OQ candidate).
-- Exact socket message contract (topic shapes, auth handshake, payload formats) — ❓ artifact-only.
-- Settings keys content — unverified (broker host/port/credentials presumed).
+- Socket-lane runtime verification — no real device/client connected during verification; MQTT-over-socket wire protocol unverified (OQ-51).
+- Exact socket message contract (topic shapes, auth handshake, payload formats) — ❓ artifact-only, part of OQ-51.
+- Settings keys content — unverified (broker host/port/credentials presumed) — batched into OQ-55.
 - The `dashboard` menu key exists in menus.properties but no `/dashboard` route was extracted — dashboard may be the `/` index or a missing route (❓).
 - Telemetry data path — if devices stream measurements, where they land is entirely absent from this plugin; presumably consumer plugins own their own telemetry tables.
-- Password storage format (hashed or plaintext) — column is `varchar(255)`; device credentials often need plaintext-comparable storage for MQTT auth, a security-relevant unknown (OQ candidate).
+- Password storage format (hashed or plaintext) — column is `varchar(255)`; device credentials often need plaintext-comparable storage for MQTT auth, a security-relevant unknown (already registered as OQ-28).
 - Whether `DELETE /devices` without path id is batch-delete — unverified semantics.
 
 ## Evidence log — 2026-11-30

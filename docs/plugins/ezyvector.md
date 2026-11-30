@@ -11,7 +11,7 @@ Vector collections and data management — embedded vector storage for the platf
 | Feature | Status | Evidence |
 |---|---|---|
 | Vector collections admin | ✅ routes | 2 admin API routes — collection management plus `PUT /api/v1/settings/collections`; admin UI has collection list, details, **point list**, **segment list** templates — collections decompose into segments and points |
-| **Vector point operations on the web lane** | ✅ routes | `PUT /ezyvector/collections/{collectionName}` + `/points`, `POST .../points/search`, `POST .../points/delete`, `GET /ezyvector/collections/{collectionName}` — **upsert / similarity-search / delete / read over HTTP on the web lane**, i.e. the embedded vector store is directly usable by web-side code without admin access. Routes from the artifact scan; presence consistent with the web-lane controller classes verified in the same scan |
+| **Vector point operations on the web lane** | ✅ routes (runtime-verified 2026-11-30) | `PUT /ezyvector/collections/{collectionName}` + `/points`, `POST .../points/search`, `POST .../points/delete`, `GET /ezyvector/collections/{collectionName}` — **upsert / similarity-search / delete / read over HTTP on the web lane**, i.e. the embedded vector store is directly usable by web-side code without admin access. **All 5 confirmed registered in live web-server.log** |
 | Own state | ✅ measured | 3 tables in information_schema, exactly matching artifact DDL: `ezyvector_collections`, `ezyvector_collection_segments`, `ezyvector_collection_points` — a three-level storage model (collection → segment → point) |
 | Similarity-search implementation | 🫙 artifact | `WebEzyVectorSearchControllerService`, `EzyVectorService` classes exist; schema confirms per-collection configurable `distance` + `index_type` and segment-level `index_version` — real index architecture, but exact enum values (metrics/index algos) ❓ unextracted |
 | Optimistic concurrency on points | ✅ schema | `version` column on points table |
@@ -56,6 +56,7 @@ Relationships: collections 1—N segments 1—N points, all by logical id refere
 1. Installed ezyvector 0.0.5 on the sandbox compose project, activated, restarted; admin+web 200, migrations applied.
 2. Route inventory: **4 admin API routes** from live admin-server.log — vector-collections 2, settings + settings/collections.
 3. Tables: **3 `ezyvector_*` tables** in information_schema, matching artifact DDL exactly.
-4. Earlier artifact scan (carried forward): web point-operation routes, search controller service, entity classes, collection/point/segment admin templates.
+4. **Web-lane runtime registration verified 2026-11-30:** all 5 point-operation routes (`PUT /ezyvector/collections/{name}`, `PUT .../points`, `POST .../points/search`, `POST .../points/delete`, `GET /ezyvector/collections/{name}`) confirmed in live web-server.log — the artifact-scan inference is now runtime-backed.
+5. Earlier artifact scan (supplemented): search controller service, entity classes, collection/point/segment admin templates.
 
 [Back to the plugin index](README.md)

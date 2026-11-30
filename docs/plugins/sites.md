@@ -49,7 +49,7 @@ Relationships: standalone registry — no FK-style links to other plugins; nodes
 
 - Server-type taxonomy beyond `NODE` — unextracted ❓.
 - Heartbeat mechanism detail (does the central node ping, or do nodes self-report?) — `last_heartbeat_at` exists but direction unverified ❓.
-- Proxy auth propagation — how credentials flow when proxying (does the target node trust the proxying node? token forwarding?) — security-critical, unverified ❓ OQ candidate.
+- Proxy auth propagation — how credentials flow when proxying (does the target node trust the proxying node? token forwarding?) — security-critical, unverified ❓ OQ-40.
 - Socket-proxy permission granularity — unextracted ❓.
 
 ## Evidence log — 2026-11-30

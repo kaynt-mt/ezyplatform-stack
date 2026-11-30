@@ -41,7 +41,7 @@ Consulting-business site package — services showcase, document library, **cons
 
 ## Entity model
 
-**Zero own tables** — pure composition plugin. Data lives in: ezycrm (customers/team as users/customers), ecommerce (services as products), ezyarticle/ezysupport (documents/FAQs/page content), ezyoa (consultation communication channel presumably). Consultation registrations themselves — the one novel data item — storage location ❓ unverified (ezycrm customer-data? ecommerce orders? — needs a live registration test).
+**Zero own tables** — pure composition plugin. Data lives in: ezycrm (customers/team as users/customers), ecommerce (services as products), ezyarticle/ezysupport (documents/FAQs/page content), ezyoa (consultation communication channel presumably). Consultation registrations themselves — the one novel data item — storage location ❓ unverified (ezycrm customer-data? ecommerce orders? — needs a live registration test; registered as OQ-36).
 
 ## Integration surfaces + composable behaviors
 
@@ -51,7 +51,7 @@ Consulting-business site package — services showcase, document library, **cons
 
 ## Known gaps
 
-- Consultation registration data model — where bookings persist ❓ (the single most important composition question).
+- Consultation registration data model — where bookings persist ❓ OQ-36 (the single most important composition question).
 - Consultation scheduling semantics (time slots? staff assignment? confirmation workflow?) — unextracted ❓.
 - Whether `services/{id}` ids are ecommerce product ids — probable but unverified ❓.
 - Admin screens depth — the 7 pages may be thin delegations into platform CRUD; per-screen capability unverified ❓.

@@ -10,14 +10,65 @@ RAG administration: vector collections, embedding services, vector-database serv
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Vector collections** | ✅ routes | 6 admin API routes — collection lifecycle management; collections are the unit documents/chunks organize into |
+| **Vector collections** | ✅ routes | 7 admin API routes — collection lifecycle management (CRUD + activate/deactivate); collections are the unit documents/chunks organize into |
 | **Vector-database services** | ✅ routes | 4 admin API routes, including `PUT /vector-database-services/EZYVECTOR/connection-properties` **and `.../QDRANT/connection-properties`** — **Qdrant confirmed as a second built-in backend** alongside embedded EZYVECTOR; pluggable registry keyed by service name + per-service `set-as-default` + per-collection default binding (`{serviceName}/vector-collections/{collectionName}/set-as-default`) |
 | Embedding services | ✅ routes | `GET /embedding-services/{serviceName}/model-names` — **per-service model catalogs queryable** — + `PUT .../settings` + `set-as-default` |
-| **Embedding services** | ✅ routes | 3 admin API routes — pluggable embedding-provider registry (which providers ship: ❓ unverified) |
-| Data chunks | ✅ routes | chunk listing/management + `POST` chunk-data ingestion endpoint — documents enter collections as chunks |
+| Data chunks | ✅ routes | 4 admin API routes — chunk listing/delete + `POST /chunk-data` ingestion endpoint + `POST /chunk-data/search` retrieval endpoint — documents enter collections as chunks |
 | Own state | ✅ measured | 2 tables in information_schema (artifact DDL: `ezyrag_data_chunks`, `ezyrag_vector_collections`) — chunk text/metadata local, vectors delegated to the configured vector-database service |
 | Ingestion pipeline machinery | 🫙 artifact | notable packages `builder`, `chunker`, `cleaner` on all lanes — a document → clean → chunk → embed → store pipeline exists in code; stage behavior unverified |
 | Scale | measured | 19 admin API routes; socket lane present (depends on ezyai), unexercised in dev compose |
+
+## Complete endpoint inventory
+
+**Counting convention:** runtime-extracted route registrations, deduplicated by exact method+path. **19 admin API routes** under `/ezyrag/api/v1/` — matches the claimed count exactly. **Web lane: zero routes** — ezyrag registers nothing on the web lane (no API, no pages, no static assets); its runtime surface is admin-only plus the socket lane's chat-zone handlers.
+
+### Admin lane — `/ezyrag/api/v1/` (19)
+
+**Vector collections (7)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /vector-collections` · `POST /vector-collections/add` | list/create collections (2) |
+| `GET /vector-collections/{id}` · `PUT /vector-collections/{id}` · `DELETE /vector-collections/{id}` | per-collection read/update/delete (3) |
+| `PUT /vector-collections/{id}/activate` · `PUT /vector-collections/{id}/deactivate` | enable/disable a collection (2) |
+
+**Vector-database services (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `PUT /vector-database-services/EZYVECTOR/connection-properties` | configure the embedded ezyvector backend |
+| `PUT /vector-database-services/QDRANT/connection-properties` | **configure Qdrant — second built-in backend confirmed** |
+| `PUT /vector-database-services/{serviceName}/set-as-default` | pick the default backing store |
+| `PUT /vector-database-services/{serviceName}/vector-collections/{collectionName}/set-as-default` | bind a named collection as default per service |
+
+**Embedding services (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /embedding-services/{serviceName}/model-names` | **per-service model catalog queryable** |
+| `PUT /embedding-services/{serviceName}/settings` | provider configuration (API keys etc.) |
+| `PUT /embedding-services/{serviceName}/set-as-default` | pick the default embedding provider |
+
+**Data chunks + ingestion (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /data-chunks` | list chunks |
+| `DELETE /data-chunks/{id}` | remove a chunk |
+| `POST /chunk-data` | **ingestion endpoint** — documents enter collections as chunks |
+| `POST /chunk-data/search` | **retrieval endpoint** — vector search over chunks (the R in RAG, admin-testable) |
+
+**Settings (1)**
+
+| Method+Path | Purpose |
+|---|---|
+| `PUT /settings` | plugin settings |
+
+**Reconciliation (verbatim extraction):** vector-collections **7** (`add`, list, GET {id}, PUT {id}, DELETE {id}, activate, deactivate) + vector-database-services 4 + embedding-services 3 + data-chunks/chunk-data 4 + settings 1 = **19** ✓ — matches the runtime extraction exactly. The feature-inventory line saying "6 routes" for vector-collections is corrected here: it is 7 once activate+deactivate are counted as the two distinct routes they are.
+
+### Web lane — nothing (0)
+
+No `/ezyrag`-prefixed or chunk/collection-shaped routes register on the web lane — verified by raw grep of web-server.log (0 hits). Retrieval reaches end users only through the socket-lane chat handlers (zone `chat` per the artifact scan), not through any REST surface.
 
 ## Entity model — 2 tables (extracted 2026-11-30)
 
@@ -55,7 +106,7 @@ Architectural significance: embeddings are stored **in the chunk rows** (not onl
 ## Evidence log — 2026-11-30
 
 1. Installed ezyrag 0.0.7 on the sandbox compose project, activated, restarted; admin+web 200, migrations applied.
-2. Route inventory: **19 admin API routes** from live admin-server.log — families: vector-collections 6, vector-database-services 4, embedding-services 3, data-chunks + chunk-data POST, settings.
+2. Route inventory: **19 admin API routes** from live admin-server.log — exact family split per verbatim extraction: vector-collections 7 · vector-database-services 4 · embedding-services 3 · data-chunks/chunk-data 4 · settings 1 (corrects the earlier "vector-collections 6"). **Web lane: 0 routes** — verified by raw grep of web-server.log; retrieval reaches users only through the socket lane.
 3. Tables: **2 `ezyrag_*` tables** in information_schema, matching artifact DDL exactly.
 4. Earlier artifact scan (carried forward): builder/chunker/cleaner packages on all lanes; `RagDataChunkService`, `RagEmbeddingService` classes; socket entry loader in zone `chat`.
 

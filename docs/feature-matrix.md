@@ -3,7 +3,7 @@
 Machine-readable capability index for consulting. Rows are capabilities; columns tell you which plugin provides it, whether it's dev-verified, how complete it is, and where the details live.
 
 **How to read:**
-- **Status** — the verification level of the *capability claim*, per the verification-playbook honesty discipline: `✅ dev-verified` (observed running on the sandbox) · `🫙 artifact+` (strong artifact evidence plus partial runtime evidence) · `🫙 artifact` (bytecode/class evidence only) · `❌ absent` · `❓ unknown` (in [open-questions](open-questions.md))
+- **Status** — the verification level of the *capability claim*, per the verification-playbook honesty discipline: `✅ dev-verified` · `🫙 artifact+` (strong artifact evidence plus partial runtime evidence) · `🫙 artifact` (bytecode/class evidence only) · `❌ absent` · `❓ unknown` (in [open-questions](open-questions.md)). **`✅` cells always carry a qualifier** — read it: `✅ live-probed` means observed running end-to-end on the sandbox, but `✅ routes` means only route-registration evidence and `✅ schema` means only schema evidence (neither is observed behavior). The qualifier is the honest signal.
 - **Completeness** — `full` (production-ready as-is) / `partial` (meaningful pieces missing or requiring caveated setup) / `config` (capability is configuration of existing machinery, not code) / `build` (requires custom development)
 - This matrix reflects the **verified** state as of 2026-11-30 across 24+ deep-dived plugins. Rows for plugins not yet deep-dived are marked accordingly. When a deep-dive updates, this matrix must update in the same commit.
 
@@ -17,7 +17,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Email activation flow | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
 | **2FA — email code + authenticator app (TOTP), both users AND admins** | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
 | Password recovery | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
-| Access token lifecycle (renew/revoke) | ezylogin | ✅ | full (scopes ❓ OQ-011) | [ezylogin](plugins/ezylogin.md) |
+| Access token lifecycle (renew/revoke) | ezylogin | ✅ | full (scopes ❓ OQ-009) | [ezylogin](plugins/ezylogin.md) |
 | **Geo+device session fingerprinting** (per-session device/country/lat-long, revoked-reason) | ezylogin | ✅ schema | full | [ezylogin](plugins/ezylogin.md) |
 | Multiple named admin tokens + auto-renewal | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md), [integration-surfaces](integration-surfaces.md) |
 | OAuth2/OIDC **client** (login with external providers) | ezylogin | ✅ routes | partial — google/facebook/ezyplatform provider settings pages exist | [ezylogin](plugins/ezylogin.md) |
@@ -46,7 +46,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Payment provider SPI | ecommerce | 🫙 | full (implement to extend) | [ecommerce](plugins/ecommerce.md) |
 | Payment QR generation per order | ecommerce | ✅ route | full | [ecommerce](plugins/ecommerce.md) |
 | **Bank-transfer checkout: SePay, Pay2S, PayFS** | ezypayment | ✅ | config (setup merchant account + keys) | [ezypayment](plugins/ezypayment.md) |
-| **Automatic bank-transfer detection** (webhook → order approval) | ezypayment | 🫙 artifact+ | partial — machinery complete; end-to-end live test + memo-format unknown (OQ-002 residual) | [ezypayment](plugins/ezypayment.md) |
+| **Automatic bank-transfer detection** (webhook → order approval) | ezypayment | 🫙 artifact+ | partial — machinery complete incl. documented memo format `PAYUser{userId}Order{orderId}`; live end-to-end webhook test with real provider credentials outstanding (OQ-002 residual) | [ezypayment](plugins/ezypayment.md) |
 | Buyer-side transfer declaration → merchant review | ezypayment | ✅ | full | [ezypayment](plugins/ezypayment.md) |
 | PayPal checkout | ezypayment | 🫙 artifact | ❓ unverified | [ezypayment](plugins/ezypayment.md) |
 | VNPay | ezypayment | 🫙 artifact | ❓ depth unknown | [ezypayment](plugins/ezypayment.md) |
@@ -217,7 +217,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Refunds automation | ❌ absent | bank-transfer refunds are operational/manual per provider reality |
 | Durable event delivery (outbox/retry) | ❌ absent | platform webhooks are fire-and-forget; money-critical flows need own pattern (pilot-verification confirms no dedup in notification service either) |
 | Shipping-carrier API integration | ❌ absent in ecommerce scan | delivery pipeline is internal tracking |
-| E-invoice (hóa đơn điện tử) | ❌ absent | external provider integration needed (MISA etc. — research backlog OQ-106) |
+| E-invoice (hóa đơn điện tử) | ❌ absent | external provider integration needed (MISA etc. — research backlog OQ-35) |
 
 ---
 
@@ -229,7 +229,7 @@ Reading this matrix:
 1. Membership subscriptions → ezypayment ✅ (renewal automation exists — start the appenders)
 2. Recurring collection → ⚠️ payment-**request**-based (member pays each cycle), no auto-charge — set expectations or plan build
 3. Zalo notifications → ezyoa ✅ config-level, ZNS templates need Zalo-side approval
-4. Payment confirmation → automatic detection machinery exists (🫙 artifact+, verify memo format) + buyer-declaration fallback ✅
+4. Payment confirmation → automatic detection machinery exists (🫙 artifact+, memo format documented as `PAYUser{userId}Order{orderId}`; live end-to-end webhook test with real provider credentials outstanding) + buyer-declaration fallback ✅
 5. Renewal reminders → ezymarketing follow-up workflows ✅ or ezypayment's own notification scheduling
 
-Verdict in one sentence: **viable with configuration + provider onboarding; the only build items are memo-format reconciliation hardening and optionally true auto-charge.**
+Verdict in one sentence: **viable with configuration + provider onboarding; the only build items are running the live end-to-end webhook verification with real provider credentials and optionally true auto-charge.**

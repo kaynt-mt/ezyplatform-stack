@@ -39,7 +39,7 @@ No own tables. Configuration in `ezy_settings`; rendered artifacts (sitemap XML,
 
 ## Known gaps + open questions
 
-- **Behavior unverified this pass:** no sitemap was edited, saved, and re-fetched; the `/robots.txt` 200 probe is carried forward from the earlier artifact-scan run, not re-executed on 1.6.1.
+- **Behavior partially unverified:** `/robots.txt` and `/ezyseo/api/v1/sitemaps` ARE 1.6.1-runtime-verified (see evidence item 4). Still unverified: no sitemap was edited, saved, and re-fetched (the write round-trip).
 - Whether sitemap content is manually edited XML, rule-generated from content types, or both — the core product question, unanswered.
 - What the links family manages exactly — unverified.
 - Filesystem-write location and permissions in containerized deployments (the FileSystemManager implies writes into the web app's serving root) — unverified; matters for read-only-filesystem deployments.
@@ -50,6 +50,6 @@ No own tables. Configuration in `ezy_settings`; rendered artifacts (sitemap XML,
 1. Installed ezyseo 0.1.2 on the sandbox compose project, activated, restarted; admin+web 200.
 2. Route inventory: **8 admin API routes** from live admin-server.log — families: sitemaps (GET/PUT), links (3), settings.
 3. Tables: **0 `ezyseo_*` tables** in information_schema — settings/filesystem-backed design confirmed.
-4. Carried forward from artifact-scan run: `/robots.txt`, `/api/v1/sitemaps`, admin `/ezyseo/sitemaps` all → 200 (1.5.9 observations; unchanged on 1.6.1 per test-report).
+4. **Re-probed live on 1.6.1 (2026-11-30):** `GET /robots.txt` (web lane, no auth) → 200 len 23, content `User-agent: *\nDisallow:`; admin `/ezyseo/api/v1/sitemaps` → 200. The "carried-forward" caveat in the method line is now obsolete — these two probes ARE 1.6.1-runtime-verified.
 
 [Back to the plugin index](README.md)

@@ -37,7 +37,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 | Gap | Status |
 |---|---|
-| Dedup/merge of duplicate customers | ❓ no merge endpoints in the inventory — OQ candidate |
+| Dedup/merge of duplicate customers | ❌ **VERIFIED ABSENT 2026-11-30** — zero merge/duplicate/dedup/combine classes in admin-plugin jar (62 controllers) + sdk jar (OQ-17) |
 | Which activities auto-create customer rows (exact event wiring) | ❓ |
 | Email/campaign execution itself | ❌ — that's ezymarketing; ezycrm is the data+pipeline layer |
 
@@ -80,9 +80,11 @@ All 83 admin API routes (runtime-extracted, deduped) + 3 web-lane routes. Mount 
 | `GET/POST /events/{id}/user-groups` `[/add]` · `PUT .../user-groups/{eventUserGroupId}` | group-based participation |
 | `GET /events/{id}/user-group-status-counts` | group attendance stats |
 
-### Event locations/sessions/participants/user-groups (13)
+### Event locations/sessions/participants/user-groups (~14 — see counting note)
 
 `GET/PUT/DELETE /event-locations/{id}` · `POST .../sessions/add` · `PUT/POST .../sessions/{sessionId}[/make-a-copy]` · `GET/DELETE /event-participants/{id}` · `PUT .../check-in/approve` · `GET/DELETE /event-sessions/{id}` + list · `GET/DELETE /event-user-groups/{id}`
+
+*(Counting note: "13" counts logical route-groups where a `GET/PUT/DELETE` triple on one path is one group; expanded to individual method+path registrations the family is ~14+. As elsewhere in this corpus, family counts are logical groups — the runtime-verified totals are the authoritative figures.)*
 
 ### User groups (10)
 
@@ -127,8 +129,8 @@ Extracted from sandbox `information_schema` (key columns; `_histories` tables au
 
 - **Admin APIs:** the complete inventory above — automation-complete for external CRM sync, event management, portrait recomputation, staff ops.
 - **Web APIs:** subscribe + meta counters — user-facing slivers.
-- **Settings keys:** `PUT /settings` exists (exact keys unverified — OQ candidate).
-- **Events consumed:** auto-provisioning evidence (chat-bot row) — exact wiring ❓ OQ candidate.
+- **Settings keys:** `PUT /settings` exists (exact keys unverified — batched into OQ-55).
+- **Events consumed:** auto-provisioning evidence (chat-bot row) — exact wiring ❓ OQ-52.
 
 ## Composable behaviors
 
@@ -138,10 +140,10 @@ Extracted from sandbox `information_schema` (key columns; `_histories` tables au
 
 ## Known gaps + open questions
 
-- Customer dedup/merge: no endpoints found — new OQ candidate (blocks external-sync design).
-- Auto-provisioning wiring: which events create customers — new OQ candidate.
+- ~~Customer dedup/merge~~ — **resolved 2026-11-30, VERIFIED ABSENT (OQ-17):** zero merge capability at any surface; duplicates require manual SQL or an external process. Architectural gap — feature-request-worthy, blocks naive external-sync design.
+- Auto-provisioning wiring: which events create customers — OQ-52.
 - Portrait aggregation trigger (scheduled appender vs manual) — the `aggregate` endpoints exist; whether a background processor refreshes portraits automatically is unverified (check data-appenders list — cheap).
-- Settings keys content unverified.
+- Settings keys content unverified — batched into OQ-55.
 
 ## Evidence log — 2026-11-30
 

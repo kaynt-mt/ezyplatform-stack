@@ -52,7 +52,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 |---|---|
 | FAQ/recruitment content storage in own tables | ❌ — no `ezysupport_faqs`/`_recruitment` tables exist; content is post-backed (ezyarticle) like help posts |
 | Contact-us submission storage in own table | ❌ — no own table; submissions pipeline through core mail/message stores (hence `{mailId}` path params) |
-| Application intake for recruitment (candidate-side) | ❓ — no application routes in inventory; recruitment is posting-management only, or applications flow through contact-us. OQ candidate |
+| Application intake for recruitment (candidate-side) | ❓ — no application routes in inventory; recruitment is posting-management only, or applications flow through contact-us. OQ-43 |
 | Whether infra routes are container-aware | ❓ — probe proves shell execution; whether the plugin detects Docker and refuses/warns is unverified |
 
 ---
@@ -175,7 +175,7 @@ Extracted from sandbox `information_schema` (TSV: table, column, type, null, key
 
 - **Admin APIs:** 93 routes above — the complete automation surface for multi-domain ops, i18n, support content, **and host infrastructure**. The infra families make ezysupport the single most privilege-sensitive plugin in the ecosystem: an automation token scoped to ezysupport effectively holds host root through the nginx/certbot/crontab lanes.
 - **Web APIs:** `POST /api/v1/contact-us` public submission (captcha-protected — the captcha settings family exists precisely to harden this endpoint); management-messages lane for the management app.
-- **i18n sync target:** the three message lanes are what the [ezy-i18n skill](../../skills/) diffs and pushes — runtime-editable without redeploy.
+- **i18n sync target:** the three message lanes are what the [ezy-i18n skill](../../skills/ezy-i18n/SKILL.md) diffs and pushes — runtime-editable without redeploy.
 - **Settings keys:** 16 settings endpoints covering captcha, cookie-consent, colors, urls, timezone, nginx, certbot, socket SSL, admin injection codes.
 - **Static web assets:** captcha implementations (proof-of-work + reCAPTCHA), cookie-consent banner, social icons — drop-in frontend machinery any theme can use.
 
@@ -190,8 +190,8 @@ Extracted from sandbox `information_schema` (TSV: table, column, type, null, key
 
 ## Known gaps + open questions
 
-- Recruitment application intake: no candidate-side endpoints found — applications presumably flow through contact-us or are absent. OQ candidate.
-- Docker-awareness of infra routes: shell execution verified; no evidence the plugin detects containerized deployments and disables/warns. OQ candidate (operationally important — half the deploy-base runs compose).
+- Recruitment application intake: no candidate-side endpoints found — applications presumably flow through contact-us or are absent. OQ-43.
+- Docker-awareness of infra routes: shell execution verified; no evidence the plugin detects containerized deployments and disables/warns. OQ-44 (operationally important — half the deploy-base runs compose).
 - Template store backing: `templates` endpoints exist but no `ezysupport_templates` table — storage is core-side; exact core table unverified (likely core template/settings store). Cheap verification via template write + table diff.
 - `app-secret/fetch` mechanics: which platforms, what it fetches (OAuth client secret resolution? token exchange?) — unverified.
 - Granularity of admin feature permissions for infra routes vs. content routes (can an admin have FAQ access but NOT nginx access?) — links to OQ-007, security-relevant.
@@ -199,7 +199,7 @@ Extracted from sandbox `information_schema` (TSV: table, column, type, null, key
 ## Evidence log — 2026-11-30
 
 1. Complete route extraction: **93 admin API routes** from live route registrations (deduplicated, listed in full above) + web-lane routes from web server registrations.
-2. Schema extraction: 3 tables, 37 columns total, from sandbox `information_schema` — all column details above.
+2. Schema extraction: 3 tables, **48 columns total** (verified 2026-11-30 against information_schema — earlier "37" was an arithmetic error), from sandbox `information_schema` — all column details above.
 3. **`GET /ezysupport/api/v1/nginx/check` probe → response body literally `bash: line 1: nginx: command not found`** — proof of host shell execution through the API (nginx absent in the compose sandbox container; on real deployments this manages system nginx).
 4. `GET /ezysupport/api/v1/management/apis` probe → HTML page — confirmed admin UI page, not JSON API.
 5. `GET /ezysupport/api/v1/contacts` → HTML error page (path correction: correct family is `contact-us`/`contact-methods`).

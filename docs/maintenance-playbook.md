@@ -23,7 +23,7 @@ How to safely maintain a running EzyPlatform system: upgrade plugins/core, verif
 
 **The single most important operational fact discovered in the deep-dive program: a fresh EzyPlatform install does almost no background automation.** What runs by default is search indexing, keyword indexing, admin-token renewal, and accounting report rollups — nothing customer-facing.
 
-**ON by default (41):** all `*_index`/`keywords` appenders (ecommerce×11, ezyarticle×5, ezyplatform×5, task×5, ezysupport×3, ezygame×2), `ezylogin_renew_admin_access_token`, `accounting_financial_report` + `accounting_quantity_report` + `accounting_account_balance_change_from_voucher`, `warehouse_product_quantity_from_operation`, `data_record_counts`, `ezyarticle_personalized_shared_feed_refill`. (The 3 ezypayment subscription appenders show started on the sandbox only because they were manually started during verification — on a fresh install they are OFF.)
+**ON by default (41):** the enumerated families are all `*_index`/`keywords` appenders (ecommerce×11, ezyarticle×5, ezyplatform×5, task×5, ezysupport×3, ezygame×2 = 31), `ezylogin_renew_admin_access_token` (1), `accounting_financial_report` + `accounting_quantity_report` + `accounting_account_balance_change_from_voucher` (3), `warehouse_product_quantity_from_operation` (1), `data_record_counts` (1), `ezyarticle_personalized_shared_feed_refill` (1) — **these itemize to 38; the remaining 3 are further index/keyword appenders across the same plugins not individually named here**. The exact 41-row list is reproducible live via `GET /api/v1/settings/data-appenders` filtered to `started:true` — treat that endpoint as the authoritative census, not this enumeration. (The 3 ezypayment subscription appenders show started on the sandbox only because they were manually started during verification — on a fresh install they are OFF.)
 
 **OFF by default — business-critical automation that silently does nothing until started:**
 
@@ -84,7 +84,7 @@ echo "SELECT 'orders', COUNT(*) FROM ecommerce_orders UNION SELECT 'users', COUN
 
 ### Sandbox-first rehearsal (the pattern)
 
-1. **Rehearse on a copy**: restore the production backup onto a scratch compose project (procedure in backup-restore.md §4 — isolated sandbox). This copy is disposable.
+1. **Rehearse on a copy**: restore the production backup onto a scratch compose project (procedure in [backup-restore.md](backup-restore.md) — the Restore section). This copy is disposable.
 2. Perform the upgrade on the copy first. Record every step and every anomaly.
 3. Only then repeat on the real system, with the rehearsal notes in hand.
 
@@ -204,7 +204,7 @@ The silent-failure risks worth monitoring, from infrastructure-vietnam §8.6 + s
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).
-- Response access tokens in ezylogin register/login are **masked** — automation cannot scrape them; use the token-fetch endpoint with password confirmation or manage tokens via the admin API.
+- Response access tokens in ezylogin `/login` are returned **in cleartext** (`accessToken` field, 128 chars — verified 2026-11-30). Automation CAN capture them directly from the JSON API response (this is the documented web-lane pattern in verification-playbook). **Security consequence: any party that can complete a login holds a usable bearer token — protect credentials and treat login responses as secrets. The earlier note here claiming tokens are "masked" was wrong** — masking applies only in server-rendered HTML page contexts, not the JSON API.
 - `graphql.packages_to_scan` default covers ezyarticle+ecommerce web controllers — adding graphql to an instance **changes the exposed web API surface** (storefront APIs appear). Treat installing graphql as an attack-surface-relevant change, not just an additive feature.
 - ecommerce migrations chain is 100+ scripts — long migration chains mean first-boot-after-upgrade takes minutes; do not kill the container during it.
 - Web-user activation requires email by default; on instances without working mail, users cannot activate — mail configuration is a prerequisite for user-facing launch, verified in the sandbox (testuser stayed INACTIVATED until manually activated).

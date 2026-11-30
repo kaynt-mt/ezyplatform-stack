@@ -18,6 +18,67 @@ Security layer: IP policies, allowlists/blocklists, HTTP request filtering, regi
 | Enforcement machinery | 🫙 artifact | `AdminEzyDefenceInterceptor` + `WebEzyDefenceInterceptor` + `WebEzyDefenceWatcherConfig` in artifact scan — **interceptors exist on both lanes**, so filtering is enforced in-process at the HTTP layer; actual block/allow behavior untested |
 | Scale | measured | 27 admin API routes, 7 tables — a substantial security subsystem, not a toy |
 
+## Complete endpoint inventory
+
+**Counting convention:** runtime-extracted route registrations, deduplicated by exact method+path. **27 admin API routes** under `/ezydefence/api/v1/` — matches the claimed count exactly. **Web lane: zero management routes** — enforcement is interceptor-based, so the web lane needs no API surface; nothing plugin-prefixed registers there.
+
+### Admin lane — `/ezydefence/api/v1/` (27)
+
+**Settings + appender control (6)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /settings` · `PUT /settings` | read/update filtering configuration (2) |
+| `PUT /settings/admin` | admin-lane-specific filtering settings |
+| `PUT /settings/monitored-service-status-appender/start` `/stop` `/restart` | **controllable appender** — the health-check scheduler can be started/stopped/restarted live (3) |
+
+**Blacklist (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /blacklist` | list blocked IPs |
+| `POST /blacklist/add` | block an IP (supports time-bounded blocks per schema) |
+| `PUT /blacklist/{blockedIpId}` · `DELETE /blacklist/{blockedIpId}` | edit/remove a block entry (2) |
+
+**Whitelist (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /whitelist` | list allowlisted URI×IP pairs |
+| `POST /whitelist/add` | add an allowlist entry |
+| `PUT /whitelist/edit-item` · `DELETE /whitelist/delete-item` | edit/remove entries — note the non-RESTful item addressing (2) |
+
+**Admin-IP restrictions (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /admin-ips/add` | allowlist an admin-panel IP |
+| `PUT /admin-ips/{ip}` · `DELETE /admin-ips/{ip}` | edit/remove — **the admin panel itself can be IP-restricted** (2) |
+
+**IP regions (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /ip-regions` | available region list |
+| `GET /ip-regions/selected` · `PUT /ip-regions/selected` | read/update which regions are selected for rules (2) |
+
+**Monitored services (4)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /monitored-services` · `POST /monitored-services/add` | list/register external services to health-check (2) |
+| `PUT /monitored-services/{id}` · `DELETE /monitored-services/{id}` | edit/remove — probe config: `health_check_url`, `ping_period_in_seconds`, `ok_condition` (2) |
+
+**Observed-traffic query (3)**
+
+| Method+Path | Purpose |
+|---|---|
+| `GET /requested-ips` | which IPs have hit the site (aggregate counters) |
+| `GET /requested-uris` | which URIs have been hit |
+| `GET /requested-ip-uris` | IP×URI pair counters — the data behind blocklist decisions |
+
+**Reconciliation:** 6 settings + 4 blacklist + 4 whitelist + 3 admin-ips + 3 ip-regions + 4 monitored-services + 3 requested-* = **27** ✓ — matches the runtime extraction exactly. Note the feature-inventory's earlier per-family guesses ("3 each" for blacklist/whitelist/admin-ips, "2" for ip-regions) are corrected by this verbatim extraction: blacklist is 4 (GET list was undercounted), whitelist 4, ip-regions 3, monitored-services 4 (the appender control routes belong to the settings family, not monitored-services).
+
 ## Entity model — 7 tables / 41 columns (extracted 2026-11-30)
 
 **Policy tables:**

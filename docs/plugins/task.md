@@ -34,7 +34,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | **KPI subsystem — see deep-dive below** | ✅ routes+schema | 29 KPI-family routes; 5 dedicated tables — the standout feature of this plugin |
 | **Campaigns + template-driven issue generation** | ✅ | campaigns CRUD-ish + `issues/create-from-template` — **generate a campaign's entire task breakdown from a template with date offsets** |
 | Dashboard | ✅ routes | `kpi-dashboard/issues` — KPI-centric dashboard feed |
-| Scale | measured | **119 admin API routes — the largest admin API surface after ezysupport**; 24 tables, 255 columns. Zero web-lane routes — **pure admin tool** |
+| Scale | measured | **119 admin API routes — 3rd-largest admin API surface** (after ecommerce 341, ezyarticle 135); 24 tables, 255 columns. Zero web-lane routes — **pure admin tool** |
 
 ### The KPI subsystem — deep-dive
 
@@ -173,7 +173,7 @@ Extracted from sandbox `information_schema`. Relationship style: platform standa
 
 - **Admin APIs:** the complete 119-route inventory above — automation-complete for project setup, issue ops, sprint ceremonies, release management, KPI planning cycles, campaign instantiation.
 - **Web lane:** ❌ none — zero web routes. Task is a pure admin-side management tool.
-- **Settings keys:** `PUT /settings` exists (exact keys unverified — OQ candidate).
+- **Settings keys:** `PUT /settings` exists (exact keys unverified — OQ-55).
 - **ezymarketing dependency:** metric `channel` enum is marketing-shaped; `advertisement_id` on issue-campaign links. One EzyMarketing repository bean (`AdminEzyMarketingVisitorSessionRepository`) requires the **EzyRating** entity `VisitorSession` at runtime — without `ezyrating` in the closure, every boot logs a (gracefully-skipped) `TypeNotPresentException`. **Recommended install closure: `task,ezyrating`** (pulls ecommerce, ezymarketing, ezysupport, ezymail, ezyarticle) for a zero-ERROR log.
 
 ## Composable behaviors
@@ -185,10 +185,10 @@ Extracted from sandbox `information_schema`. Relationship style: platform standa
 ## Known gaps + open questions
 
 - **0.0.1 breadth≠depth caveat stands:** no behavior-level verification of sprint transitions, drag-drop board interactivity, or KPI aggregation was performed end-to-end — treat every feature as requiring a pilot before production reliance.
-- KPI `actual_value` aggregation: manual vs automatic roll-up unverified — ❓ OQ candidate.
+- KPI `actual_value` aggregation: manual vs automatic roll-up unverified — ❓ OQ-53.
 - Exact enum sets (`link_type`, `value_type`, `period_type`, `campaign_type`, `phase`, `project_role`) unverified — cheap schema/artifact verification possible.
 - Whether task campaigns and ezymarketing campaigns are the same entities or distinct (evidence suggests distinct work-campaigns with advertisement links) — partially answered, exact interplay ❓.
-- Settings keys content unverified.
+- Settings keys content unverified — batched into OQ-55.
 - No notification endpoints found — how assignees learn of assignments ❓.
 
 ## Evidence log — 2026-11-30

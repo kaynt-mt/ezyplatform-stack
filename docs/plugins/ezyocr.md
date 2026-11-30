@@ -30,7 +30,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 |---|---|
 | OCR engine execution inside the platform | ❌ no scan/upload/process endpoints in the inventory — **the platform side is script distribution + operator management + app distribution; actual OCR runs in the desktop station app** (which consumes published scripts) |
 | Web-lane endpoints | ❌ zero web routes — pure admin/station tooling |
-| Results/scan-record storage | ❓ no scan-result or OCR-output entities visible (0 own tables) — where extracted waybill data lands is unverified; the natural target is [ezydelivery](ezydelivery.md) shipment records (OQ candidate) |
+| Results/scan-record storage | ❓ no scan-result or OCR-output entities visible (0 own tables) — where extracted waybill data lands is unverified; the natural target is [ezydelivery](ezydelivery.md) shipment records (OQ-31) |
 | Non-waybill document types (invoices, ID cards) | ❓ category system supports them structurally, but only Waybill ships seeded |
 
 ---
@@ -87,20 +87,20 @@ This is the same no-migration shape as [data-backup](data-backup.md): the plugin
 - **Admin APIs:** full inventory above — automation-complete for script publishing pipelines (CI could push updated extraction scripts), operator provisioning, and release-feed queries.
 - **Desktop-app update feed:** the `/app-releases/latest[/{os}]` endpoints form a stable machine-readable contract for the station app — sha256-pinned downloads, per-OS assets, update prompts (`updateAvailable`, `showUpdatePrompt` fields exist in per-OS payload).
 - **Script SDK contract:** scripts import `ezyocr.business.BusinessScript` + `ezyocr.recognition.extract` — the Python-side SDK ships with the desktop app (the platform is the distribution channel, the app the runtime). Extension authors write scripts against this SDK and publish through the API/UI.
-- **Settings keys:** `requireBarcode` verified on operator settings; global settings keys unverified (OQ candidate).
+- **Settings keys:** `requireBarcode` verified on operator settings; global settings keys unverified (batched into OQ-55).
 
 ## Composable behaviors
 
 - **Depends on** ezyarticle — scripts/categories are content artifacts (posts/terms configs in artifact).
-- **Natural consumer of output:** [ezydelivery](ezydelivery.md) — the waybill-CN extraction shape (customer codes like `KST254`, tracking numbers, product/quantity/weight in kg) matches ezydelivery's consolidation-freight data model one-to-one: **the scan station reads the Chinese domestic waybill, the script extracts customer code + tracking + weight, and the downstream record is an ezydelivery shipment input at the China-side warehouse**. The wiring between them is unverified — no cross-plugin endpoint in either inventory (OQ candidate); possibly the desktop app writes into ezydelivery directly.
+- **Natural consumer of output:** [ezydelivery](ezydelivery.md) — the waybill-CN extraction shape (customer codes like `KST254`, tracking numbers, product/quantity/weight in kg) matches ezydelivery's consolidation-freight data model one-to-one: **the scan station reads the Chinese domestic waybill, the script extracts customer code + tracking + weight, and the downstream record is an ezydelivery shipment input at the China-side warehouse**. The wiring between them is unverified — no cross-plugin endpoint in either inventory (OQ-31); possibly the desktop app writes into ezydelivery directly.
 - Complements ezydelivery's own barcode-scan warehouse workflows: ezyocr covers the **document** side (printed waybills via camera), ezydelivery the **barcode** side — note `requireBarcode: true` in operator settings tying the two capture modes together at the station.
 - **No socket lane** — realtime is unneeded since capture is station-local.
 
 ## Known gaps + open questions
 
-- Where OCR extraction results land (ezydelivery shipment creation? direct API posts from the desktop app?) — unverified, top OQ candidate for the logistics chain.
+- Where OCR extraction results land (ezydelivery shipment creation? direct API posts from the desktop app?) — unverified, registered as OQ-31 for the logistics chain.
 - Which OCR engine the desktop app uses (Tesseract? cloud OCR? the regex layer is visible but the image→text layer is app-side) — artifact of `ezyocr-apps` repo, not this plugin.
-- Global settings keys content — unverified.
+- Global settings keys content — unverified — batched into OQ-55.
 - Script versioning/rollback — publish/unpublish exists but no revision history endpoints.
 - Multi-language waybills beyond CN→VN — only the CN shape ships seeded; the category system permits more.
 - Whether scripts execute server-side at all (any eval/upload endpoint?) — none in inventory, believed app-side only; server-side script execution would be a major security surface if present.

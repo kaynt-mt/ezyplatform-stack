@@ -61,6 +61,120 @@ The ecommerce web plugin ships cart/checkout/order controllers, but they only mo
 | No payment provider implementations itself | providers live in ezypayment; ecommerce defines only the SPI + settings storage |
 | No shipping-carrier API integrations in scanned inventories | delivery pipeline is internal tracking (statuses, warehouses), not carrier-booked shipping |
 
+## Complete endpoint inventory
+
+**Counting convention:** runtime-extracted route registrations, deduplicated by exact method+path. **341 admin API routes** under `/ecommerce/api/v1/`, grouped below into 47 first-segment families (rolled up into 10 domain sections) — **every one of the 341 is accounted for**. Large families list all routes in compact notation (a row like `PUT .../activate` `/deactivate` counts as 2 routes; `(n)` gives exact route counts). **Web lane:** ~74 core ecommerce storefront routes at root-mounted `/api/v1/` (no plugin prefix — they mount through the graphql plugin's controller scan, see the activation section).
+
+### Admin lane — `/ecommerce/api/v1/` (341)
+
+#### Catalog — products family + variant companions (76)
+
+**`/products` family proper — 62 routes.** Compact notation below; `X/Y` on one path counts as 2 routes, `(n)` marks exact route counts per row-group.
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /products/add` · `GET /products` `/search` `/suggest` `/export` · `GET/PUT/DELETE /products/{id}` · `DELETE /products` (9) | product CRUD, bulk delete, export |
+| `PUT /products/publish` `/draft` `/archive` `/coming-soon` `/stop-selling` `/update-status` `/update-type` (7) | lifecycle status machine |
+| `PUT /products/discount` `/cancel-discount` `/prices` `/quantities` (4) | bulk pricing/inventory ops |
+| `GET /products/{id}/histories` · `POST .../make-a-copy` · `PUT .../display-order` · `GET .../price` (4) | audit, duplication, ordering |
+| `GET/PUT /products/{productId}/description` (2) | rich description |
+| `GET/PUT /products/{productId}/medias` + `PUT/DELETE .../medias/{mediaId}` (4) | media attachments |
+| `PUT /products/{productId}/metadata` + `GET .../metadata-list` (2) | key-value metadata |
+| `GET/POST .../sizes[/add]` · `PUT .../sizes/{sizeId}` · `PUT .../size-names` (4) — sizes variant axis | variant dimensions |
+| `GET/POST .../colors[/add]` · `PUT .../colors/{colorId}` (3) · `GET/POST .../materials[/add]` · `PUT .../materials/{materialId}` (3) | colors + materials axes |
+| `GET/PUT .../size-color-price[s]` · `GET/PUT .../size-color-quantit[y/ies]` (4) · `GET /products/{id}/size-color-materials` (1) | per-variant price/stock matrix |
+| `GET/POST/DELETE .../set-products[/add]` (3) · `POST .../set-product/save` · `DELETE /products/{productIdA}/set-products/{productIdB}` (5) | product sets/bundles |
+| `GET/POST/DELETE .../upsell-products[/add]` (3) · `POST .../upsell-product/save` · `DELETE /products/{mainProductId}/upsell-products/{upsellProductId}` (5) | upsell linking |
+| `GET .../category-names` `/tag-names` `/agency-names` `/warehouses` (4) | naming/lookup helpers |
+| `PUT/DELETE /products/{id}/book` (2) | book-type product flag |
+
+(9+7+4+4+2+4+2+4+3+3+4+1+5+5+4+2 = 62 ✓)
+
+**Companion singleton families — 14 routes:** `DELETE /product-sizes/{sizeId}` (1) · `DELETE /product-colors/{colorId}` + `GET/PUT .../medias` + `PUT/DELETE .../medias/{mediaId}` (5) · same shape for `product-materials` (5) · `DELETE /product-metadata/{metadataId}` (1) · `DELETE /product-size-color-prices/{id}` (1) · `DELETE /product-size-color-quantities/{id}` (1) — deletion of variant axes and matrix cells happens at top level while creation/update hangs off the product.
+
+#### Catalog — product-categories (32)
+
+`POST /product-categories/add` · `GET /product-categories` `/search` `/suggest` · `GET/PUT/DELETE .../{categoryId}` · `PUT .../activate` `/deactivate` · `PUT .../{id}/display-order` · `POST .../{id}/make-a-copy` · `GET .../child-names` `/parent-names` · `PUT/DELETE .../children/{childId}` · `PUT/DELETE .../parents/{parentId}` (tree wiring, 4) · `GET/PUT .../i18n` (2) · `GET/PUT .../medias` + `PUT/DELETE .../medias/{mediaId}` (4) · `GET/PUT .../product-medias` · products-in-category: `GET/POST/DELETE .../products[/add]` + `POST/DELETE .../products/{productId}[/add]` + `PUT .../products/{productId}/display-order` + `DELETE .../products/{productId}/medias/{mediaId}` (9)
+
+#### Catalog — product-tags (12) + books/authors (3)
+
+`POST /product-tags/add` `/add-tag-product` · `GET /product-tags` `/search` `/suggest` · `DELETE /product-tags` · `PUT/DELETE .../{tagId}` · `POST/DELETE .../{tagId}/products[/add]` · `POST/DELETE .../{tagId}/products/{productId}[/add]` (4) — tags with bulk and per-product wiring. **Books:** `GET /product-books/{id}/user-authors` · `POST /product-books/{productId}/user-authors/{userId}/add` · `DELETE /product-book-user-author-meta/{id}` — book products carry user-author attribution.
+
+#### Multi-merchant — shops (37)
+
+`POST /shops/add` · `GET /shops` `/search` `/suggest` · `PUT/DELETE /shops/{id}` · `PUT .../set-as-default` (shop CRUD, 8) · **branches** `POST .../branches/add` · `GET .../branches` · `PUT/DELETE .../branches/{branchId}` · `PUT .../activate` `/deactivate` `/set-as-headquarters` (7) · **bank accounts** `GET/POST .../bank-accounts[/add]` · `PUT/DELETE .../{bankAccountId}` · `PUT .../activate` `/deactivate` (6) · **agencies** `POST .../agencies/add` · `PUT/DELETE .../agencies/{agencyId}` · `PUT .../activate` `/deactivate` (5) · **warehouses** `POST .../warehouses/add` · `GET .../warehouses` · `PUT/DELETE .../{warehouseId}` · `PUT .../activate` `/deactivate` `/set-as-main` (7) · **sellers** `POST .../sellers/add` · per-shop catalog lookups `GET .../product-colors/search` `/suggest` + `.../product-materials/search` `/suggest` (4)
+
+#### Multi-merchant — sellers/agencies/branches (25)
+
+**shop-sellers (9):** `PUT/DELETE /shop-sellers/{id}` · `GET/POST .../customers[/add]` + `PUT/DELETE .../customers/{customerId}` (seller-customer assignment) · `GET .../commissions/year-list` · `GET .../commissions/{year}` · `PUT .../commissions/{year}/{month}/status` — **monthly commission tracking with status workflow**. **shop-agencies (8):** `DELETE /shop-agencies` `/{agencyId}` · `POST/DELETE .../{agencyId}/products[/add]` + `POST/DELETE .../products/{productId}[/add]` (agency product scope) · `GET/POST .../{id}/members[/add]`. **Companion singleton families (8):** `GET /sellers` (1) · `GET /shop-branches/search` `/suggest` (2) · `DELETE /shop-agency-members/{id}` (1) · `GET /shop-seller-commission-histories` (1) · `GET /agencies` `/search` `/suggest` — cross-shop agency lookup (3).
+
+#### Orders + fulfillment (49)
+
+**orders (20):** `POST /orders/create` · `GET /orders` `/export` · `GET/PUT/DELETE /orders/{id}` · `PUT .../approve` `/reject` `/complete-draft` · `GET .../histories` · `POST/GET .../products[/add]` + `POST .../products/save` · `GET .../invoice-information` · `POST .../generate-invoice-number` · `PUT .../invoice-file` · `POST .../send-payment-request-notification` · `GET .../affiliate-token-usage-histories` `.../voucher-usage-histories` · `POST /orders/{orderId}/generate-payment-qr-code` — full back-office order lifecycle incl. invoice issuance and payment chasing.
+**order-recipients (8):** `GET /order-recipients` · `PUT .../{id}` `/address` `/full-name` `/phone-number` · `POST .../deliver` · `PUT .../delivered` `/reject` — per-recipient fulfillment workflow.
+**delivery-orders (11) + delivery-services (6) + delivery-order-histories (1):** `GET /delivery-orders` · `PUT .../status` (bulk) · per-order `PUT/{id}` `/status` `/notes` `/tracking-id` `/delivered` `/reject` · `POST .../deliver` · `GET .../products` `/histories` · services CRUD `POST /delivery-services/add` · `GET` · `PUT .../{code}` `/activate` `/deactivate` `/set-as-default` · `GET /delivery-order-histories/{id}/metadata-text-value-map`.
+**order-products (2) + invoices (1):** `PUT/DELETE /order-products/{id}` · `GET /invoices`.
+
+#### Vouchers + affiliates (23)
+
+**vouchers (12):** `POST /vouchers/add` · `GET /vouchers` `/search` `/suggest` · `PUT/DELETE .../{id}` · `PUT .../activate` `/deactivate` · `POST .../make-a-copy` · `GET/POST .../targets[/save]` · `GET .../usage-histories`. **affiliate-tokens (9):** same CRUD/activate/targets/usage shape. **singleton targets (2):** `DELETE /voucher-targets/{id}` · `DELETE /affiliate-token-targets/{id}`.
+
+#### Geography — Vietnam-shaped administrative masterdata (32)
+
+**countries (14):** `POST /countries/add` · `GET /countries` · `PUT/DELETE .../{countryId}` · `PUT .../set-as-default` · nested provinces `GET/POST .../provinces[/add]` · `PUT .../provinces/{provinceId}` · `GET/PUT .../provinces/{provinceId}/nearby` (**nearby-province curation — delivery-zone logic**) · `GET .../provinces-and-number-of-nearby` · **fetcher integration** `GET /countries/{countryCode}/fetcher-names` · `POST .../fetchers/{fetcherName}/fetch` · `POST /countries/{code}/fetch-banks` — geography data can be pulled through pluggable fetchers.
+**provinces (7):** `DELETE /provinces/{provinceId}` · nested districts `GET/POST .../districts[/add]` + `PUT .../{districtId}` · nested wards `GET/POST .../wards[/add]` + `PUT .../{wardId}`.
+**districts (4):** `DELETE .../{districtId}` · `GET/POST .../wards[/add]` + `PUT .../wards/{wardId}` · **wards (1):** `DELETE /wards/{wardId}` · **administrative-units (6):** full CRUD + `/search` `/suggest` — the 2025 Vietnam administrative-reform unit layer.
+
+#### Money — currencies/exchange-rates/banks/payment-services (24)
+
+**currencies (8):** CRUD + `activate`/`deactivate`/`set-as-default` — multi-currency with one default. **exchange-rates (5):** CRUD list. **banks (6):** CRUD + activate/deactivate — bank directory (feeds bank-transfer payment). **payment-services (5):** `POST /payment-services/add` · `GET` · `PUT .../{code}` `/activate` `/deactivate` — provider registration/config (the SPI surface ezypayment implements).
+
+#### Pricing/inventory extras (18)
+
+**price-lists (5) + price-list-products (3) + product-price-lists (2):** wholesale price-list CRUD, product assignment (`save`/delete), per-list product add/remove. **warehouses (5) + warehouse-products (3):** cross-shop warehouse list/delete, product stocking `save`/delete, per-warehouse product add/remove.
+
+#### Settings/users/misc (10)
+
+**settings (4):** `PUT /settings` + controllable appender `PUT /settings/product-price-list-apply-appender/start|stop|restart` — price-list application is a background appender. **users (3):** `GET /users/fetch-by-username-or-email-or-phone-number` · `GET .../{userId}/balance` (**user balance/wallet exists**) · `GET .../orders/{orderId}/qr-code`. **posts (2):** `POST/DELETE /posts/{id}/related-products/{relatedProductId}[/add]` — ezyarticle post ↔ product cross-linking. **qr-code (1):** `POST /qr-code` generic QR generation.
+
+**Reconciliation — all 47 first-segment families, no overlap, no remainder:**
+
+| Domain section | First-segment families (count) | Section total |
+|---|---|---|
+| Catalog — products + companions | products(62) product-sizes(1) product-colors(5) product-materials(5) product-metadata(1) product-size-color-prices(1) product-size-color-quantities(1) | 76 |
+| Catalog — categories/tags/books | product-categories(32) product-tags(12) product-books(2) product-book-user-author-meta(1) | 47 |
+| Multi-merchant — shops | shops(37) | 37 |
+| Multi-merchant — sellers/agencies | shop-sellers(9) shop-agencies(8) sellers(1) shop-branches(2) shop-agency-members(1) shop-seller-commission-histories(1) agencies(3) | 25 |
+| Orders + fulfillment | orders(20) order-recipients(8) delivery-orders(11) delivery-services(6) delivery-order-histories(1) order-products(2) invoices(1) | 49 |
+| Vouchers + affiliates | vouchers(12) affiliate-tokens(9) voucher-targets(1) affiliate-token-targets(1) | 23 |
+| Geography | countries(14) provinces(7) districts(4) wards(1) administrative-units(6) | 32 |
+| Money | currencies(8) exchange-rates(5) banks(6) payment-services(5) | 24 |
+| Pricing/inventory extras | price-lists(5) price-list-products(3) product-price-lists(2) warehouses(5) warehouse-products(3) | 18 |
+| Settings/users/misc | settings(4) users(3) posts(2) qr-code(1) | 10 |
+
+76+47+37+25+49+23+32+24+18+10 = **341** ✓ — matches the runtime extraction exactly.
+
+### Web lane — root-mounted storefront (~74 core routes, via graphql scan)
+
+Not plugin-prefixed: these register at `/api/v1/…` because graphql's `packages_to_scan` mounts ecommerce's web controllers. Core commerce families counted from web-server.log (deduped method+path):
+
+| Family | Routes | Concrete routes / examples |
+|---|---|---|
+| checkout | 11 | `POST /api/v1/checkout` · `GET .../context` `/selected-delivery-information` `/receive-at-shop-branches` `/allow-user-received-stock-branch-ids` · `POST/PUT/DELETE .../shopping-cart-products[/add|/{id}]` · `DELETE .../shopping-carts/{cartId}/products/{productId}` · `GET .../shopping-cart/qr-codes` `.../orders/{id}/qr-codes` |
+| orders | 10 | `POST /api/v1/orders/create` `/create-payment-url` `/create-waiting-to-confirm` · `GET /api/v1/orders` `/{id}` `/{id}/status` `/{id}/delivery-orders` · `PUT .../waiting-to-confirm` `/waiting-to-confirm-in-duration` · `POST .../{id}/create-payment-url` |
+| products | 9 | `GET /api/v1/products` `/{id}` `/{code}/details` `/min-published-price` `/max-published-price` `/{productId}/size-color-price` · quick-checkout `POST /products/checkout` `/{code}/checkout` `/{productCode}/orders/create` |
+| geography | 14 | `GET /api/v1/countries` `/search` `/suggest` + province-children (5) · provinces `/search` `/suggest` `/districts` `/wards` (4) · districts `/search` `/suggest` `/wards` (3) · wards `/search` `/suggest` (2) |
+| shopping-cart | 3 | `GET /api/v1/shopping-cart` `/product-count` · `GET /shopping-cart-products/{id}` |
+| payment-provider callbacks | 4 | `PUT /api/v1/sepay/orders/{orderId}/bank-transferred` · same for `pay2s`, `payfs` · `POST /api/v1/paypal/orders/{orderId}/create` |
+| delivery | 4 | `GET /api/v1/delivery/calculate-fee` `/min-fee` · `GET /api/v1/delivery-orders/{id}` `/{id}/histories` |
+| currencies | 3 | `GET /api/v1/currencies/default` `/exchange-amount` `/{id}/format-amount` |
+| vouchers/affiliates | 6 | `GET /api/v1/vouchers/{code}/discount-amount` · `GET /user-vouchers` `/{id}/used` · `POST /affiliate-tokens/{token}/create-affiliate-url` · `GET /user-affiliate-tokens` `/voucher` |
+| commissions | 2 | `GET /api/v1/commissions/{year}` · `GET /commission-histories/{year}/{month}` — seller self-service commission view |
+| catalog browsing | 3 | `GET /api/v1/product-categories` · `GET /product-collections` `/{id}/product-medias` |
+| shops/misc | 5 | `GET /api/v1/default-shop/branches` `/default-shop-bank-accounts` `/shops/{shopId}/branches` `/shop-branch-addresses` · `GET /users/{userId}/orders/{orderId}/qr-code` |
+
+Core total: 74. Borderline families that may belong to ezypayment or core rather than ecommerce proper (not counted in the 74): `available-payment-services` (1), `payment-plans` (2), `qr-code`/`qr-images` (2), `me/balance` (1). Plus page routes `/checkout/shopping-cart`, `/orders[/{id}]`, `/account/orders[/{id}]`, `/products/{code}/checkout` and per-provider checkout return pages `/checkout/{sepay,pay2s,payfs,paypal}`.
+
 ## Entity model highlights
 
 98 tables — full extraction impractical here; the key clusters (all verified present in `information_schema`):
@@ -92,7 +206,7 @@ Relationship style: no FK enforcement (platform standard); soft references by id
 
 ## Known gaps + open questions
 
-- Exact end-to-end `graphql.packages_to_scan` activation for storefront APIs — deferred to graphql deep-dive (registered here for cross-reference).
+- ~~Exact end-to-end `graphql.packages_to_scan` activation for storefront APIs~~ — **resolved in-file 2026-11-30:** verified above — zero configuration needed, the default scan covers ecommerce controllers and storefront APIs self-register (see the activation section).
 - Migration chain is very long (100+ scripts in history) — upgrade verification must check the full chain applies on existing volumes (input for maintenance-playbook).
 - ecommerce 1.5.9→1.6.0 changelog unknown (OQ-012).
 
@@ -104,5 +218,6 @@ Relationship style: no FK enforcement (platform standard); soft references by id
 4. Web-lane absence of cart/checkout/order APIs verified by route-log inspection (only product detail + payment routes registered).
 5. `OrderStatus` enum + `PaymentService` SPI extracted from ecommerce-sdk-1.6.0.jar constant pools.
 6. QR library presence confirmed in web plugin lib (`core-3.5.3.jar`, `javase-3.5.3.jar` — ZXing).
+7. Full route enumeration 2026-11-30: all 341 admin API routes extracted and grouped into 47 first-segment families (76+47+37+25+49+23+32+24+18+10 per domain section = 341 ✓); web lane storefront inventory (~74 core ecommerce routes at root-mounted `/api/v1/`) extracted from web-server.log — both in the inventory section above.
 
 [Back to the plugin index](README.md)

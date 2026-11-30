@@ -36,7 +36,7 @@ No tables, no state — pure function plugin.
 ## Known gaps
 
 - Markdown dialect/extensions (GFM? tables? footnotes?) — unextracted ❓.
-- Sanitization policy (which HTML tags/attributes survive) — security-relevant, unverified ❓ OQ candidate.
+- Sanitization policy (which HTML tags/attributes survive) — security-relevant, unverified ❓ OQ-41.
 - Rate limiting/abuse protection on the web lane — unverified ❓.
 
 ## Evidence log — 2026-11-30

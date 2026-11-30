@@ -11,6 +11,26 @@
 > references. Its effort estimates and rankings should NOT be used — they were
 > written before the deep domain analysis and are optimistic by a factor of 2-4.
 > The superseding series: [use-cases/README.md](use-cases/README.md).
+>
+> **⚠ FURTHER STALENESS WARNING (2026-11-30 verification pass).** Beyond the
+> effort-estimate caveat above, this document contains **factually wrong or
+> superseded technical claims** that the verified corpus now contradicts. Do NOT
+> cite these specific items; use [feature-matrix.md](feature-matrix.md) and the
+> plugin deep-dives instead:
+> - **`ezymedia` does not exist.** Referenced in the capability table (~line 232),
+>   the course use-case (~line 401), and infrastructure (~line 621). Media is a
+>   **core platform service** (`MediaControllerService`, `ezy_media` tables), not
+>   a marketplace plugin — see [plugin-integration-playbook.md](plugin-integration-playbook.md) §5/§7.
+> - **"ezymarketing's 11 processors"** (~line 657) — the verified census counts **18**
+>   ezymarketing appenders, ALL off by default (maintenance-playbook §1b).
+> - **VN-payment / Zalo / subscription framings** (~lines 661-664) are pre-verification:
+>   ezypayment already ships SePay/Pay2S/PayFS bank-transfer checkout as config-level
+>   integrations; ezyoa's ZNS machinery exists (config + external template approval);
+>   ezypayment subscription renewal machinery is verified (payment-request-based,
+>   appenders off by default). The "highest-ROI dev task" framing for greenfield
+>   gateway implementation is superseded — see [integration-surfaces.md](integration-surfaces.md).
+> The market-landscape evidence (competitive scans, pricing) in the middle sections
+> remains valid; only the platform-capability claims are stale.
 
 Strategic consulting on which operational SaaS use-cases are most feasible and
 valuable to build on the EzyPlatform ecosystem, based on: (1) the SaaS landscape

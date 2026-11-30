@@ -34,7 +34,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | Gap | Status |
 |---|---|
 | HTTP APIs for the MMORPG model (characters/guilds/items/quests/market) | ❌ — socket-lane only, by design: game servers use the SDK directly |
-| Leaderboard calculation/aggregation schedule | ❓ — `select_expression` exists but no scheduler evidence; OQ candidate |
+| Leaderboard calculation/aggregation schedule | ❓ — `select_expression` exists but no scheduler evidence; OQ-47 |
 | Anti-cheat / server-authoritative validation | ❌ — nothing in schema or routes |
 | Matchmaking | ❌ — rooms are manual/lobby-shaped, no matchmaking queues |
 | The marketplace-advertised `socket-app` module | ❌ — artifact ships only web/admin/socket-plugin lanes; the `socket-app` lane in the marketplace listing does not materialize (carried from artifact analysis) |
@@ -129,9 +129,9 @@ Silkroad-Online-shaped — job/trade-town economy, PK, fortress wars, academies.
 ## Known gaps + open questions
 
 - **⚠ Migration ordering defect (verified live):** on plugin activation (11:22:53 sandbox log), `AdminEzyGameMetricConfig` bean init ran `AdminEzyGameMetricService.saveMetricsFromProperties` — seeding preconfigured metrics into `ezygame_metrics` — BEFORE migrations had created the table → `Table 'ezyplatform.ezygame_metrics' doesn't exist` → **`skip configuration class ...AdminEzyGameMetricConfig` ERROR**: the seed never happened for that boot. 6 seconds later (11:22:59) migrations executed; `alter_tables_1.sql`'s `CHANGE COLUMN select_sql select_expression` then failed harmlessly (`Unknown column 'select_sql'` — the CREATE script already uses the new name, so net schema is correct). **Consequence: the first boot after install misses any property-seeded metrics; CRUD itself is unaffected (separate beans — all endpoints probed 200 in the same boot), but anything depending on seeded metric rows needs a restart.** Same immaturity class as task→ezyrating.
-- **Web-lane route namespace anomaly:** 6 of 7 web routes mount at root `/api/v1/` without plugin infix (`/api/v1/game-bundles/...` vs `/api/v1/ezygame/rooms`) — inconsistent, collision-prone; whether intentional is an OQ candidate.
-- **MMORPG model unreachable via HTTP** — by design (socket SDK), but means no admin tooling exists for world data (no character inspection, no guild management UI) despite admin lane shipping 350 pagination classes for these entities in the artifact. The pagination/repo layer is ready; controllers are not. OQ candidate: is admin world-management tooling on the roadmap?
-- Leaderboard computation mechanics: `select_expression` execution schedule/trigger unverified — OQ candidate.
+- **Web-lane route namespace anomaly:** 6 of 7 web routes mount at root `/api/v1/` without plugin infix (`/api/v1/game-bundles/...` vs `/api/v1/ezygame/rooms`) — inconsistent, collision-prone; whether intentional is OQ-48.
+- **MMORPG model unreachable via HTTP** — by design (socket SDK), but means no admin tooling exists for world data (no character inspection, no guild management UI) despite admin lane shipping 350 pagination classes for these entities in the artifact. The pagination/repo layer is ready; controllers are not. Already registered as part of OQ-32 (admin world-management tooling roadmap question).
+- Leaderboard computation mechanics: `select_expression` execution schedule/trigger unverified — OQ-47.
 - Socket lane entirely unverified at runtime (socket server not running in sandbox): room lifecycle, bot assignment, broker message flow all artifact-only.
 - `creator_type` polymorphism: which entity types besides `ezy_users` can own games — unverified.
 

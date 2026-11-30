@@ -32,7 +32,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | Gap | Status |
 |---|---|
 | Transaction signing / sending | ❌ no write-to-chain endpoints anywhere — **read-only indexing + wallet identity binding**; no private-key management visible |
-| Wallet signature verification flows (web3 login) | ❓ linking endpoints exist but the proof-of-ownership mechanism is invisible in routes — challenge/sign flow unverified (OQ candidate) |
+| Wallet signature verification flows (web3 login) | ❓ linking endpoints exist but the proof-of-ownership mechanism is invisible in routes — challenge/sign flow unverified (already registered as OQ-29) |
 | Smart-contract interaction/ABI decoding beyond transfer events | 🫙 partial — `abi-5.0.0.jar` (web3j) ships in both lanes so decoding capability exists artifact-side; the extracted route surface exposes no contract-call/ABI endpoints |
 | Mempool/pending tx monitoring | ❌ nothing in surface |
 | Multi-chain user-facing aggregation | ❌ web queries are all per-chain (`/{chainId}/...`); cross-chain portfolio views absent |
@@ -97,7 +97,7 @@ Extracted from sandbox `information_schema` (complete key-column analysis):
 **NFT layer:**
 - **`ezyblockchain_nfts`** (12) — `(chain_id, contract_address, token_id)` natural key + `name`, `uri` varchar(1200), `description`, `metadata` varchar(500), `status` MUL, **`owner` MUL, `price` char(78) MUL**, `last_tx_height` — NFT ownership with marketplace-shaped pricing: not just indexing but **trade-ready NFT state**.
 
-**Relationship style:** platform standard — zero FK constraints, all logical references. The composite natural keys `(chain_id, height, tx_index[, transfer_index])` mirror chain structure exactly; `chain_id` varchar is the universal join key. No table links wallets to `ezy_users`/`ezy_admins` in this schema — **wallet-linkage rows live elsewhere** (❓ presumably core user/admin meta tables — the linking endpoints exist but no `ezyblockchain_wallets`/`user_wallets` table exists here; OQ candidate).
+**Relationship style:** platform standard — zero FK constraints, all logical references. The composite natural keys `(chain_id, height, tx_index[, transfer_index])` mirror chain structure exactly; `chain_id` varchar is the universal join key. No table links wallets to `ezy_users`/`ezy_admins` in this schema — **wallet-linkage rows live elsewhere** (❓ presumably core user/admin meta tables — the linking endpoints exist but no `ezyblockchain_wallets`/`user_wallets` table exists here; already registered as OQ-29).
 
 ## Integration surfaces
 
@@ -118,9 +118,9 @@ Extracted from sandbox `information_schema` (complete key-column analysis):
 
 ## Known gaps + open questions
 
-- **Where wallet-link rows live** — no linkage table in the plugin schema despite linking endpoints; presumably user/admin meta or settings storage (OQ candidate, important for integration design).
-- **Proof-of-ownership mechanism for linking** — challenge/signature flow invisible in routes; if linking is bare-address-assertion that's a security-relevant fact (top security OQ).
-- Processor runtime behavior — scanner never run on sandbox (`processingBlockHeight: 0`); scan throughput, reorg handling, RPC failover across the 13-url pool all unverified (OQ candidates). Reorg handling specifically: no `orphaned`/`canonical` flags in the schema — **unclear how chain reorganizations are handled at all**.
+- **Where wallet-link rows live** — no linkage table in the plugin schema despite linking endpoints; presumably user/admin meta or settings storage (already registered as OQ-29, important for integration design).
+- **Proof-of-ownership mechanism for linking** — challenge/signature flow invisible in routes; if linking is bare-address-assertion that's a security-relevant fact (part of OQ-29).
+- Processor runtime behavior — scanner never run on sandbox (`processingBlockHeight: 0`); scan throughput, RPC failover across the 13-url pool, `store_all_data` selective indexing all unverified (OQ-56). Reorg handling specifically: no `orphaned`/`canonical` flags in the schema — **unclear how chain reorganizations are handled at all** (already registered as OQ-30).
 - Whether `store_all_data=false` selective indexing is implemented or aspirational.
 - Web3j ABI decoding usage — artifact present, runtime wiring unknown.
 - Migration warning observed on 1.5.9 artifact review: dropping a nonexistent index — benign but noisy; unclear if fixed in 0.0.4 on 1.6.1.

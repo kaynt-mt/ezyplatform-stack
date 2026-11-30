@@ -18,6 +18,15 @@ below; every link is a self-contained guide.
 
 ## What do you want to do?
 
+### Look up capabilities, verify, and operate
+
+| Goal | Guide |
+|---|---|
+| **Does the platform/plugin already do X?** — the machine-readable capability matrix | [feature-matrix.md](feature-matrix.md) — 160+ rows of verified features across all plugins, with status markers |
+| **Verify any marketplace plugin dev-first** (the verification method) | [verification-playbook.md](verification-playbook.md) — sandbox setup, route extraction, evidence discipline |
+| **Upgrade/migrate/recover + the appender census** | [maintenance-playbook.md](maintenance-playbook.md) — incl. the critical finding that **all business automation appenders are OFF by default** |
+| **Open questions registry** (what we don't know yet) | [open-questions.md](open-questions.md) — 33+ numbered questions with status; the honest-gap tracker |
+
 ### Run and operate sites
 
 | Goal | Guide |
@@ -81,6 +90,12 @@ below; every link is a self-contained guide.
 
 ## The knowledge base (reference)
 
+- **[Feature matrix](feature-matrix.md)** — the capability lookup: what each plugin
+  verifiably does, machine-readable.
+- **[Maintenance playbook](maintenance-playbook.md)** — upgrades, migrations, recovery,
+  and the default-OFF appender census.
+- **[Verification playbook](verification-playbook.md)** — how every plugin was verified.
+- **[Open questions](open-questions.md)** — the registry of what's still unknown.
 - **[Plugin catalog](plugins/README.md)** — 40 free marketplace plugins on core 1.6.1,
   each with a verified profile: modules, tables, routes, reuse patterns.
 - **[Deep research](research/ezyplatform-deep-research.md)** — EzyPlatform extension

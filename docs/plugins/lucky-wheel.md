@@ -102,8 +102,8 @@ Eight wheel slices; `ratio` is the spin-weight (EMPTY slices total 40 of 100 wei
 ## Known gaps + open questions
 
 - **Everything except rendering is unimplemented or socket-trapped:** no prizes admin, no persistence, no spin audit, no reward fulfillment. Treat lucky-wheel as a **developer reference implementation**, not a usable marketing feature. Any production spin-wheel requires building the persistence + admin layer (or wiring ezygame metrics).
-- **Socket runtime wholly unverified** — the sandbox runs no socket server (only admin+web JVMs), so zone registration, guest login, spin flow, and wheel.json consumption are all artifact-level claims. Whether `wheel.json` quantities actually decrement is unknown even artifact-level — OQ candidate requiring a socket-enabled dev environment.
-- **Theme activation semantics:** theme is installed but not active; activating it replaces the site homepage with the wheel game (`GET /` → index.html) — an all-or-nothing proposition with no mounting nuance. How the demo is meant to coexist with a real site (separate domain? path mounting?) is undocumented — OQ candidate.
+- **Socket runtime wholly unverified** — the sandbox runs no socket server (only admin+web JVMs), so zone registration, guest login, spin flow, and wheel.json consumption are all artifact-level claims. Whether `wheel.json` quantities actually decrement is unknown even artifact-level — OQ-50 requiring a socket-enabled dev environment.
+- **Theme activation semantics:** theme is installed but not active; activating it replaces the site homepage with the wheel game (`GET /` → index.html) — an all-or-nothing proposition with no mounting nuance. How the demo is meant to coexist with a real site (separate domain? path mounting?) is undocumented — OQ-50.
 - **`quantity: 0` semantics** — display-only slices vs. out-of-stock logic: indeterminate from the artifact.
 - 0.0.1 unchanged across two core versions — no maintenance signal; treat as frozen demo code.
 

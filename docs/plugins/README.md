@@ -8,6 +8,16 @@ This catalog covers the **40 free Marketplace entries** tracked in the [installe
 - The profiles are based on 89 installed module lanes across the 40 entries. They draw on plugin and SDK JARs (`jar`/class files and `javap -v` against the 1.6.1 Marketplace artifacts), HTTP annotations, Socket entry loaders, menus, templates, configuration files, and bundled DDL. Do not add JARs, ZIPs, or configuration values to the repository.
 - **Static analysis is not functional testing.** Class names show where to look next; they do not prove an extension is public or enabled. `CREATE TABLE` identifies declared tables but does not prove migrations ran. The mounted route can have a different prefix from the annotation. Each profile lists sandbox observations separately, distinguishing verified 1.6.1 runtime evidence from route checks carried forward from the 1.5.9 run, including 401 responses and error pages returned with HTTP 200.
 
+## Document tiers — read this before trusting a profile's depth
+
+The profiles are **not uniform in verification depth**. Three tiers coexist:
+
+- **Full deep-dives** — complete endpoint inventories, entity models with relationships, status-marked feature tables, integration surfaces, dated evidence logs. These are the most trustworthy: `ecommerce`, `ezypayment`, `ezymail`, `ezymarketing`, `ezycrm`, `ezyrating`, `ezyoa`, `ezychat`, `ezysupport`, `ezylogin`, `graphql`, `accounting`, `ezydelivery`, `ezyiot`, `ezyocr`, `ezygame`, `game-master-server`, `lucky-wheel`, `meeting`, `task`, `omnichannel`.
+- **Thin route-extraction profiles** — runtime route extraction + schema census, but no exhaustive endpoint enumeration and minimal/no probe evidence (typical for small single-purpose plugins): `ezyai`, `ezyrag`, `ezyvector`, `ezydefence`, `ezyseo`, `sites`, `ezyaccount`, `data-backup`, `consulting`, `freestyle`, `logs-monitor`, `socket-monitor`, `markdown`, `postgresql`, `wordpress`. Treat their "✅ routes" markers as route-registration evidence, not behavior verification.
+- **Legacy artifact-scan profiles** — pre-deep-dive documents in a different format (no status markers, no integration surfaces): `ezyblog`, `semi-theme` (the latter intentionally — it is blocked on 1.6.1 and cannot be runtime-verified).
+
+Supporting documents that are not plugin profiles: [coexistence.md](coexistence.md) (author checklist), [test-report.md](test-report.md) (the sandbox reproduction report), [pilot-verification.md](pilot-verification.md) (lifecycle recipe).
+
 ## Catalog
 
 | Package | Version | Modules | Scope |

@@ -36,27 +36,27 @@ Authentication and identity — registration, login, **two full OAuth2/OIDC auth
 
 | Gap | Status |
 |---|---|
-| Token scope granularity model | ❓ scope semantics of user tokens undocumented — OQ-011 residual |
+| Token scope granularity model | ❓ scope semantics of user tokens undocumented — OQ-009 residual |
 | Social providers beyond google/facebook/ezyplatform | ❓ settings pages exist for those three; others unknown |
 | Password policy enforcement (strength/expiry) | ❓ unextracted |
-| Account lockout / brute-force protection | ❓ no explicit endpoints; behavior unverified — security-relevant OQ candidate |
+| Account lockout / brute-force protection | ❓ no explicit endpoints; behavior unverified — security-relevant, OQ-39 |
 
 ---
 
 ## Complete endpoint inventory
 
-143 route lines total. Grouped below (static assets omitted: css/js/images/svg ×7 files, GET+HEAD).
+**143 route lines total** — this figure counts every registered route line including static assets (css/js/images/svg ×7 files, each registered as GET+HEAD pairs) and UI pages. The section counts below enumerate **endpoint families** (logical route groups), not raw lines — they sum to less than 143 because the remainder is static assets and UI page registrations not itemized here. Treat 143 as the total registration footprint and the cluster counts as the API-grouping.
 
 ### End-user auth API (`/ezylogin/api/v1/`) — 44
 
 | Cluster | Routes |
 |---|---|
 | Registration | `POST /register` `/open-register` `/anonymous/register` · `POST /users/contains` |
-| Login | `POST /login` `/login/confirm` · `GET /login/settings` · `POST /login/user-sessions` `.../{userSessionId}/logout` |
+| Login | `POST /login` `/login/confirm` · `GET /login/settings` |
 | Password | `POST /forgot-password` `/reset-password` `/resend-activation-email` |
 | User 2FA | `GET /users/me/2fa` · `POST .../2fa/email/send-code` `/enable` `/disable` · `POST .../2fa/authenticator-app/setup` `/enable` `/disable` · login-time `POST /2fa/email-code` `/2fa/verify` `/2fa/cancel` · admin reset `DELETE /users/{username}/2fa` |
 | Tokens | `GET /access-token/fetch-to-cookie` · `PUT /access-token/renew` · `DELETE /access-tokens` · `GET /socket-access-token` |
-| Sessions | `GET /user-sessions` · `POST /user-sessions/logout` `/{id}/logout` · `GET /user-session/revoked-reason` |
+| Sessions | `POST /login/user-sessions` (create) · `GET /user-sessions` · `POST /user-sessions/logout` `.../{userSessionId}/logout` · `GET /user-session/revoked-reason` |
 | Inbound SSO | `GET /{providerName}/oauth20-url` `/sso-url` |
 | CLI | `POST /cli/token` `/cli/me/token` |
 | OIDC client mgmt (user) | `GET /sso/user/audit-logs` · `POST /sso/user/clients` · `GET/PUT/DELETE /sso/user/clients/{clientId}` · `GET/POST .../redirect-uris` · `DELETE .../redirect-uris/{redirectUri}` |
@@ -110,7 +110,7 @@ Same complete surface + `GET /sso/admin/login` (the federated admin login entry)
 
 ## Known gaps
 
-- Token scope model (OQ-011 residual) — what scopes/claims user tokens carry.
+- Token scope model (OQ-009 residual) — what scopes/claims user tokens carry.
 - Brute-force protection / lockout — no evidence either way; security-relevant ❓.
 - Password policy — unextracted ❓.
 - Geo data source for login_location (ip resolution service?) — unextracted ❓.

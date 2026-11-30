@@ -176,11 +176,14 @@ breaks. Pipe the SQL via stdin (`echo "SQL" | docker compose exec -T mysql bash
 -lc 'mysql ... -N'`) as shown. `-N` strips column headers for machine parsing;
 drop it for human-readable output. `-t` gives ASCII tables for evidence snippets.
 
-### `/api/v1/sql-scripts` — migration SQL from active modules
+### `/graphql/api/v1/sql-scripts` — migration SQL from active modules
 
 ```powershell
-curl.exe -s -H "Authorization: Bearer $token" http://127.0.0.1:19090/api/v1/sql-scripts
+curl.exe -s -H "Authorization: Bearer $token" http://127.0.0.1:19090/graphql/api/v1/sql-scripts
 ```
+
+**Path verified 2026-11-30:** the `/graphql/`-prefixed form returns `text/plain` SQL
+(~681 KB); the unprefixed `/api/v1/sql-scripts` returns the HTML error page (HTTP 200 trap).
 
 Returns concatenated migration SQL declared by all active modules — the canonical
 schema-discovery mechanism. Compare against `information_schema` to distinguish
@@ -197,16 +200,19 @@ echo "SELECT module_name, script_name, created_at FROM ezy_run_script_histories 
 
 ### Admin lane (port 19090)
 
-Admin APIs are under `/api/v1/...`. Authenticate with the bearer token. Probe
+**Plugin admin APIs mount at `/<plugin>/api/v1/...`, NOT `/api/v1/...`** — this is
+the single most common probe failure (the unprefixed form returns the HTML error
+page with HTTP 200, a silent trap). Only core platform APIs live at the root
+`/api/v1/`. Authenticate with the bearer token. Probe
 systematically — the plugin deep-dive template requires testing the endpoints
 that matter to the verification questions, not all of them:
 
 ```powershell
 $headers = @{ Authorization = "Bearer $token" }
-# list payment plans
-curl.exe -s -H "Authorization: Bearer $token" "http://127.0.0.1:19090/api/v1/payment-plans?size=5"
+# list payment plans — note the /ezypayment/ mount prefix
+curl.exe -s -H "Authorization: Bearer $token" "http://127.0.0.1:19090/ezypayment/api/v1/payment-plans?size=5"
 # create a payment plan (example — actual fields from the deep-dive)
-curl.exe -s -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"name":"Test Plan","price":100000,"currency":"VND"}' http://127.0.0.1:19090/api/v1/payment-plans/add
+curl.exe -s -X POST -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"name":"Test Plan","price":100000,"currency":"VND"}' http://127.0.0.1:19090/ezypayment/api/v1/payment-plans/add
 ```
 
 ### Web lane (port 18080)

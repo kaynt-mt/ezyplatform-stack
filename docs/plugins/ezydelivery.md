@@ -155,7 +155,7 @@ Extracted from sandbox `information_schema`. **Architectural key: the delivery o
 - **Admin pages:** 39 pages incl. two scan stations with audio feedback — a full operations back-office.
 - **Web APIs:** none live on sandbox (artifact-only 14 routes — see Known gaps).
 - **Data appenders:** `new-delivery-order-item-notification-appender` with start/stop/restart operator control — a verified background-processor surface.
-- **Settings keys:** `delivery-order-code-input`, `external-shipment-tracking-service` (the hook point for carrier tracking integration!), `order-code-allocation`, `vehicle` — exact value shapes unverified (OQ candidates).
+- **Settings keys:** `delivery-order-code-input`, `external-shipment-tracking-service` (the hook point for carrier tracking integration!), `order-code-allocation`, `vehicle` — exact value shapes unverified (OQ-54).
 
 ## Composable behaviors
 
@@ -167,7 +167,7 @@ Extracted from sandbox `information_schema`. **Architectural key: the delivery o
 
 ## Known gaps + open questions
 
-- **Web-lane absence on sandbox:** zero ezydelivery routes in the web extraction, yet the artifact ships 14 web routes (`/track-shipment`, `/shipping-requests` CRUD, `/user/delivery-order-codes`, commission views) — whether this is a dependency-activation ordering issue, an intentional admin-only default, or a registration bug is unresolved. **Verify before promising end-user tracking pages** — OQ candidate.
+- **Web-lane absence on sandbox:** zero ezydelivery routes in the web extraction, yet the artifact ships 14 web routes (`/track-shipment`, `/shipping-requests` CRUD, `/user/delivery-order-codes`, commission views) — whether this is a dependency-activation ordering issue, an intentional admin-only default, or a registration bug is unresolved. **Verify before promising end-user tracking pages** — already registered as OQ-21.
 - End-to-end flow never executed: no scan→allocate→consolidate→load→deliver cycle run on the sandbox (empty tables, no seed data) — state machine vocabularies (`status`/`detailed_status` values, package status flow) unextracted.
 - `external-shipment-tracking-service` setting exists but what implements it (and whether carrier callbacks at `/delivery/callback/{code}` feed ezydelivery or only ecommerce) unverified.
 - Border-gate master data: `from/to_border_gate_id` reference something — but no border-gate tables exist in either plugin's schema; presumably ecommerce or core geography-adjacent entities — unverified where gates are administered.

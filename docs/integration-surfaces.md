@@ -173,7 +173,7 @@ not configurable inbound APIs. They are **outbound webhook targets** — URLs of
 - Documented intent: "**Đây là một trong những tính năng cần thiết để EzyPlatform
   hoạt động trong môi trường microservices**" — this is the platform's built-in
   inter-instance/system event-push mechanism. The canonical receiver is another
-  EzyPlatform instance's `/api/v1/system-event` (see 2d) or any compatible endpoint.
+  EzyPlatform instance's `/graphql/api/v1/system-event` (see 2d) or any compatible endpoint.
 - Real example: ecommerce fires order-notification events with
   `eventName = ezy_sytem_event_user_order_notification` — **the typo `sytem` is
   in the actual constant; use exact strings**, the docs warn explicitly.
@@ -182,19 +182,20 @@ not configurable inbound APIs. They are **outbound webhook targets** — URLs of
   own durable pattern. For notifications, sync hints, cache invalidation, audit
   mirrors — it is exactly the right weight.
 
-### 2d. Inbound event bridge — `/api/v1/system-event`
+### 2d. Inbound event bridge — `/graphql/api/v1/system-event`
 
 - External systems (or other instances) POST `{"eventName": ..., "data": {...}}`
   → the platform looks up handlers (Java singletons first, then published script
   handlers) → first non-null result becomes the response (204 if none).
 - **Whitelist-gated**: only event names in the `allowing_handling_system_event_names`
   admin setting are accepted; everything else gets 403.
-- **Authentication caveat verbatim from official docs**: bearer enforcement at
-  the HTTP layer "phụ thuộc vào cấu hình platform/runtime bao quanh endpoint đó"
-  — depends on surrounding runtime config; the whitelist is NOT a replacement
-  for authentication. **[VERIFY] on your runtime whether the endpoint requires
-  an authenticated admin token by default or is open; configure accordingly
-  before exposing it.**
+- **Authentication — verified 2026-11-30** ([plugins/graphql.md](plugins/graphql.md)):
+  the endpoint lives on the **admin lane only** (web lane 404 both anonymous and
+  token). Anonymous POST → `401 {"token":"invalid"}`; valid admin token + a
+  non-whitelisted event → `403` with the `eventName` error key. **Both auth AND
+  the whitelist are enforced** — secure by default. Federation implication:
+  instance-to-instance event exchange requires the receiving instance's admin
+  token + whitelisted event names — configuration-only.
 - **This pair (2c+2d) is the federation-relevant discovery**: two instances can
   exchange events with zero custom code — outbound system endpoints on one side,
   inbound whitelisted event bridge on the other. See the federation doc's reuse
@@ -209,7 +210,7 @@ not configurable inbound APIs. They are **outbound webhook targets** — URLs of
   dangerous functions (`sleep`, `benchmark`, `load_file`...), length-limited,
   execution timeout, `limit` max 1000. Rows return as arrays in SELECT order
   (no column metadata — alias explicitly).
-- Companion: `GET /api/v1/sql-scripts` returns concatenated migration SQL from
+- Companion: `GET /graphql/api/v1/sql-scripts` returns concatenated migration SQL from
   all active modules — the schema-discovery mechanism (agents read real table
   names instead of guessing; `information_schema` is blocked by design).
 - The underlying admin HTTP API `POST /api/v1/fetch-data` exists in the jar but
@@ -244,8 +245,11 @@ not configurable inbound APIs. They are **outbound webhook targets** — URLs of
   central to the official low-code workflow.
 - No hardening/rate-limit documentation for public fetcher invocation
   **[VERIFY before exposing write-fetchers publicly]**.
-- `graphql.enable` / `graphql.authenticated` keys exist in `graphql.properties`
-  but are undocumented — semantics unverified.
+- `graphql.enable` / `graphql.authenticated` keys exist in `graphql.properties` —
+  **verified 2026-11-30** ([plugins/graphql.md](plugins/graphql.md)):
+  `graphql.enable=true` on both lanes (gates the lane); `graphql.authenticated=true`
+  on the admin lane — admin GraphQL requires auth, consistent with the observed
+  401 enforcement.
 - Version caveat: the stack's plugin catalog documents 0.3.1; marketplace now
   serves **0.3.2** (2026-11-30) with the webhook-table migration. Pin knowingly.
 
@@ -259,11 +263,11 @@ are already admin-API-complete**.
 
 | Plugin | Key existing surfaces | Notes for integration |
 |---|---|---|
-| **ezypayment** 0.2.5 | Checkout pages for **Pay2S, PayFS, SePay, PayPal** (`/checkout/pay2s` etc.); order bank-transfer confirmation endpoints `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`; payment plans + subscriptions full CRUD; `POST /api/v1/ezypayment/subscriptions/create-from-product` | **✅ VERIFIED 2026-11-30 — see the [deep-dive](plugins/ezypayment.md).** Bank-transferred = buyer-side declaration to merchant-review state, distinct from the also-existing automatic webhook detection pipeline (`/payment/verify/{code}`). Renewal automation exists (3 appenders) but is **off by default** — start via data-appenders API. **Mount correction: admin APIs are at `/ezypayment/api/v1/...`, not `/api/v1/...`** (annotation prefixes do not include the plugin mount). Vietnamese providers Pay2S/SePay already integrated, incl. automatic detection machinery |
-| **ezyoa** 0.4.3 | OA service management; `POST /api/v1/oa-services/{code}/send-message`, `send-notification`, `send-extension-message`, `send-task-list-message`; `fetch-all-followers`; webhook endpoints `GET/POST /api/v1/oa/{code}/webhook`; notification templates with CRUD; event handlers `AdminSendOaMessageEventHandler` + payment-confirmation notification handlers | **A Zalo-OA-shaped messaging integration already exists** — OA = Official Account pattern. Whether it targets Zalo OA specifically or Facebook/abstract OA needs verification **[VERIFY]** — but the send-message/notification machinery, webhook ingress, template management, and even payment-confirmation-notification event handlers are built. The "6-8 weeks Zalo integration" in use-case docs must be re-baselined against configuring/extending this |
+| **ezypayment** 0.2.5 | Checkout pages for **Pay2S, PayFS, SePay, PayPal** (`/checkout/pay2s` etc.); order bank-transfer confirmation endpoints (web lane, user-authenticated) `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`; payment plans + subscriptions full CRUD (admin lane `GET/POST/PUT /ezypayment/api/v1/payment-plans[/add]`, `/ezypayment/api/v1/payment-subscriptions`); web lane `POST /api/v1/ezypayment/subscriptions/create-from-product` | **✅ VERIFIED 2026-11-30 — see the [deep-dive](plugins/ezypayment.md).** Bank-transferred = buyer-side declaration to merchant-review state, distinct from the also-existing automatic webhook detection pipeline (`/payment/verify/{code}`). Renewal automation exists (3 appenders) but is **off by default** — start via data-appenders API. **Mount correction: admin APIs are at `/ezypayment/api/v1/...`, not `/api/v1/...` — the web lane has no plugin prefix** (verified: `/api/v1/payment-plans` admin-shaped path → HTML error; `/ezypayment/api/v1/payment-plans` → JSON 200). Vietnamese providers Pay2S/SePay already integrated, incl. automatic detection machinery |
+| **ezyoa** 0.4.3 | OA service management; `POST /api/v1/oa-services/{code}/send-message`, `send-notification`, `send-extension-message`, `send-task-list-message`; `fetch-all-followers`; webhook endpoints `GET/POST /api/v1/oa/{code}/webhook`; notification templates with CRUD; event handlers `AdminSendOaMessageEventHandler` + payment-confirmation notification handlers | **✅ VERIFIED 2026-11-30 — see the [deep-dive](plugins/ezyoa.md).** Genuine Zalo OA integration, not an abstract layer: `handlingService` options exactly `MESSENGER, TELEGRAM_BOT, ZALO, ZALO_SANDBOX`; real Zalo Open API v3/v4 endpoints in bytecode + ZNS templated-notification senders hitting `business.openapi.zalo.me/message/template`; webhook ingress, template management, and payment-confirmation-notification event handlers built. The "6-8 weeks Zalo integration" in use-case docs is obsolete — the work is OA setup + credentials + template approval, not greenfield development |
 | **ezychat** 0.3.9 | Full channel/message CRUD on both admin and web lanes; **outbound webhook ingress `POST /ezychat/api/v1/webhooks/{id}/{token}/messages`** — external systems post messages into channels with a per-webhook token | Cross-system message injection exists today — no custom code needed to pipe external events into chat channels |
 | **ezymail** | Templates CRUD, `POST /api/v1/send`, `resend`, delivery-service test sends | Transactional mail is API-complete — any external system can trigger templated sends |
-| **ezymarketing** | Campaigns, follow-up workflows, segments — full admin CRUD | Enrollment into automation: **[VERIFY]** whether a direct "enroll participant" API exists or whether enrollment is event-driven |
+| **ezymarketing** | Campaigns, follow-up workflows, segments — full admin CRUD | **✅ VERIFIED 2026-11-30 — direct enrollment EXISTS** ([plugins/ezymarketing.md](plugins/ezymarketing.md)): `POST /ezymarketing/api/v1/campaign-participant-segments/add`, `POST /participant-segments/add`, `POST /workflow-runs/add` (direct execution trigger) — automation-complete enrollment without UI, not only event-driven |
 | **ezycrm** | Customers, tags, groups, assigned staff, custom data key-value | Customer records API-complete |
 | **task** | Issues, sprints, campaigns, KPI — full CRUD surface | Despite being young (see work-plugins.md), the API surface is broad |
 | **meeting** | Meetings, rooms, notes, transcripts, providers (LiveKit/Jitsi setup endpoints exist) | Much broader surface than its reputation — but still verify actual runtime behavior before depending |
@@ -284,7 +288,7 @@ cache invalidation, audit mirrors, syncing into a data warehouse.
 Cost: configuration. Caveat: fire-and-forget delivery.
 
 **Pattern C — external system triggers platform logic.** Inbound
-`/api/v1/system-event` with whitelisted events → published script handlers or
+`/graphql/api/v1/system-event` with whitelisted events → published script handlers or
 Java handlers execute. The reverse-direction of B. Together B+C = the instance-to-
 instance event channel the federation design needs, available **today, config-only**.
 
@@ -316,17 +320,21 @@ what changes is how much of the surrounding machinery no longer needs building.
    declaration endpoint (user-auth + owner-validated + checksum) distinct from
    the automatic webhook detection pipeline; renewal automation exists but
    appenders are off by default.
-2. **[VERIFY] ezyoa target platform**: install, inspect OA-service add form —
-   which providers/platforms are configurable. Test webhook registration shape.
-3. **[VERIFY] `/api/v1/system-event` auth enforcement**: call unauthenticated on
-   dev; if 200/204 rather than 401/403, plan runtime-level protection before use.
+2. ~~**[VERIFY] ezyoa target platform**~~ **DONE 2026-11-30** —
+   answered in [plugins/ezyoa.md](plugins/ezyoa.md): `handlingService` options
+   verified as exactly `MESSENGER, TELEGRAM_BOT, ZALO, ZALO_SANDBOX` with real
+   Zalo Open API endpoints + ZNS senders in bytecode.
+3. ~~**[VERIFY] `/api/v1/system-event` auth enforcement**~~ **DONE 2026-11-30** —
+   answered in [plugins/graphql.md](plugins/graphql.md): the endpoint is actually
+   `/graphql/api/v1/system-event` on the admin lane only. Verified anonymous → 401,
+   valid admin token + non-whitelisted event → 403 — auth AND whitelist both enforced.
 4. **[VERIFY] admin role granularity**: create a limited-role admin in dev, check
    which feature flags gate the specific APIs you intend to automate.
 5. **[VERIFY] fetcher public-invocation security**: publish a test fetcher on dev,
    call it unauthenticated, confirm login-required metadata enforcement.
-6. **[VERIFY] MCP connectivity**: connect an MCP client to `/graphql/mcp` with an
-   admin token on dev; enumerate tools; confirm `admin_graphql_data_fetching`
-   behavior and limits firsthand.
+6. ~~**[VERIFY] MCP connectivity**~~ **DONE 2026-11-30** —
+   answered in [plugins/graphql.md](plugins/graphql.md): admin bearer token is
+   sufficient — `GET /graphql/api/v1/mcp/tools` → 200 with **78 tools** enumerated.
 7. **[VERIFY] user access tokens**: user-side token lifecycle for end-user
    programmatic access (renewal endpoint exists; scope model undocumented).
 

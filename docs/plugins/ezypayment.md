@@ -44,7 +44,7 @@ Status markers: ✅ dev-verified with evidence · 🫙 artifact-only (bytecode/c
 | Feature | Status | Evidence |
 |---|---|---|
 | Payment plans CRUD + activate/deactivate/copy/set-as-default/display-order | ✅ | admin routes registered; `GET /ezypayment/api/v1/payment-plans` → `200 {"items":[],...}` |
-| Subscriptions CRUD | ✅ | admin + web routes registered; web lane `GET /api/v1/ezypayment/subscriptions[/active\|/latest\|/{id}]`, `POST /subscriptions/create-from-product` |
+| Subscriptions CRUD | ✅ | admin + web routes registered; web lane `GET /api/v1/ezypayment/subscriptions` + `/active` + `/latest` + `/{id}`, `POST /subscriptions/create-from-product` |
 | **Renewal machinery exists: 3 background appenders** | ✅ | `GET /api/v1/settings/data-appenders` lists `ezypayment_process_payment_subscription_order`, `ezypayment_expired_payment_subscription`, `ezypayment_request_payment_subscription` — all `runnable: true` |
 | **Appenders are STOPPED by default** | ✅ | fresh install: all three `"started": false` — renewal automation **does not run out of the box** |
 | Appenders can be started via API; state persists | ✅ | `PUT /api/v1/settings/data-appenders/{name}/start` → `204`, then `"started": true`; settings rows `ezypayment_*_appender_started = true` written to `ezy_settings` — **survives restarts** |
@@ -88,7 +88,7 @@ Extracted from `information_schema` on the sandbox MySQL (migrations confirmed a
 |---|---|
 | `GET /ezypayment/api/v1/payment-plans` (+`/search`, `/suggest`, `/{id}/histories`) | 200 JSON, pagination via `pageToken` |
 | `POST /ezypayment/api/v1/payment-plans/add` · `PUT /{id}` · `DELETE /{id}` · `PUT /{id}/activate` `/deactivate` `/set-as-default` `/display-order` · `POST /{id}/make-a-copy` | routes registered; full plan lifecycle management |
-| `GET/POST/PUT /ezypayment/api/v1/payment-subscriptions[/add\|/{id}\|/{id}/histories]` | 200 JSON on list |
+| `GET/POST/PUT /ezypayment/api/v1/payment-subscriptions` + `/add` + `/{id}` + `/{id}/histories` | 200 JSON on list |
 | `PUT /ezypayment/api/v1/settings` | settings update (keys include notification-days and request-period — see below) |
 | `GET /ecommerce/api/v1/payment-services` · `POST /add` · `PUT /{code}` · `PUT /{code}/activate` `/deactivate` | payment service configuration CRUD (lives in ecommerce, not ezypayment) |
 | `POST /ecommerce/api/v1/orders/{orderId}/generate-payment-qr-code` · `POST /ecommerce/api/v1/orders/{id}/send-payment-request-notification` | order-level payment utilities |

@@ -40,7 +40,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 | Gap | Status |
 |---|---|
-| Vietnamese e-invoice / red-invoice (hóa đơn điện tử) integration | ❌ — no tax-authority fields, no VAT columns, no e-invoice provider hooks anywhere in the 27 tables; invoices are just document URLs. External-provider territory per OQ-106 |
+| Vietnamese e-invoice / red-invoice (hóa đơn điện tử) integration | ❌ — no tax-authority fields, no VAT columns, no e-invoice provider hooks anywhere in the 27 tables; invoices are just document URLs. External-provider territory per OQ-35 |
 | General-ledger chart of accounts (accounting-standard CoA) | ❌ — no `parent_account`/account-code hierarchy; `account_type` is a flat varchar label. This is **operational money movement, not statutory bookkeeping** |
 | Auto-voucher generation from ecommerce orders | ❓ — voucher `order_id` linkage exists and `AVoucherHandler` SPI is packaged, but no end-to-end order→voucher flow verified |
 | Formula evaluation engine details | ❓ — JS syntax confirmed in data, but which engine (Nashorn/GraalJS/custom) and what sandboxing applies unverified |
@@ -147,7 +147,7 @@ Extracted from sandbox `information_schema` (key columns; `_histories` tables au
 - **Web APIs:** none registered (❌ verified absence — web lane carries services, not routes).
 - **Admin pages:** 26 pages — full back-office UI incl. overview dashboard.
 - **Voucher-type handler SPI:** `AVoucherHandler`/`AVoucherHandlerManager` (artifact-only) — plugins can register voucher semantics; packaged implementations cover payment/debt/consolidated-debt/general-payment voucher types.
-- **Settings keys:** the two `displayed-*-report-data-fields` keys verified as write endpoints; exact key vocabulary unverified (OQ candidate).
+- **Settings keys:** the two `displayed-*-report-data-fields` keys verified as write endpoints; exact key vocabulary unverified (batched into OQ-55).
 
 ## Composable behaviors
 
@@ -158,8 +158,8 @@ Extracted from sandbox `information_schema` (key columns; `_histories` tables au
 
 ## Known gaps + open questions
 
-- **Not statutory accounting:** no chart-of-accounts hierarchy, no journal/ledger double-entry pairing verification, no tax/VAT/e-invoice shape — this is operational money movement + reporting, not a compliance bookkeeping system. Vietnamese red-invoice needs remain external (OQ-106 territory).
-- Formula evaluation engine (Nashorn? GraalJS? custom parser?) and its sandboxing unverified — **security-relevant if formulas are operator-editable JS**; OQ candidate.
+- **Not statutory accounting:** no chart-of-accounts hierarchy, no journal/ledger double-entry pairing verification, no tax/VAT/e-invoice shape — this is operational money movement + reporting, not a compliance bookkeeping system. Vietnamese red-invoice needs remain external (OQ-35 territory).
+- Formula evaluation engine (Nashorn? GraalJS? custom parser?) and its sandboxing unverified — **security-relevant if formulas are operator-editable JS**; already registered as OQ-22.
 - What auto-generates vouchers/ledger entries from commerce activity unverified — the handler SPI exists but no live order→voucher flow observed.
 - Report-cube population mechanism (scheduled appender vs transaction-time rollup) unverified — check data-appenders list (cheap).
 - `account_type`/`voucher_type`/`entry_type`/`operation` vocabularies unextracted — enum values live in bytecode.

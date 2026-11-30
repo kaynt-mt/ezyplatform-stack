@@ -38,12 +38,12 @@ No own tables — migration state in settings; migrated content lands in **ezyar
 ## Integration surfaces + composable behaviors
 
 - One-shot tooling rather than a permanent integration: connect → migrate → disconnect → clear. The operational shape implies the intended use is a **one-time content migration** when moving a site from WordPress to EzyPlatform.
-- Target content presumably becomes ezyarticle posts (composable with the CMS) — the exact mapping (posts→articles? pages? media? categories→tags?) is the key composition question when actually migrating ❓ OQ candidate.
+- Target content presumably becomes ezyarticle posts (composable with the CMS) — the exact mapping (posts→articles? pages? media? categories→tags?) is the key composition question when actually migrating ❓ OQ-46.
 - Restart-shaped control means migrations are resumable — important for large WordPress sites.
 
 ## Known gaps
 
-- Content mapping detail (what WordPress entities map to what EzyPlatform entities) — unverified, needs a fixture WP database ❓ OQ candidate.
+- Content mapping detail (what WordPress entities map to what EzyPlatform entities) — unverified, needs a fixture WP database ❓ OQ-46.
 - Media migration (images/files) handling — unextracted ❓.
 - Whether migration is idempotent / how duplicates are handled on restart — unverified ❓.
 - Supported WordPress versions — unextracted ❓.

@@ -14,10 +14,10 @@ User reviews/ratings plus a full customer-journey analytics layer — despite th
 | User-item ratings | ✅ routes | 3+2 admin API routes + web-lane user-facing surface (`/ezyrating/user-ratings`, per-product `user-ratings/products/{productCode}`, `stars.html` fragment for embedding) — classic star-rating CRUD with histories; **Excel import** route (`import-user-item-ratings-from-excel`) for bulk-loading external ratings |
 | User-item actions | ✅ routes | web-lane `POST /ezyrating/api/v1/user-item-actions/add` — the behavior-event ingestion point; `user_item_actions` + `user_item_action_histories` tables record typed user actions against items |
 | Visitor/session tracking | ✅ measured | `visitors`, `visitor_sessions`, `visitor_session_steps`, `daily_funnel_visitors` tables — **session-step granularity plus funnel-shaped aggregation**, i.e. conversion-funnel analytics |
-| Analyzer/appender machinery | 🫙 artifact | notable packages `admin.analyzer`, `admin.appender` with 401 top-level admin-lane classes — background aggregation appenders (same platform pattern as ezypayment/ezymarketing) presumably roll raw events into the daily/hourly tables; appender default state ❓ unverified (same check needed: `GET /api/v1/settings/data-appenders`) |
+| Analyzer/appender machinery | ✅ verified default-off | notable packages `admin.analyzer`, `admin.appender` — background aggregation appenders roll raw events into the daily/hourly tables. **All 22 ezyrating appenders OFF by default** (census 2026-11-30, OQ-26, maintenance-playbook §1b) — 13 were started manually in the pipeline-verification pass below, which is exactly how the pipeline was proven |
 | Scale | measured | **35 admin API routes, 23 tables — the heaviest data footprint of any verified plugin after ecommerce** — reflecting genuine analytics infrastructure, not CRUD sprawl |
 
-## Entity model — 24 tables / 258 columns (extracted 2026-11-30)
+## Entity model — 23 tables / 258 columns (verified 2026-11-30)
 
 **Ratings cluster:**
 - `user_item_ratings` (13) — individual ratings: polymorphic item (`item_type/item_id`) + `rating_type` + `point` + **`feedback_post_id`** (a rating can carry a CMS-backed review post — ratings and reviews unified) + `original_feedback_url` (external-source import provenance) + `issue_date`.
@@ -64,7 +64,7 @@ User reviews/ratings plus a full customer-journey analytics layer — despite th
 ## Known gaps + open questions
 
 - ~~No events were generated~~ **RESOLVED 2026-11-30 (second pass): pipeline verified end-to-end — see "Pipeline verification" section below.**
-- Aggregation appender inventory and default state — unverified; if the pattern matches ezypayment/ezymarketing, rollups may be off by default and need starting.
+- ~~Aggregation appender inventory and default state~~ — **resolved 2026-11-30 (OQ-26): all 22 ezyrating appenders verified OFF by default** in the census (maintenance-playbook §1b); they must be started manually (`PUT /api/v1/settings/data-appenders/{name}/start`) for the pipeline to run, as the pipeline-verification pass below demonstrates.
 - What a "touchpoint" is exactly (URL? event type? channel?) and how journey nodes/links construct — the core semantics of the analytics model, unverified.
 - Visitor identity resolution (anonymous vs authenticated merge) — unverified.
 - Realtime snapshot mechanics (in-memory? table-flush interval?) — unverified.

@@ -32,7 +32,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | Gap | Status |
 |---|---|
 | Actually provisioning/launching game server processes | ❌ — no spawn/deploy endpoints; instances self-register, master only tracks them. It is a registry+control plane, not a container orchestrator |
-| Load-based automatic scaling decisions | ❓ — `target-bot-count` is set externally (admin UI or automation); no evidence of an autoscaler loop. OQ candidate |
+| Load-based automatic scaling decisions | ❓ — `target-bot-count` is set externally (admin UI or automation); no evidence of an autoscaler loop. OQ-49 |
 | Game server binary distribution | ❌ — that's ezygame's bundles/releases; master assumes servers already run |
 | Regional/sharded fleet grouping | ❌ — no region/zone grouping on servers or instances in the schema |
 
@@ -118,9 +118,9 @@ Extracted live from sandbox `information_schema` (2026-11-30). Deliberately thin
 
 ## Known gaps + open questions
 
-- **No instance in sandbox fleet** (`game-server-instances` empty) — end-to-end instance registration flow unverified at runtime; whether registration is self-service (instance calls in) or admin-driven is only artifact-implied (both POST shapes exist). OQ candidate.
-- **Autoscaler absence:** `target_bot_count` must be set by admin/automation — no evidence of rules (e.g. "fill rooms to X% with bots"). The bot-policy fields suggest fill-behavior configuration but the decision loop location is unverified — possibly in the socket lane's `SocketGameMasterBotService` (artifact). OQ candidate.
-- **`socket-instance` API semantics:** `instanceUuid` null + mutable websocketUrl via PUT — whether this is the master's registration-as-instance toward the broker or a config override is unclear. OQ candidate.
+- **No instance in sandbox fleet** (`game-server-instances` empty) — end-to-end instance registration flow unverified at runtime; whether registration is self-service (instance calls in) or admin-driven is only artifact-implied (both POST shapes exist). OQ-49.
+- **Autoscaler absence:** `target_bot_count` must be set by admin/automation — no evidence of rules (e.g. "fill rooms to X% with bots"). The bot-policy fields suggest fill-behavior configuration but the decision loop location is unverified — possibly in the socket lane's `SocketGameMasterBotService` (artifact). OQ-49.
+- **`socket-instance` API semantics:** `instanceUuid` null + mutable websocketUrl via PUT — whether this is the master's registration-as-instance toward the broker or a config override is unclear. OQ-49.
 - **Heartbeat direction:** `PUT .../heartbeat` is an admin-lane endpoint, yet heartbeats logically flow instance→master continuously — whether game instances authenticate as admin users (the `subscriberAdminUsername` setting hints yes: instances use a dedicated admin account) is artifact-implied, not runtime-verified.
 - Socket lane entirely unverified (no socket server in sandbox): zone activation, broker subscription, login tracking all artifact-only.
 - `sites` dependency means uninstalling sites would break the server registry — coupling risk undocumented in marketplace listing.

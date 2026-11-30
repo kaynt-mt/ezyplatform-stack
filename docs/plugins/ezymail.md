@@ -2,7 +2,7 @@
 
 Email delivery infrastructure — **six delivery providers**, template management with preview, mail log with open/click tracking, unsubscribe management, spam marking, per-user mail history.
 
-- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
+- **Marketplace version on core 1.6.1:** `0.3.4` — verified 2026-11-30 on sandbox (installed + activated).
 - **Method:** dev-first; complete endpoint extraction from runtime registrations; entity model from sandbox `information_schema`.
 
 ---
@@ -28,11 +28,13 @@ Email delivery infrastructure — **six delivery providers**, template managemen
 
 | Finding | Evidence |
 |---|---|
-| **Unconfigured/misconfigured sends FAIL FAST, not silently** | probe: `POST /send` (complete payload incl. mailFrom/To/Title/Content) with **no provider configured** → `400` immediately, and nothing appears in the mail log (`GET /mails` → empty). **The feared silent-drop mode does not exist at this layer — a failed send is a visible API error, and no phantom queue accumulates.** Caveat: the exact required-field schema of `/send` is undetermined (400s persisted even after sandbox default, suggesting missing fields beyond provider config — payload contract ❓ still open, see gaps); even the provider's own `send-test-mail` endpoint 400s on `{"mailTo":...}` alone. What IS verified: failure is noisy (HTTP error + empty log), never a silent drop |
+| **Unconfigured/misconfigured sends FAIL FAST, not silently** | probe: `POST /send` (complete payload incl. mailFrom/To/Title/Content) with **no provider configured** → `400` immediately, and nothing appears in the mail log (`GET /mails` → empty). **The feared silent-drop mode does not exist at this layer — a failed send is a visible API error, and no phantom queue accumulates.** Caveat: the `/send` payload contract IS now bytecode-verified (required fields `mailFrom/mailFromName/mailTo/mailTitle/mailContent` — see feature inventory); the residual failure is NOT missing fields but a confirmed NPE in `MailAttachmentService` (see gaps — the direct-compose path is broken in 0.3.4). What IS verified: failure is noisy (HTTP error + empty log), never a silent drop |
 
 ---
 
-## Complete endpoint inventory — 37 API routes + 8 UI/asset routes
+## Complete endpoint inventory — 30 admin API routes runtime-verified + web/management lanes + 8 UI/asset routes
+
+**Counting note:** 30 admin-lane API routes are runtime-verified in admin-server.log (deduped method+path). The breakdown below uses brace-compression (`{smtp,gmail-api,...}`) for the 7-provider delivery-services family — expanded, each `PUT .../delivery-services/{provider}` is one route per provider. Section counts therefore reflect logical families; the runtime total of 30 is the authoritative figure.
 
 All API under `/ezymail/api/v1/`:
 
@@ -131,7 +133,7 @@ The reliable programmatic send path. Verified chain: template created → event 
 ## Known gaps
 
 - **Direct-compose send/save 500s need root-causing upstream** — the NPE in `MailAttachmentService` even with explicit empty attachments suggests either a version drift bug (ezymail 0.3.4 on core 1.6.1) or an undocumented payload requirement. The templated-event path is unaffected (it doesn't compose attachments this way). Worth an ASK-MAINTAINER note if the templated path can't cover a use case.
-- Whether send-with-template through REST exists at all (vs the event path only) — ❓ unextracted.
+- ~~Whether send-with-template through REST exists at all~~ — **partially answered in-file:** `/send` supports content type `THYMELEAF` with `${var}`/`{{var}}` parameter substitution (template-ish rendering through REST), and `GET /template-by-name/{name}` retrieves templates for manual composition. The dedicated full-template-resolution send path is the event surface (verified working). What remains open: whether `/send` performs server-side template-resolution-by-name or only inline-variable substitution — ❓ narrow residual.
 - Bounce/complaint handling (SES webhooks? mailgun events?) — no inbound-webhook routes in inventory ❓.
 - Rate limiting / queueing semantics — synchronous or queued? unverified ❓.
 - Tracking data aggregation (open rates per template?) — raw facts exist; aggregate reporting endpoints absent ❓.

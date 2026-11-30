@@ -63,7 +63,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown
 |---|---|
 | ZNS template **approval** is external | template CRUD stores the mapping to provider-side `oa_template_id`; approval happens in Zalo's own OA admin — the plugin cannot approve templates, only reference approved ones |
 | No SMS fallback logic in scanned classes | fallback orchestration (ZNS→SMS) is a composition task, likely via ezymail/ezymarketing or custom logic — not built-in |
-| Rate-limit handling unverified | no rate-limit/retry constants found in scanned Zalo service; behavior under Zalo's 100/2000 rpm limits untested — needs live testing (folded into OQ-105's research backlog) |
+| Rate-limit handling unverified | no rate-limit/retry constants found in scanned Zalo service; behavior under Zalo's 100/2000 rpm limits untested — needs live testing (folded into OQ-34's research backlog) |
 | Messenger/Telegram depth unverified | providers exist as options; implementation depth not analyzed in this pass (Zalo prioritized) |
 
 ## Entity model
@@ -147,7 +147,7 @@ Passing `String.valueOf(userId)` as a `recipientId` is an explicit documented an
 
 ## Known gaps + open questions
 
-- End-to-end Zalo verification requires a real Zalo OA + approved app (external dependency — OQ-105 research backlog covers pricing/limits). What is verified here: the integration is genuinely Zalo-shaped, complete, and configuration-driven.
+- End-to-end Zalo verification requires a real Zalo OA + approved app (external dependency — OQ-34 research backlog covers pricing/limits). What is verified here: the integration is genuinely Zalo-shaped, complete, and configuration-driven.
 - **Programmatic surface (OAService manager) end-to-end resolution chain** — templated-message user→OA-account resolution and EXTENSION transport fallback unverified on sandbox (see the programmatic-surface section; cheapest path: configure a ZALO_SANDBOX service and call `sendTemplatedMessage` for the seeded test user). Registered here as a named gap; fold into the next sandbox verification pass.
 - Exact event-wiring of payment-confirmation notifications (which event names, which handler registration) — one more artifact pass needed; low risk either way since both ends exist.
 - Messenger/Telegram implementation depth unverified.
