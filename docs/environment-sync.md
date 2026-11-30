@@ -258,9 +258,10 @@ differ because the clone is a *different* instance, not the same one restored in
 ### What heals automatically, and what does not
 
 **Verified 2026-11-30 by reading `/app/entrypoint.sh`:** on every container start the
-entrypoint **rewrites** `datasource.jdbc_url`, `datasource.username`, and
-`datasource.password` in `settings/setup.properties` from the environment variables
-`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`. Consequence:
+entrypoint **rewrites** `datasource.jdbc_url`, `datasource.username`,
+`datasource.password`, **and `tables.create_manually`** in `settings/setup.properties`
+from the environment variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`,
+`DB_PASSWORD` (and `DB_TABLES_CREATE_MANUALLY`). Consequence:
 
 > **You do NOT need to fix database credentials after cloning.** Even though the restored
 > `setup.properties` contains the *old* instance's DB password, the entrypoint overwrites
@@ -275,7 +276,8 @@ What does **not** heal — must move with the clone or be fixed after:
 | `web_url` / `admin_url` settings | ❌ still point at **production** — fix immediately after clone (see checklist) |
 | payment-service webhook configs | ❌ still point at production callback URLs |
 | SMTP/mail credentials | ❌ clone inherits production mail config — **it can send real mail** |
-| appenders | ❌ clone inherits whatever was started in prod — **it will run production automation** |
+| appenders | ❌ clone inherits whatever was started in prod — **it will run production automation**. Note the mechanism: `*_appender_started` flags persist **in the database itself** (verified 2026-11-30: 15 such rows physically present in a sandbox dump), so **even a db-only restore resurrects automation** — no volume restore needed for this hazard |
+| server identity | ❌ `settings/server.properties` `server.id` and `settings/package-signing/signing-keys-*.jws` travel with the volume — the clone shares the source's server identity and package-signing trust material. Consequences of a duplicate `server.id` are unverified (no doc covers it), but treat identity-sharing as a trust consideration, especially if instances federate or exchange signed packages |
 
 ### The clone procedure
 
