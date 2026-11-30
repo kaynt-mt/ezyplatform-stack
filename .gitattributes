@@ -1,1 +1,12 @@
 skills/upstream/** -text
+
+# POSIX shell entry points must keep LF line endings on every OS. A CRLF checkout
+# (the default core.autocrlf=true on many Windows installs) breaks bash with
+# `/usr/bin/env: 'bash\r'` and `\r`-suffixed command errors. Force LF at checkout.
+*.sh        text eol=lf
+scripts/ezy text eol=lf
+
+# PowerShell and CMD wrappers are Windows-native; CRLF is the conventional and
+# safest form for .bat (cmd.exe is sensitive to line endings in some edge cases).
+*.ps1       text eol=crlf
+*.bat       text eol=crlf

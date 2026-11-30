@@ -5,10 +5,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import posixbash
 
 PARITY = Path(__file__).resolve().parents[1] / "scripts" / "parity.sh"
 
+# A real POSIX bash (Git-Bash on Windows, system bash on macOS/Linux). None when
+# the host has no usable bash, in which case the whole class skips.
+BASH = posixbash.find_posix_bash()
 
+
+@posixbash.requires_posix_native
 class ParityScriptTests(unittest.TestCase):
     def run_parity(self, overrides=None, extra_args=None):
         overrides = overrides or {}
@@ -99,7 +105,6 @@ class ParityScriptTests(unittest.TestCase):
 
             env = {
                 **os.environ,
-                "PATH": f"{bin_dir}:{os.environ['PATH']}",
                 "MOCK_CLOUD_COMMIT": overrides.get("cloud_commit", "4628b38000000000000000000000000000000000"),
                 "MOCK_LOCAL_COMMIT": overrides.get("local_commit", "4628b38000000000000000000000000000000000"),
                 "MOCK_CLOUD_IMG_ID": overrides.get("cloud_img_id", "sha256:aaa111"),
@@ -115,9 +120,10 @@ class ParityScriptTests(unittest.TestCase):
                 "MOCK_LOCAL_MAP_9090": overrides.get("local_map_9090", "127.0.0.1:29100"),
                 "MOCK_LOCAL_MAP_8080": overrides.get("local_map_8080", "127.0.0.1:28100"),
             }
-            cmd = ["bash", str(PARITY), str(cloud), str(local)]
+            cmd = posixbash.build_bash_invocation(PARITY, [cloud, local], [bin_dir])
             if extra_args:
-                cmd.extend(extra_args)
+                # extra_args become additional script arguments inside the same bash -c.
+                cmd = posixbash.build_bash_invocation(PARITY, [cloud, local, *extra_args], [bin_dir])
             return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=15)
 
     def test_parity_ok(self):

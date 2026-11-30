@@ -8,9 +8,20 @@ New team? [Create your own core repository from this template and set up Devin B
 
 Requires Git, Bash, curl, Python 3.9+, and Docker Engine or Docker Desktop with Docker Compose v2.17+. The Docker runtime does not require Java or MySQL on the host. The EzyPlatform image runs on `linux/amd64`; ARM hosts need amd64 emulation. The first run needs internet access to fetch source, releases, and base images.
 
+**Operating systems — macOS and Linux** run the shell entry points directly:
+
 ```bash
 ./scripts/up.sh
 ```
+
+**Windows** runs the same entry points through a real POSIX bash (Git-Bash preferred, or WSL). Use the Windows wrappers instead of the `.sh` files — they locate a usable bash and forward every argument unchanged:
+
+```powershell
+.\scripts\up.ps1        # PowerShell
+scripts\up.bat          # or cmd.exe
+```
+
+Install [Git for Windows](https://git-scm.com/download/win) (which provides Git-Bash) for the smoothest path; the wrappers fall back to WSL when Git-Bash is absent. Do not invoke the `.sh` files through the bare `bash` that ships with Windows — that is the WSL shim, which enters the wrong environment. Every `.sh` entry point has a matching `.ps1` and `.bat` wrapper (`up`, `parity`, `sync-agent-skills`, `rollback-1.6.1`). See [Cross-platform support](docs/cross-platform.md) for details.
 
 On a fresh clone, start the runtime with `up.sh` first, then run the full sync in the [CLI and skills section](#cli-plugins-and-skills-for-agents). Startup already syncs the pinned Docker source and CLI. Full sync populates `.agents/skills/`, which is absent in a fresh clone. If both commands are started in the same checkout concurrently, their sync operations wait for the same file lock.
 
@@ -79,7 +90,7 @@ The CLIs run from pinned source or binaries in `.upstream/`, not from a global i
 
 - **EzyPlatform only:** Without `AGENTKIT_API_KEY`, the command above rebuilds the agent skill directory without AgentKit. It does not need an AgentKit account, key, or CLI.
 - **Optional AgentKit:** Set your own licensed `AGENTKIT_API_KEY` in the environment before running the same command (or run `python3 scripts/sync-upstream.py --require-agentkit` directly). Sync exports the licensed `engineer` and/or `marketing` kit to the local `.upstream/agentkit/` cache and loads its `ak-*` skills into `.agents/skills/`. See the [optional setup and license boundaries](docs/template-setup.md#4-optional-add-agentkit).
-- `./scripts/ezy` defaults `EZY_LOCAL_IMAGE` to the `ezyplatform-stack/core:...` image built by `./scripts/up.sh` from the core/EzyArticle pins in `compose.yaml`, so `ezy new --mode local` no longer uses upstream's old 1.5.4 image. The image is local to the machine; run `./scripts/up.sh` once before starting a local project, or set `EZY_LOCAL_IMAGE` to use another image. The launcher also applies a temporary-copy compatibility patch for the SDK 0.2.8 scaffold bug without editing `.upstream/`: the SDK writes `pom.xml` before creating the project directory, so the launcher creates that empty directory before invoking the SDK.
+- `./scripts/ezy` defaults `EZY_LOCAL_IMAGE` to the `ezyplatform-stack/core:...` image built by `./scripts/up.sh` from the core/EzyArticle pins in `compose.yaml`, instead of upstream's `cppai/ezyplatform-app:1.6.1` Hub image (current since CLI 0.5.2; upstream was pinned to 1.5.4 before). The image is local to the machine; run `./scripts/up.sh` once before starting a local project, or set `EZY_LOCAL_IMAGE` to use another image. The launcher also applies a temporary-copy compatibility patch for the SDK 0.2.8 scaffold bug without editing `.upstream/`: the SDK writes `pom.xml` before creating the project directory, so the launcher creates that empty directory before invoking the SDK.
 - `.upstream/` and `.agents/skills/` are generated from the lock; do not edit them by hand. Choose **one** way to load skills per agent: the synced `.agents/skills/` directory or the marketplace described by the upstream README, not both. Application runtime plugins are separate from coding agent plugins: the stack includes EzyArticle; install or activate other modules as needed, not all marketplace modules by default.
 - When an agent runs on another VM, configure the Admin URL via an authorized private connection rather than using another machine's loopback address.
 
@@ -119,8 +130,12 @@ cd ../my-app
 "$STACK/scripts/ezy" check
 ```
 
-For an independent content sandbox, run `./scripts/ezy new ../my-local-app --mode local` from the stack checkout. The generated Compose project uses the stack-pinned local core image rather than upstream's old 1.5.4 image; run `./scripts/up.sh` once first so that image exists locally. Use its printed URLs, create the first Admin, and enter its token before running `check` from the generated project. To test against the stack's shared runtime instead, use `--mode live` against the local core started by `./scripts/up.sh`.
+For an independent content sandbox, run `./scripts/ezy new ../my-local-app --mode local` from the stack checkout. The generated Compose project uses the stack-pinned local core image rather than upstream's `cppai/ezyplatform-app:1.6.1` Hub image (upstream was pinned to 1.5.4 before CLI 0.5.2); run `./scripts/up.sh` once first so that image exists locally. Use its printed URLs, create the first Admin, and enter its token before running `check` from the generated project. To test against the stack's shared runtime instead, use `--mode live` against the local core started by `./scripts/up.sh`.
 
 For a Java plugin, use the stack's scaffold helper in the [plugin build skill](skills/ezy-build-plugin/SKILL.md), not `ezy new`. The skill covers native builds, packaging, and testing on Docker dev. Do not commit `environment.json`, tokens, or passwords.
+
+## Multi-instance deployment on Dokploy
+
+For deploying multiple isolated EzyPlatform instances across one or more Dokploy servers using a private Golden Image (`deploy/golden/`) and a Dokploy Custom Template (`deploy/dokploy-template/`), see the [Dokploy deployment runbook](docs/dokploy-deployment.md).
 
 Resources: [EzyPlatform Guide](https://youngmonkeys.org/projects/ezyplatform?tab=guide) · [FAQ](https://ezyplatform.com/faq) · [Blog index and background for agents](docs/research/ezyplatform-blogs/README.md).
