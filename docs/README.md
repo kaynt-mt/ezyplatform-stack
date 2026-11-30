@@ -40,6 +40,8 @@ below; every link is a self-contained guide.
 
 | Goal | Guide |
 |---|---|
+| **How to integrate/reuse — the hands-on playbook** | [plugin-integration-playbook.md](plugin-integration-playbook.md) |
+| **What to reuse — plugin selection** | [plugin-selection-guide.md](plugin-selection-guide.md) |
 | The plugin catalog (40 free plugins, verified profiles) | [plugins/README.md](plugins/README.md) |
 | Prove a plugin works end-to-end | [plugins/pilot-verification.md](plugins/pilot-verification.md) |
 | Build a Java plugin with the stack | [skills/ezy-build-plugin/SKILL.md](../skills/ezy-build-plugin/SKILL.md) |
