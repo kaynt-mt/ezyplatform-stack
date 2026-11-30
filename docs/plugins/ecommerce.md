@@ -2,7 +2,7 @@
 
 The commerce core: catalog, shops, orders, checkout, vouchers, warehouses, commissions, affiliates, invoices — and the payment SPI that ezypayment builds on.
 
-- **Version verified:** `1.6.0` (admin-plugin + web-plugin + socket-plugin) on core 1.6.1. **Note:** the stack manifest pins `1.5.9`; the marketplace now serves 1.6.0 as latest (pin drift tracked in OQ-012). This deep-dive documents 1.6.0 behavior.
+- **Version verified:** `1.6.0` (admin-plugin + web-plugin + socket-plugin) on core 1.6.1 — this is the marketplace latest and the version the stack manifest now pins (moved up from 1.5.9). This deep-dive documents 1.6.0 behavior.
 - **Verification date:** 2026-11-30 · **Environment:** sandbox compose project.
 - **Method:** dev-first; route inventory from runtime logs, entity extraction from `information_schema`, selective bytecode analysis.
 
@@ -210,7 +210,7 @@ Relationship style: no FK enforcement (platform standard); soft references by id
 
 - ~~Exact end-to-end `graphql.packages_to_scan` activation for storefront APIs~~ — **resolved in-file 2026-11-30:** verified above — zero configuration needed, the default scan covers ecommerce controllers and storefront APIs self-register (see the activation section).
 - Migration chain is very long (100+ scripts in history) — upgrade verification must check the full chain applies on existing volumes (input for maintenance-playbook).
-- ecommerce 1.5.9→1.6.0 changelog unknown (OQ-012).
+- ecommerce 1.5.9→1.6.0 changelog unknown (OQ-012, pin now moved — residual unknown only).
 
 ## Evidence log — 2026-11-30
 

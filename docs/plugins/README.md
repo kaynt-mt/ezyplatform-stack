@@ -25,7 +25,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [accounting](accounting.md) | `0.3.8` | admin-plugin, web-plugin | Accounting: accounts, users, and a transaction ledger |
 | [consulting](consulting.md) | `0.1.7` | admin-plugin, web-plugin, theme | Consulting: customers, staff, documents, and a dedicated theme |
 | [data-backup](data-backup.md) | `0.0.9` | admin-plugin | Data backups and scheduled snapshots |
-| [ecommerce](ecommerce.md) | `1.5.9` | admin-plugin, web-plugin, socket-plugin | Catalog, stores, shopping carts, orders, and checkout |
+| [ecommerce](ecommerce.md) | `1.6.0` | admin-plugin, web-plugin, socket-plugin | Catalog, stores, shopping carts, orders, and checkout |
 | [ezyaccount](ezyaccount.md) | `0.2.4` | admin-plugin, web-plugin | Member account UI and API |
 | [ezyai](ezyai.md) | `0.2.0` | admin-plugin, web-plugin, socket-plugin | AI service configuration, skills, and the skill library |
 | [ezyarticle](ezyarticle.md) | `1.5.8` | admin-plugin, web-plugin, socket-plugin | Articles, content pages, taxonomy, and publishing |
@@ -50,7 +50,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [ezyvector](ezyvector.md) | `0.0.5` | admin-plugin, web-plugin | Vector collections and data management |
 | [freestyle](freestyle.md) | `0.3.0` | admin-plugin, theme | General-purpose Web theme and interface settings |
 | [game-master-server](game-master-server.md) | `0.0.8` | admin-plugin, web-plugin, socket-plugin | Game master and instance management |
-| [graphql](graphql.md) | `0.3.1` | admin-plugin, web-plugin, socket-plugin | GraphQL endpoint and schema configuration |
+| [graphql](graphql.md) | `0.3.2` | admin-plugin, web-plugin, socket-plugin | GraphQL endpoint and schema configuration |
 | [logs-monitor](logs-monitor.md) | `0.0.5` | admin-plugin, web-plugin, socket-plugin | Console, log directory, and Socket module |
 | [lucky-wheel](lucky-wheel.md) | `0.0.1` | admin-plugin, web-plugin, theme, socket-plugin, socket-app | Prize wheel with Admin, Web, theme, and Socket modules |
 | [markdown](markdown.md) | `0.2.6` | admin-plugin, web-plugin | Markdown interface and Web module |

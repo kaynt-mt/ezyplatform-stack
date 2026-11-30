@@ -1,6 +1,6 @@
 # Project	Release[/module.properties version] on core 1.6.1	Verified module types
 ezyarticle	1.5.8	admin-plugin,web-plugin,socket-plugin
-ecommerce	1.5.9	admin-plugin,web-plugin,socket-plugin
+ecommerce	1.6.0	admin-plugin,web-plugin,socket-plugin
 postgresql	0.0.1	admin-plugin
 sites	0.0.4	admin-plugin,web-plugin
 ezyvector	0.0.5	admin-plugin,web-plugin
@@ -19,7 +19,7 @@ ezypayment	0.2.5	admin-plugin,web-plugin
 ezyiot	0.0.4	admin-plugin,web-plugin,socket-plugin
 accounting	0.3.8	admin-plugin,web-plugin
 ezyocr	0.0.3	admin-plugin
-graphql	0.3.1	admin-plugin,web-plugin,socket-plugin
+graphql	0.3.2	admin-plugin,web-plugin,socket-plugin
 freestyle	0.3.0	admin-plugin,theme
 wordpress	0.1.4	admin-plugin,web-plugin
 ezyaccount	0.2.4	admin-plugin,web-plugin

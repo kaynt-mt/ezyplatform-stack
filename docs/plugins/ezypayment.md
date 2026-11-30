@@ -6,7 +6,7 @@ Payment services, plans, and subscriptions — with **verified automatic bank-tr
 - **Verification date:** 2026-11-30 · **Verification environment:** sandbox compose project (`ezyplatform-sandbox`), core 1.6.1, ezyarticle 1.5.8, ecommerce 1.6.0, ezylogin 0.4.8, ezymail 0.3.4, freestyle 0.3.0.
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime probing plus bytecode-level artifact inspection where behavior needed explanation.
 
-> **Compatibility note:** the stack pins ecommerce `1.5.9` in `scripts/plugin-versions.tsv`, but the marketplace now serves **1.6.0** as latest for core 1.6.1. This deep-dive was verified against 1.6.0 because the installer cannot pin older marketplace versions. No incompatibility was observed: ezypayment 0.2.5 installed, migrated, mounted, and exercised cleanly on ecommerce 1.6.0. The pin-update decision is tracked in open-questions (OQ-012).
+> **Compatibility note:** the stack now pins ecommerce **`1.6.0`** in `scripts/plugin-versions.tsv` (moved up from 1.5.9 after the marketplace made 1.6.0 the latest for core 1.6.1). This deep-dive was verified against 1.6.0: ezypayment 0.2.5 installed, migrated, mounted, and exercised cleanly on ecommerce 1.6.0 with no incompatibility observed. The former pin-mismatch question (OQ-012) is resolved.
 
 ---
 
@@ -133,7 +133,7 @@ Extracted from `information_schema` on the sandbox MySQL (migrations confirmed a
 ## Known gaps + open questions
 
 - **OQ-002 (partially open):** automatic detection is bytecode-verified and endpoint-validation-verified, but a live end-to-end webhook (real SePay/Pay2S sandbox → `/payment/verify/sepay` → order approved) has not been executed — needs provider credentials. What remains specifically unknown: exact expected `content` message format the `PaymentInformationExtractor` parses (the format determines what merchants must instruct buyers to put in transfer memos).
-- **OQ-012 (new):** ecommerce 1.6.0 vs the stack's 1.5.9 pin — no incompatibility observed in this verification, but the pin decision needs maintainer input.
+- **OQ-012 (resolved):** the stack pin has been moved to ecommerce 1.6.0 (marketplace latest); no incompatibility was observed in this verification, so the pin mismatch is gone.
 - Renewal appenders off-by-default is now documented behavior, but *why* (deliberate ops opt-in vs oversight) is a maintainer question — folded into OQ-003's resolution note.
 - PayPal capture flow, VNPay depth, PayFS specifics: unverified, low priority (Pay2S/SePay cover the Vietnam use-cases).
 
