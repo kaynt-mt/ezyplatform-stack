@@ -108,6 +108,16 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ✅ routes+schema | full-looking — **security-critical**, per-lane health | [sites](plugins/sites.md) |
 | WordPress content migration (resumable) | wordpress | ✅ routes | partial — mapping detail unverified, needs fixture WP db | [wordpress](plugins/wordpress.md) |
 | Markdown→HTML rendering service + editor assets | markdown | ✅ routes | full | [markdown](plugins/markdown.md) |
+| **Multi-chain blockchain scanning** (processor lifecycle, per-business scan cursors) | ezyblockchain | ✅ routes+schema + live RPC probe | partial — scanner never run on sandbox; reorg handling ❓ OQ-30 | [ezyblockchain](plugins/ezyblockchain.md) |
+| Block-explorer infrastructure (normalized blocks/transactions/transfers incl. NFTs) | ezyblockchain | ✅ schema+routes | full-looking | [ezyblockchain](plugins/ezyblockchain.md) |
+| Wallet linking (users + admins) | ezyblockchain | ✅ routes | partial — proof-of-ownership ❓ OQ-29, security-critical | [ezyblockchain](plugins/ezyblockchain.md) |
+| **Scriptable OCR pipelines** (Python business scripts, draft→publish) | ezyocr | ✅ live-probed | full — seeded CN-waybill script verified; desktop station app | [ezyocr](plugins/ezyocr.md) |
+| OCR desktop-app update distribution (signed, cached) | ezyocr | ✅ live-probed | full | [ezyocr](plugins/ezyocr.md) |
+| IoT device registry (MQTT credential shape, live connection status) | ezyiot | ✅ schema+routes | partial — registry only, no telemetry; socket lane unverified | [ezyiot](plugins/ezyiot.md) |
+| **Game platform core** (games/rooms/achievements/metrics/bundles/releases) | ezygame | ✅ routes | **⚠️ broken on 1.6.1** — migrations incomplete (OQ-32 ASK-MAINTAINER); 51-table schema, largest data footprint in catalog | [ezygame](plugins/ezygame.md) |
+| Game-server fleet orchestration (instances, heartbeat, **bot scaling**, broker connections) | game-master-server | ✅ routes | partial — socket-dependent; broker architecture artifact | [game-master-server](plugins/game-master-server.md) |
+| Prize-wheel gamification | lucky-wheel | ✅ probed | partial — reference implementation of 5 module types; wheel logic socket-only, zero persistence, prizes static-config | [lucky-wheel](plugins/lucky-wheel.md) |
+| Socket-app architecture pattern (games as socket applications in own zones) | lucky-wheel + ezychat | 🫙 artifact | reference implementation exists — socket lane unverifiable in dev compose | [lucky-wheel](plugins/lucky-wheel.md) |
 
 ## Content and SEO
 

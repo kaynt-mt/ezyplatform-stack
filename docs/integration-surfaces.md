@@ -9,6 +9,8 @@ reference. It exists because the platform's composable surface area is much
 larger than its documentation suggests.
 
 **Relationship to other docs:**
+- [feature-matrix.md](feature-matrix.md) — the per-capability lookup across all deep-dived plugins (24+ as of 2026-11-30). This doc is the cross-cutting pattern layer; the matrix is the per-plugin index.
+- [maintenance-playbook.md](maintenance-playbook.md) — operations including the **default-OFF appender census** — critical context: API-triggerable automation often needs its appenders started first.
 - [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) —
   reuse-vs-own decisions *inside* a Java plugin you do build. This doc covers the
   layer before that: *whether you need the plugin at all*.
