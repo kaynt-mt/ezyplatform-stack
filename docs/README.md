@@ -57,8 +57,15 @@ below; every link is a self-contained guide.
 
 | Goal | Guide |
 |---|---|
-| **What operational SaaS to build on Ezy** | [use-case-consulting.md](use-case-consulting.md) |
-| **Multi-instance federation (SSO, meeting, chat)** | [federation-architecture-review.md](federation-architecture-review.md) |
+| **Build YOUR idea on Ezy — the use-case series** | [use-cases/README.md](use-cases/README.md) — start here: booking, client portal, courses, VN infrastructure, unit economics |
+| Booking/scheduling deep-dive | [use-cases/booking-scheduling.md](use-cases/booking-scheduling.md) |
+| Client portal/clientflow deep-dive | [use-cases/client-portal.md](use-cases/client-portal.md) |
+| Course + community deep-dive | [use-cases/course-community.md](use-cases/course-community.md) |
+| Vietnam payments/Zalo/e-invoice infrastructure | [use-cases/infrastructure-vietnam.md](use-cases/infrastructure-vietnam.md) |
+| Unit economics + GTM evidence | [use-cases/unit-economics.md](use-cases/unit-economics.md) |
+| Market landscape evidence (superseded framing, data still valid) | [use-case-consulting.md](use-case-consulting.md) |
+| **Multi-instance federation (peer-to-peer vs hub-and-spoke)** | [federation-architecture-review.md](federation-architecture-review.md) |
+| Booking domain design reference (586-line product teardown) | [research/booking-domain-deep-design.md](research/booking-domain-deep-design.md) |
 
 ### Work with agents / automation
 

@@ -1,5 +1,17 @@
 # Use-case consulting — what to build on EzyPlatform
 
+> **SUPERSEDED — read the use-cases series instead.** This document was written
+> with a "what should we build" framing that was too shallow and pointed the wrong
+> direction. It is superseded by the consulting reference series in
+> [use-cases/](use-cases/README.md), which starts from YOUR idea and answers how
+> to build it on EzyPlatform — capability maturity per component, integration
+> mechanisms, honest effort estimates, Vietnam market evidence. This file is kept
+> for the market-landscape evidence it contains (competitive scans, pricing data,
+> the monetization research in its middle sections), which the use-cases series
+> references. Its effort estimates and rankings should NOT be used — they were
+> written before the deep domain analysis and are optimistic by a factor of 2-4.
+> The superseding series: [use-cases/README.md](use-cases/README.md).
+
 Strategic consulting on which operational SaaS use-cases are most feasible and
 valuable to build on the EzyPlatform ecosystem, based on: (1) the SaaS landscape
 research, (2) product teardowns of successful operational apps, and (3) EzyPlatform's
