@@ -1,8 +1,8 @@
 {
   "git": {
-    "ezyplatform-cli": "135ded6147f52d0cb817feab17454b9519f37b89",
-    "ezyplatform-docker": "84a5a5d2c52b5ffd5f1e21de06da324d77916509",
-    "agents-plugins": "b34ff7c7b4f1efa2a7a28fbf40e0f53565eb1b52"
+    "ezyplatform-cli": "b2331ee417207d76fb3dbe5707d01bb7a7560bfe",
+    "ezyplatform-docker": "4cd08df44fc53f27b111d929e784aa674265e785",
+    "agents-plugins": "23b0afeb6daa4b35880bcc61f72359d1b4e8fc68"
   },
   "skill_library": {
     "1652": ["ezyplatform-landing-page", "5baf874dfa96a53fac85fbeae924f963ba43d9a44a62debe2386d3c58416e55f"],
@@ -15,7 +15,7 @@
   },
   "agentkit": {
     "cli_version": "3.2.0",
-    "installer_sha256": "04f6a1e3fd9291a660d592062577ff7bb7af8ec7e06235394ba607d9cafc2817",
+    "installer_sha256": "3e80e0af96c4e448b0dafe13c57b5dc19fa1d62800ad0d9943657c8682b2dc6c",
     "channel": "stable",
     "target": "portable",
     "kits": {

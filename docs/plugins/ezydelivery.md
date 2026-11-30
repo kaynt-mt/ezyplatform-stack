@@ -2,7 +2,7 @@
 
 Shipment codes, barcode scanning, and delivery.
 
-- **Marketplace version on core 1.5.9:** `0.7.7`.
+- **Marketplace version on core 1.6.1:** `0.7.8`.
 - **Verified modules:** `admin-plugin`, `web-plugin`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -21,25 +21,25 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 
 | Annotation HTTP | Class |
 |---|---|
-| `GET /users` | `AdminEzyDeliveryUserController` |
-| `GET /settings` | `AdminEzyDeliverySettingController` |
-| `GET /collaborators` | `AdminShopCollaboratorController` |
-| `GET /shop-agencies` | `AdminShopAgencyController` |
-| `GET /shop-vehicles` | `AdminShopVehicleController` |
-| `GET /product-packages` | `AdminEzyDeliveryProductPackageController` |
-| `GET /delivery-services` | `AdminDeliveryServiceController` |
+| `GET /api/v1/users` | `AdminApiEzyDeliveryUserController` |
+| `GET /api/v1/delivery-order-codes` | `AdminApiDeliveryOrderCodeController` |
+| `GET /api/v1/customer-delivery-order-codes` | `AdminApiCustomerDeliveryOrderCodeController` |
+| `GET /api/v1/scanned-input-delivery-order-codes` | `AdminApiDeliveryOrderCodeController` |
+| `GET /api/v1/order-code-allocation-customers` | `AdminApiEzyDeliveryCustomerController` |
+| `GET /api/v1/product-packages` | `AdminApiEzyDeliveryProductPackageController` |
 | `POST /api/v1/create-delivery-order` | `AdminApiEzyDeliveryDeliveryOrderController` |
-| `POST /api/v1/collaborators/add` | `AdminApiShopCollaboratorController` |
-| `POST /api/v1/shop-vehicles/add` | `AdminApiShopVehicleController` |
+| `POST /api/v1/delivery-order-codes/add` | `AdminApiDeliveryOrderCodeController` |
+| `POST /api/v1/delivery-order-codes/allocate` | `AdminApiCustomerDeliveryOrderCodeController` |
 | `POST /api/v1/product-package/create` | `AdminApiEzyDeliveryProductPackageController` |
 | `PUT /api/v1/users/vip` | `AdminApiEzyDeliveryUserController` |
 | `PUT /api/v1/settings/vehicle` | `AdminApiEzyDeliverySettingController` |
 | `PUT /api/v1/product-packages/status` | `AdminApiEzyDeliveryProductPackageController` |
 | `PUT /api/v1/settings/order-code-allocation` | `AdminApiEzyDeliverySettingController` |
-| `DELETE /api/v1/shop-vehicles` | `AdminApiShopVehicleController` |
+| `PUT /api/v1/delivery-orders/{id}/shipping-rate` | `AdminApiDeliveryOrderShippingRateController` |
 | `DELETE /api/v1/product-packages` | `AdminApiEzyDeliveryProductPackageController` |
-| `DELETE /api/v1/shop-vehicles/product-packages` | `AdminApiShopVehicleProductPackageController` |
-| `DELETE /api/v1/shop-vehicles/{id}` | `AdminApiShopVehicleController` |
+| `DELETE /api/v1/delivery-order-codes/{id}` | `AdminApiDeliveryOrderCodeController` |
+| `DELETE /api/v1/delivery-order-items/{id}` | `AdminApiDeliveryOrderCodeController` |
+| `DELETE /api/v1/product-packages/{id}` | `AdminApiEzyDeliveryProductPackageController` |
 
 **web-plugin** — 14 method/URI combinations identified; representative sample:
 
@@ -64,42 +64,38 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 
 - **admin-plugin – Template:** `ezydelivery/accounting/overview/user-delivery-order-item.html`, `ezydelivery/all-delivery-order-code/delivery-order-history-list.html`, `ezydelivery/all-delivery-order-code/delivery-order-list.html`, `ezydelivery/all-delivery-order-code/details.html`, `ezydelivery/all-delivery-order-code/list.html`, `ezydelivery/allocate-delivery-order-code-customer/customer-details.html`, `ezydelivery/allocate-delivery-order-code-customer/customer-list.html` (+102).
 
-- **admin-plugin – Configuration and template resources:** `administrative-type-prefix-mapping-templates/ghtk.json`, `administrative-type-prefix-mapping-templates/spx.json`, `administrative-type-prefix-mapping-templates/viettel_post.json`, `administrative-type-prefix-mapping-templates/viettel_post_small.json` (+10).
+- **admin-plugin – Static resources:** `ezydelivery/audios/error.mp3`, `ezydelivery/audios/success.mp3`.
 
 ## Data and migrations
 
 - **Table in the DDL packaging (8):** `ezydelivery_delivery_order_shipping_rate_histories`, `ezydelivery_delivery_order_shipping_rates`, `ezydelivery_shop_vehicle_histories`, `ezydelivery_shop_vehicle_product_packages`, `ezydelivery_shop_vehicles`, `ezydelivery_user_shipping_rate_histories`, `ezydelivery_user_shipping_rates`, `ezydelivery_user_shipping_requests`.
-- **Class with JPA Entity/MappedSuperclass indication (8):** `DeliveryOrderShippingRate`, `DeliveryOrderShippingRateHistory`, `ShopVehicle`, `ShopVehicleHistory`, `ShopVehicleProductPackage`, `UserShippingRate`, `UserShippingRateHistory`, `UserShippingRequest`.
-- **SQL admin-plugin (13 files):** `resources/scripts/scripts.sql`, `resources/scripts/shop_vehicle_history.sql`, `resources/scripts/user_shipping_rates.sql`, `resources/scripts/user_shipping_requests.sql`, `resources/scripts/alter_add_detailed_status.sql`, `resources/scripts/alter_delivery_order_table_100.sql`, `resources/scripts/alter_ezyplatform_user_add_username_status_index.sql` (+6).
+- **SQL admin-plugin (13 files):** `resources/scripts/alter_add_detailed_status.sql`, `resources/scripts/alter_delivery_order_table_100.sql`, `resources/scripts/alter_user_shipping_request.sql`, `resources/scripts/alter_vehicle_product_package_status.sql`, `resources/scripts/alter_tables_1.sql` (+8).
 
 ## JARs, configuration, and extension points
 
 ### admin-plugin
 
-- **JARs inspected:** `ezydelivery-admin-plugin-0.7.7.jar`, `ezydelivery-sdk-0.7.7.jar`; 459 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezydelivery.admin.response`, `org.youngmonkeys.ezydelivery.admin.service`, `org.youngmonkeys.ezydelivery.service` (+34).
+- **JARs inspected:** `ezydelivery-admin-plugin-0.7.8.jar`, `ezydelivery-sdk-0.7.8.jar`; 459 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezydelivery.admin.controller.api`, `org.youngmonkeys.ezydelivery.admin.service`, `org.youngmonkeys.ezydelivery.service` (+34).
 - **Other library JARs:** `core-3.5.3.jar`, `jai-imageio-core-1.4.0.jar`, `javase-3.5.3.jar`, `jcommander-1.82.jar`.
-- **Controllers, services, and repositories (sample):** `AdminApiCustomerDeliveryOrderCodeController`, `AdminApiDeliveryOrderCodeController`, `AdminApiDeliveryOrderShippingRateController`, `AdminApiEzyDeliveryCustomerController`, `AdminCustomerDeliveryOrderControllerService`, `AdminDeliveryOrderCodeValidator`, `AdminDeliveryOrderFixedCostService`, `AdminDeliveryOrderShippingRateControllerService`, `AdminDeliveryOrderShippingRateHistoryRepository`.
+- **Controllers, services, and repositories (sample):** `AdminApiCustomerDeliveryOrderCodeController`, `AdminApiDeliveryOrderCodeController`, `AdminApiDeliveryOrderShippingRateController`, `AdminApiEzyDeliveryCustomerController`, `AdminApiEzyDeliveryDeliveryOrderController`, `AdminApiEzyDeliveryProductPackageController`, `AdminApiEzyDeliverySettingController`, `AdminApiEzyDeliveryShopController`, `AdminApiEzyDeliveryUserController`.
 - **Configuration and permission classes (sample):** `AdminAdministrativeTypeNameMappingTemplateConfig`, `AdminEzyDeliveryConfig`, `AdminEzyDeliveryDataAppenderConfig`, `AdminEzyDeliveryOAResponseMessageTemplateConfig`, `AdminEzyDeliveryOaConfig`, `AdminEzyDeliveryUserRoleConfig`, `AdminEzyDeliveryViewMetadataConfig` (+1).
-- **Configuration and template keys from resources (values omitted):** `content`, `contentType`, `title`.
-- **JAR resources (sample):** `ezydelivery/ezydelivery.properties`.
-- **Potential extension points based on class names:** `AccountingUserFormulaBeforeUpdateEventHandler`, `AccountingUserFormulaUpdatedEventHandler`, `AdminAccountingUserFormulaBeforeUpdateEventHandler`, `AdminAccountingUserFormulaUpdatedEventHandler`, `AdminEzyDeliveryCargoTypeManager`, `AdminShopVehicleStatusManager`, `AdminShopVehicleTypeManager`, `AdminUserDeliveryOrderCodeMessageProcessor`, `AdminUserSearchDeliveryOrderCodeMessageProcessor` (+5).
+- **Potential extension points based on class names:** `AccountingUserFormulaBeforeUpdateEventHandler`, `AccountingUserFormulaUpdatedEventHandler`, `AdminAccountingUserFormulaBeforeUpdateEventHandler`, `AdminAccountingUserFormulaUpdatedEventHandler`.
 
 ### web-plugin
 
-- **JARs inspected:** `ezydelivery-sdk-0.7.7.jar`, `ezydelivery-web-plugin-0.7.7.jar`; 290 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **JARs inspected:** `ezydelivery-sdk-0.7.8.jar`, `ezydelivery-web-plugin-0.7.8.jar`; 290 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
 - **Notable packages:** `org.youngmonkeys.ezydelivery.service`, `org.youngmonkeys.ezydelivery.web.service`, `org.youngmonkeys.ezydelivery.pagination` (+27).
 - **Other library JARs:** `core-3.5.3.jar`, `jai-imageio-core-1.4.0.jar`, `javase-3.5.3.jar`, `jcommander-1.82.jar`.
-- **Controllers, services, and repositories (sample):** `WebApiAccountCustomerCommissionController`, `WebApiEzyDeliveryCustomerController`, `WebApiPublicUserDeliveryOrderCodeController`, `WebApiTrackShipmentController`, `DeliveryOrderCodeValidator`, `DeliveryOrderFixedCostService`, `DeliveryOrderShippingRateHistoryRepository`, `DeliveryOrderShippingRateRepository`, `DeliveryOrderShippingRateService`.
+- **Controllers, services, and repositories (sample):** `DeliveryOrderCodeValidator`, `DeliveryOrderFixedCostService`, `DeliveryOrderShippingRateHistoryRepository`, `DeliveryOrderShippingRateRepository`, `DeliveryOrderShippingRateService`, `Express247DeliveryService`, `EzyDeliveryContentTemplateService`, `EzyDeliveryCustomerService`, `EzyDeliveryDataMappingRepository`.
 - **Configuration and permission classes (sample):** `EzyDeliveryOaConfig`, `WebEzyDeliveryConfig`, `WebEzyDeliveryOaConfig`.
-- **JAR resources (sample):** `ezydelivery/ezydelivery.properties`.
-- **Potential extension points based on class names:** `AccountingUserFormulaBeforeUpdateEventHandler`, `AccountingUserFormulaUpdatedEventHandler`, `UpdateDeliveryOrderItemEvent`, `UserDeliveryOrderCodeMessageProcessor`, `UserSearchDeliveryOrderCodeMessageProcessor`, `UserTrackShipmentMessageProcessor`, `WebAccountingUserFormulaBeforeUpdateEventHandler`, `WebAccountingUserFormulaUpdatedEventHandler`, `WebUserDeliveryOrderCodeMessageProcessor` (+2).
+- **Potential extension points based on class names:** `AccountingUserFormulaBeforeUpdateEventHandler`, `AccountingUserFormulaUpdatedEventHandler`, `WebAccountingUserFormulaBeforeUpdateEventHandler`, `WebAccountingUserFormulaUpdatedEventHandler`.
 
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
 
-Admin `/ezydelivery/scan-delivery-order-codes` returned 200. `/track-shipment` was not available in Freestyle. No carrier was called.
+The `0.7.8` ZIP matches `scripts/plugin-versions.tsv` and was statically inspected on core 1.6.1 artifacts. The following observations are carried forward from the 1.5.9 sandbox run and were not re-run on 1.6.1: Admin `/ezydelivery/scan-delivery-order-codes` returned 200. `/track-shipment` was not available in Freestyle. No carrier was called.
 
 ## Integration notes
 

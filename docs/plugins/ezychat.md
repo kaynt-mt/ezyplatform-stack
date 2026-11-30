@@ -2,7 +2,7 @@
 
 Channels, profiles, conversations, and a Socket app and plugin.
 
-- **Marketplace version on core 1.5.9:** `0.3.6`.
+- **Marketplace version on core 1.6.1:** `0.3.9`.
 - **Verified modules:** `admin-plugin`, `web-plugin`, `socket-plugin`, `socket-app`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -67,63 +67,62 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 
 - **admin-plugin – Template:** `ezychat/channel-webhook/list.html`, `ezychat/channel/list.html`, `ezychat/chat-profile/add-member.html`, `ezychat/chat-profile/add.html`, `ezychat/chat-profile/allowed-origins.html`, `ezychat/chat-profile/details.html`, `ezychat/chat-profile/edit-member.html` (+9).
 
-- **admin-plugin – Static resources:** `ezychat/css/style.css`, `ezychat/js/list.min.css`, `ezychat/js/list.min.js`, `ezychat/js/main.js` (+2).
+- **admin-plugin – Static resources:** `ezychat/css/style.css`, `ezychat/images/supporter.png`, `ezychat/js/list.min.js`, `ezychat/js/main.js` (+4).
 
 - **web-plugin – Template:** `ezychat/support.html`, `ezychat/widget.html`.
 
-- **web-plugin – Static resources:** `ezychat/css/style.css`, `ezychat/css/support.css`, `ezychat/js/bs-custom-file-input.min.js`, `ezychat/js/embed.js` (+9).
+- **web-plugin – Static resources:** `ezychat/css/style.css`, `ezychat/css/support.css`, `ezychat/js/bs-custom-file-input.min.js`, `ezychat/js/embed.js` (+11).
 
 ## Data and migrations
 
 - **Table in the DDL packaging (26):** `ezychat_channel_members`, `ezychat_channel_webhooks`, `ezychat_channels`, `ezychat_chat_message_resources`, `ezychat_chat_poll_options`, `ezychat_chat_poll_votes`, `ezychat_chat_polls`, `ezychat_chat_profile_members`, `ezychat_chat_profiles`, `ezychat_chat_reminders`, `ezychat_e2ee_channel_groups`, `ezychat_e2ee_commits`, `ezychat_e2ee_devices`, `ezychat_e2ee_epoch_key_backups`, `ezychat_e2ee_files`, `ezychat_e2ee_identities`, `ezychat_e2ee_key_backups`, `ezychat_e2ee_key_packages`, `ezychat_e2ee_welcomes`, `ezychat_message_actions`, `ezychat_message_reactions`, `ezychat_message_statuses`, `ezychat_messages`, `ezychat_online_daily_statistics`, `ezychat_online_histories`, `ezychat_user_channel_settings`.
-- **Class with JPA Entity/MappedSuperclass):** `Channel`, `ChannelMember`, `ChannelWebhook`, `ChatMessageResource`, `ChatOnlineDailyStatistic`, `ChatOnlineHistory`, `ChatPoll`, `ChatPollOption`, `ChatPollVote`, `ChatProfile`, `ChatProfileMember`, `ChatReminder`, `E2eeChannelGroup`, `E2eeCommit`, `E2eeDevice`, `E2eeEpochKeyBackup`, `E2eeFile`, `E2eeIdentity` (+8).
-- **SQL admin-plugin (25 files):** `resources/scripts/channel-webhooks.sql`, `resources/scripts/chat-message-action.sql`, `resources/scripts/chat-message-reaction.sql`, `resources/scripts/chat-message-resources.sql`, `resources/scripts/chat-poll.sql`, `resources/scripts/chat-profile-member.sql`, `resources/scripts/chat-profiles.sql` (+18).
+- **SQL admin-plugin (25 files):** `resources/scripts/channel-webhooks.sql`, `resources/scripts/chat-message-resources.sql`, `resources/scripts/chat-message-reaction.sql`, `resources/scripts/chat-profile-member.sql`, `resources/scripts/chat-profiles.sql`, `resources/scripts/user-channel-settings.sql` (+19).
 
 ## JARs, configuration, and extension points
 
 ### admin-plugin
 
-- **JARs inspected:** `ezychat-admin-plugin-0.3.6.jar`, `ezychat-http-sdk-0.3.6.jar`, `ezychat-sdk-0.3.6.jar`; 534 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination`, `org.youngmonkeys.ezychat.sdk.model` (+35).
-- **Other library JARs:** `ezyfox-server-java-client-1.3.1.jar`.
-- **Controllers, services, and repositories (sample):** `AdminApiChannelNoteController`, `AdminApiChatChannelController`, `AdminApiChatChannelUserController`, `AdminApiChatMessageEditController`, `AdminAdminChanelValidator`, `AdminAdminChannelMemberInformationFetcher`, `AdminChannelControllerService`, `AdminChannelMemberInformationFetcher`, `AdminChannelMemberRepository`.
-- **Configuration and permission classes (sample):** `AdminEzyChatBotConfig`, `AdminEzyChatPostConfig`, `AdminEzyChatViewMetadataConfig`, `ChatPollAddOptionPermission`, `ChatPollOption`, `ChatReminderPermission`, `UserChannelSetting`.
-- **Potential extension points based on class names:** `AdminChannelMemberInformationFetcherManager`, `AdminChatBotServiceManager`, `AdminCheckAdminSocketConnectedEventHandler`, `AdminEzyChatConnectorManager`, `ChannelMemberInformationFetcherManager`, `ChatBotChatStreamManager`, `ChatBotServiceManager`, `ChatBotStreamHandler`, `ChatBotTypingHandler` (+1).
+- **JARs inspected:** `ezychat-admin-plugin-0.3.9.jar`, `ezychat-http-sdk-0.3.9.jar`, `ezychat-sdk-0.3.9.jar`; 534 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezychat.admin.controller.api`, `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination` (+35).
+- **Other library JARs:** `ezyfox-server-java-client-1.3.2.jar`.
+- **Controllers, services, and repositories (sample):** `AdminAdminChanelValidator`, `AdminApiChannelNoteController`, `AdminApiChatChannelController`, `AdminApiChatChannelUserController`, `AdminApiChatMessageEditController`, `AdminApiChatMessagePinController`, `AdminApiChatMessageReactionController`, `AdminApiChatMessageRemovalController`, `AdminApiChatMessageResourceController`.
+- **Configuration and permission classes (sample):** `AdminEzyChatBotConfig`, `AdminEzyChatPostConfig`, `AdminEzyChatViewMetadataConfig`, `ChatPollAddOptionPermission`, `ChatReminderPermission`, `UserChannelSetting`.
+- **Potential extension points based on class names:** `AdminCheckAdminSocketConnectedEventHandler`, `ChatBotStreamHandler`, `ChatBotTypingHandler`.
 
 ### web-plugin
 
-- **JARs inspected:** `ezychat-http-sdk-0.3.6.jar`, `ezychat-sdk-0.3.6.jar`, `ezychat-web-plugin-0.3.6.jar`; 474 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination`, `org.youngmonkeys.ezychat.sdk.model` (+31).
-- **Other library JARs:** `ezyfox-server-java-client-1.3.1.jar`.
-- **Controllers, services, and repositories (sample):** `ChannelControllerService`, `E2eeFileControllerService`, `WebApiChannelWebhookController`, `WebApiChatChannelUserController`, `AdminChannelMemberInformationFetcher`, `ChannelControllerService`, `ChannelMemberInformationFetcher`, `ChannelMemberRepository`, `ChannelMemberService`.
-- **Configuration and permission classes (sample):** `ChatPollAddOptionPermission`, `ChatPollOption`, `ChatReminderPermission`, `UserChannelSetting`.
-- **Potential extension points based on class names:** `ChannelMemberInformationFetcherManager`, `ChatBotChatStreamManager`, `ChatBotServiceManager`, `ChatBotStreamHandler`, `ChatBotTypingHandler`, `EzyChatConnectorManager`, `WebChannelMemberInformationFetcherManager`, `WebChatBotServiceManager`, `WebEzyChatConnectorManager`.
+- **JARs inspected:** `ezychat-http-sdk-0.3.9.jar`, `ezychat-sdk-0.3.9.jar`, `ezychat-web-plugin-0.3.9.jar`; 474 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezychat.http.sdk.controller.service`, `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination` (+31).
+- **Other library JARs:** `ezyfox-server-java-client-1.3.2.jar`.
+- **Controllers, services, and repositories (sample):** `ChannelControllerService`, `ChannelMemberRepository`, `ChannelMemberService`, `ChannelRepository`, `ChannelService`, `ChannelWebhookRepository`, `ChannelWebhookService`, `ChatBotAnswerService`, `ChatBotChannelService`.
+- **Configuration and permission classes (sample):** `ChatPollAddOptionPermission`, `ChatReminderPermission`, `UserChannelSetting`.
+- **Potential extension points based on class names:** `ChatBotStreamHandler`, `ChatBotTypingHandler`.
 
 ### socket-plugin
 
-- **JARs inspected:** `ezychat-sdk-0.3.6.jar`, `ezychat-socket-plugin-0.3.6.jar`; 345 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination`, `org.youngmonkeys.ezychat.sdk.model` (+15).
-- **Controllers, services, and repositories (sample):** `AdminChannelMemberInformationFetcher`, `ChannelMemberInformationFetcher`, `ChannelMemberRepository`, `ChannelMemberService`, `ChannelRepository`.
-- **Configuration and permission classes (sample):** `ChatPollAddOptionPermission`, `ChatPollOption`, `ChatReminderPermission`, `UserChannelSetting`.
-- **Potential extension points based on class names:** `ChannelMemberInformationFetcherManager`, `ChatBotChatStreamManager`, `ChatBotServiceManager`, `ChatBotStreamHandler`, `ChatBotTypingHandler`, `EzyChatConnectorManager`, `PluginEntryLoader`.
-- **Zone / entry loader:** `chat` / `org.youngmonkeys.ezychat.socket.plugin.PluginEntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `ChatBotStreamHandler`, `ChatBotTypingHandler`, `SendMessageRequest`.
+- **JARs inspected:** `ezychat-sdk-0.3.9.jar`, `ezychat-socket-plugin-0.3.9.jar`; 345 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezychat.sdk.constant`, `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination` (+15).
+- **Controllers, services, and repositories (sample):** `ChannelMemberRepository`, `ChannelMemberService`, `ChannelRepository`, `ChannelService`, `ChannelWebhookRepository`, `ChannelWebhookService`, `ChatBotAnswerService`, `ChatBotChannelService`, `ChatBotReplyQuotaService`.
+- **Configuration and permission classes (sample):** `ChatPollAddOptionPermission`, `ChatReminderPermission`, `UserChannelSetting`.
+- **Potential extension points based on class names:** `PluginEntryLoader`.
+- **Entry loader:** `org.youngmonkeys.ezychat.socket.plugin.PluginEntryLoader`.
+- **Controller, handler, event, and request classes (sample):** `ChatBotStreamHandler`, `ChatBotTypingHandler`.
 
 ### socket-app
 
-- **JARs inspected:** `ezychat-sdk-0.3.6.jar`, `ezychat-socket-app-0.3.6.jar`; 461 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination`, `org.youngmonkeys.ezychat.sdk.model` (+26).
-- **Controllers, services, and repositories (sample):** `SocketAdminAccessedAppController`, `SocketAdminPresenceController`, `SocketAdminRemovedController`, `SocketChannelMemberController`, `AdminChannelMemberInformationFetcher`, `ChannelMemberInformationFetcher`, `ChannelMemberRepository`, `ChannelMemberService`, `ChannelRepository`.
-- **Configuration and permission classes (sample):** `ChatPollAddOptionPermission`, `ChatPollOption`, `ChatReminderPermission`, `SocketChatOnlineHistoryConfig`, `UserChannelSetting`.
-- **Potential extension points based on class names:** `AppEntryLoader`, `ChannelMemberInformationFetcherManager`, `ChatBotChatStreamManager`, `ChatBotServiceManager`, `ChatBotStreamHandler`, `ChatBotTypingHandler`, `EzyChatConnectorManager`, `SocketAdminPresenceManager`, `SocketChatBotServiceManager` (+5).
-- **Zone / entry loader:** `chat` / `org.youngmonkeys.ezychat.socket.app.AppEntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `ChatBotStreamHandler`, `ChatBotTypingHandler`, `SendMessageRequest`, `SocketAdminAccessedAppController`, `SocketAdminPresenceController`, `SocketAdminRemovedController`, `SocketChannelMemberController`, `SocketChatBotController`, `SocketChatPollController`, `SocketChatReminderController` (+43).
+- **JARs inspected:** `ezychat-sdk-0.3.9.jar`, `ezychat-socket-app-0.3.9.jar`; 461 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezychat.sdk.constant`, `org.youngmonkeys.ezychat.sdk.entity`, `org.youngmonkeys.ezychat.sdk.pagination` (+26).
+- **Controllers, services, and repositories (sample):** `ChannelMemberRepository`, `ChannelMemberService`, `ChannelRepository`, `ChannelService`, `ChannelWebhookRepository`, `ChannelWebhookService`, `ChatBotAnswerService`, `ChatBotChannelService`, `ChatBotReplyQuotaService`.
+- **Configuration and permission classes (sample):** `ChatPollAddOptionPermission`, `ChatReminderPermission`, `SocketChatOnlineHistoryConfig`, `UserChannelSetting`.
+- **Potential extension points based on class names:** `AppEntryLoader`.
+- **Entry loader:** `org.youngmonkeys.ezychat.socket.app.AppEntryLoader`.
+- **Controller, handler, event, and request classes (sample):** `ChatBotStreamHandler`, `ChatBotTypingHandler`, `SocketChunkedHandler`, `SocketRequestChunkedHandler`.
 
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
 
-Admin `/ezychat/channels` returned 200; the Web channels API returned 401 without a login. Without an embed key, `/ezychat/widget` returned an error page with status 200, and logs showed a `NullPointerException` while reading the chat profile.
+Runtime-installed and activated on core **1.6.1** as part of the `meeting` transitive dependency closure: the module loaded and activated with zero startup errors. The detailed route observations below are carried forward from the 1.5.9 sandbox run and were not re-run on 1.6.1: Admin `/ezychat/channels` returned 200; the Web channels API returned 401 without a login. Without an embed key, `/ezychat/widget` returned an error page with status 200, and logs showed a `NullPointerException` while reading the chat profile.
 
 See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
 

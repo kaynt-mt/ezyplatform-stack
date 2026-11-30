@@ -4,6 +4,8 @@ This is the stack's generic pilot recipe for proving that a newly written Java p
 
 The reference run used a fresh clone of this stack, EzyPlatform 1.5.9, EzyArticle 1.5.6, Docker container Java 11, MySQL 8.0, native JDK 8/Maven/SDK 0.2.8, and a disposable probe plugin named `stack-probe`. The final probe ZIP was `stack-probe-1.1.3.zip` with SHA-256 `71a63fa4322a4e9b48dfa2c9aebf233e8c8d8fcaf6457aa049046f85f51772a5`. Substitute your own project name, versions, checksums, users, and ports.
 
+> **Historical reference run.** This pilot verification was performed on EzyPlatform 1.5.9 / EzyArticle 1.5.6. The stack now pins EzyPlatform 1.6.1 / EzyArticle 1.5.8; see [the test report](test-report.md) and [the plugin index](README.md) for current versions. The recipe steps are version-independent, but rerun the evidence matrix on the pinned versions before relying on it.
+
 ## Evidence the recipe must produce
 
 | Area | Passing evidence from the reference run |

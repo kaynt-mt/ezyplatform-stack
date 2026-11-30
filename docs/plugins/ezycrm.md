@@ -2,7 +2,7 @@
 
 Customers, staff assignments, groups, and history.
 
-- **Marketplace version on core 1.5.9:** `0.6.3`.
+- **Marketplace version on core 1.6.1:** `0.6.3`.
 - **Verified modules:** `admin-plugin`, `web-plugin`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -90,6 +90,8 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
+
+The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.6.3` artifact, so those observations carry forward unchanged.
 
 Admin `/ezycrm/customers` and `/ezycrm/user-groups` returned 200. No notifications were sent and no customer data was imported.
 

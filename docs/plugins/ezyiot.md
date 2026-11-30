@@ -2,7 +2,7 @@
 
 Devices, configuration, and a Socket module.
 
-- **Marketplace version on core 1.5.9:** `0.0.3`.
+- **Marketplace version on core 1.6.1:** `0.0.4`.
 - **Verified modules:** `admin-plugin`, `web-plugin`, `socket-plugin`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -30,6 +30,8 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 | `PUT /api/v1/devices/{id}` | `AdminApiEzyIoTDeviceController` |
 | `DELETE /api/v1/devices` | `AdminApiEzyIoTDeviceController` |
 
+**web-plugin** — No method/URI combinations identified; the lane packages device services without annotated endpoints.
+
 - **admin-plugin – Menus (final keys and paths in menus.properties):** `ezyiot: /`, `dashboard: /dashboard`, `devices: /devices`, `settings: /settings`.
 
 - **admin-plugin – Template:** `ezyiot/device/list.html`, `ezyiot/device/save-modal.html`, `ezyiot/settings.html`.
@@ -39,41 +41,37 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 ## Data and migrations
 
 - **Table in the DDL package (1):** `ezyiot_devices`.
-- **Class with JPA Entity/MappedSuperclass indication (1):** `EzyIoTDevice`.
 - **SQL admin-plugin (1 file):** `resources/scripts/scripts.sql`.
 
 ## JARs, configuration, and extension points
 
 ### admin-plugin
 
-- **JARs inspected:** `ezyiot-admin-plugin-0.0.3.jar`, `ezyiot-sdk-0.0.3.jar`; 50 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyiot.pagination`, `org.youngmonkeys.ezyiot.mqtt`, `org.youngmonkeys.ezyiot.admin.converter` (+19).
-- **Other library JARs:** `ezyfox-server-java-client-1.3.1.jar`.
-- **Controllers, services, and repositories (sample):** `AdminApiEzyIoTDeviceController`, `AdminApiSettingController`, `AdminEzyIoTDeviceController`, `AdminEzyIoTDeviceControllerService`, `AdminEzyIoTDeviceControllerService`, `AdminEzyIoTDeviceRepository`, `AdminEzyIoTDeviceService`, `AdminEzyIoTDeviceValidator`, `AdminPaginationEzyIoTDeviceRepository`.
-- **Potential extension points based on class names:** `AdminEzyIoTSocketConnectorManager`, `EzyIoTMqttMessageListener`.
+- **JARs inspected:** `ezyiot-admin-plugin-0.0.4.jar`, `ezyiot-sdk-0.0.4.jar`; 50 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezyiot.admin.controller.api`, `org.youngmonkeys.ezyiot.mqtt`, `org.youngmonkeys.ezyiot.pagination` (+19).
+- **Other library JARs:** `ezyfox-server-java-client-1.3.2.jar`.
+- **Controllers, services, and repositories (sample):** `AdminApiEzyIoTDeviceController`, `AdminApiSettingController`, `AdminEzyIoTDeviceController`, `AdminEzyIoTDeviceControllerService`, `AdminEzyIoTDeviceRepository`, `AdminEzyIoTDeviceService`, `AdminEzyIoTDeviceValidator`, `AdminPaginationEzyIoTDeviceRepository`, `AdminPaginationEzyIoTDeviceService`.
 
 ### web-plugin
 
-- **JARs inspected:** `ezyiot-sdk-0.0.3.jar`, `ezyiot-web-plugin-0.0.3.jar`; 28 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyiot.pagination`, `org.youngmonkeys.ezyiot.mqtt`, `org.youngmonkeys.ezyiot.entity` (+6).
+- **JARs inspected:** `ezyiot-sdk-0.0.4.jar`, `ezyiot-web-plugin-0.0.4.jar`; 28 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezyiot.constant`, `org.youngmonkeys.ezyiot.entity`, `org.youngmonkeys.ezyiot.mqtt` (+6).
 - **Controllers, services, and repositories (sample):** `EzyIoTDeviceRepository`, `EzyIoTDeviceService`, `PaginationEzyIoTDeviceRepository`, `PaginationEzyIoTDeviceService`.
-- **Potential extension points based on class names:** `EzyIoTMqttMessageListener`.
 
 ### socket-plugin
 
-- **JARs inspected:** `ezyiot-sdk-0.0.3.jar`, `ezyiot-socket-plugin-0.0.3.jar`; 74 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **JARs inspected:** `ezyiot-sdk-0.0.4.jar`, `ezyiot-socket-plugin-0.0.4.jar`; 74 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
 - **Notable packages:** `org.youngmonkeys.ezyiot.socket.plugin.mqtt`, `org.youngmonkeys.ezyiot.pagination`, `org.youngmonkeys.ezyiot.mqtt` (+16).
-- **Controllers, services, and repositories (sample):** `SessionRemovedController`, `SocketEzyIoTConnectorController`, `SocketMqttController`, `UserAddedController`, `EzyIoTDeviceRepository`, `EzyIoTDeviceService`, `PaginationEzyIoTDeviceRepository`, `PaginationEzyIoTDeviceService`, `SocketEzyIoTConnectorValidator`.
-- **Configuration and permission classes (sample):** `MqttProperties`, `SocketEzyIoTDeviceConfig`.
-- **Potential extension points based on class names:** `EzyIoTMqttMessageListener`, `PluginEntryLoader`, `SocketMqttClient`.
-- **Zone / entry loader:** `iot` / `org.youngmonkeys.ezyiot.socket.plugin.PluginEntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `SessionRemovedController`, `SocketEzyIoTConnectorController`, `SocketMqttController`, `UserAddedController`, `UserLoginController`, `UserRemovedController`, `SocketDisconnectDevicesRequest`, `SocketMqttConnectRequest`, `SocketMqttPublishRequest`, `SocketMqttSubscribeRequest` (+3).
+- **Controllers, services, and repositories (sample):** `EzyIoTDeviceRepository`, `EzyIoTDeviceService`, `SessionRemovedController`, `SocketEzyIoTConnectorController`, `SocketEzyIoTConnectorValidator`, `SocketEzyIoTDeviceRepository`, `SocketEzyIoTDeviceService`, `SocketMqttController`, `UserAddedController`.
+- **Configuration and permission classes (sample):** `SocketEzyIoTDeviceConfig`.
+- **Potential extension points based on class names:** `PluginEntryLoader`.
+- **Entry loader:** `org.youngmonkeys.ezyiot.socket.plugin.PluginEntryLoader`.
 
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
 
-Admin `/ezyiot/devices` returned 200. No physical device was tested.
+The `0.0.4` ZIP matches `scripts/plugin-versions.tsv` and was statically inspected on core 1.6.1 artifacts. The following observations are carried forward from the 1.5.9 sandbox run and were not re-run on 1.6.1: Admin `/ezyiot/devices` returned 200. No physical device was tested.
 
 See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
 

@@ -4,6 +4,28 @@
 
 Each entry lists the article title and relevant features or sections. Open the original article for the complete procedure and check it against the version you use.
 
+<a id="bai-1642"></a>
+
+### Chatbot advises the size of the fashion website: answer "what size I wear" with a real size chart
+
+[Original article](https://ezyplatform.com/blog/chatbot-tu-van-size-website-thoi-trang?lang=vi) · Use case
+
+- Original category: Building a fashion website; Inbound marketing fashion.
+- Article sections: What chatbot advises the size should do, and not be allowed to do; Check the data before turning on the chatbot; Let EzyAI know what to look up; Write instructions for chatbot; Turn on the chat frame on the website; Try it with five real questions before opening it to the guest; Read the chat history to know what the website is missing.
+- Features mentioned: `EzyChat`, `EzyAI`, `EzySupport`, `E-Commerce`, `EzyArticle`, `EzyCRM`.
+- Referenced articles: [Welcome email and reminder of the cart for fashion shop: send the right time, say the right thing the guest is worried](./tra-cuu-marketing.md#bai-1641); [Gift for fashion shop: exchange a useful gift to get information from the unacquired](./tra-cuu-marketing.md#bai-1639); [Optimizing chatbot touchpoints with EzyPlatform](./tra-cuu-marketing.md#bai-1435); [Identify customers for fashion shop: build Buyer Persona for those who don’t buy](./tra-cuu-marketing.md#bai-1597); [Inbound Marketing for Fashion Website: The Trail to Attract Fashion Website Visitors](./tra-cuu-marketing.md#bai-1605).
+
+<a id="bai-1641"></a>
+
+### Welcome email and reminder of the cart for fashion shop: send the right time, say the right thing the guest is worried
+
+[Original article](https://ezyplatform.com/blog/email-chao-mung-nhac-gio-hang-shop-thoi-trang?lang=vi) · Use case
+
+- Original category: Building a fashion website; Inbound marketing fashion.
+- Article sections: The first condition: the shop must know who the guest is; Follow Up Customers: send email according to each guest’s own milestone; Welcome chain: three emails, help first, sell later; The cart reminder chain: remove the worry first, offer the offer later; Write so that the email does not look like an advertising email; Measure the effectiveness of the two email chains.
+- Features mentioned: `EzyMarketing`, `EzyMail`, `EzyRating`, `EzyCRM`, `E-Commerce`, `EzyLogin`.
+- Referenced articles: [Gift for fashion shop: exchange a useful gift to get information from the unacquired](./tra-cuu-marketing.md#bai-1639); [Landing page for fashion sales: one page, one invitation, measured by each source of guests](./tra-cuu-marketing.md#bai-1640); [Inbound Marketing with EzyPlatform: Automatic Customer Care so that readers become familiar guests](./tra-cuu-marketing.md#bai-1552); [Identify customers for fashion shop: build Buyer Persona for those who don’t buy](./tra-cuu-marketing.md#bai-1597); [Map the Online Fashion Shopping Journey From Browsing to Ordering](./tra-cuu-marketing.md#bai-1598).
+
 <a id="bai-1640"></a>
 
 ### Landing page for fashion sales: one page, one invitation, measured by each source of guests

@@ -2,7 +2,7 @@
 
 Vector collections and data management.
 
-- **Marketplace version on core 1.5.9:** `0.0.5`.
+- **Marketplace version on core 1.6.1:** `0.0.5`.
 - **Verified modules:** `admin-plugin`, `web-plugin`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -66,6 +66,8 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
+
+The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.0.5` artifact, so those observations carry forward unchanged.
 
 Admin `/ezyvector/vector-collections` returned 200. No dataset was loaded and no vector queries were benchmarked.
 
