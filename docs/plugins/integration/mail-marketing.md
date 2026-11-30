@@ -43,6 +43,21 @@ parameter validation, Thymeleaf rendering, subject resolution, provider selectio
 // The event is consumed by SendTemplatedMailEventHandler (or its lane subclass)
 ```
 
+> **Verified event facts (2026-11-30, see [../ezymail.md](../ezymail.md))** — the
+> event name is **not** unpublished. There are two trigger paths:
+>
+> - **In-process (Java):** your plugin fires the typed event object, consumed by
+>   `SendTemplatedMailEventHandler` (lane subclass). The exact event *class* name
+>   still needs verification against `ezymail-sdk-0.3.4.jar`.
+> - **External (system-event bridge):** fire event name **`ezymail_send_templated_mail`**
+>   at `POST /graphql/api/v1/system-event` (admin lane) after whitelisting it via
+>   `PUT /graphql/api/v1/settings` (`allowingHandlingSystemEventNames`). Verified
+>   end-to-end 2026-11-30 — renders `${var}`, logs SENT. **Critical caveat (OQ-33):**
+>   the bridge carries raw JSON, not typed objects — use strings+parameters-only
+>   payloads; typed fields (email objects, numeric ids) die on ClassCastException.
+>   The direct-compose `POST /send` REST path is **broken in 0.3.4** (500 NPE) —
+>   do not rely on it.
+
 **The `"user": true` trick** — if your template parameters JSON includes
 `{"user": true}`, EzyMail auto-resolves the recipient's user record into the template
 context. You don't need to pass user fields individually.

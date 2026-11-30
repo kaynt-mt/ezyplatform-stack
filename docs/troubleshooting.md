@@ -18,6 +18,21 @@ than duplicating them — the detail lives in the runbooks, skills, and gotchas.
 | Tests fail after a pin change | Re-run `./scripts/sync-agent-skills.sh`; check the pin matches `compose.yaml` build args. See [README "Update upstream pins"](../README.md). |
 | Where are the logs | `docker compose logs -f ezyplatform mysql` |
 
+## Plugin automation not running (the #1 operational trap)
+
+**Most business automation is OFF by default.** A fresh install starts only ~41
+of 176 appenders/processors. If a feature "isn't working," check whether its
+appender is even started before debugging anything else. **→ Full census and
+how to start them: [maintenance-playbook §1b](maintenance-playbook.md#1b-the-default-off-automation-census-dev-verified-2026-11-30-176-appenders).**
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| Marketing statistics / analytics are empty, nothing is tracked | All 18 ezymarketing appenders (conversion events, mail-open/click tracking, campaign/segment indexes) are OFF by default. Start them as a set — see maintenance-playbook §1b. |
+| Mail stopped sending / recipients never update / Gmail OAuth fails | ezymail appenders `update_mail_recipient` and `gmail_api_access_token_refresh` are OFF by default. |
+| Payment subscriptions not renewing / expired subs never close | ezypayment appenders `process_payment_subscription_order` + `expired_payment_subscription` are OFF by default. |
+| Ratings/review statistics empty, no journey or conversion attribution | All 22 ezyrating appenders (journey rollups, statistics) are OFF by default — they must be started **as a set**, partial starts corrupt attribution. |
+| "Feature X does nothing" on a fresh install | First suspect: its appender is OFF. Inventory with `GET /api/v1/settings/data-appenders`, then start the relevant family. maintenance-playbook §1b. |
+
 ## Production / Dokploy instances
 
 | Symptom | Likely cause → where to look |
