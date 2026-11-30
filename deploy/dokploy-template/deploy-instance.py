@@ -16,9 +16,9 @@ never written to disk or committed:
 
 Usage:
   python deploy-instance.py \
-    --instance-name site-test \
-    --web-domain site-test.example.com \
-    --admin-domain site-test-admin.example.com \
+    --instance-name site-a \
+    --web-domain site-a.example.com \
+    --admin-domain site-a-admin.example.com \
     --project ezyplatform-fleet
 
 Note: the admin domain must be a single-level subdomain (site-test-admin),
