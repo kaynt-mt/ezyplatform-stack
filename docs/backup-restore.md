@@ -12,12 +12,17 @@ need **both** — one without the other is not a usable backup:
 | Volume | Contains | Lose it and you lose |
 |---|---|---|
 | `mysql-data` | the MySQL database (all content, users, settings, posts) | everything logical |
-| `ezyplatform-data` (`/app/ezyplatform`) | `settings/encryption-keys.txt`, uploaded media/files, installed module binaries | encrypted data becomes unreadable; uploaded files gone |
+| `ezyplatform-data` (`/app/ezyplatform`) | the encryption key file(s) under `settings/`, uploaded media/files, installed module binaries | encrypted data becomes unreadable; uploaded files gone |
 
-> **`settings/encryption-keys.txt` is critical.** EzyPlatform encrypts some
-> stored data with it. If you restore the database but not this key, encrypted
-> fields cannot be decrypted. Always back up the `ezyplatform-data` volume, not
-> just the database.
+> **The encryption key file is critical — but check its actual name.** EzyPlatform
+> encrypts some stored data with a key file under `settings/`. **Correction (verified
+> 2026-11-30 on a core-1.6.1 sandbox):** this instance's volume contained
+> `settings/platform-key.txt` (64 bytes) and **no `encryption-keys.txt` at all** — the
+> file name depends on version/config, so do not assume it is `encryption-keys.txt`.
+> List `settings/` in the volume and back up whatever key file(s) are actually present
+> (`platform-key.txt`, `encryption-keys.txt`, or both). If you restore the database but
+> not the key, encrypted fields cannot be decrypted. Always back up the
+> `ezyplatform-data` volume, not just the database.
 
 The database passwords live in the instance's env (Dokploy generated them) —
 you need them for a manual dump. They are **not** in the volumes.
