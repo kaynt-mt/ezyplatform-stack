@@ -182,7 +182,9 @@ Voucher ── type DISCOUNT | FREE_SHIPPING
 
 | Trap | Impact |
 |------|--------|
-| **Currencies first** | No product/order/payment form works until a currency is activated |
+| **Currencies first** | No product/order/payment form works until a currency is activated. **All seeded currencies start INACTIVATED** — you must `PUT /ecommerce/api/v1/currencies/{id}/activate` (and `/set-as-default`) before anything works (verified 2026-11-30: orders fail `{"currencyId":"invalid"}` otherwise) |
+| **Shop before products** | A shop must exist before any product validates — product creation fails `{"shopId":"invalid"}` until `POST /ecommerce/api/v1/shops/add` succeeds (verified 2026-11-30) |
+| **Payment-service codes are singletons** | Provider codes (SEPAY/PAY2S/PAYPAL…) are built-in singletons: configure via `PUT /ecommerce/api/v1/payment-services/{CODE}` then `/activate`. `POST /add` returns misleading `{"code":"duplicated"}` even on an empty table. The `secretKey` is not stored on the service row — it lands in `ezy_settings` as `ecommerce_payment_service_{CODE}_secret_key` (verified 2026-11-30) |
 | **`product-count` counts lines, not units** | Sum `amount` yourself for real totals |
 | **No auto-send to carrier** | Delivery orders created automatically but admin must trigger sending |
 | **Background processors are the engine** | Indexing, delivery creation, commissions, payment reminders, order expiry, stock updates — if a feature "doesn't run", check the processor in Settings |
