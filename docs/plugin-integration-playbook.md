@@ -7,6 +7,10 @@ and what's the catch?" — with real code patterns, not just lists of endpoints.
 
 Use it with:
 - [plugin-selection-guide.md](plugin-selection-guide.md) — **what** to reuse (which plugin)
+- [plugins/integration/identity.md](plugins/integration/identity.md) — deep-dive: EzyLogin + EzyAccount
+- [plugins/integration/mail-marketing.md](plugins/integration/mail-marketing.md) — deep-dive: EzyMail + EzyMarketing
+- [plugins/integration/commerce.md](plugins/integration/commerce.md) — deep-dive: Ecommerce (PaymentService/DeliveryService SPI)
+- [plugins/integration/work-plugins.md](plugins/integration/work-plugins.md) — deep-dive: ezysupport + ezycrm + task + meeting
 - `docs/plugins/coexistence.md` — how to be a good neighbor on a shared host
 - `docs/research/core-service-reuse-boundaries.md` — when to reuse vs own
 - `docs/plugins/pilot-verification.md` — how to prove it works

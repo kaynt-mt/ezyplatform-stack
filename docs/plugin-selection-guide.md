@@ -13,7 +13,15 @@ for the architecture rules of running many plugins together read
 **Once you've chosen what to reuse, read
 [plugin-integration-playbook.md](plugin-integration-playbook.md)** — it shows
 exactly how to integrate (which class to extend, which service to inject, which
-annotation, and the gotchas) for each core capability.
+annotation, and the gotchas) for each core capability. Then go deeper with the
+per-plugin integration guides:
+
+| Deep-dive | Plugins covered |
+|---|---|
+| [plugins/integration/identity.md](plugins/integration/identity.md) | EzyLogin + EzyAccount — auth, OAuth2/SSO/CLI-PKCE, profile, members |
+| [plugins/integration/mail-marketing.md](plugins/integration/mail-marketing.md) | EzyMail + EzyMarketing — templated mail, campaigns, workflows, conversion events |
+| [plugins/integration/commerce.md](plugins/integration/commerce.md) | Ecommerce — products, orders, PaymentService/DeliveryService SPI, vouchers, cart APIs |
+| [plugins/integration/work-plugins.md](plugins/integration/work-plugins.md) | ezysupport + ezycrm + task + meeting — contact pipeline, captcha, CRM, project mgmt, video meetings |
 
 ---
 

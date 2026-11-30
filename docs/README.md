@@ -42,6 +42,10 @@ below; every link is a self-contained guide.
 |---|---|
 | **How to integrate/reuse — the hands-on playbook** | [plugin-integration-playbook.md](plugin-integration-playbook.md) |
 | **What to reuse — plugin selection** | [plugin-selection-guide.md](plugin-selection-guide.md) |
+| **Deep-dive: identity (ezylogin + ezyaccount)** | [plugins/integration/identity.md](plugins/integration/identity.md) |
+| **Deep-dive: mail + marketing (ezymail + ezymarketing)** | [plugins/integration/mail-marketing.md](plugins/integration/mail-marketing.md) |
+| **Deep-dive: ecommerce** | [plugins/integration/commerce.md](plugins/integration/commerce.md) |
+| **Deep-dive: support + CRM + task + meeting** | [plugins/integration/work-plugins.md](plugins/integration/work-plugins.md) |
 | The plugin catalog (40 free plugins, verified profiles) | [plugins/README.md](plugins/README.md) |
 | Prove a plugin works end-to-end | [plugins/pilot-verification.md](plugins/pilot-verification.md) |
 | Build a Java plugin with the stack | [skills/ezy-build-plugin/SKILL.md](../skills/ezy-build-plugin/SKILL.md) |
