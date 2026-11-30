@@ -69,7 +69,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Messenger + Telegram Bot | ezyoa | ✅ routes | ❓ depth unverified | [ezyoa](plugins/ezyoa.md) |
 | OA-user ↔ platform-user linking | ezyoa | ✅ routes | full | [ezyoa](plugins/ezyoa.md) |
 | Scenario auto-response messaging | ezyoa | ✅ routes | full | [ezyoa](plugins/ezyoa.md) |
-| Transactional email — templated event-driven send | ezymail | 🫙 artifact | full — the composition path other plugins use (template + params → render + send) | [ezymail](plugins/ezymail.md) |
+| Transactional email — templated event-driven send | ezymail | ✅ **live-verified end-to-end 2026-11-30** | full — `${var}` render + SENT confirmed. **Caveat: system-event bridge is raw-JSON — strings+parameters only; typed/Long fields fail (OQ-33)** | [ezymail](plugins/ezymail.md) |
 | Transactional email — direct-compose REST | ezymail | ⚠️ probed | **broken in 0.3.4** — valid payloads 500 NPE in MailAttachmentService (OQ-16 ASK-MAINTAINER) | [ezymail](plugins/ezymail.md) |
 | Mail providers: SMTP/Gmail-OAuth2/Mailgun/Mailchimp/MS-Graph/SES + sandbox | ezymail | ✅ routes | full — incl. per-provider test-mail endpoint | [ezymail](plugins/ezymail.md) |
 | Mail open/click tracking + unsubscribe (per-template, expirable) | ezymail | ✅ schema+routes | full | [ezymail](plugins/ezymail.md) |
@@ -150,9 +150,10 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Commerce rollups on customer (revenue/orders/AOV/loyalty tier) | ezycrm | ✅ schema | full | [ezycrm](plugins/ezycrm.md) |
 | Staff assignment with per-staff commission tracking | ezycrm | ✅ routes | full | [ezycrm](plugins/ezycrm.md) |
 | **Events management** (sessions/locations/participants/check-in/user-groups) | ezycrm | ✅ routes | full — rivals standalone event plugins | [ezycrm](plugins/ezycrm.md) |
-| Customer auto-provisioning from platform activity | ezycrm | ✅ | partial (rules unknown — OQ-17 merge absent) | [ezycrm](plugins/ezycrm.md) |
+| Customer auto-provisioning from platform activity | ezycrm | ✅ | partial (rules unknown) | [ezycrm](plugins/ezycrm.md) |
+| Customer dedup/merge | ezycrm | ❌ **verified absent 2026-11-30** | zero merge classes in plugin+sdk — duplicates require manual SQL or external process | [ezycrm](plugins/ezycrm.md) |
 | Marketing campaigns | ezymarketing | ✅ | full — incl. template-bootstrapped campaign creation | [ezymarketing](plugins/ezymarketing.md) |
-| **Drip workflow engine — anchor-relative delays, overdue policies, exit-on-purchase/unsubscribe, cron runs** | ezymarketing | ✅ schema+routes | full-looking — state machine execution per participant | [ezymarketing](plugins/ezymarketing.md) |
+| **Drip workflow engine — anchor-relative delays, overdue policies, exit-on-purchase/unsubscribe, cron runs** | ezymarketing | ✅ schema+routes | full-looking — state machine execution per participant. **Handler catalog verified 2026-11-30**: 4 built-ins (send_email, send_new_post digest, send_product_rating, javascript escape hatch); **no ZNS/OA step — requires javascript-handler or custom plugin** | [ezymarketing](plugins/ezymarketing.md) |
 | **Dual workflow executors** (campaign + follow-up, independent control) | ezymarketing | ✅ routes | full | [ezymarketing](plugins/ezymarketing.md) |
 | **Direct enrollment API** (answer: yes, exists) | ezymarketing | ✅ | full | [ezymarketing](plugins/ezymarketing.md) |
 | Participant segments (incl. **script-defined dynamic audiences**) | ezymarketing | ✅ routes+schema | full (scripting sandbox ❓ OQ-19) | [ezymarketing](plugins/ezymarketing.md) |

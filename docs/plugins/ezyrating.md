@@ -63,7 +63,7 @@ User reviews/ratings plus a full customer-journey analytics layer — despite th
 
 ## Known gaps + open questions
 
-- **No events were generated:** nothing was rated, no visitor journey recorded, no aggregation ran — the entire pipeline is route/table-verified only.
+- ~~No events were generated~~ **RESOLVED 2026-11-30 (second pass): pipeline verified end-to-end — see "Pipeline verification" section below.**
 - Aggregation appender inventory and default state — unverified; if the pattern matches ezypayment/ezymarketing, rollups may be off by default and need starting.
 - What a "touchpoint" is exactly (URL? event type? channel?) and how journey nodes/links construct — the core semantics of the analytics model, unverified.
 - Visitor identity resolution (anonymous vs authenticated merge) — unverified.
@@ -71,11 +71,43 @@ User reviews/ratings plus a full customer-journey analytics layer — despite th
 - Whether ingestion endpoints accept forged/duplicate events (idempotency, bot filtering) — unverified; analytics integrity depends on it.
 - Retention/pruning of high-volume raw tables (`visitor_session_steps` especially) — unverified; capacity-planning-relevant. On a busy storefront these tables will dominate database growth — sizing must come from a pilot, not guesswork.
 
+## Pipeline verification — end-to-end, 2026-11-30 (second pass)
+
+After starting the default-off appenders, the full ingestion→aggregation pipeline was exercised live:
+
+**Procedure:** started 13 appenders (`realtime_snapshots`, `visitor_sessions`, `journey_orders`, `item_actions`, `action_statistics`, `item_views`, `journey_actions` + others) — all `PUT .../start` → 204, zero startup errors. Then posted behavior events through the web-lane ingestion endpoint as an authenticated user.
+
+**Verified chain, each step independently confirmed in the database:**
+
+1. **Ingestion:** `POST /ezyrating/api/v1/user-item-actions/add` (web lane, user-auth) → `200 {"addedId":1}` — events land first in `user_item_action_histories` (the raw fact table, with `previous_id` chaining).
+2. **Aggregate actions:** within seconds of starting `ezyrating_item_actions`, the `user_item_actions` table populated (`total_action_count` incrementing per repeat posts — dedup/accumulation semantics confirmed: second identical post incremented the same row to count 2).
+3. **Session materialization:** `ezyrating_visitor_sessions` row appeared: `visitor_type=USER, visitor_value=1, user_id=1, landing_node=HOME, outcome='', status=OPEN` — **a session materializes from the first tracked action, pre-linked to the authenticated user, with the journey already anchored at a named node**.
+4. **Item-level rollups:** `ezyrating_item_actions` populated: `POST/VIEW/total_action_count=2`.
+5. **Daily statistics:** `ezyrating_daily_statistics` populated with the full metric vocabulary: `ezyrating_statistic_action_count`, `action_time`, `daily_active_visitor` (split by IP vs USER visitor types!), `unique_visitor` — the dedup-by-visitor-type logic visible in output.
+6. **Realtime API:** `GET /ezyrating/api/v1/statistics/realtime-visitors` → `{"activeUsers":0,"activeIps":0,"windowSeconds":300}` + `/history` returns minute-bucketed series — **the API is live and correct, but see the capture-semantics caveat**: plain anonymous pageviews do NOT register (visiting `/` as an anonymous browser never moved counters), only explicitly-ingested actions count.
+
+**Critical architectural findings:**
+
+| Finding | Evidence |
+|---|---|
+| **Capture is explicit-event-based, not passive pageview tracking** | anonymous `GET /` twice → all counters stay 0; explicit `POST user-item-actions/add` → session+counters materialize within seconds. **ezyrating is not a drop-in GA replacement: capture requires instrumentation** — either the ingestion API from client JS, or appender-mediated consumption of platform events (the `journey_orders`/`journey_mail_reads` appenders imply commerce/mail events feed journeys automatically when started — this pass verified only the manual-ingestion path) |
+| **Appender-chain dependency is real** | with only `realtime_snapshots`+`visitor_sessions` started, ingestion produced history rows but zero aggregates/sessions; aggregates appeared only after starting `item_actions`/`action_statistics` — **the rollup chain must be started as a set** or the pipeline silently half-works |
+| **Auto-created sessions are user-linked from first event** | session row carries `user_id` from the start when the first action is authenticated — the anonymous→authenticated merge question may be moot for authenticated-first journeys; anonymous-first merge behavior still unverified |
+| **Realtime snapshots append on a fixed cadence** | `realtime_snapshots` rows accrue minute-ishly regardless of traffic (snapshot-time series) — the realtime API reads these, not live state |
+
+**Remaining gaps (updated):**
+
+- Which platform events auto-feed journeys (`journey_orders` semantics — does an ecommerce order automatically become a journey conversion?) — started but not yet exercised with a real order; highest-value next experiment.
+- Anonymous-first visitor merge into authenticated identity — unverified.
+- Bot filtering/idempotency of ingestion — unverified (duplicate posts incremented counts — no dedup protection observed).
+- Retention/pruning of `visitor_session_steps` etc. — unverified.
+
 ## Evidence log — 2026-11-30
 
 1. Installed ezyrating 0.4.6 on the sandbox compose project with dependencies, activated, restarted; admin+web 200, migrations applied.
 2. Route inventory: **35 admin API routes** from live admin-server.log — families: customer-journeys 15, statistics 10, user-item-ratings 3+2, user-item-actions + histories, settings.
 3. Tables: **23 `ezyrating_*` tables** in information_schema, matching artifact DDL exactly.
 4. Carried forward from artifact-scan run: admin `/ezyrating/dashboard` and web `/ezyrating/user-ratings` → 200; analyzer/appender packages, Excel-import template, stars/embed static resources.
+5. **Second pass (pipeline verification):** 13 appenders started via API (204s); ingestion probe `{"addedId":1}`; database verification of the full chain as detailed in the pipeline-verification section; realtime API verified live.
 
 [Back to the plugin index](README.md)

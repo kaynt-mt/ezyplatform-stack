@@ -15,7 +15,7 @@ Email delivery infrastructure — **six delivery providers**, template managemen
 | Provider management | ✅ routes | `POST /settings/mail-delivery-services/{code}/send-test-mail` (verify config with a real test) + `PUT .../set-as-default` — multi-provider setup with default selection |
 | Send + save APIs | ✅ routes + probed contract | `POST /ezymail/api/v1/send` + `POST /save` — programmatic sending/draft-saving. **Payload contract probed 2026-11-30** (details in evidence): required fields `mailFrom`, `mailFromName`, `mailTo`, `mailTitle`, `mailContent` (validator bytecode) — omitting any → `400`; content types `TEXT/HTML/MARKDOWN/THYMELEAF` supported with `${var}`/`{{var}}` parameter substitution. **Two confirmed defects**: (a) passing valid full fields without contentType → 500 NPE in `MailAttachmentService.getMailAttachments` line 49 (attachments mishandling); (b) `/save` and `/send` both 500 even with `attachments:[]` + contentType HTML on the sandbox — **the direct-compose path is broken in 0.3.4 as probed**; the template-driven path (`AdminSendTemplatedMailEventHandler` — event-based templated sending) is the reliable composition surface |
 | **Embedded agent skills** | ✅ verified | plugin ships `resources/skill-library/ezymail_compose_email.md` + `ezymail_create_mail_template.md` — **the plugin itself ships AgentKit-style skills** teaching agents how to compose mail correctly — evidence of the platform's agent-first design (also documents the rendering contract: render-once-with-first-recipient semantics, `contentId` not available on compose page, use templates for tracking) |
-| Templated-mail event surface | 🫙 artifact | `AdminSendTemplatedMailEventHandler` + `AdminSendTemplatedMailEventSchemaFetcher` — **the event-driven templated send path exists** (the pattern other plugins use: fire event with template name + params → ezymail renders + sends) — this is how ezylogin activation/reset mail actually flows |
+| Templated-mail event surface | ✅ **live-verified end-to-end 2026-11-30** | event `ezymail_send_templated_mail` fired through graphql system-event → template rendered with parameters → mail logged `SENT` — **the reliable composition path confirmed working**. Full contract + one platform-wide caveat documented in "Templated-mail event contract" section below |
 | Template management | ✅ routes+UI | full CRUD + `add-or-update` + `delete-by-name` + `find` + `template-by-name/{name}` + `make-a-copy` + preview UI — operational template tooling |
 | **Mail log with tracking** | ✅ schema+routes | `ezymail_mails` (31 cols) full message records + `ezymail_mail_click_tracks` (per-URL click tracking) + `GET /mail/read` + `/mail/click` tracking-pixel/link endpoints + per-mail `GET /mails/{mailId}/actions` `/histories` |
 | **Unsubscribe system** | ✅ routes+schema | `GET/POST /mail/unsubscribe` + `/mail/resubscribe` + `ezymail_unsubscribed_emails` table with **per-template granularity** (`for_template_id`) and expiry — marketing-compliant unsubscribe handling |
@@ -90,6 +90,43 @@ All API under `/ezymail/api/v1/`:
 - Depends on ezysupport templates infrastructure (per module deps) — template content management composes.
 - ezymarketing campaigns execute through ezymail delivery — the unsubscribe granularity (per-template) is exactly what marketing compliance needs.
 - The `content_languages` + `content_md5` columns show multi-language transactional mail is a first-class design goal.
+
+## Templated-mail event contract — verified end-to-end 2026-11-30
+
+The reliable programmatic send path. Verified chain: template created → event fired through `POST /graphql/api/v1/system-event` → handler processed → mail row written with status `SENT`, rendered content correct.
+
+**Setup (one-time):** whitelist the event — `PUT /graphql/api/v1/settings` with `{"allowingHandlingSystemEventNames":"ezymail_send_templated_mail"}` → 204. (This also proves the whitelist is the only gate; the endpoint itself is admin-token-protected.)
+
+**Event contract (bytecode-verified field names):**
+
+```json
+{
+  "eventName": "ezymail_send_templated_mail",
+  "data": {
+    "templateName": "your-template",          // or templateId (Long!)
+    "parameters": {"var": "value"},            // ${var} substitution in title+content
+    "toParticipantEntityTypes": ["user"],      // entity resolution path
+    "toParticipantEntityIds": [1],
+    "locale": "en",                            // optional
+    "byAdminId": "...", "byUserId": "..."      // optional actor attribution
+  }
+}
+```
+
+**⚠ THE PLATFORM-WIDE CAVEAT — system-event carries raw JSON, not typed objects.** Three failure modes verified live, each killing the event silently-ish (204 returned, error only in server logs):
+
+| Payload mistake | Failure |
+|---|---|
+| `emails`/`toEmails`/`from` as plain strings | `ClassCastException: String → MailAddressModel` — address fields expect typed objects the JSON bridge cannot materialize |
+| same fields as `{"email":...}` objects | `ClassCastException: LinkedHashMap → MailAddressModel` — still no typed deserialization |
+| numeric ids as JSON numbers (`templateId:96`, entity ids) | `ClassCastException: Integer → Long` — **raw JSON integers never widen to Long** |
+| **only strings + `parameters` + entity-free fields** | ✅ **processes cleanly** — mail rendered + logged SENT |
+
+**Practical contract:** fire events with **string-valued fields only** (templateName, participant entity types as strings) and avoid typed-object/numeric-id fields. When entity resolution is needed, `toParticipantEntityTypes/Ids` work around the typed-address problem — but entity ids still hit the Integer/Long trap when passed as numbers (workaround untested — possibly string-coercible). **This caveat applies to EVERY typed event consumed through system-event, not just ezymail** — it constrains what the inbound event bridge can carry without a deserialization-aware layer. Registered as OQ-33.
+
+**Verified render semantics:** `${var}` substitution in both title and content; default sender is the platform admin address (`admin@sandbox.local` in sandbox) when no `from` given; participant `FROM` record written; mail lands in the log with full audit (histories written ×2 — creation + status).
+
+**What "SENT" means with the sandbox provider:** logged as sent through the configured delivery service — with the `sandbox` provider that's a dev-null write. Production delivery semantics (queueing, retry) remain per-provider.
 
 ## Known gaps
 

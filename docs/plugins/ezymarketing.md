@@ -36,7 +36,7 @@ Marketing automation — campaigns with participant segments, **a state-machine 
 | Gap | Status |
 |---|---|
 | Mail delivery itself | ❌ — delegates to ezymail (composition) |
-| Workflow handler catalog | 🫙 | `GET /workflow-handlers/{handlerName}/parameters-template` implies a pluggable handler registry — the list of built-in handlers (send-mail? send-oa-message? wait? condition?) unextracted ❓ OQ candidate |
+| Workflow handler catalog | ✅ **catalogued 2026-11-30** | 4 built-in handlers verified live — see "Workflow handler catalog" section below |
 | A/B testing | ❌ no evidence in schema/routes |
 | Script sandboxing for segment fetch scripts | ❓ security-relevant — what language/sandbox? unextracted |
 
@@ -88,19 +88,34 @@ Grouped (all under `/ezymarketing/api/v1/`):
 
 - **Executor control APIs** — both engines externally controllable (start/stop/restart): automation can quiesce marketing before maintenance.
 - **Conversion ingestion API** — `POST /conversion-events/add`: any system (ecommerce checkout, external POS) can report conversions into the attribution model.
-- **Workflow handler registry** — pluggable step handlers with parameter templates; custom plugins can presumably register new step types (the composition point for ezyoa-ZNS steps etc.) ❓ mechanism unextracted.
+- **Workflow handler registry** — pluggable step handlers, catalogued below; custom plugins can register new step types through the `WorkflowHandlerParametersTemplateFetcher` mechanism — confirmed extension point.
 - **Script-defined segments** — `fetch_participants_script` + `/participants-from-script`: dynamic audience definitions; composition power + security question.
 
 ## Composable behaviors
 
 - **Depends on** ezymail (delivery) + ecommerce (conversion sources, participant identities).
 - **ezycrm complement**: ezycrm owns customer master + RFM portraits; ezymarketing consumes segments of those customers for campaigns. The portrait `segment` column and marketing `participant_segments` are different granularity — CRM segmentation is analytical, marketing segmentation is operational.
-- **ezyoa composition**: marketing mails go through ezymail; a ZNS step type via the workflow-handler registry is the obvious composition (unverified — the handler catalog is the key missing piece).
+- **ezyoa composition**: marketing mails go through ezymail; **no built-in ZNS step type exists** (catalog below) — ZNS composition requires the `java_script_worflow_handler` calling ezyoa's API or a custom plugin registering a dedicated handler.
 - The follow-up-workflow engine + ezypayment subscription appenders = the renewal-reminder chain architecture (OQ-4's missing link candidates).
+
+## Workflow handler catalog — verified 2026-11-30
+
+`GET /ezymarketing/api/v1/workflow-handlers/{name}/parameters-template` returns each handler's parameter schema live. **4 built-in handlers** (bytecode + endpoint-verified):
+
+| Handler name | Parameters template | What it does (bytecode-verified) |
+|---|---|---|
+| `send_email_to_one_user` | `{"mailTemplateName":""}` | Resolves user from participant, renders campaign mail template, sends via `AdminMailDeliver` — the generic email step |
+| `send_new_post_email_to_one_user` | `{"mailTemplateName":"","parentPostSlug":"","postTypes":"","postPublishedAtGte":""}` | **New-content digest**: finds posts newer than `postPublishedAtGte` under `parentPostSlug`/`postTypes`, tracks `segment_last_notified_post_id` in data-meta so each participant gets only unnotified posts — a stateful newsletter step |
+| `send_product_rating_email_to_one_user` | `{"productCode":"","mailTemplateName":"user_product_rating"}` | **ezyrating composition**: builds `/ezyrating/user-ratings/products/{product}?fromUserUuid=...` rating link with user attribution, sends review-request mail — post-purchase review solicitation |
+| `java_script_worflow_handler` *(sic — misspelled upstream)* | `{}` | **Escape hatch**: executes arbitrary JavaScript through `AdminJavascriptService` — the custom-logic step for anything the built-ins don't cover (and the sandboxing question, OQ-19, applies here directly) |
+
+**Structural facts:** every handler receives `campaignParticipantSegmentId`, `participantType`, `participant`, `locale` + custom `parameters`; handlers validate `mailTemplateName is empty` / `participant is invalid` and write workflow-run state. **Endpoint returns `{}` for unknown names instead of 404** — discovery-by-probing is impossible, this catalog is the authoritative list absent upstream docs.
+
+**What's absent:** no wait/condition/branch step types as separate handlers (delays are the state machine's anchor-relative mechanism, not handler steps); **no ZNS/OA-message handler** — a ZNS step requires either the javascript handler calling ezyoa's API or a custom plugin registering a handler (the registry IS pluggable via `WorkflowHandlerParametersTemplateFetcher`, so custom step types are a supported extension point).
 
 ## Known gaps
 
-- **Workflow handler catalog** — what step types exist out of the box (the make-or-break composition question) ❓ OQ candidate.
+- ~~Workflow handler catalog~~ — **resolved 2026-11-30**, catalogued above.
 - Segment fetch script language/sandboxing ❓.
 - Conversion event auth (who may post conversions — the endpoint's trust model) ❓.
 - Executor default state (running or stopped after install?) — check data-appenders — cheap probe, unverified ❓.
