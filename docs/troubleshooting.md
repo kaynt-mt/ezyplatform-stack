@@ -33,6 +33,17 @@ how to start them: [maintenance-playbook §1b](maintenance-playbook.md#1b-the-de
 | Ratings/review statistics empty, no journey or conversion attribution | All 22 ezyrating appenders (journey rollups, statistics) are OFF by default — they must be started **as a set**, partial starts corrupt attribution. |
 | "Feature X does nothing" on a fresh install | First suspect: its appender is OFF. Inventory with `GET /api/v1/settings/data-appenders`, then start the relevant family. maintenance-playbook §1b. |
 
+## Moving work between environments
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| Need to promote content dev → staging → production | Use one local project + `$EZY_ENV` to target each environment. See [environment-sync](environment-sync.md) §E1. |
+| `ezy-publish` says "does not exist on the server" | It only *updates*; it cannot create. Create once via the extension/UI, or bulk-create with `POST /ezyarticle/api/v1/posts/add`. See environment-sync §E1. |
+| Need the same settings/feature flags on a second instance | Settings don't move with content sync — replicate them via the settings API with `scripts/settings_sync.py`. See environment-sync §E2. |
+| Settings export returns only 30 rows / paginating forever | The page-size param is `limit`, not `size` (`?size` caps at 30 and ignores the page token). Use `?limit=100000`. environment-sync §E2. |
+| Cloned instance is mailing real customers / hitting production webhooks | A clone thinks it *is* production — repoint URLs, sandbox mail, disable payment webhooks, stop external appenders. environment-sync §E3. |
+| Database password wrong after cloning/restoring to a new instance | It auto-heals — the entrypoint rewrites datasource credentials from env vars on every boot. environment-sync §E3. |
+
 ## Production / Dokploy instances
 
 | Symptom | Likely cause → where to look |

@@ -66,6 +66,72 @@ my-site/
 ]
 ```
 
+### 1.1a Multiple environments — the promotion mechanism
+
+`environment.json` is an **array**, and the sync tooling (`ezy_client.py`)
+selects the active entry in two ways: the entry with `"default": true`, **or**
+the entry named by the **`$EZY_ENV` environment variable**. This is the key to
+promoting content across environments — but it is easy to miss because it lives
+in the tooling, not in most guides.
+
+Set up one entry per environment:
+
+```json
+[
+  {
+    "name": "dev",
+    "default": true,
+    "admin_url": "https://dev-site-admin.example.com",
+    "admin_access_token": "<dev token>"
+  },
+  {
+    "name": "staging",
+    "admin_url": "https://staging-site-admin.example.com",
+    "admin_access_token": "<staging token>"
+  },
+  {
+    "name": "production",
+    "admin_url": "https://site-a-admin.example.com",
+    "admin_access_token": "<prod token>"
+  }
+]
+```
+
+Then target a non-default environment for any sync/publish command by setting
+`EZY_ENV` for that run:
+
+```bash
+# pull the latest into local from dev (the default), edit, then:
+# dry-run what would go to STAGING
+EZY_ENV=staging python3 ezy_publish.py plan fragment:cppai/theme page:home
+# apply to STAGING
+EZY_ENV=staging python3 ezy_publish.py apply fragment:cppai/theme page:home --yes
+# verify on staging, get approval, then promote the SAME local files to PROD
+EZY_ENV=production python3 ezy_publish.py plan fragment:cppai/theme page:home
+EZY_ENV=production python3 ezy_publish.py apply fragment:cppai/theme page:home --yes
+```
+
+On Windows PowerShell, set it for one command with `$env:EZY_ENV='staging';` in
+the same invocation.
+
+**This gives a real promotion path: one local source of truth, pushed to dev →
+staging → production in order, each with a dry-run + backup + verify.** Exactly
+one entry should carry `"default": true` (the safest default — usually `dev`,
+so an accidental bare command never writes to production). The rest are selected
+explicitly with `EZY_ENV`.
+
+> **What this does NOT move:** pages, fragments, posts, media, mail templates,
+> content templates, terms, and i18n messages all sync this way. **Plugin
+> operational settings do not.** Things like started appenders, payment-service
+> configs, the graphql whitelist, feature flags, and plugin-specific settings
+> live in the database and have **no** content-sync path — but they **can** be
+> replicated through the admin settings API. See
+> [environment-sync.md](environment-sync.md) for the full environment-synchronization
+> lifecycle (settings replication with `scripts/settings_sync.py`, cloning, drift,
+> go-live ordering) and [open-questions.md](open-questions.md) for what is still missing.
+> Treat "re-apply operational settings" as an explicit step in every environment
+> promotion, not an automatic one.
+
 ### 1.2 Connect it to production
 
 The whole local↔prod link is **one admin URL + one access token**. No SSH, no

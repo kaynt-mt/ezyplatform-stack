@@ -33,6 +33,7 @@ below; every link is a self-contained guide.
 |---|---|
 | Run EzyPlatform locally for development | [README](../README.md) + [cross-platform](cross-platform.md) |
 | Deploy production instances on Dokploy | [dokploy-deployment](dokploy-deployment.md) |
+| **Move work between local / dev / staging / production** (promote, replicate config, clone, drift, seed, go-live) | **[environment-sync](environment-sync.md)** — the promotion/replication lifecycle + `settings_sync.py` |
 | Back up / restore an instance | [backup-restore](backup-restore.md) |
 | Something is broken | [troubleshooting](troubleshooting.md) |
 | Set up the keys/credentials | [credentials-setup](credentials-setup.md) |
@@ -92,6 +93,9 @@ below; every link is a self-contained guide.
 
 - **[Feature matrix](feature-matrix.md)** — the capability lookup: what each plugin
   verifiably does, machine-readable.
+- **[Environment sync](environment-sync.md)** — moving content, configuration, and whole
+  instances between local/dev/staging/prod: promotion, replication, cloning, drift, seeding,
+  and the unified go-live ordering.
 - **[Maintenance playbook](maintenance-playbook.md)** — upgrades, migrations, recovery,
   and the default-OFF appender census.
 - **[Verification playbook](verification-playbook.md)** — how every plugin was verified.
