@@ -18,8 +18,12 @@ Usage:
   python deploy-instance.py \
     --instance-name site-test \
     --web-domain site-test.example.com \
-    --admin-domain admin.site-test.example.com \
+    --admin-domain site-test-admin.example.com \
     --project ezyplatform-fleet
+
+Note: the admin domain must be a single-level subdomain (site-test-admin),
+never a multi-level one (admin.site-test), because Cloudflare Universal SSL
+does not cover multi-level subdomains and the edge TLS handshake then fails.
 
 Optional:
   --server-id <id>       target worker server (default: Dokploy host)
