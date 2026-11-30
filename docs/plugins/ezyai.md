@@ -1,117 +1,59 @@
 # ezyai
 
-AI service configuration, skills, and the skill library.
+AI service configuration, skills, and the marketplace skill library — the platform's AI integration layer.
 
-- **Marketplace version on core 1.6.1:** `0.2.0`.
-- **Verified modules:** `admin-plugin`, `web-plugin`, `socket-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.2.0` (admin+web+socket lanes) · **Verified:** 2026-11-30 on sandbox (deps graphql, ezychat — both active).
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory plus table verification; no behavior-level probes beyond list endpoints. Earlier artifact scan (172/144/117 top-level classes per lane) folded in where marked.
 
-## Module map
+## Feature inventory
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/ezyai` | `org.youngmonkeys.ezyai` | [graphql](graphql.md), [ezychat](ezychat.md) |
-| `web-plugin` — `web/plugins/ezyai` | `org.youngmonkeys.ezyai` | [graphql](graphql.md), [ezychat](ezychat.md) |
-| `socket-plugin` — `socket/plugins/ezyai` | `org.youngmonkeys.ezyai.socket.plugin` | [graphql](graphql.md), [ezychat](ezychat.md) |
+| **Skill library** | ✅ routes | **19 admin API routes — the largest family in the plugin.** Full lifecycle: `GET /skill-library` `/categories` · `POST /skill-library/add` `/add-package` · `GET/PUT/DELETE /skill-library/{skillId}` · per-skill packaging `POST .../package` · downloads `GET .../download` `/revision/download` + `POST .../web-download-link` · **dual publish workflow**: `PUT .../publish` `/unpublish` `/internal-publish` (internal vs public publication — marketplace vs in-house distribution) · **review workflow** `PUT .../revision/approve` `/revision/reject` · per-language `GET/PUT/DELETE .../languages[/{languageCode}]` · **pricing** `GET .../prices` — **skills can be priced/sold through the library** (marketplace commerce!) · Web lane: public catalog pages `/ezyai/skill-library[/{slug}]` + download + per-account library. This is the server side of the ezyplatform.com skill marketplace the `ezyplatform-publish-skill` agent skill targets |
+| AI chat services | ✅ routes | 10 admin API routes: service registry + `set-as-default` per service, per-service profiles CRUD + `set-as-default` per profile, **`PUT .../profiles/{profileId}/skill-post-ids` + `GET .../profiles/{profileId}/skills` — profiles bind skills to chat services** (which skills a given chat profile may use), **`GET .../profiles/{profileId}/skills` + skill access control via `ai-skills/{skillId}/allowed-tool-names`**, **streaming probe** `POST /{serviceName}/chat/stream` + `GET /{serviceName}/models` — the admin can test-drive services and enumerate available models from the admin UI |
+| AI skills (site-local skills, distinct from the library catalog) | ✅ routes | CRUD at `/ai-skills` + **`GET/PUT /ai-skills/{skillId}/allowed-tool-names` — per-skill tool whitelisting** (a skill declares/limits which tools it may invoke — the security boundary for agentic tool use) |
+| Settings | ✅ routes | `GET /settings` + `PUT /api/v1/settings` |
+| **Zero own tables** | ✅ measured | information_schema shows no `ezyai_*` tables — all state persists in platform stores (`ezy_settings` and/or core content storage; exact split ❓ unextracted — see entity model). Implication: backup follows core-store machinery, not per-plugin tables |
+| Chat provider adapters | 🫙 artifact | `ChatGptChatService`, `ClaudeChatService`, `DeepSeekChatService` classes exist (artifact scan) — multiple provider adapters ship, but no provider was configured or called in verification |
+| Knowledge-search tooling | 🫙 artifact | `SearchKnowledgeDataToolEventHandler` / `SearchKnowledgeDataListToolEventHandler` on all three lanes — tool-call handlers connecting chat to knowledge data (the ezyrag connection point), not executed |
+| Admin chat test console | 🫙 artifact | `chat.html` template + the chat/stream route — the admin UI includes an interactive console for exercising configured services; never driven in verification |
+| Scale | measured | 37 admin API routes; socket lane present but unexercised (no socket service in dev compose) |
 
-## HTTP, UI, and resources
+## Entity model
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+No own tables — verified in information_schema. Skill-library entities (skills, revisions, languages) and chat profiles persist through core/platform storage — most likely `ezy_settings` key-value and core content stores (exact layout ❓ not extracted, see known gaps). The web-lane artifact scan mentions `EzyAIChatProfileRepository`/`EzyAILinkRepository`, which suggests repository interfaces over core-managed storage rather than plugin-prefixed tables.
 
-**admin-plugin** — 52 method/URI combinations identified; representative sample:
+## Integration surfaces
 
-| Annotation HTTP | Class |
+- **Admin APIs:** 37 routes under `/ezyai/api/v1/` — skill-library publishing workflow, ai-skills CRUD, chat-service and profile management, settings.
+- **Web APIs:** public skill catalog + download (`/api/v1/skill-library/skills`, `/{slug}/download`) and authenticated per-account skill management — the consumer side of the marketplace library.
+- **Web pages:** `/ezyai/skill-library[/\|{slug}]` — browsable catalog rendered in the theme; `/account/ai-skill-library` — the user's own published skills.
+- **Admin UI:** chat-service screens include a live `chat.html` test console; skill-library management ships `skill-package-reader.js` on both admin and web lanes — **skill packages are parsed client-side before upload**.
+- **Socket plugin:** `PluginEntryLoader` present with knowledge-search tool handlers (`SocketSearchKnowledgeDataTool*`) — realtime chat/agent lane, unverified in this compose setup. Ships `jsoup` — HTML content ingestion exists somewhere in the socket-lane tooling.
+
+## Composable behaviors
+
+| Relationship | Detail |
 |---|---|
-| `GET /settings` | `AdminEzyAISettingController` |
-| `GET /ai-skills` | `AdminAISkillController` |
-| `GET /skill-library` | `AdminSkillLibraryController` |
-| `GET /ai-chat-services` | `AdminAIChatServiceController` |
-| `GET /ai-skills/add` | `AdminAISkillController` |
-| `GET /skill-library/add` | `AdminSkillLibraryController` |
-| `GET /api/v1/ai-skills` | `AdminApiAISkillController` |
-| `POST /api/v1/ai-skills/add` | `AdminApiAISkillController` |
-| `POST /api/v1/skill-library/add` | `AdminApiSkillLibraryController` |
-| `POST /api/v1/skill-library/add-package` | `AdminApiSkillLibraryController` |
-| `POST /api/v1/ai-chat-services/{serviceName}/chat/stream` | `AdminApiAIChatServiceController` |
-| `PUT /api/v1/settings` | `AdminApiEzyAISettingController` |
-| `PUT /api/v1/ai-skills/{skillId}` | `AdminApiAISkillController` |
-| `PUT /api/v1/skill-library/{skillId}/publish` | `AdminApiSkillLibraryController` |
-| `PUT /api/v1/skill-library/{skillId}/revision/approve` | `AdminApiSkillLibraryController` |
-| `DELETE /api/v1/ai-skills/{skillId}` | `AdminApiAISkillController` |
-| `DELETE /api/v1/skill-library/{skillId}` | `AdminApiSkillLibraryController` |
-| `DELETE /api/v1/skill-library/{skillId}/languages/{languageCode}` | `AdminApiSkillLibraryController` |
-| `DELETE /api/v1/ai-chat-services/{serviceName}/profiles/{profileId}` | `AdminApiAIProfileServiceController` |
+| **Depends on graphql + ezychat** | declared module dependencies on all three lanes — graphql provides the fetcher/handler machinery the AI tooling builds on; ezychat provides the conversation substrate |
+| **Feeds ezyrag** | ezyrag's socket plugin declares a dependency on ezyai: the knowledge-search tool handlers (`SearchKnowledgeDataTool*`) are the bridge — a chat session can call into vector collections as tools. ezyai is the AI-provider half; ezyrag is the retrieval half of one RAG pipeline |
+| **Marketplace skill library** | the publish/revision-approve/download routes are the server side of the marketplace skill-library flow — external agents publish skills through ezyplatform.com's instance of this surface (see the `ezyplatform-publish-skill` agent skill) |
+| **Provider adapters** | ChatGPT/Claude/DeepSeek adapters ship in-artifact — multi-provider chat is a configuration exercise (service + profile + API keys), not a build |
 
-**web-plugin** — 16 method/URI combinations identified; representative sample:
+## Known gaps + open questions
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /ezyai/skill-library` | `WebSkillLibraryController` |
-| `GET /ezyai/skill-library/{slug}` | `WebSkillLibraryController` |
-| `GET /account/ai-skill-library` | `WebAccountSkillLibraryController` |
-| `GET /api/v1/skill-library/skills` | `WebApiSkillLibraryController` |
-| `GET /api/v1/skill-library/skills/{slug}/download` | `WebApiSkillLibraryController` |
-| `GET /api/v1/account/ai-skill-library` | `WebApiAccountSkillLibraryController` |
-| `GET /api/v1/skill-library/categories` | `WebApiSkillLibraryController` |
-| `POST /api/v1/account/ai-skill-library/add` | `WebApiAccountSkillLibraryController` |
-| `POST /api/v1/account/ai-skill-library/add-package` | `WebApiAccountSkillLibraryController` |
-| `PUT /api/v1/account/ai-skill-library/{skillId}` | `WebApiAccountSkillLibraryController` |
-| `DELETE /api/v1/account/ai-skill-library/{skillId}` | `WebApiAccountSkillLibraryController` |
-| `DELETE /api/v1/account/ai-skill-library/{skillId}/revision` | `WebApiAccountSkillLibraryController` |
+- **No behavior-level verification:** no AI provider was configured, no chat completion executed, no skill published or downloaded. All rows above are route-existence, not functional proof.
+- Where skill-library entities persist exactly (no own tables — core content store? settings?) — not extracted; matters for backup/migration planning.
+- The distinction between `ai-skills` (5 routes) and `skill-library` (19 routes) — local vs marketplace scope inferred from names and templates, not verified.
+- Which fields a chat-service profile carries (API keys, model names, temperature) — unverified; needed before any provider onboarding estimate. Profile credential custody (encryption at rest) is the same open question class as ezymail provider credentials.
+- Skill-package format (what `add-package` accepts — zip layout, manifest, versioning) — unverified despite being the publish/download currency of the marketplace library.
+- Socket lane entirely unexercised.
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `ezyai: /`, `ai_chat_services: /ai-chat-services`, `ai_chat_services_details: ~/ai-chat-services/{serviceName}`, `ai_chat_services_profile_add: ~/ai-chat-services/{serviceName}/profiles/add`, `ai_chat_services_profile_details: ~/ai-chat-services/{serviceName}/profiles/{profileName}`, `ai_chat_services_profile_edit: ~/ai-chat-services/{serviceName}/profiles/{profileName}/edit` (+10).
+## Evidence log — 2026-11-30
 
-- **admin-plugin – Template:** `ezyai/ai-chat-services/chat.html`, `ezyai/ai-chat-services/list.html`, `ezyai/ai-chat-services/profile/add.html`, `ezyai/ai-chat-services/profile/details.html`, `ezyai/ai-chat-services/profile/edit.html`, `ezyai/ai-chat-services/profile/scripts.html`, `ezyai/ai-chat-services/profiles.html` (+17).
-
-- **admin-plugin – Static resources:** `ezyai/js/skill-package-reader.js`.
-
-- **web-plugin – Template:** `ezyai/fragments/my-skill-library.html`, `ezyai/my-skill-library.html`, `ezyai/skill-library-detail.html`, `ezyai/skill-library.html`.
-
-- **web-plugin – Static resources:** `ezyai/css/skill-library.css`, `ezyai/js/skill-library.js`, `ezyai/js/skill-package-reader.js`.
-
-## Data and migrations
-
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
-
-## JARs, configuration, and extension points
-
-### admin-plugin
-
-- **JARs inspected:** `ezyai-admin-plugin-0.2.0.jar`, `ezyai-sdk-0.2.0.jar`; 172 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyai.admin.controller.api`, `org.youngmonkeys.ezyai.admin.service`, `org.youngmonkeys.ezyai.service` (+30).
-- **Controllers, services, and repositories (sample):** `AIChatBotService`, `AISkillService`, `AbstractAIChatService`, `AdminAIChatControllerService`, `AdminAIChatProfileController`, `AdminAIChatProfileControllerService`, `AdminAIChatServiceController`, `AdminAIChatServiceProfileValidator`, `AdminAIChatServiceValidator`.
-- **Configuration and permission classes (sample):** `AdminEzyAIPageFragmentConfig`, `AdminEzyAIPostTypeConfig`, `AdminEzyAIProductTypeConfig`, `AdminEzyAITemplateConfig`, `AdminEzyAITermTypeConfig`, `AdminEzyAIUserRoleConfig`, `AdminEzyAIViewMetadataConfig` (+1).
-- **Potential extension points based on class names:** `AdminSearchKnowledgeDataListToolEventHandler`, `AdminSearchKnowledgeDataToolEventHandler`, `ChatBotStreamEventHandler`, `SearchKnowledgeDataListToolEventHandler`, `SearchKnowledgeDataToolEventHandler`.
-
-### web-plugin
-
-- **JARs inspected:** `ezyai-sdk-0.2.0.jar`, `ezyai-web-plugin-0.2.0.jar`; 144 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyai.service`, `org.youngmonkeys.ezyai.web.service`, `org.youngmonkeys.ezyai.model` (+27).
-- **Controllers, services, and repositories (sample):** `AIChatBotService`, `AISkillService`, `AbstractAIChatService`, `ChatGptChatService`, `ClaudeChatService`, `DeepSeekChatService`, `EzyAIChatProfileRepository`, `EzyAIChatProfileService`, `EzyAILinkRepository`.
-- **Configuration and permission classes (sample):** `EzyAIPageFragmentConfig`, `WebEzyAIPageFragmentConfig`.
-- **Potential extension points based on class names:** `ChatBotStreamEventHandler`, `WebSearchKnowledgeDataListToolEventHandler`, `WebSearchKnowledgeDataToolEventHandler`.
-
-### socket-plugin
-
-- **JARs inspected:** `ezyai-sdk-0.2.0.jar`, `ezyai-socket-plugin-0.2.0.jar`; 117 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyai.service`, `org.youngmonkeys.ezyai.model`, `org.youngmonkeys.ezyai.knowledge` (+21).
-- **Other library JARs:** `jsoup-1.18.3.jar`.
-- **Controllers, services, and repositories (sample):** `AIChatBotService`, `AISkillService`, `AbstractAIChatService`, `ChatGptChatService`, `ClaudeChatService`, `DeepSeekChatService`, `EzyAIChatProfileRepository`, `EzyAIChatProfileService`, `EzyAILinkRepository`.
-- **Configuration and permission classes (sample):** `EzyAIPageFragmentConfig`.
-- **Potential extension points based on class names:** `PluginEntryLoader`.
-- **Entry loader:** `org.youngmonkeys.ezyai.socket.plugin.PluginEntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `ChatBotStreamEventHandler`, `SearchKnowledgeDataListToolEventHandler`, `SearchKnowledgeDataToolEventHandler`, `SocketSearchKnowledgeDataListToolEventHandler`, `SocketSearchKnowledgeDataToolEventHandler` (+4).
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-The `0.2.0` ZIP matches `scripts/plugin-versions.tsv` and was statically inspected on core 1.6.1 artifacts. The following observations are carried forward from the 1.5.9 sandbox run and were not re-run on 1.6.1: Admin `/ezyai/ai-chat-services` and Web `/ezyai/skill-library` returned 200. No AI provider was called.
-
-See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
-
-## Integration notes
-
-Keep provider adapters separate from application logic. A 200 from the catalog page does not prove that a model call works.
+1. Installed ezyai 0.2.0 on the sandbox compose project, activated with graphql + ezychat dependencies, restarted; admin+web 200, migrations applied (no plugin tables expected or found).
+2. Route inventory: **37 admin API routes** counted from live admin-server.log — families: skill-library 19, ai-chat-services 10, ai-skills 5, settings + misc.
+3. Tables: **0 `ezyai_*` tables** in information_schema — verified state-in-settings design.
+4. Earlier artifact scan (carried forward): provider adapter classes, knowledge-search tool handlers, web catalog templates (`skill-library.html`, `my-skill-library.html`).
 
 [Back to the plugin index](README.md)

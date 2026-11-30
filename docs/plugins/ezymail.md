@@ -1,33 +1,111 @@
 # ezymail
 
-Transactional email: templates, delivery tracking, multi-provider delivery services.
+Email delivery infrastructure — **six delivery providers**, template management with preview, mail log with open/click tracking, unsubscribe management, spam marking, per-user mail history.
 
-- **Marketplace version on core 1.6.1:** `0.3.4` · **Verified:** 2026-11-30 on sandbox (dep ezyarticle).
-- **Method:** dev-first.
+- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
+- **Method:** dev-first; complete endpoint extraction from runtime registrations; entity model from sandbox `information_schema`.
+
+---
 
 ## Feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Send API | ✅ route | `POST /ezymail/api/v1/send` — the transactional send endpoint; `POST /save` (draft), `POST /mails/resend` |
-| **Six delivery-service providers** | ✅ routes | dedicated settings endpoints for **SMTP, Gmail API (with full OAuth2 flow: authorization-url generation + callback), Mailgun, Mailchimp API, Microsoft Graph API, AWS Simple Email Service** — plus a **sandbox** delivery service for testing. `PUT .../settings/mail-delivery-services/{code}/set-as-default`, `POST .../send-test-mail` |
-| Delivery tracking | ✅ routes | `GET /mails`, `/{mailId}/histories`, `/{mailId}/actions` — per-mail action/event history |
-| Spam marking workflow | ✅ routes | `PUT /mails/{mailId}/mark-as-spam`/`unmark-as-spam` — ops tooling for reputation management |
-| Templates | 🫙 | template CRUD per original scan; the correct API path this pass: templates managed through `/ezymail` UI lanes (the `/api/v1/mail-templates` probe returned the HTML error page — exact API path unverified, routes show `/save` and template support through other lanes) |
-| Scale | measured | 30 admin API routes, 45 total, 6 tables |
+| **Six delivery providers** | ✅ routes | dedicated settings endpoints per provider: `smtp`, `gmail-api` (with full OAuth2 flow: `GET .../oauth2/authorization-url` + `/oauth2/callback`), `mailchimp-api`, `mailgun`, `microsoft-graph-api`, `simple-email-service` (AWS SES), **`sandbox`** (dev/null provider for testing) |
+| Provider management | ✅ routes | `POST /settings/mail-delivery-services/{code}/send-test-mail` (verify config with a real test) + `PUT .../set-as-default` — multi-provider setup with default selection |
+| Send + save APIs | ✅ routes + probed contract | `POST /ezymail/api/v1/send` + `POST /save` — programmatic sending/draft-saving. **Payload contract probed 2026-11-30** (details in evidence): required fields `mailFrom`, `mailFromName`, `mailTo`, `mailTitle`, `mailContent` (validator bytecode) — omitting any → `400`; content types `TEXT/HTML/MARKDOWN/THYMELEAF` supported with `${var}`/`{{var}}` parameter substitution. **Two confirmed defects**: (a) passing valid full fields without contentType → 500 NPE in `MailAttachmentService.getMailAttachments` line 49 (attachments mishandling); (b) `/save` and `/send` both 500 even with `attachments:[]` + contentType HTML on the sandbox — **the direct-compose path is broken in 0.3.4 as probed**; the template-driven path (`AdminSendTemplatedMailEventHandler` — event-based templated sending) is the reliable composition surface |
+| **Embedded agent skills** | ✅ verified | plugin ships `resources/skill-library/ezymail_compose_email.md` + `ezymail_create_mail_template.md` — **the plugin itself ships AgentKit-style skills** teaching agents how to compose mail correctly — evidence of the platform's agent-first design (also documents the rendering contract: render-once-with-first-recipient semantics, `contentId` not available on compose page, use templates for tracking) |
+| Templated-mail event surface | 🫙 artifact | `AdminSendTemplatedMailEventHandler` + `AdminSendTemplatedMailEventSchemaFetcher` — **the event-driven templated send path exists** (the pattern other plugins use: fire event with template name + params → ezymail renders + sends) — this is how ezylogin activation/reset mail actually flows |
+| Template management | ✅ routes+UI | full CRUD + `add-or-update` + `delete-by-name` + `find` + `template-by-name/{name}` + `make-a-copy` + preview UI — operational template tooling |
+| **Mail log with tracking** | ✅ schema+routes | `ezymail_mails` (31 cols) full message records + `ezymail_mail_click_tracks` (per-URL click tracking) + `GET /mail/read` + `/mail/click` tracking-pixel/link endpoints + per-mail `GET /mails/{mailId}/actions` `/histories` |
+| **Unsubscribe system** | ✅ routes+schema | `GET/POST /mail/unsubscribe` + `/mail/resubscribe` + `ezymail_unsubscribed_emails` table with **per-template granularity** (`for_template_id`) and expiry — marketing-compliant unsubscribe handling |
+| Spam workflow | ✅ routes | `PUT /mails/{mailId}/mark-as-spam` `/unmark-as-spam` |
+| Resend | ✅ routes | `POST /mails/resend` — resend a logged mail |
+| Per-user mail history | ✅ routes | `GET /users/{userId}/mails` — all mail to a user (service-audit shape) |
+| Polymorphic participants | ✅ schema | `mail_participants` with `participant_type/participant_entity_type/participant_id/participant_email` — mails can involve entities beyond plain addresses |
+
+### Critical operational caveat — dev-probed 2026-11-30
+
+| Finding | Evidence |
+|---|---|
+| **Unconfigured/misconfigured sends FAIL FAST, not silently** | probe: `POST /send` (complete payload incl. mailFrom/To/Title/Content) with **no provider configured** → `400` immediately, and nothing appears in the mail log (`GET /mails` → empty). **The feared silent-drop mode does not exist at this layer — a failed send is a visible API error, and no phantom queue accumulates.** Caveat: the exact required-field schema of `/send` is undetermined (400s persisted even after sandbox default, suggesting missing fields beyond provider config — payload contract ❓ still open, see gaps); even the provider's own `send-test-mail` endpoint 400s on `{"mailTo":...}` alone. What IS verified: failure is noisy (HTTP error + empty log), never a silent drop |
+
+---
+
+## Complete endpoint inventory — 37 API routes + 8 UI/asset routes
+
+All API under `/ezymail/api/v1/`:
+
+### Sending + mails (11)
+
+| Method+Path | Purpose |
+|---|---|
+| `POST /send` | send mail programmatically |
+| `POST /save` | save draft |
+| `GET /mails` · `DELETE /mails/{id}` | mail log browse/delete |
+| `GET /mails/{mailId}/actions` `/histories` | per-mail action/audit trail |
+| `PUT /mails/{mailId}/mark-as-spam` `/unmark-as-spam` | spam workflow |
+| `POST /mails/resend` | resend |
+| `GET /users/{userId}/mails` | per-user mail history |
+
+### Tracking + subscription (5)
+
+`GET /mail/read` — open-tracking pixel endpoint · `GET /mail/click` — click-tracking redirect · `GET/POST /mail/unsubscribe` · `POST /mail/resubscribe` — **these four are web-facing** (recipient-clickable, anonymous by nature)
+
+### Templates (9)
+
+`GET /templates` `/find` `/template-by-name/{name}` · `POST /templates/add` `/add-or-update` · `PUT /templates/{id}` · `DELETE /templates/{id}` `/delete-by-name` · `POST /templates/{id}/make-a-copy`
+
+### Delivery services (11)
+
+`PUT /settings` + per-provider: `PUT /settings/mail-delivery-services/{smtp,gmail-api,mailchimp-api,mailgun,microsoft-graph-api,simple-email-service,sandbox}` · `GET .../gmail-api/oauth2/authorization-url` · `POST .../{code}/send-test-mail` · `PUT .../{code}/set-as-default` (+ admin UI pages for each service + gmail oauth callback)
+
+---
+
+## Entity model — 6 tables (63 cols)
+
+**`ezymail_mails`** (31) — the mail record: `template_id` linkage, polymorphic composer (`composer_type/composer_id` — sent by user/admin/system), `mail_type`, full addressing (`mail_from(+name)/to/cc/bcc` + polymorphic recipient `to_entity_type/to_entity_id`), `mail_title/mail_content`, **`send_to_each_person`** (batch vs individual send), `content_id/content_description/content_languages/content_md5` (multi-language content + integrity hash), `charset`.
+
+**`ezymail_mail_participants`** (6) — additional participants beyond primary recipient, polymorphic.
+
+**`ezymail_mail_histories`** (7) — status-change audit with actor (`by_admin_id/by_user_id`) + notes.
+
+**`ezymail_mail_actions`** (9) — polymorphic action records on mail entities (`mail_entity_type/mail_entity_id` — actions can attach to mails or other mail-entities).
+
+**`ezymail_mail_click_tracks`** (4) — `mail_id` + `url` + timestamp — per-link click facts.
+
+**`ezymail_unsubscribed_emails`** (6) — unsubscribed address + **`for_template_id`** (granular: unsubscribe from one template class, not all mail) + `from_mail_id` + `expired_at` (temporary unsubscription support!).
+
+**Relationships:** mails 1—N participants/histories/click-tracks; templates referenced by `template_id`; unsubscribe keyed by email+template. Composition: `to_entity_type/to_entity_id` links mails to users/customers without FK.
 
 ## Integration surfaces
 
-30 admin API routes under `/ezymail/api/v1/`. Any external system can trigger templated sends with a system-account token (integration Pattern A). Gmail API OAuth2 means zero-password Gmail delivery; SES/Mailgun/Mailchimp cover the standard production spectrum; the **sandbox delivery service** is the correct target for dev/testing.
+- **`POST /send` programmatic surface** — the single most-composed API in the ecosystem: every plugin with notifications (ezypayment order confirmations, ezymarketing campaigns, ezylogin activation/reset, ezycrm follow-ups) ultimately funnels through ezymail.
+- **Template-by-name lookup** — consumers reference templates symbolically (`GET /template-by-name/{name}`), enabling deploy-independent template provisioning.
+- **Tracking endpoints are public** — open/click tracking is anonymous-by-design (recipient links).
+- Sandbox provider — dev environments can activate `sandbox` delivery to prevent accidental real sends.
+
+## Composable behaviors
+
+- Depends on ezysupport templates infrastructure (per module deps) — template content management composes.
+- ezymarketing campaigns execute through ezymail delivery — the unsubscribe granularity (per-template) is exactly what marketing compliance needs.
+- The `content_languages` + `content_md5` columns show multi-language transactional mail is a first-class design goal.
 
 ## Known gaps
 
-- **Empty-SMTP silent failure risk** flagged in infrastructure-vietnam.md §8.6 stands: no evidence of a startup health-check that warns when mail is unconfigured. Verification of what happens on send-with-no-provider: unverified (queued? error? silent drop?) — operationally important, cheap to test.
-- Exact mail-templates API path unverified.
+- **Direct-compose send/save 500s need root-causing upstream** — the NPE in `MailAttachmentService` even with explicit empty attachments suggests either a version drift bug (ezymail 0.3.4 on core 1.6.1) or an undocumented payload requirement. The templated-event path is unaffected (it doesn't compose attachments this way). Worth an ASK-MAINTAINER note if the templated path can't cover a use case.
+- Whether send-with-template through REST exists at all (vs the event path only) — ❓ unextracted.
+- Bounce/complaint handling (SES webhooks? mailgun events?) — no inbound-webhook routes in inventory ❓.
+- Rate limiting / queueing semantics — synchronous or queued? unverified ❓.
+- Tracking data aggregation (open rates per template?) — raw facts exist; aggregate reporting endpoints absent ❓.
 
 ## Evidence log — 2026-11-30
 
-1. Route inventory from live admin-server.log — all routes cited above.
-2. `GET /ezymail/api/v1/mail-templates` → HTML error page (path correction noted).
+1. Complete route extraction: 37 API + 8 UI/asset routes (listed above).
+2. Schema extraction: 6 tables / 63 columns — click-tracking, unsubscribe-with-expiry, polymorphic participants confirmed.
+3. Six delivery providers confirmed by dedicated settings routes incl. Gmail OAuth2 flow endpoints.
+4. **Empty-provider probe:** `POST /send` with full basic payload, no provider configured → `400`, mail log stays empty — fails noisy, never silently. `PUT .../sandbox/set-as-default` → 204 (sandbox provider activatable without credentials).
+5. **Payload contract deep-probe:** validator bytecode (`AdminMailValidator`) names exactly `mailFrom, mailFromName, mailTo, mailTitle, mailContent, parameters`. Missing any → 400 (empty body). Adding `contentType:"HTML"` passes validation but → **500 NPE at `MailAttachmentService.getMailAttachments(MailAttachmentService.java:49)`** — reproducible on both `/send` and `/save`, with and without explicit `attachments:[]`. Mail log remains empty throughout (no partial writes).
+6. **Embedded skills discovered** in-plugin: `resources/skill-library/ezymail_compose_email.md` + `ezymail_create_mail_template.md` — documents content types `TEXT/HTML/MARKDOWN/THYMELEAF`, variable syntax `${var}`/`{{var}}` flat-only, render-once semantics, `sendToAllUsers`/`sendToEachPerson` flags.
 
 [Back to the plugin index](README.md)

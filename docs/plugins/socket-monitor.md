@@ -1,53 +1,42 @@
 # socket-monitor
 
-Socket monitoring module and entry loader.
+Socket-lane monitoring — an `admin`-zone socket plugin exposing module/settings/statistics request handlers over the realtime channel, with its own admin-role/permission model inside the socket lane.
 
-- **Marketplace version on core 1.6.1:** `0.0.3`.
-- **Verified modules:** `socket-plugin`.
-- **Installation:** View the environment and the general limits in [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.0.3` (socket-plugin lane only) · **Verified:** 2026-11-30 — install confirmed on sandbox (`socket-monitor is already installed` during the group install run); runtime activation unverifiable in dev compose (no socket service). Artifact scan carried forward.
+- **Method:** artifact-first (the only method available — the socket lane does not run in the dev compose setup).
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `socket-plugin` — `socket/plugins/socket-monitor` | `com.ezyplatform.socket.monitor` | Not declared |
+| Socket-lane presence | 🫙 artifact | `EntryLoader` in zone **`admin`** — the plugin attaches to the administrative socket zone, not the public chat zone |
+| Monitoring request handlers | 🫙 artifact | `ModuleRequestController`, `SettingsRequestController`, `StatisticsRequestController` — remote inspection of socket modules, settings, statistics over the socket protocol itself |
+| Socket-native admin auth | 🫙 artifact | `AdminLoginController` + `SocketMonitorAdminPermissionService` + `SocketMonitorAdminRoleRepository/Service` — **the socket lane carries its own admin-role model**, meaning socket operations authenticate independently of HTTP admin sessions |
+| Request interception | 🫙 artifact | `SocketMonitorAdminRequestInterceptor` — permission enforcement on inbound socket requests |
+| HTTP/UI surface | ❌ absent | zero HTTP annotations, zero templates, zero static assets — this is a pure socket-protocol plugin; operators interact through socket clients, not browsers |
 
-## HTTP, UI, and resources
+## Entity model
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+No tables — no CREATE TABLE in package; role/permission data presumably lives in socket-lane storage or core tables ❓ unverified.
 
-No HTTP annotations were found in the Admin, Web, or theme modules inspected.
+## Integration surfaces + composable behaviors
 
-No HTML templates or JavaScript and CSS assets were found in the module directory.
+- The socket lane is the platform's realtime infrastructure (chat, games, presence). socket-monitor is its **operations window** — the tooling answering "is the realtime layer healthy, what modules are loaded, what do statistics say" without HTTP access to the socket process.
+- Relevant operators: anything running ezychat realtime, ezygame/game-master-server, lucky-wheel socket-apps — the realtime-heavy deployments.
+- The admin-zone choice means access is operator-only by design (contrast with the `chat` zone where ezychat/ezyai/ezyrag handlers live).
 
-## Data and migrations
+## Known gaps
 
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
+- Everything behavioral — socket lane never started in dev compose: handshake shape, message protocol, permission semantics, statistics content all unverified ❓.
+- How the socket service itself is deployed in production (separate process? embedded?) — deployment topology question shared with all socket-lane plugins ❓.
+- Relationship between socket-lane admin roles and HTTP admin roles — two parallel permission systems or linked? ❓ security-relevant.
 
-## JARs, configuration, and extension points
+## Evidence log — 2026-11-30
 
-### socket-plugin
-
-- **JARs inspected:** `socket-monitor-0.0.3.jar`; 24 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `com.ezyplatform.socket.monitor.plugin.data`, `com.ezyplatform.socket.monitor.plugin.controller`, `com.ezyplatform.socket.monitor.plugin.service` (+7).
-- **Controllers, services, and repositories (sample):** `AbstractController`, `AdminLoginController`, `ModuleRequestController`, `SettingsRequestController`, `SocketMonitorAdminPermissionService`, `SocketMonitorAdminRoleRepository`, `SocketMonitorAdminRoleService`.
-- **Configuration and permission classes (sample):** `SocketMonitorPostConfig`.
-- **Potential extension points based on class names:** `EntryLoader`, `SocketMonitorAdminRequestInterceptor`.
-- **Zone / entry loader:** `admin` / `com.ezyplatform.socket.monitor.plugin.EntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `AbstractController`, `AdminLoginController`, `ModuleRequestController`, `SettingsRequestController`, `StatisticsRequestController`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-The observations below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.0.3` artifact, so those observations carry forward unchanged.
-
-The entry loader registered `AdminLoginController` at Socket startup. The module has no standalone Web page.
-
-See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
-
-## Integration notes
-
-See how packages, zones, and loaders register handlers. Test the handshake, app permissions, and private payload handling separately; a startup log is not enough.
+1. Install state confirmed on sandbox (already-installed during group install).
+2. Artifact scan (carried forward from 1.5.9; identical 0.0.3 artifact confirmed by marketplace HEAD): 24 top-level classes, controllers/services as listed, zone `admin`.
+3. Zero HTTP routes in runtime extraction — consistent with socket-only design.
 
 [Back to the plugin index](README.md)

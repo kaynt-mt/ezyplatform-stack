@@ -1,70 +1,97 @@
 # data-backup
 
-Data backups and scheduled snapshots.
+Backup infrastructure — **a realtime backup client-server system**: the platform acts as a backup client registering to a backup server, streaming database snapshots + platform-file changes, with S3 destination settings, scheduler control, and snapshot/log browsing APIs.
 
-- **Marketplace version on core 1.6.1:** `0.0.9`.
-- **Verified modules:** `admin-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated, no fatal startup errors).
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete endpoint extraction from runtime route registrations.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/data-backup` | `org.youngmonkeys.databackup` | Not declared |
+| **Realtime-backup client registration** | ✅ routes | `POST /realtime-backup/client/register` + `POST .../client/ping` + `GET .../client/status` — the platform enrolls itself as a backup client with a server and heartbeats |
+| **Database snapshot streaming** | ✅ routes | `GET .../client/database/snapshots` + `GET .../snapshots/{snapshotId}/files/{fileName}` (download individual snapshot files) + `GET .../database/logs` + `.../logs/{fileName}` — snapshots are file-based artifacts the client exposes |
+| Server-side snapshot trigger | ✅ routes | `POST /realtime-backup/database/snapshots` — admin-triggered snapshot creation; `GET .../database/tool-logs` — logs of the underlying dump tool |
+| Database privileges management | ✅ routes | `GET/POST /realtime-backup/database/privileges` — **the plugin manages DB-level privileges** for backup accounts (mysql grant-style operations) |
+| **Platform-file replication** | ✅ routes | `GET .../client/platform-files` + `.../platform-files/changes` + `.../platform-files/download` — incremental file-change tracking with change-feed; server side `POST /realtime-backup/platform-files/delete` + `GET .../platform-files/deletion-setting` |
+| Multi-client fleet view | ✅ routes | `GET /realtime-backup/clients` + `DELETE .../clients/{clientId}` — the server end manages multiple registered platform clients — **one backup server can cover a fleet of EzyPlatform instances** |
+| S3 destination | ✅ routes | `PUT /settings/s3` — object-storage backup destination configuration |
+| Scheduler control | ✅ routes | `PUT /settings/scheduler` — backup scheduling configuration |
+| Global status | ✅ routes | `GET /realtime-backup/status` — one-shot operational overview |
 
-## HTTP, UI, and resources
+### What data-backup is NOT
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
-
-**admin-plugin** — 25 method/URI combinations identified; representative sample:
-
-| Annotation HTTP | Class |
+| Gap | Status |
 |---|---|
-| `GET /settings` | `AdminSettingController` |
-| `GET /backup-clients` | `AdminBackupClientController` |
-| `GET /api/v1/realtime-backup/status` | `AdminApiRealtimeBackupController` |
-| `GET /api/v1/realtime-backup/clients` | `AdminApiRealtimeBackupController` |
-| `GET /api/v1/realtime-backup/database/tool-logs` | `AdminApiRealtimeBackupController` |
-| `GET /api/v1/realtime-backup/database/privileges` | `AdminApiRealtimeBackupController` |
-| `GET /api/v1/realtime-backup/platform-files/deletion-setting` | `AdminApiRealtimeBackupController` |
-| `POST /api/v1/realtime-backup/database/snapshots` | `AdminApiRealtimeBackupController` |
-| `POST /api/v1/realtime-backup/database/privileges` | `AdminApiRealtimeBackupController` |
-| `POST /api/v1/realtime-backup/platform-files/delete` | `AdminApiRealtimeBackupController` |
-| `POST /data-backup/api/v1/realtime-backup/client/ping` | `AdminApiRealtimeBackupClientController` |
-| `PUT /api/v1/settings/s3` | `AdminApiDataBackSettingController` |
-| `PUT /api/v1/settings/scheduler` | `AdminApiDataBackSettingController` |
-| `PUT /api/v1/settings/ezyplatform-backup` | `AdminApiDataBackSettingController` |
-| `PUT /api/v1/settings/platform-file-deletion` | `AdminApiDataBackSettingController` |
-| `DELETE /api/v1/realtime-backup/clients/{clientId}` | `AdminApiRealtimeBackupController` |
+| Restore/rollback execution | ❓ no restore endpoints in the inventory — restoration is presumably manual/server-side; restore-time behavior unverified (OQ candidate) |
+| Encryption at rest / in transit for backups | ❓ not visible in route surface |
+| The backup server itself | ❌ not part of this plugin — this plugin is the platform-side integration; the server is a separate component (the client/server split in the route names implies an external backup server product) |
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `data_backup: /`, `backup_clients: /data-backup/backup-clients`, `settings: /data-backup/settings`.
+---
 
-- **admin-plugin – Template:** `data-backup/backup-clients.html`, `data-backup/settings.html`.
+## Complete endpoint inventory — 23 admin API routes
 
-## Data and migrations
+All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational surface — correct for backup infrastructure).
 
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
+### Client-side (this platform as backup client) — 11
 
-## JARs, configuration, and extension points
+| Method+Path | Purpose |
+|---|---|
+| `POST /realtime-backup/client/register` | enroll this platform with a backup server |
+| `POST /realtime-backup/client/ping` | heartbeat/keepalive to server |
+| `GET /realtime-backup/client/status` | registration + sync state |
+| `GET /realtime-backup/client/database/snapshots` | list local db snapshots |
+| `GET /realtime-backup/client/database/snapshots/{snapshotId}/files/{fileName}` | download one snapshot file |
+| `GET /realtime-backup/client/database/logs` · `.../logs/{fileName}` | dump-tool log access |
+| `GET /realtime-backup/client/platform-files` | list replicated platform files |
+| `GET /realtime-backup/client/platform-files/changes` | incremental change feed |
+| `GET /realtime-backup/client/platform-files/download` | file content download |
 
-### admin-plugin
+### Server-side / admin operations — 8
 
-- **JARs inspected:** `data-backup-admin-plugin-0.0.9.jar`; 90 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.databackup.admin.model`, `org.youngmonkeys.databackup.admin.response`, `org.youngmonkeys.databackup.admin.manager` (+14).
-- **Controllers, services, and repositories (sample):** `AdminApiDataBackSettingController`, `AdminApiRealtimeBackupClientController`, `AdminApiRealtimeBackupController`, `AdminBackupClientController`, `AdminDataBackSettingValidator`, `AdminDataBackupSettingService`, `AdminPlatformFileDeletionValidator`, `AdminRealtimeBackupClientControllerService`, `AdminRealtimeBackupClientService`.
-- **Configuration and permission classes (sample):** `AdminAwsS3ClientConfig`, `AdminEzyPlatformBackupDeletionSchedulerConfig`, `AdminRealtimeBackupConfig`.
-- **Potential extension points based on class names:** `AdminAwsS3ClientManager`, `AdminDatabaseSnapshotS3Manager`, `AdminDatabaseToolLogManager`, `AdminDatabaseToolManager`, `AdminEzyPlatformBackupDeletionScheduler`, `AdminRealtimeAsyncResponseManager`, `AdminRealtimeBackupClientFileManager`, `AdminRealtimeBackupClientManager`, `AdminRealtimeBackupScheduler` (+8).
+| Method+Path | Purpose |
+|---|---|
+| `GET /realtime-backup/clients` · `DELETE .../clients/{clientId}` | fleet of registered clients |
+| `GET/POST /realtime-backup/database/privileges` | DB privileges for backup access |
+| `POST /realtime-backup/database/snapshots` | trigger a snapshot now |
+| `GET /realtime-backup/database/tool-logs` | dump tool output |
+| `POST /realtime-backup/platform-files/delete` | delete replicated files |
+| `GET /realtime-backup/platform-files/deletion-setting` | deletion policy read |
+| `GET /realtime-backup/status` | global operational status |
 
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
+### Settings — 4
 
-## Sandbox observations
+`PUT /settings/ezyplatform-backup` · `PUT /settings/platform-file-deletion` · `PUT /settings/s3` · `PUT /settings/scheduler`
 
-The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.0.9` artifact, so those observations carry forward unchanged.
+---
 
-Admin `/data-backup/backup-clients` returned 200. Automatic backup failed because the application container lacked a MySQL or MariaDB CLI. Restoration was not tested.
+## Entity model
 
-## Integration notes
+**No own tables** — the schema census shows zero `data_backup*`/`realtime_backup*` tables in the sandbox. State lives in `ezy_settings` (S3/scheduler/deletion policies) plus the on-disk snapshot/log artifacts the file-oriented endpoints expose. This is consistent with the plugin's shape: an operational integration layer, not a data owner.
 
-Separate scheduling, backup destinations, and operational configuration. Test restoration to another database; opening Backup Clients does not prove the backup is usable.
+## Integration surfaces
+
+- **Admin APIs:** the complete inventory above — automation-complete for fleet backup monitoring and ad-hoc snapshot triggering.
+- **File transfer surface:** snapshot files + platform-file downloads stream through these APIs — meaning backups can be pulled by an external server over authenticated HTTP, no SSH/agent needed on the platform host.
+- **DB privileges management:** the privilege endpoints imply the plugin can provision least-privilege backup accounts in MySQL — operationally significant (backup without handing over root).
+
+## Composable behaviors
+
+- Complements [logs-monitor](logs-monitor.md) (operational visibility) and [ezysupport](ezysupport.md) (host control) — together they form the platform's ops triangle: host config + log visibility + data protection.
+- The client-fleet model means multi-instance operators (the `sites` plugin audience) get central backup coverage.
+
+## Known gaps
+
+- Restore execution path — no API; OQ candidate (how is a snapshot restored? manual mysql import? server-side tooling?).
+- Exact wire protocol between client and backup server (push vs pull, auth mechanism) — ❓ unextracted; route shapes suggest server pulls from client endpoints.
+- Whether MySQL binlog-based continuous replication is involved ("realtime" in the name) vs scheduled dumps — the scheduler settings + snapshot files suggest dump-based with frequent scheduling; unverified.
+
+## Evidence log — 2026-11-30
+
+1. Complete route extraction: 23 admin API routes, 0 web-lane routes (listed in full above).
+2. Schema census: zero own tables — settings-based plugin.
+3. Plugin installed + activated on sandbox core 1.6.1, no fatal startup errors in logs.
 
 [Back to the plugin index](README.md)

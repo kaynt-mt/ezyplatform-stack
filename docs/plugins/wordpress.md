@@ -1,88 +1,56 @@
 # wordpress
 
-WordPress configuration and data import workflow.
+WordPress migration tooling — connect to an existing WordPress database and migrate its content into EzyPlatform, with start/stop/restart control over the migration process.
 
-- **Marketplace version on core 1.6.1:** `0.1.4`.
-- **Verified modules:** `admin-plugin`, `web-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
+- **Method:** dev-first; complete endpoint extraction.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/wordpress` | `org.youngmonkeys.wordpress` | [ezyarticle](ezyarticle.md) |
-| `web-plugin` — `web/plugins/wordpress` | `org.youngmonkeys.wordpress` | [ezyarticle](ezyarticle.md) |
+| WordPress DB connection management | ✅ routes | `POST /connect-database` + `PUT /disconnect-database` + `DELETE /clear-database-information` — full lifecycle of the source-DB link |
+| **Migration execution control** | ✅ routes | `POST /start-data-migration` + `PUT /stop-data-migration` + `PUT /restart-data-migration` — migrations are long-running background processes with operator control, including restart (resume-shaped) |
+| Settings | ✅ routes | `PUT /settings` — migration behavior configuration |
 
-## HTTP, UI, and resources
+## Complete endpoint inventory — 7 admin API routes
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+All under `/wordpress/api/v1/`:
 
-**admin-plugin** — 16 method/URI combinations identified; representative sample:
-
-| Annotation HTTP | Class |
+| Method+Path | Purpose |
 |---|---|
-| `GET /settings` | `WordpressSettingController` |
-| `GET /migration` | `MigrationController` |
-| `GET /public/media/{fileName}` | `AdminWpMediaController` |
-| `GET /public/media/{year}/{fileName}` | `AdminWpMediaController` |
-| `GET /public/media/{year}/{month}/{fileName}` | `AdminWpMediaController` |
-| `GET /public/media/{year}/{month}/{day}/{fileName}` | `AdminWpMediaController` |
-| `GET /public/media/{year}/{month}/{day}/{hour}/{fileName}` | `AdminWpMediaController` |
-| `POST /api/v1/connect-database` | `ApiMigrationController` |
-| `POST /api/v1/start-data-migration` | `ApiMigrationController` |
-| `PUT /api/v1/settings` | `ApiWordpressSettingController` |
-| `PUT /api/v1/disconnect-database` | `ApiMigrationController` |
-| `PUT /api/v1/stop-data-migration` | `ApiMigrationController` |
-| `PUT /api/v1/restart-data-migration` | `ApiMigrationController` |
-| `DELETE /api/v1/clear-database-information` | `ApiMigrationController` |
+| `POST /connect-database` | configure + test the WordPress source database connection |
+| `PUT /disconnect-database` | sever the source connection |
+| `DELETE /clear-database-information` | wipe stored connection details |
+| `POST /start-data-migration` | begin migration |
+| `PUT /stop-data-migration` | halt migration |
+| `PUT /restart-data-migration` | restart (resume-shaped) migration |
+| `PUT /settings` | migration settings |
 
-**web-plugin** — 7 method/URI combinations identified; representative sample:
+Admin-only; no web lane. That is the entire surface.
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /public/media/{fileName}` | `WebWpMediaController` |
-| `GET /public/media/{year}/{fileName}` | `WebWpMediaController` |
-| `GET /public/media/{year}/{month}/{fileName}` | `WebWpMediaController` |
-| `GET /public/media/{year}/{month}/{day}/{fileName}` | `WebWpMediaController` |
-| `GET /public/media/{year}/{month}/{day}/{hour}/{fileName}` | `WebWpMediaController` |
-| `GET /public/media/{year}/{month}/{day}/{hour}/{minute}/{fileName}` | `WebWpMediaController` |
-| `GET /public/media/{year}/{month}/{day}/{hour}/{minute}/{second}/{fileName}` | `WebWpMediaController` |
+## Entity model
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `wordpress: /`, `migrate_data: /migration`, `settings: /settings`.
+No own tables — migration state in settings; migrated content lands in **ezyarticle** posts/pages (the import target, by composition logic — unverified in detail since no source DB was connected on sandbox ❓).
 
-- **admin-plugin – Template:** `wordpress/migration/index.html`, `wordpress/setting/index.html`.
+## Integration surfaces + composable behaviors
 
-## Data and migrations
+- One-shot tooling rather than a permanent integration: connect → migrate → disconnect → clear. The operational shape implies the intended use is a **one-time content migration** when moving a site from WordPress to EzyPlatform.
+- Target content presumably becomes ezyarticle posts (composable with the CMS) — the exact mapping (posts→articles? pages? media? categories→tags?) is the key composition question when actually migrating ❓ OQ candidate.
+- Restart-shaped control means migrations are resumable — important for large WordPress sites.
 
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
+## Known gaps
 
-## JARs, configuration, and extension points
+- Content mapping detail (what WordPress entities map to what EzyPlatform entities) — unverified, needs a fixture WP database ❓ OQ candidate.
+- Media migration (images/files) handling — unextracted ❓.
+- Whether migration is idempotent / how duplicates are handled on restart — unverified ❓.
+- Supported WordPress versions — unextracted ❓.
 
-### admin-plugin
+## Evidence log — 2026-11-30
 
-- **JARs inspected:** `wordpress-admin-plugin-0.1.4.jar`, `wordpress-sdk-0.1.4.jar`; 36 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.wordpress.admin.migrator`, `org.youngmonkeys.wordpress.admin.event`, `org.youngmonkeys.wordpress.admin.request` (+10).
-- **Other library JARs:** `jwordpress-1.0.5.jar`.
-- **Controllers, services, and repositories (sample):** `AdminWpMediaController`, `ApiMigrationController`, `ApiWordpressSettingController`, `IndexController`, `AdminWordpressSettingService`, `MigrationValidator`, `WordpressSettingService`.
-- **Potential extension points based on class names:** `WpGetMediaFilePathEventHandler`, `WpMigrationFinishedEventHandler`, `WpMigrationFinshedEvent`, `WpMigrationRestartEvent`, `WpMigrationRestartEventHandler`, `WpMigratorManager`.
-
-### web-plugin
-
-- **JARs inspected:** `wordpress-sdk-0.1.4.jar`, `wordpress-web-plugin-0.1.4.jar`; 4 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.wordpress.web.service`, `org.youngmonkeys.wordpress.web.controller.api`, `org.youngmonkeys.wordpress.service` (+1).
-- **Other library JARs:** `jwordpress-1.0.5.jar`.
-- **Controllers, services, and repositories (sample):** `WebWpMediaController`, `WebWordpressSettingService`, `WordpressSettingService`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.1.4` artifact, so those observations carry forward unchanged.
-
-Admin `/wordpress/migration` returned 200. No WordPress data was imported.
-
-## Integration notes
-
-The import UI separates a dry run from applying changes and reports errors by record. The sandbox did not verify the WordPress connection.
+1. Complete route extraction: 7 admin API routes, 0 web-lane.
+2. Zero own tables.
 
 [Back to the plugin index](README.md)

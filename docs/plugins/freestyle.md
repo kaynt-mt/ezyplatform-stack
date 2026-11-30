@@ -1,80 +1,52 @@
 # freestyle
 
-General-purpose Web theme and interface settings.
+The platform's general-purpose theme — what most EzyPlatform sites actually render with — plus per-page/per-post display settings management in the admin.
 
-- **Marketplace version on core 1.6.1:** `0.3.0`.
-- **Verified modules:** `admin-plugin`, `theme`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.3.0` (admin-plugin + theme) · **Verified:** 2026-11-30 — activated as the sandbox's running theme (all web-lane probes in the program rendered through it). Dependency: ezyarticle.
+- **Method:** dev-first — freestyle has been the live rendering layer of every web probe in the verification program; artifact scan folded in.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/freestyle` | `org.youngmonkeys.freestyle` | [ezyarticle](ezyarticle.md) |
-| `theme` — `web/themes/freestyle` | `org.youngmonkeys.freestyle` | [ezyarticle](ezyarticle.md) |
+| Full-site theme rendering | ✅ live | every web probe of the program (18080) rendered through freestyle — posts, pages, account flows; zero Thymeleaf errors observed |
+| Theme fragments architecture | ✅ artifact | fragment-based composition: header/footer/post-menu/posts/comments fragments + account templates (register-success, reset-password) — the reference implementation of the platform's theme-fragment pattern |
+| **Per-page/per-post display settings** | ✅ routes | `PUT /freestyle/api/v1/pages/{pageId}/settings` + `PUT .../posts/{postId}/settings` + `PUT .../settings` — admin-controlled per-content display customization beyond global theme settings |
+| Content APIs for theme rendering | ✅ routes | `GET /freestyle/api/v1/posts/{slug}/children` `/shorted-posts` `/shorted-posts-by-ids` `/users/{uuid}/shorted-posts` — **the theme consumes content through its own API layer** — navigation hierarchies (children), list rendering (shorted = summary-shaped posts), author archives |
+| RTL support | ✅ artifact | `styles.rtl.css` — right-to-left language support ships in the theme |
+| **Theme function event handlers** | 🫙 artifact | `WebGetChildrenListBySlug...EzyFunctionEventHandler`, `WebGetMostViewPostsByAuthorUserId/UserUuid`, `WebGetPostTitleAndChildrenListByMenuName`, `WebRandomSameTermsPostsByPostId` — **the theme registers template-callable functions through the platform's event mechanism**: related-posts logic, most-viewed-by-author, menu-driven navigation — themes are not just HTML, they ship behavior |
+| Own data | ❌ none | zero tables — settings live in core stores; content is ezyarticle's |
 
-## HTTP, UI, and resources
+## Complete endpoint inventory
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+**Admin API (4):** `PUT /freestyle/api/v1/settings` · `PUT /freestyle/api/v1/pages/{pageId}/settings` · `PUT /freestyle/api/v1/posts/{postId}/settings` · admin settings page `GET /freestyle/settings`
 
-**admin-plugin** — 4 method/URI combinations identified; representative sample:
+**Theme web APIs (5):** `GET /freestyle/api/v1/posts/{slug}/children` · `GET /freestyle/api/v1/shorted-posts` · `GET /freestyle/api/v1/shorted-posts-by-ids` · `GET /freestyle/api/v1/users/{uuid}/shorted-posts` · `GET /` (home controller — the storefront entry)
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /settings` | `AdminFreestyleSettingController` |
-| `PUT /api/v1/pages/{pageId}/settings` | `AdminApiFreestylePageSettingController` |
-| `PUT /api/v1/posts/{postId}/settings` | `AdminApiFreestylePostSettingController` |
-| `PUT /api/v1/settings` | `AdminApiSettingController` |
+Plus template/static assets: ~15 templates, css ×3 (incl. RTL), js, images.
 
-**theme** — 5 method/URI combinations identified; representative sample:
+## Entity model
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /` | `FreestyleHomeController` |
-| `GET /freestyle/api/v1/posts/{slug}/children` | `FreestyleNewApiPostController` |
-| `GET /freestyle/api/v1/shorted-posts` | `FreestyleNewApiPostController` |
-| `GET /freestyle/api/v1/shorted-posts-by-ids` | `FreestyleNewApiPostController` |
-| `GET /freestyle/api/v1/users/{uuid}/shorted-posts` | `FreestyleNewApiPostController` |
+No own tables — pure presentation layer. Configuration persists through core settings mechanisms; content lives in ezyarticle.
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `freestyle: /`, `settings: /settings`.
+## Integration surfaces + composable behaviors
 
-- **admin-plugin – Template:** `freestyle/settings/index.html`.
+- **The reference theme implementation** — understanding freestyle is understanding how platform themes work: fragments, function event handlers, per-content settings, API-backed rendering. Custom themes should copy this architecture (the ezy-author/ezy-develop skills build on these primitives).
+- **Theme function handlers are the non-obvious extension point**: template functions (most-viewed posts, related content, menu hierarchies) register as event handlers — meaning a plugin can augment what any freestyle-based theme can render without touching the theme.
+- Per-page/per-post settings APIs mean display customization is scriptable (bulk operations, migrations).
 
-- **admin-plugin – Static resources:** `freestyle/js/post-settings.js`.
+## Known gaps
 
-- **theme – Template:** `account/register-success.html`, `account/reset-password.html`, `fragments/comments.html`, `fragments/footer.html`, `fragments/header.html`, `fragments/post-menu.html`, `fragments/posts.html` (+8).
+- The exact per-page/per-post settings schema (what's customizable) — unextracted ❓.
+- Menu/navigation management — where menus are defined (admin UI? content structure?) ❓.
+- RTL coverage completeness — which components actually flip ❓.
 
-- **theme - Resources:** `css/ezyarticle.css`, `css/styles.css`, `css/styles.rtl.css`, `images/avatar-placeholder.png` (+3).
+## Evidence log — 2026-11-30
 
-## Data and migrations
-
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
-
-## JARs, configuration, and extension points
-
-### admin-plugin
-
-- **JARs inspected:** `freestyle-admin-plugin-0.3.0.jar`, `freestyle-sdk-0.3.0.jar`; 20 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.freestyle.admin.config`, `org.youngmonkeys.freestyle.admin.controller.api`, `org.youngmonkeys.freestyle.admin.controller.service` (+9).
-- **Controllers, services, and repositories (sample):** `AdminApiFreestylePageSettingController`, `AdminApiFreestylePostSettingController`, `AdminApiSettingController`, `AdminFreestylePostControllerService`, `AdminFreestylePostService`, `AdminFreestyleSettingController`, `AdminFreestyleSettingService`, `FreestylePostService`, `FreestyleSettingService`.
-- **Configuration and permission classes (sample):** `AdminPageFragmentConfig`, `PageFragmentConfig`.
-
-### theme
-
-- **JARs inspected:** `freestyle-sdk-0.3.0.jar`, `freestyle-theme-0.3.0.jar`; 49 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.freestyle.config`, `org.youngmonkeys.freestyle.constant`, `org.youngmonkeys.freestyle.model` (+16).
-- **Controllers, services, and repositories (sample):** `FreestyleApiCommentController`, `FreestyleApiPostController`, `FreestyleApiTermController`, `FreestyleErrorController`, `FreestyleHomeController`, `FreestyleNewApiPostController`, `FreestylePageController`, `FreestylePageManagementController`, `FreestylePostController`.
-- **Configuration and permission classes (sample):** `PageFragmentConfig`, `WebPageFragmentConfig`.
-- **Potential extension points based on class names:** `ArticleWebGlobalErrorHandler`, `ArticleWebGlobalExceptionHandler`, `WebGetChildrenListBySlugSortByPriorityAscIdAscEzyFunctionEventHandler`, `WebGetMostViewPostsByAuthorUserIdEzyFunctionEventHandler`, `WebGetMostViewPostsByAuthorUserUuidEzyFunctionEventHandler`, `WebGetPostTitleAndChildrenListByMenuNameEzyFunctionEventHandler`, `WebRandomSameTermsPostsByPostIdEzyFunctionEventHandler`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-Freestyle 0.3.0 was statically inspected from its 1.6.1 Marketplace ZIP. The route observations below were recorded in the 1.5.9 sandbox run and carry forward: Admin `/freestyle/settings` returned 200; the theme rendered an EzyArticle post on Web.
-
-## Integration notes
-
-See how layouts, fragments, and templates are organized by area. Test rendering with fixtures on the chosen theme.
+1. Live rendering: freestyle served every web-lane probe in the verification program without template errors.
+2. Route extraction: admin/theme API surface as listed.
+3. Artifact scan: 20/49 classes per lane, function event handlers, fragment architecture.
 
 [Back to the plugin index](README.md)

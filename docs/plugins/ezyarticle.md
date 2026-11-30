@@ -121,6 +121,15 @@ Classes and resources show that extension points are packaged; they do not estab
 
 Runtime-verified on core **1.6.1** in the isolated QA sandbox: installed and activated as part of the `meeting` and `ezyblog` QA runs. A post was created through the Admin API `/ezyarticle/api/v1/posts/add`, published, and rendered on the Web over HTTP 200 (including `/posts/qa-smoke-ezyblog-post` under the `ezyblog` theme) with zero Thymeleaf 3.1.7 errors.
 
+**Runtime census 2026-11-30 (full-install extraction):** 656 route lines total across lanes, **136 API routes** — by far the largest API surface of any plugin (ecommerce: ~100+; everything else is smaller). ezyarticle is not a blog plugin, it is the platform's content operating system: posts with i18n (`posts_i18n` table), scheduling (`post_schedules` + appenders), taxonomy (terms + post_terms), menus, page fragments, personalized feeds, comments with moderation, post-level authentication (protected content), QR-code integration hooks, EditorJS as the authoring surface, jsoup-powered content processing on all three lanes. **14 tables + 43 migration files** — the most-migrated plugin, reflecting its foundational age.
+
+Key structural facts for composers:
+- `posts` + `posts_i18n` split — multi-language content is row-based per language, not JSON blobs; translations are first-class.
+- `post_histories` — full content versioning exists at the data layer.
+- `personalized_contents`/`personalized_feeds` + the `ezyarticle_personalized_shared_feed_refill` appender (one of the few ON by default) — a personalization engine ships in the CMS.
+- Event-handler extension points in bulk (`WebGetLatestPublishedPostsByTermId...` ×24+) — themes/plugins inject content query behavior through the platform's function-event mechanism; this is THE canonical example of that pattern.
+- Socket lane exists with content event handlers (`CheckPostExistsById`, `GetPostById`, `GetPageFragmentMap`) — content is realtime-accessible to socket-zone consumers (chat bots, AI tools).
+
 See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
 
 ## Integration notes

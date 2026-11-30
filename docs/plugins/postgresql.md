@@ -1,63 +1,54 @@
 # postgresql
 
-PostgreSQL administration interface.
+PostgreSQL operational dashboard — datasource inspection, active queries, connection states, table browsing. A monitoring plugin for deployments running PostgreSQL-backed components.
 
-- **Marketplace version on core 1.6.1:** `0.0.1`.
-- **Verified modules:** `admin-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
+- **Method:** dev-first; complete endpoint extraction.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/postgresql` | `org.youngmonkeys.postgresql` | Not declared |
+| Datasource inspection | ✅ routes | `GET /dashboard/datasource` — configured connection info |
+| Cluster overview | ✅ routes | `GET /dashboard/overview` — health/statistics summary |
+| **Active query visibility** | ✅ routes | `GET /dashboard/active-queries` — live query inspection (pg_stat_activity-shaped) |
+| Connection state monitoring | ✅ routes | `GET /dashboard/connection-states` — pool/connection health |
+| Table browsing | ✅ routes | `GET /dashboard/tables` — schema/table inventory |
 
-## HTTP, UI, and resources
+## Complete endpoint inventory — 5 admin API routes
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+All under `/postgresql/api/v1/dashboard/`:
 
-**admin-plugin** — 6 method/URI combinations identified; representative sample:
-
-| Annotation HTTP | Class |
+| Method+Path | Purpose |
 |---|---|
-| `GET /dashboard` | `AdminDashboardController` |
-| `GET /api/v1/dashboard/tables` | `AdminApiDashboardController` |
-| `GET /api/v1/dashboard/overview` | `AdminApiDashboardController` |
-| `GET /api/v1/dashboard/datasource` | `AdminApiDashboardController` |
-| `GET /api/v1/dashboard/active-queries` | `AdminApiDashboardController` |
-| `GET /api/v1/dashboard/connection-states` | `AdminApiDashboardController` |
+| `GET /active-queries` | currently executing queries |
+| `GET /connection-states` | connection pool states |
+| `GET /datasource` | datasource configuration info |
+| `GET /overview` | database overview/health |
+| `GET /tables` | table listing |
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `postgresql: /`, `dashboard: /dashboard`.
+Admin-only; no web lane. That is the entire API surface.
 
-- **admin-plugin – Template:** `postgresql/dashboard.html`.
+## Entity model
 
-- **admin-plugin – Static resources:** `postgresql/css/dashboard.css`, `postgresql/css/style.css`, `postgresql/js/dashboard.js`.
+No own tables — it's a monitoring window into an **external** PostgreSQL datasource (configured in settings). Note: EzyPlatform core runs MySQL; this plugin monitors PostgreSQL instances used by adjacent services or custom plugins.
 
-## Data and migrations
+## Integration surfaces + composable behaviors
 
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
+- Admin APIs only; the dashboard endpoints are automation-consumable for external monitoring aggregation.
+- Notable architectural signal: the marketplace anticipates **polyglot persistence** — PostgreSQL alongside the core MySQL for workloads that want it (the `ezyrag`/`ezyvector` pgvector-style use cases, or custom analytics).
 
-## JARs, configuration, and extension points
+## Known gaps
 
-### admin-plugin
+- How the datasource is configured (settings keys) — unextracted ❓.
+- Read-only vs intervention (can it kill queries?) — no mutation endpoints in inventory, so read-only ✅ by absence of evidence otherwise.
+- Whether multiple datasources are supported — singular "datasource" endpoint suggests one ❓.
 
-- **JARs inspected:** `postgresql-42.7.4.jar`, `postgresql-admin-plugin-0.0.1.jar`; 361 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.postgresql.core`, `org.postgresql.util`, `org.postgresql.jdbc` (+46).
-- **Other library JARs:** `checker-qual-3.42.0.jar`.
-- **Controllers, services, and repositories (sample):** `AdminApiDashboardController`, `AdminDashboardController`, `AdminPostgresqlDashboardControllerService`, `IndexController`, `AdminPostgresqlDashboardControllerService`, `AdminPostgresqlStatisticService`.
-- **Configuration and permission classes (sample):** `AdminPostgresqlSqlScriptsConverterConfig`, `ChannelBindingOption`, `CommonOptions`, `ExpressionProperties`, `LogicalReplicationOptions`, `Option`, `PhysicalReplicationOptions`.
-- **Potential extension points based on class names:** `ArrayAssistantRegistry`, `AuthenticationPluginManager`, `BatchResultHandler`, `CallableBatchResultHandler`, `ClientFinalProcessor`, `ConnectionFactory`, `CopyManager`, `DbKeyStoreSocketFactory`, `DefaultJavaSSLFactory` (+27).
+## Evidence log — 2026-11-30
 
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.0.1` artifact, so those observations carry forward unchanged.
-
-Admin `/postgresql/dashboard` returned 200 on the MySQL stack. No data source was changed and PostgreSQL itself was not tested.
-
-## Integration notes
-
-If you change database engines, retest migrations, pagination, and queries. The Admin dashboard does not prove the data source integration works.
+1. Complete route extraction: 5 admin API routes, 0 web-lane.
+2. Zero own tables.
 
 [Back to the plugin index](README.md)

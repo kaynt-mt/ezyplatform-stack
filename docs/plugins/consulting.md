@@ -1,103 +1,65 @@
 # consulting
 
-Consulting: customers, staff, documents, and a dedicated theme.
+Consulting-business site package — services showcase, document library, **consultation registration flow**, branches/employees/team-members presentation, plus a dedicated theme. A vertical starter kit for consulting firms, not a generic framework.
 
-- **Marketplace version on core 1.6.1:** `0.1.7`.
-- **Verified modules:** `admin-plugin`, `web-plugin`, `theme`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.1.7` · **Verified:** 2026-11-30 on sandbox runtime route extraction + artifact scan; sandbox probes carried forward from the 1.5.9 run where marked.
+- **Method:** dev-first; runtime route inventory + artifact analysis. Heaviest dependency chain of any plugin (web lane: ezyarticle+ezysupport+ezylogin+ezyoa+**ecommerce+ezycrm**).
 
-## Module map
+> **Shape:** consulting is a **composition showcase** — it owns almost no data itself (no plugin tables, zero API routes at runtime on the admin lane) and instead assembles the consulting-firm experience from platform primitives: services are ecommerce products, customers/team are ezycrm/platform users, documents are CMS content, consultation registration flows through the web plugin into the CRM/customer machinery.
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+---
+
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/consulting` | `org.youngmonkeys.consulting` | [ezyarticle](ezyarticle.md), [ezysupport](ezysupport.md), [ezylogin](ezylogin.md), [ezyoa](ezyoa.md) |
-| `web-plugin` — `web/plugins/consulting` | `org.youngmonkeys.consulting` | [ezyarticle](ezyarticle.md), [ezysupport](ezysupport.md), [ezylogin](ezylogin.md), [ezyoa](ezyoa.md), [ecommerce](ecommerce.md), [ezycrm](ezycrm.md) |
-| `theme` — `web/themes/consulting` | `org.youngmonkeys.consulting` | [ezyarticle](ezyarticle.md), [ezysupport](ezysupport.md), [ezylogin](ezylogin.md), [ezyaccount](ezyaccount.md), [ezyoa](ezyoa.md) |
+| Services catalog (public) | ✅ artifact | `GET /services` `/services/{slug}` — service detail pages; backed by ecommerce products (`AdminDocumentProductConfig` in artifact scan suggests product integration) |
+| **Consultation registration** | ✅ artifact | `POST /api/v1/services/{id}/consultation/register` + `GET /api/v1/consultations/history` + `/history` page — **end-user consultation booking with personal history** — the core business transaction of the plugin |
+| Document library | ✅ probe-carried | `GET /documents` `/{code}` pages + `GET /api/v1/documents` → 200 (1.5.9 sandbox probe) — a publications/document center |
+| FAQs public pages | ✅ artifact | `/faqs/{slug}` — ezysupport-backed FAQ rendering |
+| Admin presentation screens | ✅ runtime | **zero API routes; 7 admin page routes**: `/consulting/` (dashboard), `/branches`, `/customers`, `/employees`, `/team-members`, `/help`, `/pages/fragments` — admin manages the consulting business through CRUD-screens (mostly delegating into ezycrm/platform user data — the customers screen showed a user list in the 1.5.9 probe) |
+| Dedicated theme | ✅ artifact | 27+ templates (home, about-us, contact-us, services, documents, faqs, consultations/history) + banner/logo/hoverdir assets — complete site skin |
+| Page fragments | ✅ artifact | `/consulting/pages/fragments` admin + `PageFragmentConfig` classes — theme-independent content fragments |
+| Own data tables | ❌ none | no `consulting_*` tables, no CREATE TABLE in package — **zero data ownership** |
 
-## HTTP, UI, and resources
+## Complete endpoint inventory
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+**Runtime-registered (admin lane):** 7 page routes — `/consulting/`, `/branches`, `/customers`, `/employees`, `/team-members`, `/help`, `/pages/fragments`. **No admin API routes** — administration is page-driven into shared platform data.
 
-**admin-plugin** — 4 method/URI combinations identified; representative sample:
+**Artifact-scan web lane (11 routes):**
 
-| Annotation HTTP | Class |
+| Method+Path | Purpose |
 |---|---|
-| `GET /branches` | `AdminBranchController` |
-| `GET /customers` | `AdminCustomerController` |
-| `GET /employees` | `AdminEmployeeController` |
-| `GET /team-members` | `AdminTeamMembersController` |
+| `GET /` | consulting homepage (theme) |
+| `GET /services` `/services/{slug}` | service catalog + detail |
+| `GET /history` | the customer's consultation history |
+| `POST /api/v1/services/{id}/consultation/register` | **book a consultation** |
+| `GET /api/v1/consultations/history` | personal booking history API |
+| `GET /documents` `/documents/{code}` | document library |
+| `GET /api/v1/documents` | documents API |
+| `GET /faqs/{slug}` | FAQ rendering |
 
-**web-plugin** — 11 method/URI combinations identified; representative sample:
+## Entity model
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /` | `HomeController` |
-| `GET /history` | `ServiceController` |
-| `GET /services` | `ServiceController` |
-| `GET /services/{slug}` | `ServiceController` |
-| `GET /documents` | `DocumentController` |
-| `GET /documents/{code}` | `DocumentController` |
-| `GET /api/v1/documents` | `WebApiDocumentController` |
-| `GET /api/v1/consultations/history` | `WebApiConsultationController` |
-| `GET /faqs/{slug}` | `FaqController` |
-| `POST /api/v1/services/{id}/consultation/register` | `WebApiConsultationController` |
+**Zero own tables** — pure composition plugin. Data lives in: ezycrm (customers/team as users/customers), ecommerce (services as products), ezyarticle/ezysupport (documents/FAQs/page content), ezyoa (consultation communication channel presumably). Consultation registrations themselves — the one novel data item — storage location ❓ unverified (ezycrm customer-data? ecommerce orders? — needs a live registration test).
 
-**theme** — 11 method/URI combinations identified; representative sample:
+## Integration surfaces + composable behaviors
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /` | `HomeController` |
-| `GET /history` | `ServiceController` |
-| `GET /services` | `ServiceController` |
-| `GET /documents` | `DocumentController` |
-| `GET /api/v1/documents` | `WebApiDocumentController` |
-| `GET /api/v1/consultations/history` | `WebApiConsultationController` |
-| `GET /faqs/{slug}` | `FaqController` |
-| `POST /api/v1/services/{id}/consultation/register` | `WebApiConsultationController` |
+- **The deepest dependency chain in the catalog** — web lane requires ezyarticle+ezysupport+ezylogin+ezyoa+ecommerce+ezycrm all active. Installing consulting effectively installs the whole business stack.
+- **Composition patterns worth copying:** page fragments for theme-independent content; consultation registration as a thin flow over shared primitives rather than a bespoke booking system.
+- ezyoa dependency implies consultation confirmation/notification flows through OA messaging (Zalo-first for VN consulting firms).
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `consulting: /`, `customers: /customers`, `employees: /employees`, `members: /team-members`, `branches: /branches`, `page_fragments: /pages/fragments` (+1).
+## Known gaps
 
-- **theme – Template:** `about-us.html`, `consultations/history.html`, `contact-us.html`, `documents/details.html`, `documents/index.html`, `faqs/details.html`, `faqs/index.html` (+27).
+- Consultation registration data model — where bookings persist ❓ (the single most important composition question).
+- Consultation scheduling semantics (time slots? staff assignment? confirmation workflow?) — unextracted ❓.
+- Whether `services/{id}` ids are ecommerce product ids — probable but unverified ❓.
+- Admin screens depth — the 7 pages may be thin delegations into platform CRUD; per-screen capability unverified ❓.
 
-- **theme - Resources:** `css/main.css`, `images/home-banner.jpg`, `images/logo.png`, `js/jquery.hoverdir.js` (+9).
+## Evidence log — 2026-11-30
 
-## Data and migrations
-
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
-
-## JARs, configuration, and extension points
-
-### admin-plugin
-
-- **JARs inspected:** `consulting-admin-plugin-0.1.7.jar`, `consulting-sdk-0.1.7.jar`; 12 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.consulting.admin.config`, `org.youngmonkeys.consulting.admin.controller.view`, `org.youngmonkeys.consulting.config` (+1).
-- **Controllers, services, and repositories (sample):** `AdminBranchController`, `AdminConsultingHelpController`, `AdminConsultingPageFragmentController`, `AdminCustomerController`, `AdminEmployeeController`, `AdminTeamMembersController`, `IndexController`.
-- **Configuration and permission classes (sample):** `AdminConsultingPostConfig`, `AdminDocumentProductConfig`, `AdminPageFragmentConfig`, `PageFragmentConfig`.
-
-### web-plugin
-
-- **JARs inspected:** `consulting-sdk-0.1.7.jar`, `consulting-web-plugin-0.1.7.jar`; 24 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.consulting.config`, `org.youngmonkeys.consulting.constant`, `org.youngmonkeys.consulting.web.controller` (+11).
-- **Controllers, services, and repositories (sample):** `ApiConsultingNewsController`, `ConsultationController`, `DocumentController`, `FaqController`, `WebApiConsultationController`, `WebApiDocumentController`, `WebConsultationHistoryControllerService`, `WebConsultationValidator`, `WebDocumentService`.
-- **Configuration and permission classes (sample):** `PageFragmentConfig`, `WebPageFragmentConfig`.
-- **Potential extension points based on class names:** `ConsultingGlobalErrorHandler`, `ConsultingGlobalExceptionHandler`.
-
-### theme
-
-- **JARs inspected:** `consulting-sdk-0.1.7.jar`, `consulting-theme-0.1.7.jar`, `consulting-web-plugin-0.1.7.jar`; 35 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.consulting.config`, `org.youngmonkeys.consulting.constant`, `org.youngmonkeys.consulting.web.controller` (+11).
-- **Controllers, services, and repositories (sample):** `ApiConsultingNewsController`, `ConsultationController`, `DocumentController`, `FaqController`, `WebConsultationHistoryControllerService`, `WebConsultationValidator`, `WebConsultingErrorController`, `WebConsultingNewsController`, `WebDocumentService`.
-- **Configuration and permission classes (sample):** `PageFragmentConfig`, `WebPageFragmentConfig`.
-- **Potential extension points based on class names:** `ConsultingGlobalErrorHandler`, `ConsultingGlobalExceptionHandler`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-The `0.1.7` ZIP matches `scripts/plugin-versions.tsv` and was statically inspected on core 1.6.1 artifacts. The following observations are carried forward from the 1.5.9 sandbox run and were not re-run on 1.6.1: Admin `/consulting/customers` showed a user list; Web `/api/v1/documents` returned 200. The Consulting theme rendered `/services` and `/documents`.
-
-## Integration notes
-
-Keep business modules separate from theme templates. A redirect to core CRUD that returns HTTP 200 does not prove the plugin has its own screen.
+1. Runtime extraction: 7 admin page routes, **0 API routes** (verified in live route registrations).
+2. Artifact scan: 12/24/35 top-level classes per lane; controllers as listed above; no CREATE TABLE anywhere in package.
+3. Carried forward from 1.5.9 sandbox: `/consulting/customers` renders a user list; `GET /api/v1/documents` → 200; theme renders `/services` `/documents`.
 
 [Back to the plugin index](README.md)

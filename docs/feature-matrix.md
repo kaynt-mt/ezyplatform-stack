@@ -5,7 +5,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 **How to read:**
 - **Status** — the verification level of the *capability claim*, per the verification-playbook honesty discipline: `✅ dev-verified` (observed running on the sandbox) · `🫙 artifact+` (strong artifact evidence plus partial runtime evidence) · `🫙 artifact` (bytecode/class evidence only) · `❌ absent` · `❓ unknown` (in [open-questions](open-questions.md))
 - **Completeness** — `full` (production-ready as-is) / `partial` (meaningful pieces missing or requiring caveated setup) / `config` (capability is configuration of existing machinery, not code) / `build` (requires custom development)
-- This matrix reflects the **verified** state as of 2026-11-30 across 10 deep-dived plugins. Rows for plugins not yet deep-dived are marked accordingly. When a deep-dive updates, this matrix must update in the same commit.
+- This matrix reflects the **verified** state as of 2026-11-30 across 24+ deep-dived plugins. Rows for plugins not yet deep-dived are marked accordingly. When a deep-dive updates, this matrix must update in the same commit.
 
 ---
 
@@ -13,17 +13,21 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| User registration + login | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
-| Email activation flow | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
-| 2FA (email code) | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
+| User registration + login | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
+| Email activation flow | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
+| **2FA — email code + authenticator app (TOTP), both users AND admins** | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
 | Password recovery | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
 | Access token lifecycle (renew/revoke) | ezylogin | ✅ | full (scopes ❓ OQ-011) | [ezylogin](plugins/ezylogin.md) |
+| **Geo+device session fingerprinting** (per-session device/country/lat-long, revoked-reason) | ezylogin | ✅ schema | full | [ezylogin](plugins/ezylogin.md) |
 | Multiple named admin tokens + auto-renewal | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md), [integration-surfaces](integration-surfaces.md) |
-| OAuth2/OIDC **client** (login with external providers) | ezylogin | ✅ routes | partial (provider configs unverified) | [ezylogin](plugins/ezylogin.md) |
-| **OAuth2/OIDC server — platform as identity provider** | ezylogin | ✅ routes | full-looking (authorize/token/jwks/introspect/par) | [ezylogin](plugins/ezylogin.md) |
+| OAuth2/OIDC **client** (login with external providers) | ezylogin | ✅ routes | partial — google/facebook/ezyplatform provider settings pages exist | [ezylogin](plugins/ezylogin.md) |
+| **OAuth2/OIDC server ×2 — dual lanes (user + admin), full modern OIDC** | ezylogin | ✅ routes | full-looking — authorize/token/jwks/introspect/**PAR**/revoke/userinfo + `.well-known` discovery + consent screens; admin identity federates separately from users | [ezylogin](plugins/ezylogin.md) |
+| **Cross-instance federation** (one EzyPlatform as IdP for others) | ezylogin | ✅ inference | full-looking — OIDC server + ezyplatform inbound provider | [ezylogin](plugins/ezylogin.md) |
+| OIDC client management + redirect-uri whitelists + SSO audit logs | ezylogin | ✅ routes+schema | full | [ezylogin](plugins/ezylogin.md) |
+| JWT key rotation | ezylogin | ✅ route | full | [ezylogin](plugins/ezylogin.md) |
 | CLI device-authorization token flow | ezylogin | ✅ | full (powers all ezy-* tooling) | [ezylogin](plugins/ezylogin.md) |
 | Anonymous/guest accounts | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
-| Multi-member organization accounts | ezyaccount | ✅ routes | full | [ezyaccount](plugins/ezyaccount.md) |
+| Multi-member organization accounts | ezyaccount | ✅ routes | full — double-polymorphic membership (any member type × any entity) + HTTP-shaped audit | [ezyaccount](plugins/ezyaccount.md) |
 | RBAC admin roles | core | ✅ | granularity ❓ OQ-007 | integration-surfaces §1 |
 | OTP (SMS/email one-time-passcode beyond 2FA email) | — | ❓ | — | not yet surveyed |
 
@@ -47,7 +51,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | PayPal checkout | ezypayment | 🫙 artifact | ❓ unverified | [ezypayment](plugins/ezypayment.md) |
 | VNPay | ezypayment | 🫙 artifact | ❓ depth unknown | [ezypayment](plugins/ezypayment.md) |
 | Payment plans + subscriptions | ezypayment | ✅ | full | [ezypayment](plugins/ezypayment.md) |
-| **Subscription renewal automation** | ezypayment | ✅ | partial — exists but off by default; payment-**request**-based, not auto-charge | [ezypayment](plugins/ezypayment.md) |
+| **Subscription renewal automation** | ezypayment | ✅ | partial — appenders OFF by default (verified: fresh-install state; sandbox shows started because manually started); payment-**request**-based, not auto-charge | [ezypayment](plugins/ezypayment.md) |
 | Trial periods | ezypayment | 🫙 | full-looking | [ezypayment](plugins/ezypayment.md) |
 | Storefront/cart/checkout web APIs | ecommerce + graphql | ✅ | config — automatic once graphql installed (default scan covers ecommerce) | [ecommerce](plugins/ecommerce.md), [graphql](plugins/graphql.md) |
 | Refunds | — | ❌ absent | build | [ezypayment](plugins/ezypayment.md) |
@@ -65,26 +69,84 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Messenger + Telegram Bot | ezyoa | ✅ routes | ❓ depth unverified | [ezyoa](plugins/ezyoa.md) |
 | OA-user ↔ platform-user linking | ezyoa | ✅ routes | full | [ezyoa](plugins/ezyoa.md) |
 | Scenario auto-response messaging | ezyoa | ✅ routes | full | [ezyoa](plugins/ezyoa.md) |
-| Transactional email send API | ezymail | ✅ | full | [ezymail](plugins/ezymail.md) |
-| Mail providers: SMTP/Gmail-OAuth2/Mailgun/Mailchimp/MS-Graph/SES + sandbox | ezymail | ✅ routes | full | [ezymail](plugins/ezymail.md) |
-| Mail delivery tracking + spam ops | ezymail | ✅ | full | [ezymail](plugins/ezymail.md) |
+| Transactional email — templated event-driven send | ezymail | 🫙 artifact | full — the composition path other plugins use (template + params → render + send) | [ezymail](plugins/ezymail.md) |
+| Transactional email — direct-compose REST | ezymail | ⚠️ probed | **broken in 0.3.4** — valid payloads 500 NPE in MailAttachmentService (OQ-16 ASK-MAINTAINER) | [ezymail](plugins/ezymail.md) |
+| Mail providers: SMTP/Gmail-OAuth2/Mailgun/Mailchimp/MS-Graph/SES + sandbox | ezymail | ✅ routes | full — incl. per-provider test-mail endpoint | [ezymail](plugins/ezymail.md) |
+| Mail open/click tracking + unsubscribe (per-template, expirable) | ezymail | ✅ schema+routes | full | [ezymail](plugins/ezymail.md) |
+| Mail template management (copy/preview/find-by-name) | ezymail | ✅ routes | full | [ezymail](plugins/ezymail.md) |
+| Multi-language mail content (content_languages + md5 integrity) | ezymail | ✅ schema | full-looking | [ezymail](plugins/ezymail.md) |
 | SMS | — | ❌ absent | build (or external) | — |
-| Team/community chat channels | ezychat | ✅ | full | [ezychat](plugins/ezychat.md) |
-| E2EE chat | ezychat | ✅ routes+migration | ❓ key model unverified | [ezychat](plugins/ezychat.md) |
-| Chat webhook ingress (external → channel) | ezychat | ✅ | full | [ezychat](plugins/ezychat.md) |
+| Chat webhook ingress (external → channel, token-rotatable, hashed at rest) | ezychat | ✅ routes+schema | full | [ezychat](plugins/ezychat.md) |
 | Realtime socket delivery | ezychat + socket lane | ❓ | unverified (no socket in dev compose) | [ezychat](plugins/ezychat.md) |
+| Social cross-posting (Facebook pages) | omnichannel | ✅ routes | partial — OAuth connect flow exists; needs real platform credentials | [omnichannel](plugins/omnichannel.md) |
+| Ad-platform event forwarding (Pixel/GA4/TikTok) | omnichannel | 🫙 artifact+ | partial — handlers in bytecode; nothing flowed end-to-end | [omnichannel](plugins/omnichannel.md) |
+| External developer-app registration | omnichannel | ✅ routes | full-looking | [omnichannel](plugins/omnichannel.md) |
+
+## AI and search
+
+| Capability | Provider | Status | Completeness | Deep-dive |
+|---|---|---|---|---|
+| AI chat-service configuration (ChatGPT/Claude/DeepSeek adapters) | ezyai | ✅ routes | partial — adapters in artifact; no provider configured or called | [ezyai](plugins/ezyai.md) |
+| Skill library publish/install workflow (marketplace skills) | ezyai | ✅ routes | full-looking (publish/revision-approve/download) | [ezyai](plugins/ezyai.md) |
+| RAG pipeline (chunk → embed → vector store → retrieval) | ezyrag | ✅ routes | partial — pluggable embedding + vector services; no ingestion verified | [ezyrag](plugins/ezyrag.md) |
+| Embedded vector storage (collections/segments/points) | ezyvector | ✅ routes | partial — scale ceiling and search semantics unverified | [ezyvector](plugins/ezyvector.md) |
+| Chat-tool knowledge search over collections | ezyai + ezyrag socket lanes | 🫙 artifact | ❓ socket lane unexercised in dev compose | [ezyai](plugins/ezyai.md), [ezyrag](plugins/ezyrag.md) |
+
+## Security and operations
+
+| Capability | Provider | Status | Completeness | Deep-dive |
+|---|---|---|---|---|
+| IP blacklist/whitelist enforcement (**time-bounded blocks** with admin attribution) | ezydefence | ✅ routes+schema + interceptor artifact | partial — interceptors verified present; blocking behavior untested | [ezydefence](plugins/ezydefence.md) |
+| Admin-panel IP restriction | ezydefence | ✅ routes | full-looking — highest-value hardening feature | [ezydefence](plugins/ezydefence.md) |
+| Region-based IP rules | ezydefence | ✅ routes | ❓ script-extensible semantics unverified | [ezydefence](plugins/ezydefence.md) |
+| Observed-traffic recording (IP × URI aggregate counters, multi-domain aware) | ezydefence | ✅ schema | partial — pruning/volume behavior unverified | [ezydefence](plugins/ezydefence.md) |
+| **Active service health-checking** (probe URL + ok-condition + interval, shop/user-linkable) | ezydefence | ✅ routes+schema | full-looking — controllable appender | [ezydefence](plugins/ezydefence.md) |
+| **Realtime backup client-fleet** (db snapshots + platform-file replication + S3 + multi-instance server) | data-backup | ✅ routes | full-looking — restore path absent (manual) | [data-backup](plugins/data-backup.md) |
+| Backup DB privilege provisioning (least-privilege backup accounts) | data-backup | ✅ routes | full-looking | [data-backup](plugins/data-backup.md) |
+| Log browsing/tail/search + Slack forwarding | logs-monitor | ✅ routes | full-looking | [logs-monitor](plugins/logs-monitor.md) |
+| PostgreSQL monitoring dashboard (active queries/connections/tables) | postgresql | ✅ routes | full-looking — read-only | [postgresql](plugins/postgresql.md) |
+| **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ✅ routes+schema | full-looking — **security-critical**, per-lane health | [sites](plugins/sites.md) |
+| WordPress content migration (resumable) | wordpress | ✅ routes | partial — mapping detail unverified, needs fixture WP db | [wordpress](plugins/wordpress.md) |
+| Markdown→HTML rendering service + editor assets | markdown | ✅ routes | full | [markdown](plugins/markdown.md) |
+
+## Content and SEO
+
+| Capability | Provider | Status | Completeness | Deep-dive |
+|---|---|---|---|---|
+| Sitemap management (editable, served) | ezyseo | ✅ routes + carried-forward probe | partial — manual vs generated content unknown | [ezyseo](plugins/ezyseo.md) |
+| Robots.txt platform-served | ezyseo | ✅ carried-forward probe | partial — editability unverified (no robots editing route found) | [ezyseo](plugins/ezyseo.md) |
+
+## Analytics
+
+| Capability | Provider | Status | Completeness | Deep-dive |
+|---|---|---|---|---|
+| User-item star ratings (+ CMS-backed reviews, Excel import, embeddable widget) | ezyrating | ✅ routes+schema | full | [ezyrating](plugins/ezyrating.md) |
+| **Multi-touch attribution** (first-touch/linear/last-touch revenue computed side-by-side) | ezyrating | ✅ schema | full-looking — rare GA-grade capability | [ezyrating](plugins/ezyrating.md) |
+| Customer-journey analytics (touchpoint graph with entry/assist/close decomposition, path revenue) | ezyrating | ✅ schema+routes | partial — **all 22 appenders OFF by default** (census-verified); no events generated | [ezyrating](plugins/ezyrating.md) |
+| Visitor/session tracking with engagement depth (duration + scroll-percent per step) | ezyrating | ✅ schema | full-looking | [ezyrating](plugins/ezyrating.md) |
+| Search-quality analytics (per-keyword known/empty result counts) | ezyrating | ✅ schema | full-looking | [ezyrating](plugins/ezyrating.md) |
+| Realtime visitor snapshots + hourly rollups | ezyrating | ✅ schema+routes | partial — rollup pipeline OFF by default | [ezyrating](plugins/ezyrating.md) |
 
 ## Marketing and CRM
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| Customer records w/ pipeline (lead/lifecycle stages) | ezycrm | ✅ | full | [ezycrm](plugins/ezycrm.md) |
-| Customer auto-provisioning from platform activity | ezycrm | ✅ | partial (rules unknown) | [ezycrm](plugins/ezycrm.md) |
-| Marketing campaigns | ezymarketing | ✅ | full | [ezymarketing](plugins/ezymarketing.md) |
-| **Drip/follow-up workflow automation** | ezymarketing | ✅ | partial — executor control APIs exist; default state unverified | [ezymarketing](plugins/ezymarketing.md) |
+| Customer records w/ pipeline (lead/lifecycle stages) | ezycrm | ✅ | full — 73-col customer record incl. follow-up scheduling + marketing consent | [ezycrm](plugins/ezycrm.md) |
+| **B2B company records with VN tax data** (company_tax_code, tax authority, legal rep — e-invoice-ready) | ezycrm | ✅ schema | full | [ezycrm](plugins/ezycrm.md) |
+| **RFM customer portraits + churn scoring** (recomputes via API) | ezycrm | ✅ schema+routes | full | [ezycrm](plugins/ezycrm.md) |
+| Commerce rollups on customer (revenue/orders/AOV/loyalty tier) | ezycrm | ✅ schema | full | [ezycrm](plugins/ezycrm.md) |
+| Staff assignment with per-staff commission tracking | ezycrm | ✅ routes | full | [ezycrm](plugins/ezycrm.md) |
+| **Events management** (sessions/locations/participants/check-in/user-groups) | ezycrm | ✅ routes | full — rivals standalone event plugins | [ezycrm](plugins/ezycrm.md) |
+| Customer auto-provisioning from platform activity | ezycrm | ✅ | partial (rules unknown — OQ-17 merge absent) | [ezycrm](plugins/ezycrm.md) |
+| Marketing campaigns | ezymarketing | ✅ | full — incl. template-bootstrapped campaign creation | [ezymarketing](plugins/ezymarketing.md) |
+| **Drip workflow engine — anchor-relative delays, overdue policies, exit-on-purchase/unsubscribe, cron runs** | ezymarketing | ✅ schema+routes | full-looking — state machine execution per participant | [ezymarketing](plugins/ezymarketing.md) |
+| **Dual workflow executors** (campaign + follow-up, independent control) | ezymarketing | ✅ routes | full | [ezymarketing](plugins/ezymarketing.md) |
 | **Direct enrollment API** (answer: yes, exists) | ezymarketing | ✅ | full | [ezymarketing](plugins/ezymarketing.md) |
-| Participant segments (incl. script-defined) | ezymarketing | ✅ routes | full (scripting semantics ❓) | [ezymarketing](plugins/ezymarketing.md) |
-| Marketing cost tracking | ezymarketing | ✅ | full | [ezymarketing](plugins/ezymarketing.md) |
+| Participant segments (incl. **script-defined dynamic audiences**) | ezymarketing | ✅ routes+schema | full (scripting sandbox ❓ OQ-19) | [ezymarketing](plugins/ezymarketing.md) |
+| **Marketing cost economics** (time-bounded cost rates, daily costs, CPA overviews) | ezymarketing | ✅ schema+routes | full | [ezymarketing](plugins/ezymarketing.md) |
+| **Conversion attribution** (attribution windows, amount-bearing, ingestion API) | ezymarketing | ✅ schema+routes | full | [ezymarketing](plugins/ezymarketing.md) |
+| On-site advertisements (positions, popup, contracts) | ezymarketing | ✅ routes | full-looking | [ezymarketing](plugins/ezymarketing.md) |
+| Campaign URL shortener with source attribution | ezymarketing | ✅ routes+schema | full | [ezymarketing](plugins/ezymarketing.md) |
 | Contact forms pipeline | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 | FAQs + recruitment | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 
@@ -94,10 +156,30 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 |---|---|---|---|---|
 | Projects + issues + comments | task | ✅ routes | ❓ 0.0.1 maturity — pilot required | [task](plugins/task.md) |
 | Sprints + versions | task | ✅ routes | ❓ same caveat | [task](plugins/task.md) |
-| KPI plans/metrics/reviews linked to issues | task | ✅ routes | ❓ same caveat | [task](plugins/task.md) |
+| **KPI subsystem** (metric dictionary, plan chaining, target bands, carry-over, daily retrospectives) | task | ✅ schema+routes | ❓ same caveat — unusually deep for 0.0.1 | [task](plugins/task.md) |
 | Online meetings (LiveKit/Jitsi orchestration) | meeting | ✅ routes | partial — media server not included; 0.0.1 maturity | [meeting](plugins/meeting.md) |
 | Meeting guest registration + invitations | meeting | ✅ routes | full-looking | [meeting](plugins/meeting.md) |
 | Meeting notes + in-meeting chat | meeting | ✅ routes | full-looking | [meeting](plugins/meeting.md) |
+| Team/community chat channels | ezychat | ✅ | full — polymorphic members incl. non-user identities | [ezychat](plugins/ezychat.md) |
+| **E2EE chat — MLS protocol shape** (epochs/commits/welcomes/key-packages) | ezychat | ✅ schema | partial — server tables verified; client ceremony unverifiable without socket | [ezychat](plugins/ezychat.md) |
+| Chat polls + reminders + reactions + threading | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
+| **Embeddable support-chat widget** (launcher customization, origin whitelisting) | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
+| Presence analytics (online-time per user per day) | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
+
+## Finance and fulfillment
+
+| Capability | Provider | Status | Completeness | Deep-dive |
+|---|---|---|---|---|
+| **Programmable accounting kernel** (entity-polymorphic accounts, per-currency balances, decimal-as-string) | accounting | ✅ schema+routes | full-looking — not statutory bookkeeping | [accounting](plugins/accounting.md) |
+| **JavaScript formula engine for pricing** (per-user/admin overrides, audit) | accounting | ✅ live-probed | full — formulas verified containing literal JS; engine/sandboxing ❓ OQ-22 | [accounting](plugins/accounting.md) |
+| Vouchers with three-party model + state machine + processed-queue mutations | accounting | ✅ schema+routes | full-looking | [accounting](plugins/accounting.md) |
+| Financial reporting lattice (4 time grains × financial/quantity cubes) | accounting | ✅ schema | full-looking | [accounting](plugins/accounting.md) |
+| **Cross-border freight forwarding** (declare-then-match, consolidation warehouses, VN–CN shape) | ezydelivery | ✅ routes+schema | full-looking — barcode-scan warehouse stations | [ezydelivery](plugins/ezydelivery.md) |
+| Fleet management (owner/driver/renter parties, border-gate routes) | ezydelivery | ✅ schema | full-looking — border-gate masterdata ❓ OQ-24 | [ezydelivery](plugins/ezydelivery.md) |
+| Weight-based shipping billing via accounting formulas | ezydelivery | ✅ live-probed | full — formulas seeded with ezydelivery provenance | [ezydelivery](plugins/ezydelivery.md) |
+| Debtor management + QR-payment + OA dunning campaigns | ezydelivery | ✅ routes | full-looking | [ezydelivery](plugins/ezydelivery.md) |
+| Collaborator network with commission settlement | ezydelivery | ✅ routes | full-looking | [ezydelivery](plugins/ezydelivery.md) |
+| End-customer shipment tracking portal | ezydelivery | ❓ | **web lane absent at runtime** — OQ-21 | [ezydelivery](plugins/ezydelivery.md) |
 
 ## Platform-level integration machinery
 

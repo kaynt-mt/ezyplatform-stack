@@ -107,9 +107,48 @@ Dev tools: `POST .../send-fake-webhook-text-message` / `send-fake-webhook-scenar
 - **The payment-confirmation connection**: with ezypayment firing `OrderActionEvent(APPROVED)` and ezyoa shipping payment-confirmation notification handlers, the `order paid → ZNS to customer` flow is configuration + template approval, not development. This is the composition that replaces most of the notification-build estimates in infrastructure-vietnam.md.
 - **notification_channel column** on the service settings suggests per-service routing of notifications through different channels — verify exact semantics when composing.
 
+---
+
+## Programmatic surface — calling ezyoa from another plugin (official docs 12/13, mirrored)
+
+This is the developer-consumption contract, from the mirrored official docs (`official/ezyoa/12-...md`, `13-...md`) — artifact-official, not yet dev-verified end-to-end (needs a configured OA service).
+
+**Entry points:** `AdminOAServiceManager` (admin plugin runtime) / `WebOAServiceManager` (web runtime), both extending `OAServiceManager` with `getOAServiceByCode(String serviceCode)` → `org.youngmonkeys.ezyoa.service.OAService`. Service-code lookup is **case-insensitive**; services can be **cloned configurations** on top of another handling service (multiple Zalo OAs on one implementation). Returns `null` when no implementation/config exists — callers must null-check. Consumer plugins depend on `ezyoa-sdk` + `ezyoa-{admin,web}-plugin` jars via system-scope references into `${ezyplatform.home}/{admin,web}/plugins/ezyoa/lib/`.
+
+**The two-ID-spaces trap (documented officially):**
+
+| Method | Recipient identifier | Meaning |
+|---|---|---|
+| `sendMessage(recipientId, msg)` | `String recipientId` | **OA-platform id** (the Zalo/Messenger user id), NOT the internal Ezy user id |
+| `sendTemplatedMessage(userId, type, name, params)` | `long userId` | **Internal EzyPlatform user id** — ezyoa resolves the linked OA account itself |
+| `sendTemplatedNotification` (internal template) | `long userId` | internal user id |
+| `sendTemplatedNotification` (OA template mode) | `String recipientId` | OA id **or phone number** — this is the ZNS send-to-phone capability |
+
+Passing `String.valueOf(userId)` as a `recipientId` is an explicit documented anti-pattern.
+
+**Method surface on `OAService`:**
+
+- `sendMessage(recipientId, message)` — simplest form; defaults: API transport, no actor tracking, returns the raw provider response object.
+- `sendMessage(byAdminId, byUserId, transportType, recipientId, message)` — full form with actor attribution (for audit) and transport selection.
+- `sendMessage(..., medias)` — media attachments as `List<Map<String,Object>>` (e.g. `{type: image, fileName, filePath}`); media semantics are provider-dependent.
+- `sendTemplatedMessage(userId, templateType, templateName, parameters)` — resolution chain: user → linked OA account → sender for (`serviceCode`, `templateType`, `templateName`) → merge params + user info → render template → send. Returns `void`; **throws exceptions directly to the caller** (unlike event-handler sending which aggregates into result maps).
+- `sendMessageToUsers(..., recipientIds, ..., options, failedRecipientIds)` — multi-recipient; result model exposes `getSuccessCount()`/`getFailureCount()`; `failedRecipientIds` is an output collection (pass `null` to skip).
+- `sendMessageToAllUsers(message, options)` — broadcast; result exposes `getTotalSend()`/`getSuccessCount()`/`getFailureCount()`. Official guidance: **do not call inside a long-running HTTP request** when recipient counts are large; respect OA-platform rate limits.
+
+**Transport types:** `OAMessageTransportType.API` (direct OA-platform API) vs `OAMessageTransportType.EXTENSION` (routed through the **EzyConnector Chrome extension** — the browser acts as the sending channel, per docs 10/11). EXTENSION is the workaround for merchants **without Zalo Open API approval** — but requires the extension installed + environment configured; the short `sendMessage(recipientId, msg)` form always uses API.
+
+**Options:** `SendOAMessageToAllUsersOptionsModel.builder().sendToAccountsConnectedToUser(true)` — broadcast can target OA accounts that are linked to platform users only.
+
+**Inbound automation (doc 13):** implement `org.youngmonkeys.ezyoa.scenario.OATextMessageResponseScenario` and register as a singleton in the correct runtime. ezyoa handles verification, service identification, OA-user lookup/creation, conversation-channel storage, and reply sending — **the plugin scenario only builds the `OAResponseMessageModel`**. Scenarios fire only when: the webhook event is a user text message, auto-response is enabled, the OA service allows it, and the configured scenario name matches `getName()`.
+
+**Error-handling contract:** direct `OAService` calls throw exceptions to the caller (no aggregation, unlike the event-handler path). Callers own logging/retry/business-error translation. Official guidance: never leak raw OA responses or exceptions through public APIs (they may contain technical or sensitive data).
+
+**Dev-verification status of this surface:** ❓ not yet exercised on the sandbox (requires a configured OA service; ZALO_SANDBOX mode is the cheapest path — candidate for a future verification pass).
+
 ## Known gaps + open questions
 
 - End-to-end Zalo verification requires a real Zalo OA + approved app (external dependency — OQ-105 research backlog covers pricing/limits). What is verified here: the integration is genuinely Zalo-shaped, complete, and configuration-driven.
+- **Programmatic surface (OAService manager) end-to-end resolution chain** — templated-message user→OA-account resolution and EXTENSION transport fallback unverified on sandbox (see the programmatic-surface section; cheapest path: configure a ZALO_SANDBOX service and call `sendTemplatedMessage` for the seeded test user). Registered here as a named gap; fold into the next sandbox verification pass.
 - Exact event-wiring of payment-confirmation notifications (which event names, which handler registration) — one more artifact pass needed; low risk either way since both ends exist.
 - Messenger/Telegram implementation depth unverified.
 - Zalo rate-limit/retry behavior unknown — no evidence in either direction.

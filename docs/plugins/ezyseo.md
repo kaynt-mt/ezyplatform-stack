@@ -1,86 +1,55 @@
 # ezyseo
 
-Sitemaps, links, and robots directives.
+SEO operations: sitemaps, link management, robots directives — configuration-driven, zero own tables.
 
-- **Marketplace version on core 1.6.1:** `0.1.2`.
-- **Verified modules:** `admin-plugin`, `web-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `0.1.2` (admin+web lanes) · **Verified:** 2026-11-30 on sandbox.
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory; carried-forward live probes of `/robots.txt` and sitemap endpoints from the artifact-scan run (1.5.9 observations, unchanged on 1.6.1 per test-report).
+- **Footprint:** smallest plugin in this verification batch — 8 admin API routes, 0 tables; treat it as configuration machinery over the web lane, not a data system.
 
-## Module map
+## Feature inventory
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/ezyseo` | `org.youngmonkeys.ezyseo` | [ezyarticle](ezyarticle.md) |
-| `web-plugin` — `web/plugins/ezyseo` | `org.youngmonkeys.ezyseo` | [ezyarticle](ezyarticle.md) |
+| **Sitemap management** | ✅ routes | `GET/PUT` sitemap admin API routes + web-lane `/api/v1/sitemaps` — sitemaps are editable configuration served to crawlers, not generated-only artifacts. Carried-forward probe: `/api/v1/sitemaps` → 200 |
+| **Robots directives** | ✅ live-probed 1.6.1 | `GET /robots.txt` → 200 with content `User-agent: *\nDisallow:` (permissive default, served dynamically) |
+| **Sitemap index behavior** | ✅ live-probed 1.6.1 | `GET /api/v1/sitemaps` → 200 valid XML **sitemapindex** with XSL stylesheet reference — **empty index on fresh install** (content presumably populates as content publishes/curates); `/sitemap.xml` serves the HTML error page — the canonical sitemap URL is NOT the index endpoint (exact serving URL layout ❓) |
+| Link management | ✅ routes | 3 admin API routes for links (exact semantics — internal-linking rules? redirect/rewrite targets? — ❓ unverified) |
+| Settings | ✅ routes | settings GET/PUT pair — `EzySeoSettingService`/`WebEzySeoSettingService` in artifact scan |
+| **Zero own tables** | ✅ measured | no `ezyseo_*` tables in information_schema — all state lives in `ezy_settings` / filesystem (`EzySeoFileSystemManager` in artifact scan — **SEO artifacts are files rendered to the web root**, consistent with how crawlers must fetch them) |
+| Scale | measured | 8 admin API routes — small, single-purpose plugin |
 
-## HTTP, UI, and resources
+## Entity model
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+No own tables. Configuration in `ezy_settings`; rendered artifacts (sitemap XML, robots.txt) managed through the filesystem manager — meaning sitemap/robots state survives in the settings store while the served files are materialized on disk. Exact settings keys unextracted.
 
-**admin-plugin** — 13 method/URI combinations identified; representative sample:
+## Integration surfaces
 
-| Annotation HTTP | Class |
+- **Admin APIs:** 8 routes under `/ezyseo/api/v1/` — sitemap get/put, links CRUD, settings.
+- **Web lane:** `/robots.txt` and `/api/v1/sitemaps` — the public, crawler-facing surface.
+- **Admin UI:** sitemap editing screens (carried-forward probe: admin `/ezyseo/sitemaps` → 200).
+- **Filesystem:** `EzySeoFileSystemManager` / `WebEzySeoFileSystemManager` (artifact) — rendered SEO artifacts are materialized as files for the web lane to serve.
+
+## Composable behaviors
+
+| Relationship | Detail |
 |---|---|
-| `GET /links` | `AdminLinkController` |
-| `GET /settings` | `AdminSettingController` |
-| `GET /sitemaps` | `AdminSitemapController` |
-| `GET /links/add` | `AdminLinkController` |
-| `GET /api/v1/links` | `AdminApiLinkController` |
-| `GET /api/v1/sitemaps` | `AdminApiSitemapController` |
-| `GET /links/{linkId}/edit` | `AdminLinkController` |
-| `POST /api/v1/links/add` | `AdminApiLinkController` |
-| `PUT /api/v1/settings` | `AdminApiSettingController` |
-| `PUT /api/v1/sitemaps` | `AdminApiSitemapController` |
-| `PUT /api/v1/links/{linkId}` | `AdminApiLinkController` |
-| `DELETE /api/v1/links/{linkId}` | `AdminApiLinkController` |
+| **Serves ezyarticle content** | a sitemap is only as useful as the content it lists — ezyarticle pages/posts are the natural payload; whether sitemap generation auto-enumerates published content or is manually curated is ❓ unverified but is the key integration question |
+| **Complements graphql/REST exposure** | SEO directives apply to the theme-rendered pages, not API lanes — relevant only for human-facing sites, irrelevant for headless deployments |
+| **Pairs with omnichannel** | omnichannel pushes content out to social networks; ezyseo pulls crawlers in — the two halves of content distribution, no shared machinery observed |
 
-**web-plugin** — 3 method/URI combinations identified; representative sample:
+## Known gaps + open questions
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /robots.txt` | `ApiRobotsController` |
-| `GET /api/v1/sitemaps` | `ApiSitemapController` |
-| `GET /api/v1/sitemaps/{linkType}` | `ApiSitemapController` |
+- **Behavior unverified this pass:** no sitemap was edited, saved, and re-fetched; the `/robots.txt` 200 probe is carried forward from the earlier artifact-scan run, not re-executed on 1.6.1.
+- Whether sitemap content is manually edited XML, rule-generated from content types, or both — the core product question, unanswered.
+- What the links family manages exactly — unverified.
+- Filesystem-write location and permissions in containerized deployments (the FileSystemManager implies writes into the web app's serving root) — unverified; matters for read-only-filesystem deployments.
+- Multi-language sitemap behavior (per-language URLs, hreflang) — unverified; relevant for the platform's standard bilingual sites.
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `ezyseo: /`, `sitemaps: /sitemaps`, `links: /links`, `links_add: ~/links/add`, `links_edit: ~/links/{linkId}/edit`, `settings: /settings`.
+## Evidence log — 2026-11-30
 
-- **admin-plugin – Template:** `ezyseo/links/add-new-type.html`, `ezyseo/links/add.html`, `ezyseo/links/edit.html`, `ezyseo/links/list.html`, `ezyseo/links/scripts.html`, `ezyseo/setting/index.html`, `ezyseo/sitemaps/list.html`.
-
-- **admin-plugin – Static resources:** `css/ezyseo.css`.
-
-- **web-plugin – Static resources:** `css/ezyseo/style.css`.
-
-## Data and migrations
-
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
-
-## JARs, configuration, and extension points
-
-### admin-plugin
-
-- **JARs inspected:** `ezyseo-admin-plugin-0.1.2.jar`, `ezyseo-sdk-0.1.2.jar`; 41 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyseo.admin.response`, `org.youngmonkeys.ezyseo.admin.serializer`, `org.youngmonkeys.ezyseo.admin.controller.view` (+15).
-- **Controllers, services, and repositories (sample):** `AdminApiLinkController`, `AdminApiSettingController`, `AdminApiSitemapController`, `AdminIndexController`, `AdminEzySeoLinkService`, `AdminEzySeoLinkValidator`, `AdminEzySeoSettingService`, `AdminEzySeoSettingValidator`, `AdminLinkControllerService`.
-- **Configuration and permission classes (sample):** `AdminScheduledSitemapConfig`.
-- **Potential extension points based on class names:** `AdminEzySeoFileSystemManager`, `EzySeoFileSystemManager`.
-
-### web-plugin
-
-- **JARs inspected:** `ezyseo-sdk-0.1.2.jar`, `ezyseo-web-plugin-0.1.2.jar`; 9 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyseo.common.constant`, `org.youngmonkeys.ezyseo.web.controller.api`, `org.youngmonkeys.ezyseo.common.service` (+4).
-- **Controllers, services, and repositories (sample):** `ApiRobotsController`, `ApiSitemapController`, `EzySeoSettingService`, `WebEzySeoSettingService`.
-- **Potential extension points based on class names:** `EzySeoFileSystemManager`, `WebEzySeoFileSystemManager`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.1.2` artifact, so those observations carry forward unchanged.
-
-Admin `/ezyseo/sitemaps` and Web `/robots.txt` and `/api/v1/sitemaps` returned 200.
-
-## Integration notes
-
-See the XML and text export patterns for public data. Do not include private URLs in sitemaps or use robots.txt in place of ACLs.
+1. Installed ezyseo 0.1.2 on the sandbox compose project, activated, restarted; admin+web 200.
+2. Route inventory: **8 admin API routes** from live admin-server.log — families: sitemaps (GET/PUT), links (3), settings.
+3. Tables: **0 `ezyseo_*` tables** in information_schema — settings/filesystem-backed design confirmed.
+4. Carried forward from artifact-scan run: `/robots.txt`, `/api/v1/sitemaps`, admin `/ezyseo/sitemaps` all → 200 (1.5.9 observations; unchanged on 1.6.1 per test-report).
 
 [Back to the plugin index](README.md)

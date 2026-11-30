@@ -1,0 +1,210 @@
+# Maintenance playbook — upgrades, migrations, failure recovery
+
+How to safely maintain a running EzyPlatform system: upgrade plugins/core, verify data before/after, roll back when things break. Synthesized from [backup-restore](backup-restore.md), [pilot-verification](plugins/pilot-verification.md), [test-report](plugins/test-report.md), [troubleshooting](troubleshooting.md) — plus dev-verified operational facts from the sandbox program.
+
+**The sandbox-first pattern governs everything here: rehearse on a copy before touching the real system.** Every procedure below assumes you can afford to be wrong exactly once — on the rehearsal, not on production.
+
+---
+
+## 1. The core truths that shape all maintenance
+
+| Truth | Consequence |
+|---|---|
+| **The volume trap** ([backup-restore](backup-restore.md#the-volume-upgrade-trap-read-before-any-restoreupgrade)): Docker populates a named volume only on first start | Redeploying a newer image does NOT upgrade an existing instance's files. "I deployed the new version" is not evidence the new version is running — verify the runtime version |
+| Migrations run **once by filename** (`ezy_run_script_histories`) | Never edit a released migration file — it won't re-run and the edit does nothing. Add a new file. Rolling back code does NOT roll back applied SQL |
+| **Appender/processor state is operator-controlled** (dev-verified 2026-11-30) | Renewal/marketing automation does not run unless the appenders are started — `GET /api/v1/settings/data-appenders` shows `started` per processor; state persists in `ezy_settings` across restarts. After any restore/migration, re-check these |
+| **Most business automation is OFF by default** (full census 2026-11-30) | 176 appenders total, only 41 started out of the box — and the started set is almost entirely **search-index + keyword appenders** plus token renewal. Every piece of business automation — CRM portraits, analytics rollups, marketing execution, order expiry, delivery commissions — is default-OFF. See the census table below |
+| Plugins carry transitive dependency closures | Upgrading one plugin may require its dependencies present at compatible versions; activation validates the closure (HTTP 403 `projectMissingDependencies`) |
+| **Marketplace pins drift** (dev-verified: ecommerce 1.5.9→1.6.0, graphql 0.3.1→0.3.2 within one day) | The marketplace serves *latest*, not your pinned version. `install-plugins.py` correctly refuses mismatches — do not bypass this check without reading the changelog |
+
+---
+
+## 1b. The default-OFF automation census (dev-verified 2026-11-30, 176 appenders)
+
+**The single most important operational fact discovered in the deep-dive program: a fresh EzyPlatform install does almost no background automation.** What runs by default is search indexing, keyword indexing, admin-token renewal, and accounting report rollups — nothing customer-facing.
+
+**ON by default (41):** all `*_index`/`keywords` appenders (ecommerce×11, ezyarticle×5, ezyplatform×5, task×5, ezysupport×3, ezygame×2), `ezylogin_renew_admin_access_token`, `accounting_financial_report` + `accounting_quantity_report` + `accounting_account_balance_change_from_voucher`, `warehouse_product_quantity_from_operation`, `data_record_counts`, `ezyarticle_personalized_shared_feed_refill`. (The 3 ezypayment subscription appenders show started on the sandbox only because they were manually started during verification — on a fresh install they are OFF.)
+
+**OFF by default — business-critical automation that silently does nothing until started:**
+
+| Plugin | Appenders | What you lose if never started |
+|---|---|---|
+| ezypayment (3) | `process_payment_subscription_order`, `expired_payment_subscription`, `request_payment_subscription` | **all subscription renewal automation** — no renewal payment requests, no expiry processing |
+| ecommerce (21 of 32) | `expired_order`, `auto_approve_free_order`, `send_order_payment_request`, commission monthlies ×3, `delivery_orders` + index, geography indexes, `seller_commission_notification` | order expiry never fires (unpaid orders sit forever), free orders don't auto-approve, **no payment requests sent**, commissions never settle |
+| ezymarketing (all 18) | campaign/segment/ad indexes, `conversion_events`, mail-open/click incrementers, cost posters | **the entire marketing engine** — no statistics, no conversion recording, campaign counters frozen |
+| ezyrating (all 22) | journey rollups ×8 (incl. mail-click/order attribution), statistics ×6, realtime snapshots, backfills | **the entire analytics platform** — every journey/attribution table stays empty |
+| ezycrm (all 10) | `customer_portrait` + backfill + watcher + statistic, `user_event_from_order`, subscriber + notification | no RFM portrait computation, no commerce-driven customer events, no subscriber notifications |
+| ezydelivery (all 6) | seller commissions, expense-ledger entries ×2, order-code keywords, vehicle index | no commission settlement, no ledger automation |
+| ezychat (4) | `chat_reminder`, `online_history`, channel/profile indexes | scheduled reminders never fire, presence analytics empty |
+| ezymail (2) | `gmail_api_access_token_refresh`, `update_mail_recipient` | **Gmail OAuth tokens expire and mail stops sending** — the silent mail-death scenario |
+| ezyoa (3) | user/service indexes, `oa_user_message_notification` | OA message notifications undelivered |
+| meeting/ezyaccount/ezyai/misc | indexes + link appenders | degraded search/automation in those plugins |
+
+**Operational procedure — post-install activation checklist:**
+
+```
+1. GET /api/v1/settings/data-appenders  → inventory what exists
+2. For each business capability you intend to use, start its appenders:
+   PUT /api/v1/settings/data-appenders/{name}/start   → 204
+3. Persisted in ezy_settings — survives restarts (verified)
+4. Re-verify after every plugin install/upgrade/restore — new appenders
+   arrive default-OFF and restores may reset state
+```
+
+**Do NOT blindly start everything:** some appenders are backfills (one-shot historical computation), some duplicate work in setups that don't use the feature, and the commission-settlement appenders move money-adjacent state — start what your operating model actually uses, document the choice.
+
+---
+
+## 2. Pre-upgrade verification (before touching anything)
+
+**Capture the baseline — you cannot detect regression without a "before" picture:**
+
+```powershell
+# 1. version inventory — what is actually running (not what you think is running)
+# runtime version, not image tag:
+docker compose exec -T ezyplatform sed -n 's/^ezyplatform\.version=//p' /app/ezyplatform/settings/platform.properties
+# per-plugin installed versions:
+docker compose exec -T ezyplatform bash -lc 'for d in admin/plugins/*/ web/plugins/*/; do echo "$d: $(grep ^version= $d/module.properties 2>/dev/null | cut -d= -f2)"; done'
+
+# 2. migration state
+echo "SELECT module_name, COUNT(*), MAX(created_at) FROM ezy_run_script_histories GROUP BY module_name;" | docker compose exec -T mysql bash -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -N 2>/dev/null'
+
+# 3. appender states (which processors are running)
+curl.exe -s -H "Authorization: Bearer $token" "http://<admin>/api/v1/settings/data-appenders?size=200" | python -c "import sys,json; [print(x['name'],x['started']) for x in json.load(sys.stdin)]"
+
+# 4. data baseline — row counts of business-critical tables
+echo "SELECT 'orders', COUNT(*) FROM ecommerce_orders UNION SELECT 'users', COUNT(*) FROM ezy_users UNION SELECT 'subscriptions', COUNT(*) FROM ezypayment_payment_subscriptions;" | docker compose exec -T mysql bash -lc 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -N 2>/dev/null'
+
+# 5. fresh backup — database + volume, matched pair (procedure in backup-restore.md)
+```
+
+---
+
+## 3. Plugin upgrade procedure
+
+### Sandbox-first rehearsal (the pattern)
+
+1. **Rehearse on a copy**: restore the production backup onto a scratch compose project (procedure in backup-restore.md §4 — isolated sandbox). This copy is disposable.
+2. Perform the upgrade on the copy first. Record every step and every anomaly.
+3. Only then repeat on the real system, with the rehearsal notes in hand.
+
+### The upgrade itself
+
+For a marketplace plugin (e.g. ezypayment 0.2.5 → newer):
+
+```
+1. Read the changelog if one exists (marketplace project page). If no
+   changelog exists, treat the upgrade as higher-risk: inspect the new
+   artifact's migration scripts before installing.
+2. Upload/install the new version through the admin installer or cli.sh.
+   - Versioned upgrades do NOT need deactivate/delete first (pilot-verification §3)
+   - NEVER re-upload the same version expecting changes — same-version uploads
+     do not replace installed JARs (pilot-verification evidence)
+3. Activation is asynchronous. Poll ALL of these before declaring success:
+   - admin/plugins|web/plugins/<name>/module.properties shows the new version
+   - startup logs registered the expected routes (grep 'add mapping uri')
+   - new migrations appear in ezy_run_script_histories exactly once
+   - the plugin's smoke routes return expected results
+4. Verify data survival: row counts from step-4 baseline unchanged (or
+   intentionally changed); spot-check critical rows render correctly
+5. Re-check appender states — upgrades may register new processors
+   (default-off) or reset states
+```
+
+### Plugin update failure modes (from pilot-verification + test-report + sandbox evidence)
+
+| Failure mode | Signature | Response |
+|---|---|---|
+| Same-version upload silently no-ops | version unchanged in module.properties despite "successful" upload | always bump version; this is platform behavior, not a bug you can fix |
+| Migration fails mid-chain | plugin tables missing columns; startup errors in admin-server.log | restore backup; fix migration; retry on copy. Never hand-edit applied migrations forward |
+| Dependency validation fails | HTTP 403 `projectMissingDependencies: X` at activation | install/activate dependencies first, in order — the platform validates the transitive closure |
+| Parallel Admin/Web startup race | missing-table errors in first-boot logs, requests fail transiently | wait for both lanes fully up, retry — test-report documents this as a first-boot artifact, not corruption |
+| CLI download intermittent failure | `NoSuchFileException` for `.zip.downloading` | retry CLI, or use admin-route install with verified signature — do NOT use Upload Project (no signature verification) |
+| Theme cache desync after switching | stale theme active flags in `.runtime` cache | the installer script handles this; manually: clear cache entries for themes without modules |
+| Plugin routes 404 despite "active" | plugin activated but platform not restarted | activation requires restart — `docker compose restart ezyplatform`, wait for both lanes |
+| Mount-prefix confusion | `/api/v1/x` returns HTML error page but everything looks correct | the API actually lives at `/<plugin>/api/v1/x` — dev-verified across ezypayment, ezyoa, ezymarketing, ezymail, ezycrm, task, meeting; check the deep-dive for the correct prefix |
+
+---
+
+## 4. Core version upgrade procedure
+
+Core upgrades differ from plugin upgrades: the binaries live in the volume.
+
+```
+1. Full backup (database + volume, matched pair) — non-negotiable
+2. Rehearse restore + upgrade on the copy FIRST
+3. The in-app upgrade path: the platform ships staged core updates —
+   POST /api/v1/platform/install applies a staged update
+   (ezy-plugin.py documentation; verify current procedure against the
+   official docs for your target version)
+4. The volume rule applies: if you upgrade by swapping images, existing
+   volumes keep old binaries — the runtime version check in up.sh exists
+   precisely to catch this (version mismatch = warning, not silent success)
+5. After upgrade: full verification pass — versions, migrations, appenders,
+   data baseline, plus a behavior smoke pass over business-critical flows
+   (login, one order, one admin operation)
+```
+
+---
+
+## 5. Rollback paths — honest assessment
+
+| What broke | Rollback path | Caveats |
+|---|---|---|
+| Plugin code (no new migrations applied) | reinstall older ZIP + restart | verify version in module.properties after |
+| Plugin code + migrations applied | **database restore required** — reinstalling the old ZIP does not un-apply SQL | this is why pre-upgrade backup is non-negotiable; migrations are one-way |
+| Core upgrade | full restore of the matched backup pair onto wiped volumes | the most expensive rollback; rehearsal is the mitigation |
+| Data corruption without structural change | targeted SQL repair OR selective table restore | requires knowing exactly what changed — another reason for the row-count baseline |
+
+**The rollback rule:** you can only roll back to a state you actually captured. Backup + version inventory + migration history + appender states + row counts = the minimum capturable state.
+
+---
+
+## 6. Backup verification (a backup you never restored is not a backup)
+
+From backup-restore.md and pilot-verification §4, verified practice:
+
+- **Test restore quarterly** onto an isolated compose project: new empty volumes, extract volume archive before first platform start, start MySQL alone, load dump, then start platform.
+- Verify after restore: plugin versions, migration rows, login behavior, media bytes (media needs the matched DB+volume pair — either alone is insufficient), encrypted settings readable (encryption-keys.txt is in the volume — lose it and encrypted data is dead even with a perfect DB backup).
+- Backups contain password hashes, tokens, private media — treat as sensitive material: outside git, access-controlled, encrypted at rest.
+
+---
+
+## 7. Post-maintenance verification checklist
+
+```
+[ ] runtime version matches target (platform.properties, not image tag)
+[ ] every plugin's module.properties version matches expectation
+[ ] ezy_run_script_histories: new migrations exactly once, no missing chain entries
+[ ] appender states match pre-maintenance baseline (or intended changes)
+[ ] row counts match baseline (or intended changes explained)
+[ ] smoke: admin login, one web-user login, one business-critical read,
+    one business-critical write in a test record
+[ ] logs: no new ERROR/BeanCreation failures in admin-server/web-server
+[ ] for payment-relevant systems: appenders actually processing —
+    check page_token advancement in ezy_settings over time, not just started=true
+```
+
+---
+
+## 8. Operational health monitoring (dev-verified failure modes)
+
+The silent-failure risks worth monitoring, from infrastructure-vietnam §8.6 + sandbox verification:
+
+| Risk | Detection |
+|---|---|
+| Automation appenders silently stopped | periodic check of `/api/v1/settings/data-appenders` — alert on `started=false` for processors you depend on. **Verified default-off**: ezypayment's 3 renewal appenders, marketing executors; ezylogin token renewal is on by default |
+| Appenders running but stuck | watch `*_appender_page_token` values in `ezy_settings` — they carry `updatedAt`; a stuck processor shows a frozen timestamp |
+| Mail silently unconfigured | send-test-mail endpoint exists per provider (`POST /ezymail/api/v1/settings/mail-delivery-services/{code}/send-test-mail`) — use it in ops checks; verified risk: no startup warning when mail is unconfigured |
+| Webhook ingress silent failure | payment verify endpoint logs `paymentVerifyCallIp`/`paymentVerifiedCount` meta — monitor these counters when reconciliation is live |
+| ezysupport host-control surface exposure | the nginx/certbot/crontab APIs exist — verify admin role granularity restricts them (OQ-007 open) before granting broad admin access |
+
+---
+
+## 9. Maintenance-relevant verified facts quick reference
+
+- Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).
+- Response access tokens in ezylogin register/login are **masked** — automation cannot scrape them; use the token-fetch endpoint with password confirmation or manage tokens via the admin API.
+- `graphql.packages_to_scan` default covers ezyarticle+ecommerce web controllers — adding graphql to an instance **changes the exposed web API surface** (storefront APIs appear). Treat installing graphql as an attack-surface-relevant change, not just an additive feature.
+- ecommerce migrations chain is 100+ scripts — long migration chains mean first-boot-after-upgrade takes minutes; do not kill the container during it.
+- Web-user activation requires email by default; on instances without working mail, users cannot activate — mail configuration is a prerequisite for user-facing launch, verified in the sandbox (testuser stayed INACTIVATED until manually activated).

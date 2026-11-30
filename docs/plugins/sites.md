@@ -1,80 +1,61 @@
 # sites
 
-Server management and site configuration.
+Multi-node/multi-server fleet management — a registry of EzyPlatform server nodes with heartbeat monitoring, lane-level health status, and **HTTP + socket proxying** across nodes.
 
-- **Marketplace version on core 1.6.1:** `0.0.4`.
-- **Verified modules:** `admin-plugin`, `web-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
+- **Method:** dev-first; complete endpoint extraction + schema analysis.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/sites` | `org.youngmonkeys.sites` | Not declared |
-| `web-plugin` — `web/plugins/sites` | `org.youngmonkeys.sites` | Not declared |
+| Server/node registry | ✅ routes+schema | `GET /servers` + `POST /servers/add` + `PUT/DELETE /servers/{id}`; table `sites_servers` with `node_id`, `node_name`, `host`/`public_host`, `server_type` (default `NODE`), `url`, `version` |
+| **Per-lane health tracking** | ✅ schema | separate `admin_status`/`web_status`/`socket_status` columns + `last_heartbeat_at` — the registry tracks each lane of each node independently (a node can be admin-up but socket-down) |
+| **Heartbeat monitoring loop** | ✅ routes | `PUT /settings/server-heartbeat/start` + `.../stop` — a controllable background heartbeat scheduler |
+| **Cross-node HTTP proxying** | ✅ routes | `GET/POST/PUT/DELETE /nodes/{nodeId}/servers/{serverType}/proxy` — **the admin can proxy arbitrary HTTP calls to another node** — cross-node operations from one admin surface |
+| **Socket proxying** | ✅ routes | `POST /nodes/{nodeId}/socket-proxy` + `GET/PUT /socket-proxy/permissions` — socket traffic can route across nodes, with a permission model controlling what's allowed |
+| Settings | ✅ routes | `GET/PUT /settings` |
 
-## HTTP, UI, and resources
+## Complete endpoint inventory — 15 admin API routes
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+All under `/sites/api/v1/`:
 
-**admin-plugin** — 17 method/URI combinations identified; representative sample:
+| Cluster | Method+Path | Purpose |
+|---|---|---|
+| Servers | `GET /servers` · `POST /servers/add` · `PUT/DELETE /servers/{id}` | fleet registry CRUD |
+| HTTP proxy | `GET/POST/PUT/DELETE /nodes/{nodeId}/servers/{serverType}/proxy` | forward any HTTP verb to a node+lane |
+| Socket proxy | `POST /nodes/{nodeId}/socket-proxy` | forward socket messages |
+| Proxy security | `GET/PUT /socket-proxy/permissions` | what socket-proxying may do — **security boundary config** |
+| Heartbeat | `PUT /settings/server-heartbeat/start` `/stop` | monitoring loop control |
+| Settings | `GET/PUT /settings` | plugin configuration |
 
-| Annotation HTTP | Class |
-|---|---|
-| `GET /servers` | `AdminSiteServerController` |
-| `GET /settings` | `AdminSettingController` |
-| `GET /api/v1/nodes/{nodeId}/servers/{serverType}/proxy` | `AdminApiSiteServerProxyController` |
-| `GET /api/v1/servers` | `AdminApiSiteServerController` |
-| `GET /api/v1/settings` | `AdminApiSettingController` |
-| `GET /api/v1/socket-proxy/permissions` | `AdminApiSocketProxyPermissionController` |
-| `POST /api/v1/nodes/{nodeId}/servers/{serverType}/proxy` | `AdminApiSiteServerProxyController` |
-| `POST /api/v1/nodes/{nodeId}/socket-proxy` | `AdminApiSocketProxyController` |
-| `POST /api/v1/servers/add` | `AdminApiSiteServerController` |
-| `PUT /api/v1/nodes/{nodeId}/servers/{serverType}/proxy` | `AdminApiSiteServerProxyController` |
-| `PUT /api/v1/servers/{id}` | `AdminApiSiteServerController` |
-| `PUT /api/v1/settings` | `AdminApiSettingController` |
-| `PUT /api/v1/settings/server-heartbeat/start` | `AdminApiSettingController` |
-| `PUT /api/v1/settings/server-heartbeat/stop` | `AdminApiSettingController` |
-| `PUT /api/v1/socket-proxy/permissions` | `AdminApiSocketProxyPermissionController` |
-| `DELETE /api/v1/nodes/{nodeId}/servers/{serverType}/proxy` | `AdminApiSiteServerProxyController` |
-| `DELETE /api/v1/servers/{id}` | `AdminApiSiteServerController` |
+Admin-only; no web lane.
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `sites: /`, `servers: /servers`, `settings: /settings`.
+## Entity model — 1 table (14 cols)
 
-- **admin-plugin – Template:** `sites/servers/list.html`, `sites/settings/index.html`.
+**`sites_servers`**: `id` PK · `node_id` (indexed) + `node_name` (indexed) — node identity · `host`/`public_host` — internal vs external addressing · `server_type` (indexed, default `NODE`) — node role taxonomy · `url` · `version` — running core version per node · **`admin_status`/`web_status`/`socket_status`** — per-lane health · `last_heartbeat_at` · timestamps.
 
-- **admin-plugin – Static resources:** `sites/css/style.css`.
+Relationships: standalone registry — no FK-style links to other plugins; nodes are external platform instances.
 
-## Data and migrations
+## Integration surfaces + composable behaviors
 
-- **Table in the DDL package (1):** `sites_servers`.
-- **Class with JPA Entity/MappedSuperclass (1):** `SiteServer`.
-- **SQL admin-plugin (3 files):** `resources/scripts/scripts.sql`, `resources/scripts/alter_servers_node_statuses.sql`, `resources/scripts/alter_servers_public_host.sql`.
+- The proxy endpoints make this the **control plane for multi-instance deployments**: central admin can reach any node's admin/web/socket lanes through one authenticated surface.
+- **Security-critical:** cross-node proxying with configurable permissions — the permission settings are the boundary preventing lateral movement if one node is compromised. Treat `/socket-proxy/permissions` as sensitive as [ezysupport](ezysupport.md)'s nginx control.
+- Composes with [data-backup](data-backup.md)'s client-fleet backup model: sites manages the fleet live, data-backup protects it.
 
-## JARs, configuration, and extension points
+## Known gaps
 
-### admin-plugin
+- Server-type taxonomy beyond `NODE` — unextracted ❓.
+- Heartbeat mechanism detail (does the central node ping, or do nodes self-report?) — `last_heartbeat_at` exists but direction unverified ❓.
+- Proxy auth propagation — how credentials flow when proxying (does the target node trust the proxying node? token forwarding?) — security-critical, unverified ❓ OQ candidate.
+- Socket-proxy permission granularity — unextracted ❓.
 
-- **JARs inspected:** `sites-admin-plugin-0.0.4.jar`, `sites-sdk-0.0.4.jar`; 71 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.sites.admin.appender`, `org.youngmonkeys.sites.admin.config`, `org.youngmonkeys.sites.admin.controller.api` (+26).
-- **Other library JARs:** `ezyfox-server-java-client-1.3.2.jar`.
-- **Controllers, services, and repositories (sample):** `AdminApiSettingController`, `AdminApiSiteServerController`, `AdminApiSiteServerProxyController`, `AdminApiSocketProxyController`, `AdminApiSocketProxyPermissionController`, `AdminPaginationSiteServerRepository`, `AdminPaginationSiteServerService`, `AdminSettingController`, `AdminSiteServerController`.
-- **Potential extension points based on class names:** `AdminServerPropertiesUpdatedEventHandler`.
+## Evidence log — 2026-11-30
 
-### web-plugin
-
-- **JARs inspected:** `sites-sdk-0.0.4.jar`, `sites-web-plugin-0.0.4.jar`; 29 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.sites.constant`, `org.youngmonkeys.sites.converter`, `org.youngmonkeys.sites.entity` (+9).
-- **Controllers, services, and repositories (sample):** `PaginationSiteServerRepository`, `PaginationSiteServerService`, `SiteServerRepository`, `SiteServerService`, `WebPaginationSiteServerRepository`, `WebPaginationSiteServerService`, `WebSiteServerRepository`, `WebSiteServerService`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-Sites 0.0.4 was statically inspected from its 1.6.1 Marketplace ZIP, which now ships a new `web-plugin` lane (29 classes, no HTTP endpoints) alongside the admin lane. The route observations below were recorded in the 1.5.9 sandbox run and carry forward: Admin `/sites/servers` and `/sites/settings` returned 200. No new site or host was created.
-
-## Integration notes
-
-See host configuration and multi-site operations. Keep deployment configuration separate from business authorization policy.
+1. Complete route extraction: 15 admin API routes, 0 web-lane.
+2. Schema extraction: `sites_servers` 14 columns (full column list above) from sandbox information_schema.
+3. Zero fatal startup errors.
 
 [Back to the plugin index](README.md)

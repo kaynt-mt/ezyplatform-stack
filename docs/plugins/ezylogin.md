@@ -1,44 +1,126 @@
 # ezylogin
 
-Authentication and identity: registration, login, 2FA, OAuth2/SSO (both client and **server**), tokens, sessions.
+Authentication and identity — registration, login, **two full OAuth2/OIDC authorization servers** (one for users, one for admins), inbound SSO client federation, 2FA (email + authenticator app, both user and admin), geo-aware session management, CLI device flow, token lifecycle.
 
 - **Marketplace version on core 1.6.1:** `0.4.8` · **Verified:** 2026-11-30 on sandbox (deps ezyarticle, ezymail).
-- **Method:** dev-first — including a live register+login flow.
+- **Method:** dev-first — including a live register+login flow; complete endpoint extraction from runtime registrations; entity model from sandbox `information_schema`.
+
+> **Headline:** ezylogin is not a login form plugin — it is a **complete identity provider**. Both the user lane and the admin lane expose full OIDC discovery (`/.well-known/openid-configuration` + `/jwks.json`), authorization-code flow with PAR (pushed authorization requests), introspect/revoke/userinfo/logout, and a consent screen. External applications can federate against an EzyPlatform instance exactly as they would against Keycloak or Auth0.
+
+---
 
 ## Feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Registration + login | ✅ live-tested | `POST /ezylogin/api/v1/register` → 200 with accessToken fields; `POST /login` → 200. **Response tokens are masked** (`***...suffix`) — the real token must be taken from the login flow's cookie session or the DB; plan automation accordingly |
-| Email activation flow | ✅ | `activationRequired:true` in `/login/settings` by default; `POST /resend-activation-email`; activation required before token becomes ACTIVATED (observed: fresh user token `INACTIVATED` until user activated) |
-| **2FA** | ✅ routes | `/2fa/email-code`, `/2fa/verify`, `/2fa/cancel` — email-code two-factor built in |
-| Password recovery | ✅ routes | `/forgot-password`, `/reset-password` |
-| **Token lifecycle** | ✅ routes | `PUT /access-token/renew`, `DELETE /access-tokens` (partially answering OQ-011 — renewal/revocation exist), `GET /access-token/fetch-to-cookie`, `GET /socket-access-token` |
-| **SSO/OAuth2 client** | ✅ routes | `GET /{providerName}/oauth20-url`, `/{providerName}/sso-url` — pluggable external providers (Facebook settings seen in admin UI) |
-| **OAuth2 server (the platform AS an identity provider!)** | ✅ routes | admin-lane: `/ezylogin/sso/admin/oauth2/authorize`, `/token`, `/introspect`, `/jwks`, `/userinfo`, `/par`, `/revoke`, `/logout` — **a complete OAuth2/OIDC authorization server**. Plus user-side client management `/sso/user/clients/{clientId}` CRUD + redirect-uris. This means other applications can federate identity against an EzyPlatform instance — a major architectural surface |
-| **CLI token flow** | ✅ route | `POST /cli/token` — the device-authorization-style flow the ezy-* skills use (browser-approve → CLI receives token) |
-| Anonymous registration | ✅ route | `/anonymous/register` — guest-account pattern |
-| Open registration | ✅ route | `/open-register` — registration without full profile requirements |
-| Session management | ✅ routes | `/login/user-sessions` + per-session logout; `allowLogoutOtherDevicesOnLogin` setting observed in login/settings response |
-| Admin token management | ✅ verified earlier | named tokens with type/status, auto-renewal appender `ezylogin_renew_admin_access_token` observed STARTED in the data-appenders list |
-| Scale | measured | 6 tables, 43 admin API routes, 84 total admin routes |
+| Registration + login | ✅ live-tested | `POST /ezylogin/api/v1/register` → 200; `POST /login` → 200. **Response tokens are masked** (`***...suffix`) — real tokens come from the cookie session or DB; plan automation accordingly |
+| Email activation flow | ✅ live-tested | `activationRequired:true` in `/login/settings`; fresh user token INACTIVATED until activated; `POST /resend-activation-email` |
+| Registration variants | ✅ routes | `/register` (standard), `/open-register` (reduced requirements), `/anonymous/register` (guest pattern) + `POST /users/contains` (pre-check availability) |
+| Password recovery | ✅ routes | `/forgot-password` + `/reset-password` |
+| **2FA — users** | ✅ routes | email code (`/users/me/2fa/email/send-code` `/enable` `/disable`) + **authenticator app TOTP** (`/users/me/2fa/authenticator-app/setup` `/enable` `/disable`); login-time `/2fa/email-code` `/2fa/verify` `/2fa/cancel`; qrcode.min.js asset ships for TOTP setup display |
+| **2FA — admins** | ✅ routes | mirror surface under `/admins/me/2fa/...` + admin-enforced `/admins/{username}/2fa` DELETE (admin resets another admin's 2fa) |
+| **OAuth2/OIDC server — user lane** | ✅ routes | `/sso/user/oauth2/authorize` `/token` `/introspect` `/jwks` `/userinfo` `/par` `/revoke` `/logout` + `/.well-known/openid-configuration` + `/.well-known/jwks.json` + consent pages (`/sso/user/consent` + `/consent/approve`) — **full modern OIDC including PAR** |
+| **OAuth2/OIDC server — admin lane** | ✅ routes | the same complete surface under `/sso/admin/` — **administrative identity federates separately from end-user identity** — correct security architecture |
+| OAuth client management | ✅ routes+schema | `/sso/user/clients` CRUD + per-client `redirect-uris` management (GET/POST/DELETE) + `sso/user/audit-logs`; tables `oauth20_client_ids` (14 cols: client_type, approval_prompt, application_type, owner_type/owner_id — polymorphic client ownership) + `oauth20_client_id_redirect_uris` |
+| **Inbound SSO client federation** | ✅ routes | `GET /{providerName}/oauth20-url` `/sso-url` + `/callback/{providerName}` + `/sso/callback/{providerName}`; admin UI settings pages exist for **google + facebook + ezyplatform** providers — the platform can delegate login outward AND serve identity inward |
+| Admin SSO | ✅ routes | `settings/admin-sso-providers/save` + per-provider PUT/DELETE + `/admin-sso/context` — staff can log into admin via external IdP |
+| **CLI device flow** | ✅ routes | `POST /cli/token` + `/cli/me/token` + `/cli/authorize` + `/cli/authorize/approve` — device-authorization-style: browser-approve → CLI receives token (what the ezy-* skills use) |
+| **Session management with geo tracking** | ✅ routes+schema | `user_sessions` table: `ip_address, user_agent, login_device_id/type/name, login_country_code, login_location, login_latitude/longitude/accuracy` — **per-session device+geo fingerprinting**; `/user-sessions` list + `/logout` + `/{id}/logout` + `/user-session/revoked-reason` + `revoked_reason`/`revoked_at` columns; `allowLogoutOtherDevicesOnLogin` setting |
+| Token lifecycle | ✅ routes | `PUT /access-token/renew` + `DELETE /access-tokens` + `GET /access-token/fetch-to-cookie` + `/socket-access-token` (dedicated socket auth); admin tokens `/admin-access-tokens` CRUD + `/details` + `allow-auto-renewal-access-token` per-admin |
+| JWT key management | ✅ routes | `PUT /settings/jwt` + `POST /settings/jwt/private-key/random` — key rotation support built in |
+| **SSO audit logs** | ✅ routes | `GET /sso/user/clients` + `/sso/user/audit-logs` — federation activity is auditable |
+| Login confirm step | ✅ routes | `POST /login/confirm` — additional confirmation flow (device verification shape) |
+| Scale | measured | 143 route lines total (incl. static assets), 6 tables, 66 columns |
+
+### What ezylogin does NOT do / gaps
+
+| Gap | Status |
+|---|---|
+| Token scope granularity model | ❓ scope semantics of user tokens undocumented — OQ-011 residual |
+| Social providers beyond google/facebook/ezyplatform | ❓ settings pages exist for those three; others unknown |
+| Password policy enforcement (strength/expiry) | ❓ unextracted |
+| Account lockout / brute-force protection | ❓ no explicit endpoints; behavior unverified — security-relevant OQ candidate |
+
+---
+
+## Complete endpoint inventory
+
+143 route lines total. Grouped below (static assets omitted: css/js/images/svg ×7 files, GET+HEAD).
+
+### End-user auth API (`/ezylogin/api/v1/`) — 44
+
+| Cluster | Routes |
+|---|---|
+| Registration | `POST /register` `/open-register` `/anonymous/register` · `POST /users/contains` |
+| Login | `POST /login` `/login/confirm` · `GET /login/settings` · `POST /login/user-sessions` `.../{userSessionId}/logout` |
+| Password | `POST /forgot-password` `/reset-password` `/resend-activation-email` |
+| User 2FA | `GET /users/me/2fa` · `POST .../2fa/email/send-code` `/enable` `/disable` · `POST .../2fa/authenticator-app/setup` `/enable` `/disable` · login-time `POST /2fa/email-code` `/2fa/verify` `/2fa/cancel` · admin reset `DELETE /users/{username}/2fa` |
+| Tokens | `GET /access-token/fetch-to-cookie` · `PUT /access-token/renew` · `DELETE /access-tokens` · `GET /socket-access-token` |
+| Sessions | `GET /user-sessions` · `POST /user-sessions/logout` `/{id}/logout` · `GET /user-session/revoked-reason` |
+| Inbound SSO | `GET /{providerName}/oauth20-url` `/sso-url` |
+| CLI | `POST /cli/token` `/cli/me/token` |
+| OIDC client mgmt (user) | `GET /sso/user/audit-logs` · `POST /sso/user/clients` · `GET/PUT/DELETE /sso/user/clients/{clientId}` · `GET/POST .../redirect-uris` · `DELETE .../redirect-uris/{redirectUri}` |
+
+### Admin auth API — 21
+
+`GET/POST /admin-access-tokens` `[/add]` · `PUT/DELETE .../{id}` · `POST .../{id}/details` · `GET /admin-sso/context` · `GET /admins/me/2fa` + email/authenticator-app setup-enable-disable mirror · `DELETE /admins/{username}/2fa` · `PUT /admins/{username}/allow-auto-renewal-access-token` · settings: `PUT /settings/admin-sso` `/auth20` `/jwt` `/regular` `/sso` `/oauth20/save` `/{providerName}` + DELETE · `POST /settings/jwt/private-key/random` · provider admin: `PUT /settings/admin-sso-providers/save` + `{providerName}` PUT/DELETE · `PUT /settings/user-sso-providers/save` + same · `PUT /settings/allow-login-by-fields` `/register-required-fields`
+
+### OIDC server — user lane (`/ezylogin/sso/user/`) — 11
+
+`GET /.well-known/openid-configuration` `/.well-known/jwks.json` · `GET /oauth2/authorize` · `POST /oauth2/token` `/introspect` `/par` `/revoke` · `GET /oauth2/userinfo` `/jwks` `/logout` · `GET /consent` + `POST /consent/approve`
+
+### OIDC server — admin lane (`/ezylogin/sso/admin/`) — 12
+
+Same complete surface + `GET /sso/admin/login` (the federated admin login entry) + `GET /sso/admin/callback/{providerName}`.
+
+### SSO callbacks + UI — 8
+
+`GET /callback/{providerName}` `/sso/callback/{providerName}` · `GET /cli/authorize` + `POST /cli/authorize/approve` · admin UI pages `/ezylogin/oauth20-client-ids` `[/add]` `/{id}` `/edit` · settings pages ×8 (regular/sso/oauth20/google/facebook/ezyplatform/admin-sso/sso-providers)
+
+---
+
+## Entity model — 6 tables (66 cols)
+
+**`ezylogin_user_sessions`** (21 cols) — the session record: `user_type/user_id` polymorphic identity, `access_token_id` + **`access_token_hash`** (tokens hashed at rest — correct), full device fingerprint (`login_device_id/type/name`, `user_agent`), **geo** (`login_country_code/location/latitude/longitude/accuracy`), `revoked_reason`/`revoked_at`. → Sessions are first-class security objects, not just token rows.
+
+**`ezylogin_oauth20_client_ids`** (14) — registered OIDC clients: `target`, `client_type`, `approval_prompt`, `application_type`, `application_id`, polymorphic ownership (`owner_type/owner_id` — clients can belong to users or other entities).
+
+**`ezylogin_oauth20_client_id_redirect_uris`** (5) — per-client redirect URI whitelist.
+
+**`ezylogin_oauth20_users`** (8) — federated-user records per client: `oauth20_client_id` + `admin_id`/`user_id` + `code` — tracks which platform identities have authorized which clients (the consent state).
+
+**`ezylogin_oauth20_user_access_tokens`** / **`_refresh_tokens`** (10 each) — issued token material: `token` + `oauth20_client_id` + `oauth20_user_id` + expiry (`expired_in_seconds`, `expired_at`); refresh tokens carry the authorization `code` linkage.
+
+**Relationships:** client 1—N redirect-uris; client 1—N oauth_users; oauth_user 1—N access/refresh tokens. User sessions link to `access_token_id` (core token table). All logical references, platform-standard no-FK style.
 
 ## Integration surfaces
 
-- **Web APIs** under `/ezylogin/api/v1/` — the end-user auth surface for any client.
-- **Admin APIs** under `/ezylogin/api/v1/` (admin lane) — provider settings, OAuth client registrations, token administration.
-- **OAuth2/OIDC server endpoints** — federation surface: external apps can use an EzyPlatform instance as their identity provider. Jwks/par/introspect present → modern OIDC feature level.
+- **OIDC discovery** — standard `.well-known` endpoints mean off-the-shelf OIDC client libraries can integrate without custom code.
+- **CLI device flow** — `cli/authorize` browser-approval pattern; the automation-friendly path (used by ezy CLI/skills).
+- **Inbound federation** — google/facebook/ezyplatform providers configurable; admin SSO separate.
+- **JWT settings** — key rotation endpoint supports operational key hygiene.
+- **Events:** `ezylogin_renew_admin_access_token` appender verified STARTED by default (token auto-renewal active).
+
+## Composable behaviors
+
+- **The identity substrate for everything**: every plugin's user-auth APIs depend on ezylogin sessions/tokens. Web user tokens observed TTL ~7 days.
+- **ezyaccount** builds org membership on top of ezylogin identities.
+- **Cross-instance federation**: the OIDC server + the `ezyplatform` inbound provider means **one EzyPlatform instance can be the identity provider for other EzyPlatform instances** — the federation pattern for multi-instance operators (composes with `sites` fleet management).
+- Socket lane authentication has a dedicated token type (`/socket-access-token`) — realtime services auth through ezylogin.
 
 ## Known gaps
 
-- OQ-011 residual: exact token scopes model for user tokens — routes exist; scope semantics undocumented.
-- Which external OAuth providers have ready configurations — Facebook seen; others unverified.
+- Token scope model (OQ-011 residual) — what scopes/claims user tokens carry.
+- Brute-force protection / lockout — no evidence either way; security-relevant ❓.
+- Password policy — unextracted ❓.
+- Geo data source for login_location (ip resolution service?) — unextracted ❓.
 
 ## Evidence log — 2026-11-30
 
-1. Live registration: `POST /ezylogin/api/v1/register` → 200, token status INACTIVATED; after DB activation (sandbox shortcut), login → ACTIVATED token.
-2. `/ezylogin/api/v1/login/settings` → `{"activationRequired":true,"allowLogoutOtherDevicesOnLogin":true,...}`.
-3. Route inventory from live web/admin logs (all routes above).
-4. `ezylogin_renew_admin_access_token` appender observed in STARTED state (one of the few on-by-default appenders).
+1. Live registration: `POST /ezylogin/api/v1/register` → 200, token INACTIVATED; DB-activated (no SMTP in sandbox), login → ACTIVATED; response tokens masked.
+2. `/login/settings` → `{"activationRequired":true,"allowLogoutOtherDevicesOnLogin":true}`.
+3. Complete route extraction: 143 route lines incl. both OIDC server surfaces with `.well-known` discovery.
+4. Schema extraction: 6 tables / 66 cols — session geo-fingerprinting + hashed token storage confirmed.
+5. `ezylogin_renew_admin_access_token` appender STARTED by default.
 
 [Back to the plugin index](README.md)
