@@ -265,7 +265,7 @@ what changes is *how much code it takes*. This section re-baselines each layer.
 
 | Federation need | What this doc originally said | What actually exists today |
 |---|---|---|
-| Instance-to-instance event transport | Custom plugin publishing to Kafka + consumers, or custom signed HTTP relay | **GraphQL plugin's system endpoints (outbound webhooks) + `/api/v1/system-event` (inbound whitelisted event bridge)** — the platform's documented microservices mechanism. Outbound: `graphql_webhooks` table rows carry `event_name`, `endpoint_url`, per-endpoint bearer token encrypted at rest; the relay POSTs event payloads to each active endpoint. Inbound: whitelisted event names routed to handlers. **Pairing them across two instances = a working event channel with zero custom code.** Limits: fire-and-forget delivery (no outbox/retry); whitelist management is manual; receiver-side handlers must exist |
+| Instance-to-instance event transport | Custom plugin publishing to Kafka + consumers, or custom signed HTTP relay | **GraphQL plugin's system endpoints (outbound webhooks) + `/api/v1/system-event` (inbound whitelisted event bridge)** — the platform's documented microservices mechanism. Outbound: `graphql_webhooks` table rows carry `event_name`, `endpoint_url`, per-endpoint bearer token encrypted at rest; the relay POSTs event payloads to each active endpoint. Inbound: whitelisted event names routed to handlers. **Pairing them across two instances = a working event channel with zero custom code.** *(Corrected path: the inbound bridge is `/graphql/api/v1/system-event`, admin-lane-only — verified in [plugins/graphql.md](plugins/graphql.md); the unprefixed `/api/v1/system-event` is a mirrored-docs artifact.)* Limits: fire-and-forget delivery (no outbox/retry); whitelist management is manual; receiver-side handlers must exist |
 | Thin logic glue (shadow-user creation, profile sync, lightweight reactions) | Java plugin code in the federation plugin | **Rhino-script event handlers authored via the GraphQL plugin** — stored as posts, hot-reloaded, callable with `getBean()` access to platform services. The receiving side of the event bridge can execute admin-authored scripts. For the *simple* federation reactions (create shadow record, update profile cache, log an audit row), script handlers may suffice — no compile/deploy cycle |
 | Data access for debugging/ops | Custom admin screens in the federation plugin | **MCP server + `admin_graphql_data_fetching`** — read-only SELECT access with guardrails, plus schema discovery via `get_sql_scripts`. Federation state (fed_pairs, shadow users) becomes inspectable by operators and agents with zero tooling built |
 | Message injection into channels | Custom federation channel write path | **ezychat's webhook ingress** `POST /ezychat/api/v1/webhooks/{id}/{token}/messages` — external systems post into channels today. For *async notification-style* cross-instance messaging (the Phase 1 simplification), this exists |
@@ -307,9 +307,10 @@ the bulk — but it compresses the non-chat parts and derisks everything:
   intermediate capability.
 - **Phase 3 chat federation is unchanged at 8-14 weeks** — the realtime/socket/
   channel-semantics core is untouched by all discovered surfaces.
-- **Phase 0 verification gains items**: verify `/api/v1/system-event` authentication
-  enforcement on your runtime (the docs themselves warn it is
-  configuration-dependent); verify webhook relay behavior end-to-end on dev;
+- **Phase 0 verification gains items**: the `/graphql/api/v1/system-event`
+  authentication question is **already answered** — it is admin-lane-only, anonymous
+  → 401, non-whitelisted event → 403 ([plugins/graphql.md](plugins/graphql.md), verified
+  2026-11-30). Still open: verify webhook relay behavior end-to-end on dev;
   verify whether script handlers can access the services shadow-provisioning needs.
 
 **The honest meta-lesson** (why this section exists): the original analysis
