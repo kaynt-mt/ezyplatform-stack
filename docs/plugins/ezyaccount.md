@@ -2,7 +2,7 @@
 
 Member account UI and API.
 
-- **Marketplace version on core 1.5.9:** `0.2.4`.
+- **Marketplace version on core 1.6.1:** `0.2.4`.
 - **Verified modules:** `admin-plugin`, `web-plugin`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -78,6 +78,8 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
+
+The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.2.4` artifact, so those observations carry forward unchanged. EzyAccount 0.2.4 was also installed and activated cleanly on isolated core 1.6.1 as part of the `meeting` dependency closure, with zero startup errors.
 
 Admin `/ezyaccount/settings` returned 200. Web `/ezyaccount/api/v1/account` returned 401 without a login.
 

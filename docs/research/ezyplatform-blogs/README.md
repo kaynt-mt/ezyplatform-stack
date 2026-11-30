@@ -1,6 +1,6 @@
 # EzyPlatform Blog: background and index for agents
 
-Source: [Vietnamese blog listing](https://ezyplatform.com/blogs?lang=vi), checked on November 26, 2026 (UTC). This index covers the public Blog listing, not items that appear only in the Guide, Marketplace, Java Docs, or other sites.
+Source: [Vietnamese blog listing](https://ezyplatform.com/blogs?lang=vi), checked on November 28, 2026 (UTC). This index covers the public Blog listing, not items that appear only in the Guide, Marketplace, Java Docs, or other sites.
 
 ## What agents need to know
 
@@ -19,14 +19,14 @@ Source: [Vietnamese blog listing](https://ezyplatform.com/blogs?lang=vi), checke
 
 ## Coverage
 
-- Indexed **789 articles**, following the Load More button's `nextPageToken` through **66 pages** (12 articles per page, with 9 on the final page) and comparing the result with the API's `total` and the order of the first 12 articles in the HTML.
-- Fetched article content: 789 through `lang=vi`, 0 through `lang=en`, and 0 retrieval failures.
+- Indexed **791 articles**, following the Load More button's `nextPageToken` through **66 pages** (12 articles per page, with 11 on the final page) and comparing the result with the API's `total` and the order of the first 12 articles in the HTML.
+- Fetched article content: 791 through `lang=vi`, 0 through `lang=en`, and 0 retrieval failures.
 
 Browse by topic:
 
 - [Platform, modules, and development (146 articles)](tra-cuu-nen-tang.md)
 - [Website building and content management (134 articles)](tra-cuu-website.md)
-- [SEO, marketing, and conversion (255 articles)](tra-cuu-marketing.md)
+- [SEO, marketing, and conversion (257 articles)](tra-cuu-marketing.md)
 - [Industry and game deployments (141 articles)](tra-cuu-nganh.md)
 - [Background and use cases beyond the core (113 articles)](tra-cuu-chung.md)
 
@@ -36,6 +36,8 @@ Articles appear in the order shown in the Blog listing at the time of the invent
 
 | Original article | Date (UTC) | Type | Contents and sections for reference | Notes |
 | --- | --- | --- | --- | --- |
+| [Chatbot advises the size of the fashion website: answer "what size I wear" with a real size chart](https://ezyplatform.com/blog/chatbot-tu-van-size-website-thoi-trang?lang=vi) | 2026-11-26 | Use case | Source description: Build a chatbot to advise the size of the EzyChat and EzyAI, check the size table, the form and the exchange policy before turning on, write the instructions and test five questions. | [Reference](tra-cuu-marketing.md#bai-1642) |
+| [Welcome email and reminder of the cart for fashion shop: send the right time, say the right thing the guest is worried](https://ezyplatform.com/blog/email-chao-mung-nhac-gio-hang-shop-thoi-trang?lang=vi) | 2026-11-26 | Use case | Source description: Two automatic emails of the EzyMarketing: welcome the new registrar and remind the abandoned cart, self-stop when the guest buys, measure the effectiveness. | [Reference](tra-cuu-marketing.md#bai-1641) |
 | [Landing page for fashion sales: one page, one invitation, measured by each source of guests](https://ezyplatform.com/blog/landing-page-dot-sale-shop-thoi-trang?lang=vi) | 2026-11-26 | Use case | Source description: Selling landing page 12.12 of the fashion website sample, invite the email list before the sale date, attach UTM to each channel and read the after-selling data. | [Reference](tra-cuu-marketing.md#bai-1640) |
 | [Gift for fashion shop: exchange a useful gift to get information from the unacquired](https://ezyplatform.com/blog/qua-tang-de-khach-de-lai-thong-tin-shop-thoi-trang?lang=vi) | 2026-11-26 | Use case | Source description: Create a (lead magnet) gift for the fashion shop according to the concerns of each group of guests, put the right invitation page and receive emails for unacquired people to EzyCRM. | [Reference](tra-cuu-marketing.md#bai-1639) |
 | [SEO for comparisons and product pages on EzyPlatform: The camera guides people who are choosing the machine to the right product](https://ezyplatform.com/blog/seo-bai-so-sanh-va-trang-san-pham-tren-ezyplatform?lang=vi) | 2026-11-25 | Use case | Source description: Camera building cluster Choose the camera for newbie: comparisons, product pages, portfolio pages, and measure the path from article to order with EzyRating. | [Reference](tra-cuu-marketing.md#bai-1634) |

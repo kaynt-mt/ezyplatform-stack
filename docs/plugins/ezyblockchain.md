@@ -2,7 +2,7 @@
 
 Chains, tokens, and wallet address management.
 
-- **Marketplace version on core 1.5.9:** `0.0.3`.
+- **Marketplace version on core 1.6.1:** `0.0.4`.
 - **Verified modules:** `admin-plugin`, `web-plugin`.
 - **Installation:** Get through Admin. See the environment and general limits in [test report](test-report.md).
 
@@ -56,33 +56,30 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 ## Data and migrations
 
 - **Table in the DDL packaging (9):** `ezyblockchain_address_transactions`, `ezyblockchain_addresses`, `ezyblockchain_blocks`, `ezyblockchain_chains`, `ezyblockchain_nfts`, `ezyblockchain_processed_block_height`, `ezyblockchain_processing_block_height`, `ezyblockchain_transactions`, `ezyblockchain_transfers`.
-- **Class with JPA Entity/MappedSuperclass):** `BAddress`, `BAddressTransaction`, `BBlock`, `BChain`, `BNft`, `BProcessedBlockHeight`, `BProcessingBlockHeight`, `BTransaction`, `BTransfer`.
 - **SQL admin-plugin (2 files):** `resources/scripts/scripts.sql`, `resources/scripts/alter_tables_1.sql`.
 
 ## JARs, configuration, and extension points
 
 ### admin-plugin
 
-- **JARs inspected:** `ezyblockchain-admin-plugin-0.0.3.jar`, `ezyblockchain-sdk-0.0.3.jar`; 178 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyblockchain.pagination`, `org.youngmonkeys.ezyblockchain.entity`, `org.youngmonkeys.ezyblockchain.model` (+32).
+- **JARs inspected:** `ezyblockchain-admin-plugin-0.0.4.jar`, `ezyblockchain-sdk-0.0.4.jar`; 178 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.ezyblockchain.admin.controller.api`, `org.youngmonkeys.ezyblockchain.pagination`, `org.youngmonkeys.ezyblockchain.entity` (+32).
 - **Other library JARs:** `Java-WebSocket-1.3.8.jar`, `abi-5.0.0.jar`, `annotations-13.0.jar`, `asm-5.0.3.jar` (+27).
-- **Controllers, services, and repositories (sample):** `AdminNftControllerService`, `ApiAdminController`, `ApiBlockController`, `ApiChainController`, `AdminAddressService`, `AdminAddressTransactionService`, `AdminAdminValidator`, `AdminAdminWalletService`, `AdminBAddressRepository`.
+- **Controllers, services, and repositories (sample):** `AdminAddressService`, `AdminAddressTransactionService`, `AdminAdminValidator`, `AdminAdminWalletService`, `AdminBAddressRepository`, `AdminBChainRepository`, `ApiChainController`, `ApiProcessingController`, `ChainController`.
 - **Configuration and permission classes (sample):** `BlockchainSettingsConfig`.
-- **Potential extension points based on class names:** `AddressProcessor`, `AddressTransfersProcessor`, `AdminNftDataFetcherManager`, `AdminWeb3jManagerProvider`, `BlockProcessor`, `BlockchainThreadFactory`, `NftDataFetcherManager`, `NftProcessor`, `PipelineManager` (+3).
 
 ### web-plugin
 
-- **JARs inspected:** `ezyblockchain-sdk-0.0.3.jar`, `ezyblockchain-web-plugin-0.0.3.jar`; 153 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **JARs inspected:** `ezyblockchain-sdk-0.0.4.jar`, `ezyblockchain-web-plugin-0.0.4.jar`; 153 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
 - **Notable packages:** `org.youngmonkeys.ezyblockchain.pagination`, `org.youngmonkeys.ezyblockchain.entity`, `org.youngmonkeys.ezyblockchain.model` (+22).
 - **Other library JARs:** `Java-WebSocket-1.3.8.jar`, `abi-5.0.0.jar`, `annotations-13.0.jar`, `asm-5.0.3.jar` (+27).
-- **Controllers, services, and repositories (sample):** `ApiAccountController`, `ApiBlockController`, `ApiChainController`, `ApiContractController`, `BChainRepository`, `BChainService`, `BNftRepository`, `BNftService`, `BTransactionRepository`.
-- **Potential extension points based on class names:** `BlockchainThreadFactory`, `NftDataFetcherManager`, `Web3jManager`, `Web3jManagerProvider`, `WebNftDataFetcherManager`, `WebWeb3jManagerProvider`.
+- **Controllers, services, and repositories (sample):** `ApiAccountController`, `ApiBlockController`, `ApiChainController`, `ApiContractController`, `ApiTransactionController`, `ApiTransferController`, `ApiUserController`, `BChainRepository`, `BChainService`.
 
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
 
-Admin `/ezyblockchain/control-panel` and Web `/ezyblockchain/api/v1/chains/current` returned 200. Admin logs warned that a migration tried to drop a nonexistent index. No wallet connection or transaction was tested.
+The `0.0.4` ZIP matches `scripts/plugin-versions.tsv` and was statically inspected on core 1.6.1 artifacts. The following observations are carried forward from the 1.5.9 sandbox run and were not re-run on 1.6.1: Admin `/ezyblockchain/control-panel` and Web `/ezyblockchain/api/v1/chains/current` returned 200. Admin logs warned that a migration tried to drop a nonexistent index. No wallet connection or transaction was tested.
 
 ## Integration notes
 

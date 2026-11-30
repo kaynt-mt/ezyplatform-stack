@@ -1,6 +1,6 @@
 # Choosing an EzyPlatform skill
 
-This repository tracks all **19 upstream skills** in [`skills/upstream/`](upstream/) as pinned in [`upstream.lock.json`](../upstream.lock.json): **7/7** from the Young Monkeys [EzyPlatform Skill Library](https://ezyplatform.com/ezyai/skill-library?lang=vi) (ZIP and SHA-256) and **12/12** from [CPPAI Agents Plugins](https://github.com/cppai-vn/agents-plugins/tree/b34ff7c7b4f1efa2a7a28fbf40e0f53565eb1b52/ezyplatform/skills) (pinned commit). `ezy-shared` contains shared Python code but no `SKILL.md`, so it is not counted as a skill. The [37 runtime plugins](../docs/plugins/test-report.md) are a separate catalog; syncing skills does not install them.
+This repository tracks all **19 upstream skills** in [`skills/upstream/`](upstream/) as pinned in [`upstream.lock.json`](../upstream.lock.json): **7/7** from the Young Monkeys [EzyPlatform Skill Library](https://ezyplatform.com/ezyai/skill-library?lang=vi) (ZIP and SHA-256) and **12/12** from [CPPAI Agents Plugins](https://github.com/cppai-vn/agents-plugins/tree/23b0afeb6daa4b35880bcc61f72359d1b4e8fc68/ezyplatform/skills) (pinned commit). `ezy-shared` contains shared Python code but no `SKILL.md`, so it is not counted as a skill. The [39 free Marketplace packages (38 installable on core 1.6.1, 1 blocked)](../docs/plugins/test-report.md) are a separate catalog; syncing skills does not install them.
 
 ## Sync and locate skills
 

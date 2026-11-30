@@ -2,7 +2,7 @@
 
 General-purpose Web theme and interface settings.
 
-- **Marketplace version on core 1.5.9:** `0.2.9`.
+- **Marketplace version on core 1.6.1:** `0.3.0`.
 - **Verified modules:** `admin-plugin`, `theme`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -22,18 +22,18 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 | Annotation HTTP | Class |
 |---|---|
 | `GET /settings` | `AdminFreestyleSettingController` |
-| `PUT /api/v1/settings` | `AdminApiSettingController` |
 | `PUT /api/v1/pages/{pageId}/settings` | `AdminApiFreestylePageSettingController` |
 | `PUT /api/v1/posts/{postId}/settings` | `AdminApiFreestylePostSettingController` |
+| `PUT /api/v1/settings` | `AdminApiSettingController` |
 
 **theme** — 5 method/URI combinations identified; representative sample:
 
 | Annotation HTTP | Class |
 |---|---|
 | `GET /` | `FreestyleHomeController` |
+| `GET /freestyle/api/v1/posts/{slug}/children` | `FreestyleNewApiPostController` |
 | `GET /freestyle/api/v1/shorted-posts` | `FreestyleNewApiPostController` |
 | `GET /freestyle/api/v1/shorted-posts-by-ids` | `FreestyleNewApiPostController` |
-| `GET /freestyle/api/v1/posts/{slug}/children` | `FreestyleNewApiPostController` |
 | `GET /freestyle/api/v1/users/{uuid}/shorted-posts` | `FreestyleNewApiPostController` |
 
 - **admin-plugin – Menus (final keys and paths in menus.properties):** `freestyle: /`, `settings: /settings`.
@@ -44,7 +44,7 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 
 - **theme – Template:** `account/register-success.html`, `account/reset-password.html`, `fragments/comments.html`, `fragments/footer.html`, `fragments/header.html`, `fragments/post-menu.html`, `fragments/posts.html` (+8).
 
-- **theme - Resources:** `css/ezyarticle.css`, `css/styles.css`, `css/styles.rtl.css`, `js/main.js`.
+- **theme - Resources:** `css/ezyarticle.css`, `css/styles.css`, `css/styles.rtl.css`, `images/avatar-placeholder.png` (+3).
 
 ## Data and migrations
 
@@ -54,16 +54,16 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 
 ### admin-plugin
 
-- **JARs inspected:** `freestyle-admin-plugin-0.2.9.jar`, `freestyle-sdk-0.2.9.jar`; 20 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.freestyle.admin.controller.api`, `org.youngmonkeys.freestyle.constant`, `org.youngmonkeys.freestyle.admin.controller.view` (+9).
-- **Controllers, services, and repositories (sample):** `AdminApiFreestylePageSettingController`, `AdminApiFreestylePostSettingController`, `AdminApiSettingController`, `AdminFreestylePostControllerService`, `AdminFreestylePostControllerService`, `AdminFreestylePostService`, `AdminFreestyleSettingService`, `FreestylePostService`, `FreestyleSettingService`.
+- **JARs inspected:** `freestyle-admin-plugin-0.3.0.jar`, `freestyle-sdk-0.3.0.jar`; 20 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.freestyle.admin.config`, `org.youngmonkeys.freestyle.admin.controller.api`, `org.youngmonkeys.freestyle.admin.controller.service` (+9).
+- **Controllers, services, and repositories (sample):** `AdminApiFreestylePageSettingController`, `AdminApiFreestylePostSettingController`, `AdminApiSettingController`, `AdminFreestylePostControllerService`, `AdminFreestylePostService`, `AdminFreestyleSettingController`, `AdminFreestyleSettingService`, `FreestylePostService`, `FreestyleSettingService`.
 - **Configuration and permission classes (sample):** `AdminPageFragmentConfig`, `PageFragmentConfig`.
 
 ### theme
 
-- **JARs inspected:** `freestyle-sdk-0.2.9.jar`, `freestyle-theme-0.2.9.jar`; 49 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.freestyle.theme.controller.view`, `org.youngmonkeys.freestyle.theme.event`, `org.youngmonkeys.freestyle.theme.service` (+16).
-- **Controllers, services, and repositories (sample):** `FreestyleApiCommentController`, `FreestyleApiPostController`, `FreestyleApiTermController`, `FreestyleErrorController`, `FreestylePostService`, `FreestyleSettingService`, `WebFreestylePostControllerService`, `WebFreestylePostRepository`, `WebFreestylePostService`.
+- **JARs inspected:** `freestyle-sdk-0.3.0.jar`, `freestyle-theme-0.3.0.jar`; 49 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
+- **Notable packages:** `org.youngmonkeys.freestyle.config`, `org.youngmonkeys.freestyle.constant`, `org.youngmonkeys.freestyle.model` (+16).
+- **Controllers, services, and repositories (sample):** `FreestyleApiCommentController`, `FreestyleApiPostController`, `FreestyleApiTermController`, `FreestyleErrorController`, `FreestyleHomeController`, `FreestyleNewApiPostController`, `FreestylePageController`, `FreestylePageManagementController`, `FreestylePostController`.
 - **Configuration and permission classes (sample):** `PageFragmentConfig`, `WebPageFragmentConfig`.
 - **Potential extension points based on class names:** `ArticleWebGlobalErrorHandler`, `ArticleWebGlobalExceptionHandler`, `WebGetChildrenListBySlugSortByPriorityAscIdAscEzyFunctionEventHandler`, `WebGetMostViewPostsByAuthorUserIdEzyFunctionEventHandler`, `WebGetMostViewPostsByAuthorUserUuidEzyFunctionEventHandler`, `WebGetPostTitleAndChildrenListByMenuNameEzyFunctionEventHandler`, `WebRandomSameTermsPostsByPostIdEzyFunctionEventHandler`.
 
@@ -71,7 +71,7 @@ Classes and resources show that extension points are packaged; they do not estab
 
 ## Sandbox observations
 
-Admin `/freestyle/settings` returned 200; the theme rendered an EzyArticle post on Web.
+Freestyle 0.3.0 was statically inspected from its 1.6.1 Marketplace ZIP. The route observations below were recorded in the 1.5.9 sandbox run and carry forward: Admin `/freestyle/settings` returned 200; the theme rendered an EzyArticle post on Web.
 
 ## Integration notes
 

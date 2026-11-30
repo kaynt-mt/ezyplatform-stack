@@ -2,7 +2,7 @@
 
 Socket monitoring module and entry loader.
 
-- **Marketplace version on core 1.5.9:** `0.0.3`.
+- **Marketplace version on core 1.6.1:** `0.0.3`.
 - **Verified modules:** `socket-plugin`.
 - **Installation:** View the environment and the general limits in [test report](test-report.md).
 
@@ -39,6 +39,8 @@ No HTML templates or JavaScript and CSS assets were found in the module director
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
+
+The observations below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.0.3` artifact, so those observations carry forward unchanged.
 
 The entry loader registered `AdminLoginController` at Socket startup. The module has no standalone Web page.
 

@@ -7,7 +7,7 @@ ezyvector	0.0.5	admin-plugin,web-plugin
 # semi-theme 1.0.2/1.0.1: BLOCKED on core 1.6.1 (5 onclick Thymeleaf 3.1.7 expressions in modules/list.html; do not activate)
 semi-theme	1.0.2/1.0.1	admin-plugin
 game-master-server	0.0.8	admin-plugin,web-plugin,socket-plugin
-ezygame	0.1.0	admin-plugin,web-plugin,socket-plugin
+ezygame	0.1.1	admin-plugin,web-plugin,socket-plugin
 logs-monitor	0.0.5	admin-plugin,web-plugin,socket-plugin
 data-backup	0.0.9	admin-plugin
 markdown	0.2.6	admin-plugin,web-plugin
@@ -37,3 +37,6 @@ omnichannel	0.0.4	admin-plugin,web-plugin
 ezyoa	0.4.3	admin-plugin,web-plugin
 ezymarketing	0.3.8	admin-plugin,web-plugin
 consulting	0.1.7	admin-plugin,web-plugin,theme
+meeting	0.0.1	admin-plugin,web-plugin
+ezyblog	0.1.1	theme
+task	0.0.1	admin-plugin,web-plugin
