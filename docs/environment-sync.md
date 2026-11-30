@@ -125,15 +125,40 @@ PUT    /api/v1/settings/{id}             → update, requires full body {name,va
 DELETE /api/v1/settings/{id}             → delete  → 204
 ```
 
-**Pagination trap (verified):** the correct page-size parameter is **`limit`, not `size`**.
-`?size=100` still caps at 30 rows and the server's `pageToken` is ignored on follow-up
-requests (you get the same first page forever). `?limit=100000` returned all 87 settings
-in one page on the sandbox.
+**Pagination trap (verified, re-confirmed adversarially against the DB):** the correct
+page-size parameter is **`limit`, not `size`**. `size` is ignored entirely — `?size=10`,
+`?size=30`, and `?size=100` all return exactly the default **30** rows, and the server's
+`pageToken` is ignored on follow-up requests, so naive pagination re-reads the same first
+page forever. `?limit=100000` returns everything in one page: on the sandbox it returned
+all rows, matching the `ezy_settings` table count exactly (export completeness verified
+against the database, not just the API's own `total` field).
 
 **Round-trip verified:** exported all 87 settings → imported a 2-setting subset →
 `created=1 updated=1 unchanged-skipped=0 failed=0` → both changes confirmed persisted
 through the read-back API → cleaned up. The reusable script is
 `scripts/settings_sync.py` (see below).
+
+### Two different settings mechanisms — do not confuse them (verified 2026-11-30)
+
+There are **two** distinct ways settings get written, and they use **different key
+casings**. Confusing them produces silent failure:
+
+1. **The generic settings CRUD** (`POST /api/v1/settings/add`, `PUT/DELETE
+   /api/v1/settings/{id}`) uses the **snake_case storage keys** exactly as they appear in
+   the database and in `GET` responses — e.g. `allowing_handling_system_event_names`.
+   `scripts/settings_sync.py` uses this mechanism, so its export/import round-trip is
+   internally consistent (verified: a snake_case `PUT /settings/{id}` succeeds and the
+   value persists correctly).
+2. **Plugin-specific settings endpoints** (e.g. `PUT /graphql/api/v1/settings`) may use
+   **camelCase input keys** — e.g. whitelisting a system event is
+   `{"allowingHandlingSystemEventNames":"..."}` and a snake_case body there is rejected
+   with 400. The platform then stores it under the snake_case key. So the camelCase form
+   is an **input** convention of that specific endpoint, not the storage form.
+
+**Practical rule:** when replicating settings generically, use the snake_case storage
+keys throughout (what `settings_sync.py` does). When a plugin document tells you to set
+something through its own endpoint, follow that endpoint's documented input casing —
+they are different layers.
 
 ### The settings replication procedure
 
