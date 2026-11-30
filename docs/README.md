@@ -1,0 +1,101 @@
+# Documentation index — start here
+
+This repository is a complete toolkit and knowledge base for building, deploying,
+and operating EzyPlatform sites and plugins. This page is the map. Pick your goal
+below; every link is a self-contained guide.
+
+---
+
+## I just got this repository — where do I start?
+
+1. **[Getting started](getting-started.md)** — what to change for your own accounts,
+   and the shortest correct path for local dev vs production. **Start here.**
+2. **[Credentials setup](credentials-setup.md)** — exactly where to create each
+   key/token (Dokploy API key, GitHub PAT, admin access token), written so you or
+   an AI agent can follow it step by step.
+3. **[README](../README.md)** — the local dev stack in detail (`up.sh`, pins, upgrades).
+4. **[SECURITY.md](../SECURITY.md)** — the secrets rules and the production security checklist.
+
+## What do you want to do?
+
+### Run and operate sites
+
+| Goal | Guide |
+|---|---|
+| Run EzyPlatform locally for development | [README](../README.md) + [cross-platform](cross-platform.md) |
+| Deploy production instances on Dokploy | [dokploy-deployment](dokploy-deployment.md) |
+| Back up / restore an instance | [backup-restore](backup-restore.md) |
+| Something is broken | [troubleshooting](troubleshooting.md) |
+| Set up the keys/credentials | [credentials-setup](credentials-setup.md) |
+
+### Build content and sites
+
+| Goal | Guide |
+|---|---|
+| Develop a project + sync local ↔ production | [project-development](project-development.md) |
+| Design/review a UI | [ui-ux-guidelines](ui-ux-guidelines.md) |
+| Understand the content/Java project split | [project-development](project-development.md) |
+
+### Build plugins and themes (Java)
+
+| Goal | Guide |
+|---|---|
+| The plugin catalog (40 free plugins, verified profiles) | [plugins/README.md](plugins/README.md) |
+| Prove a plugin works end-to-end | [plugins/pilot-verification.md](plugins/pilot-verification.md) |
+| Build a Java plugin with the stack | [skills/ezy-build-plugin/SKILL.md](../skills/ezy-build-plugin/SKILL.md) |
+| Many plugins on one host (coexistence) | [plugins/coexistence.md](plugins/coexistence.md) *(PR #47)* |
+| Reuse vs reinvent core services | [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) *(PR #47)* |
+| Deep platform research for developers | [research/ezyplatform-deep-research.md](research/ezyplatform-deep-research.md) |
+
+### Work with agents / automation
+
+| Goal | Guide |
+|---|---|
+| The ezy-* skill workflows | [skills/README.md](../skills/README.md) + [skills/upstream/](../skills/upstream/) |
+| AgentKit team workflow (optional) | [agentkit-workflow](agentkit-workflow.md) |
+| Set up the stack as a team template | [template-setup](template-setup.md) |
+| Model routing rules | [model-routing](model-routing.md) |
+
+---
+
+## The knowledge base (reference)
+
+- **[Plugin catalog](plugins/README.md)** — 40 free marketplace plugins on core 1.6.1,
+  each with a verified profile: modules, tables, routes, reuse patterns.
+- **[Deep research](research/ezyplatform-deep-research.md)** — EzyPlatform extension
+  points and their limits, for plugin developers.
+- **[Young Monkeys projects](research/youngmonkeys/index.md)** — notes on the underlying
+  libraries (ezyfox, ezyhttp, ezyplatform…).
+- **[Blog knowledge base](research/ezyplatform-blogs/README.md)** — indexed background
+  articles (large).
+- **Skills** — the actionable how-to lives in `skills/upstream/*/SKILL.md`:
+  - `ezy-new` scaffold a content project · `ezy-sync` server→local · `ezy-publish` local→server
+  - `ezy-author` write pages · `ezy-verify` preview/check · `ezy-media` / `ezy-i18n` / `ezy-mail`
+  - `ezy-develop` Java theme/plugin · `ezyplatform-install` install from scratch · `ezy-admin-customize`
+
+## Core concepts in one paragraph each
+
+**Two project kinds.** Content projects (pages/fragments/media, synced over HTTPS
+via the admin API — works against any reachable instance including Docker prod)
+and Java theme/plugin projects (need a native install for the build loop, deploy
+to prod as a zip or baked image). See [project-development](project-development.md).
+
+**The golden image + template.** Production instances are deployed from a private
+"golden" Docker image plus a Dokploy template, giving isolated, reproducible,
+memory-tuned instances. See [dokploy-deployment](dokploy-deployment.md).
+
+**The volume rule.** Docker populates a named volume only on first start — redeploying
+never upgrades an existing instance's files, and `down -v` destroys data. This drives
+both the backup and the upgrade procedures. See [backup-restore](backup-restore.md).
+
+**The safety model.** No default admin anywhere; `/setup-admin` creates the first one.
+Secrets are never committed. Every content write is dry-run-first with backup.
+See [SECURITY.md](../SECURITY.md).
+
+## Contributing / improving this knowledge base
+
+Found a gap or an error? The plugin docs and research notes follow an
+evidence-honesty convention: claims cite verified runtime evidence, and static
+analysis is never presented as functional testing. Match that when editing.
+Open a PR; for the multi-plugin architecture topics, coordinate with open work
+(e.g. PR #47) first.

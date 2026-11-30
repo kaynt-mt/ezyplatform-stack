@@ -2,7 +2,7 @@
 
 A shared foundation for developing multiple EzyPlatform apps, not a landing page app. The stack includes EzyPlatform **1.6.1**, EzyArticle **1.5.8** already active, Java 11 in the container, and MySQL 8.0. The runtime builds from CPPAI's Dockerfile; the ezy CLI, CPPAI agent plugin repository, and Young Monkeys public skill packages are pinned in `upstream.lock.json`.
 
-**Cloning or forking this stack for yourself?** Start with the [Getting started guide](docs/getting-started.md) — it covers what to change for your own accounts and the shortest correct path for both local development and Dokploy deployment.
+**Cloning or forking this stack for yourself?** Start with the [Getting started guide](docs/getting-started.md) — it covers what to change for your own accounts and the shortest correct path for both local development and Dokploy deployment. For everything else, the **[documentation index](docs/README.md)** is the map to all guides, the plugin knowledge base, troubleshooting, backup/restore, and development workflows.
 
 New team? [Create your own core repository from this template and set up Devin Bots](docs/template-setup.md). Neither Devin nor AgentKit is required to run the core.
 

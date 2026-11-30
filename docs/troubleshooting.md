@@ -1,0 +1,77 @@
+# Troubleshooting index
+
+A single place to start when something does not work. Find your symptom, follow
+the linked detail. This index **points to** the authoritative sections rather
+than duplicating them — the detail lives in the runbooks, skills, and gotchas.
+
+> First rule: confirm the actual symptom before fixing. A guess that "it should
+> work" is not evidence. Reproduce, read the real error, then fix the cause.
+
+## Local dev stack (compose.yaml / up.sh)
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| Web `/` returns 404 right after start | Normal during first boot (Java + migrations). Wait for `up.sh` readiness; see [README](../README.md) first-start note. |
+| `docker compose` fails pulling an image, HTTP 429 | Docker Hub rate limit. `up.sh` auto-falls back to `mirror.gcr.io`. See [README "Docker Hub rate limits"](../README.md). |
+| Windows: `.sh` script does nothing / wrong env | You invoked the WSL shim `bash`. Use the `.ps1`/`.bat` wrappers. See [docs/cross-platform.md](cross-platform.md). |
+| Port already in use | Set `EZY_ADMIN_PORT`/`EZY_WEB_PORT` in `.env` or for one run. See [README](../README.md). |
+| Tests fail after a pin change | Re-run `./scripts/sync-agent-skills.sh`; check the pin matches `compose.yaml` build args. See [README "Update upstream pins"](../README.md). |
+| Where are the logs | `docker compose logs -f ezyplatform mysql` |
+
+## Production / Dokploy instances
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| HTTPS fails on `admin.site-x.example.com` (TLS handshake error) | Multi-level subdomain — Cloudflare Universal SSL does not cover it. Use single-level `site-x-admin.example.com`. See [dokploy-deployment](dokploy-deployment.md) naming lesson. |
+| `404` with a tiny 19-byte body right after deploy | Traefik "no healthy backend yet" — app still booting, **not** an app failure. Wait, then re-check. |
+| Cloudflare error 1010 on API calls | Bot protection blocking the default `Python-urllib` user agent. Send a browser UA. See gotcha 1 in platform-gotchas. |
+| Changed the image tag, redeployed, but nothing updated | **The volume trap** — Docker only populates a named volume on first start. Existing instances keep old binaries. See [backup-restore volume trap](backup-restore.md#the-volume-upgrade-trap-read-before-any-restoreupgrade). |
+| Private image won't pull at deploy | Compose deploy doesn't `docker login` by itself. Seed the registry once with `registry.create`. See [dokploy-deployment](dokploy-deployment.md). |
+| `/setup-admin` is open to the internet | Normal until first admin is created — but it's a sensitive window. Create the admin immediately; then protect the admin domain. See [SECURITY.md](../SECURITY.md). |
+| Can't reach MySQL/socket from internet | By design — no host port publishing, only internal `expose`. |
+
+## Content sync (ezy-new / ezy-sync / ezy-publish)
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| `check` returns HTTP 401 | Wrong/expired token — copy it again from `/admins/me`. |
+| `check` returns HTTP 403 | Wrong admin URL, or the token isn't an admin token. |
+| A "synced" localized fragment overwrote the wrong language | The fragment endpoint ignores `?i18n_lang=` — must read via `/posts/{id}`. Gotcha 2. The skill handles this; a hand-rolled script won't. |
+| Publish PUT returns `400 {"fields":"invalid"}` | Body contained `metadata`/`terms`/`priority`/etc. Omit them. Gotcha 3. |
+| Localized publish overwrote the default language | Missing `"language"` in the PUT body. Gotcha 4. |
+| Markup shows raw `ezy:block`/`th:` on the live page | `contentType` is `HTML`, must be `THYMELEAF`. Gotcha 9. |
+| Referenced image 404s on the public site | Media not uploaded to the library yet. Run `ezy-media status`. Gotcha 8. |
+| A "deleted" page returns HTTP 200 | It renders the theme's not-found page with 200, not 404. Verify by content. Gotcha 14. |
+| Full list of verified server behaviors | [platform-gotchas.md](../skills/upstream/ezy-guide/references/platform-gotchas.md) — **read before scripting any API call** |
+
+## Java plugin development
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| `Could not find artifact ezyplatform-parent` / `ezyplatform-test-sdk` | Dev libraries missing — run `ezydev setup`. See ezy-develop troubleshooting. |
+| Plugin compiles but won't activate in Docker | **Native link-time vs Docker runtime divergence** — the dependency resolved at compile time isn't installed in the runtime. Install the dependency closure in Docker first. |
+| Admin menu of the project missing | Not exported or not active — `ezydev export`, or `ezydev activate` + restart. |
+| Website still shows old theme | Project theme not active — `ezydev activate` + restart. |
+| Admin stops at start after export | Bad SQL script, missing `module.properties` dependency, or bean error — read `logs/admin-server.log`. |
+| `@EzyTransactional` didn't roll back | It's not proof of rollback on a plain service method — use explicit `EntityTransaction`. See core-service-reuse / pilot-verification. |
+| Messages fall back to title-cased keys after hand-copying a JAR | The packaged ZIP is correct, the clobbered JAR is not — judge i18n from the ZIP. See ezy-build-plugin. |
+| Many plugins on one host breaking each other | Route/CSS/JS/service-worker collisions. See the multi-plugin coexistence rules in `docs/plugins/coexistence.md` (see note below). |
+
+## Installation (ezyplatform-install)
+
+| Symptom | Where to look |
+|---|---|
+| MySQL/admin/web won't start, NEED codes, platform issues | The install skill has a detailed troubleshooting table — logs locations, common causes, per-OS fixes. See `skills/upstream/ezyplatform-install/SKILL.md`. |
+| Forgot the admin password | Use the `ezyplatform-reset-admin-password` skill. |
+
+## Still stuck?
+
+1. Read the real error/log — don't guess.
+2. Check [platform-gotchas](../skills/upstream/ezy-guide/references/platform-gotchas.md) for content/API issues.
+3. Check the relevant runbook: [getting-started](getting-started.md), [dokploy-deployment](dokploy-deployment.md), [backup-restore](backup-restore.md), [project-development](project-development.md).
+4. For plugin internals, the [plugin index](plugins/README.md) and [deep research](research/ezyplatform-deep-research.md).
+
+> **Note on multi-plugin docs:** `docs/plugins/coexistence.md` and
+> `docs/research/core-service-reuse-boundaries.md` are being added in PR #47.
+> If you don't see them yet, they're still in review — the rules above
+> summarize their key points.
