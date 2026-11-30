@@ -13,7 +13,7 @@ Marketing automation — campaigns with participant segments, **a state-machine 
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Direct enrollment (OQ-011 answered)** | ✅ | `POST /campaign-participant-segments/add`, `/participant-segments/add`, `/workflow-runs/add` — automation-complete enrollment without UI |
+| **Direct enrollment (OQ-011 corrected)** | ⚠️ | `POST /campaign-participant-segments/add`, `/participant-segments/add` exist for the campaign/segment path. **Correction (verified 2026-11-30):** there is **no direct-enrollment endpoint for follow-up workflows** — enrollment there is trigger/event-driven only. A `workflow-runs/add` enrollment shortcut previously cited here is a fabrication: that route does not exist (probing returns the HTML error page). For follow-up drips, participants enroll when the trigger fires — see the execution-validated section below |
 | Campaigns full CRUD | ✅ | add (incl. `add-from-mail-template` — template-bootstrapped campaigns), search/suggest, funnel counters on-row (`total_participants, sent/read/open/click/bounce_count`) |
 | **Participant segments with script-based fetching** | ✅ schema | `participant_segments.fetch_participants_script` + `run_count` + `GET .../participants-from-script` — **segments can be defined by executable fetch scripts** (dynamic audiences, not just static lists); polymorphic participants (`participant_type/participant_id`) |
 | **Workflow engine — state machine** | ✅ schema | `workflow_participants` carries full execution state: `last_run_step_id/order`, `next_step_id`, `next_run_time`, anchor (`anchor_item_type/id`, `anchor_action_type`, `anchor_time`) — per-participant position in the drip sequence |
@@ -112,6 +112,83 @@ Grouped (all under `/ezymarketing/api/v1/`):
 **Structural facts:** every handler receives `campaignParticipantSegmentId`, `participantType`, `participant`, `locale` + custom `parameters`; handlers validate `mailTemplateName is empty` / `participant is invalid` and write workflow-run state. **Endpoint returns `{}` for unknown names instead of 404** — discovery-by-probing is impossible, this catalog is the authoritative list absent upstream docs.
 
 **What's absent:** no wait/condition/branch step types as separate handlers (delays are the state machine's anchor-relative mechanism, not handler steps); **no ZNS/OA-message handler** — a ZNS step requires either the javascript handler calling ezyoa's API or a custom plugin registering a handler (the registry IS pluggable via `WorkflowHandlerParametersTemplateFetcher`, so custom step types are a supported extension point).
+
+## Execution-validated follow-up drip recipe (verified live 2026-11-30)
+
+A blind executor built a real 2-step drip campaign end-to-end. The state machine genuinely ran:
+trigger-driven enrollment → step 1 executed → participants waited exactly `delay_value` → step 2
+executed → `COMPLETED`. This is the corrected recipe, including the traps the docs previously got
+wrong or omitted. **Each correction was hit as a real failure.**
+
+### Executor vs appender — they are NOT the same control plane
+
+The two workflow executors (`marketing-workflow-executor`, `marketing-follow-up-workflow-executor`)
+are **NOT data-appenders** — they do not appear in `GET /api/v1/settings/data-appenders` at all.
+They are a separate control plane, started via:
+```
+PUT /ezymarketing/api/v1/settings/marketing-follow-up-workflow-executor/start   → 204
+```
+Persisted as `ezy_settings.ezymarketing_marketing_follow_up_workflow_executor=true`. **Both
+executors are OFF by default on a fresh install** — nothing in the corpus or UI warns you that a
+follow-up workflow silently does nothing until you start the executor. For a FOLLOW_UP drip, the
+`marketing-follow-up-workflow-executor` is the processor that does trigger-scanning, enrollment,
+step execution, and statistics-writing.
+
+### The corrected drip sequence
+
+```
+1. Create the mail template (ezymail):
+   POST /ezymail/api/v1/templates/add-or-update
+   {"templateName":"drip_welcome","titleTemplate":"...","contentTemplate":"... ${toEmail} ...",
+    "contentType":"HTML","status":"COMPLETED"} → 200 {"templateId":N}
+   (retrieve via GET /ezymail/api/v1/template-by-name/drip_welcome — NOT /templates/template-by-name,
+    which returns the HTML error page trap)
+2. Create the follow-up workflow WITH trigger + steps in one body:
+   POST /ezymarketing/api/v1/follow-up-workflows/add
+   {..., "trigger":{"triggerType":"USER_REGISTER","enrollFromTime":<epoch-millis>,
+     "enrollPolicy":"ONCE_PER_USER","exitOnUnsubscribe":true,"maxDurationValue":30,"maxDurationUnit":"DAYS"},
+    "steps":[{"handlerName":"send_email_to_one_user","delayValue":0,"delayUnit":"MINUTES",
+     "delayAnchorType":"PARTICIPANT_ANCHOR_TIME","parameters":{"mailTemplateName":"drip_welcome"}}, ...]}
+   → 200 {"addedId":N}
+3. START the follow-up executor (step above) — nothing runs until you do.
+4. Participants enroll when the trigger fires; steps execute on the configured delays.
+```
+
+### Corrections + traps (each verified by a real failure)
+
+- **`enrollFromTime` is the make-or-break detail.** It is epoch-**milliseconds**. If omitted or `0`
+  it defaults to **now**, which means the trigger only enrolls users who register *after* that
+  moment — pre-existing users are silently never enrolled. To enroll existing users you must set it
+  into the past. Enrollment requires `anchorTime >= enrollFromTime`.
+- **A follow-up USER_REGISTER drip only enrolls users who register after `enrollFromTime`.** It is
+  not a tool for enrolling your existing user base — the scan picks up registrations by
+  `id > last_scanned_id` using `created_at` as anchor.
+- **Validation constraints:** `delayAnchorType` accepts ONLY `PARTICIPANT_ANCHOR_TIME` /
+  `PREVIOUS_STEP`; `delayUnit` accepts ONLY `MINUTES`/`HOURS`/`DAYS`/`WEEKS`; `overduePolicy` must be
+  `RUN` or `SKIP_IF_LATE`.
+- **"send mail successfully" ≠ delivered.** The step log reports success because the send is async —
+  actual delivery can still fail (`SEND_ERROR`) on a separate thread. Always check
+  `ezymail_mails.status` for the real outcome.
+- **Mail-template variable syntax is flat-only:** `${toEmail}` renders; nested `${user.email}`
+  renders empty.
+
+### The mail case-sensitivity defect (cost the most time — undocumented anywhere)
+
+`PUT /ezymail/api/v1/settings/mail-delivery-services/{code}/set-as-default` writes the `{code}`
+path segment **verbatim** into `ezy_settings.ezymail_default_delivery_service`. But
+`SandboxMailDeliveryService.getCode()` returns uppercase **`SANDBOX`** and the delivery manager
+keys its lookup map by `getCode()` **case-sensitively**. So `set-as-default/sandbox` (lowercase)
+stores `sandbox`, and at send time delivery fails with
+`java.lang.IllegalStateException: mail delivery service with name: sandbox not found` — even though
+the service IS configured. **Fix: set the default using the uppercase path `SANDBOX`.** Symptom in
+DB: `ezymail_mails.status=SEND_ERROR` while the workflow step log says "send mail successfully".
+
+### `SANDBOX` is a blackhole — SENT does not mean delivered
+
+The `SANDBOX` delivery service is a dev/null provider: mails are logged `SENT` but **discarded, never
+delivered to any inbox**. This is correct for a disposable test instance. For real delivery you must
+configure a real provider (Gmail/SMTP) in ezymail. Treat `status=SENT` as "handed to the configured
+delivery service without error", and know what that service is before drawing conclusions.
 
 ## Known gaps
 
