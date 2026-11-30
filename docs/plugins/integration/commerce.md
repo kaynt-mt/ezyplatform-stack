@@ -46,6 +46,13 @@ checkout, payment, order creation:
 
 ### Recipe 2: Render cart state in your UI
 
+> **⚠ Web-lane prerequisite:** these `/api/v1/shopping-cart*` and the checkout
+> endpoints mount **only when the graphql plugin is installed** — its
+> `packages_to_scan` auto-covers ecommerce web controllers. Without graphql they
+> return 404 / an HTML error page. Verified 2026-11-30 — see
+> [../ecommerce.md](../ecommerce.md) and [../graphql.md](../graphql.md). Install
+> graphql, restart the web lane, and the whole storefront API appears with zero config.
+
 ```javascript
 // Authenticated — requires login
 fetch('/api/v1/shopping-cart/product-count')

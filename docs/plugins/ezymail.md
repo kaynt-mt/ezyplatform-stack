@@ -99,21 +99,41 @@ The reliable programmatic send path. Verified chain: template created → event 
 
 **Setup (one-time):** whitelist the event — `PUT /graphql/api/v1/settings` with `{"allowingHandlingSystemEventNames":"ezymail_send_templated_mail"}` → 204. (This also proves the whitelist is the only gate; the endpoint itself is admin-token-protected.)
 
-**Event contract (bytecode-verified field names):**
+**⚠ READ THE CAVEAT BEFORE COPYING ANY PAYLOAD.** The field reference below shows every key the bytecode accepts — but several of them (numeric ids, typed addresses) **fail at runtime** through the raw-JSON bridge. It is a field reference, **not** a copy-pasteable working payload. A guaranteed-clean payload is given after the caveat.
+
+**Field reference (bytecode-verified names — NOT all usable, see caveat):**
 
 ```json
 {
   "eventName": "ezymail_send_templated_mail",
   "data": {
-    "templateName": "your-template",          // or templateId (Long!)
-    "parameters": {"var": "value"},            // ${var} substitution in title+content
-    "toParticipantEntityTypes": ["user"],      // entity resolution path
-    "toParticipantEntityIds": [1],
+    "templateName": "your-template",          // SAFE — string
+    "parameters": {"var": "value"},            // SAFE — ${var} substitution in title+content
+    "toParticipantEntityTypes": ["user"],      // SAFE as strings — entity resolution path
+    "toParticipantEntityIds": [1],             // ⚠ FAILS as a number — Integer→Long (see caveat)
     "locale": "en",                            // optional
     "byAdminId": "...", "byUserId": "..."      // optional actor attribution
   }
 }
 ```
+
+**✅ Guaranteed-clean working payload (strings-only — verified 2026-11-30):**
+
+```json
+{
+  "eventName": "ezymail_send_templated_mail",
+  "data": {
+    "templateName": "your-template",
+    "parameters": {"var": "value", "user": "true"}
+  }
+}
+```
+
+This minimal form renders and logs SENT. The hard part is **addressing a recipient** — and here the verification is precise:
+
+- raw email strings and `{"email":...}` objects both die on `MailAddressModel` casts — you **cannot** send to a bare email address through the bridge;
+- numeric entity ids (`"toParticipantEntityIds": [1]`) die on Integer→Long;
+- **verified 2026-11-30: passing entity ids as strings (`"toParticipantEntityIds": ["1"]`) does NOT crash** — no ClassCastException, a mail row is written and logged SENT. The coercion survives the bridge. **However**, the recipient row did not materialize as a polymorphic `TO` participant in this probe — only the `FROM` participant was written. Whether the entity-resolution path needs an exact entity-type key (e.g. the user entity's registered name vs the bare string `"user"`), or an additional field, is **unresolved** — see OQ-33. So: string-coercion is proven to not crash, but a fully-working recipient-addressed send through the bridge is **not yet demonstrated**. Treat "email a specific user by address/entity" as unverified end-to-end.
 
 **⚠ THE PLATFORM-WIDE CAVEAT — system-event carries raw JSON, not typed objects.** Three failure modes verified live, each killing the event silently-ish (204 returned, error only in server logs):
 

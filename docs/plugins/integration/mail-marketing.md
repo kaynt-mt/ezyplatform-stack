@@ -38,8 +38,9 @@ parameter validation, Thymeleaf rendering, subject resolution, provider selectio
 (fallback/default), deliverability checks, delivery, status recording.
 
 ```java
-// In your plugin — fire the event (exact event class name must be verified
-// against ezymail-sdk-0.3.4.jar — the docs do NOT publish it)
+// In your plugin — fire the event. The event NAME is now known
+// (ezymail_send_templated_mail — see the verified facts below); only the exact
+// in-process event CLASS name still needs verification against ezymail-sdk-0.3.4.jar.
 // The event is consumed by SendTemplatedMailEventHandler (or its lane subclass)
 ```
 
