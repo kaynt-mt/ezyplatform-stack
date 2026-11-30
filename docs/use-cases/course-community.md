@@ -10,6 +10,18 @@ This is reference material, not a proposal. It answers: *what does a
 course+community platform actually require, what does EzyPlatform give you, what
 must you build, and how hard really?*
 
+> **REUSE-FIRST REVISION (2026-11-30):** per [../integration-surfaces.md](../integration-surfaces.md):
+> (1) ezypayment has payment-plans + subscriptions APIs AND Vietnamese gateway
+> checkouts already — the subscription verification items move to
+> infrastructure-vietnam.md §8.0's same-day checks; (2) first-week activation
+> messaging re-baselines against ezyoa if it covers Zalo OA (verify there) —
+> the AutoDM-equivalent channel may already exist; (3) content structure note:
+> ezyarticle already provides post hierarchy, and the GraphQL plugin's script
+> fetchers can prototype thin read APIs quickly — useful for validating the
+> course-player UX before committing to the full Java core. The video pipeline,
+> progress tracking, community feed, gamification remain genuinely custom — the
+> bulk of this archetype's cost, unchanged.
+
 ---
 
 ## 1. What you are actually building — honest scope assessment

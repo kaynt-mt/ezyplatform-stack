@@ -41,6 +41,7 @@ below; every link is a self-contained guide.
 | Goal | Guide |
 |---|---|
 | **How to integrate/reuse — the hands-on playbook** | [plugin-integration-playbook.md](plugin-integration-playbook.md) |
+| **What integration surfaces already exist — the reuse ladder** | [integration-surfaces.md](integration-surfaces.md) — read before designing ANY custom integration: system-account bearer auth, webhooks, event bridge, script engine, MCP server, per-plugin API inventories |
 | **What to reuse — plugin selection** | [plugin-selection-guide.md](plugin-selection-guide.md) |
 | **Deep-dive: identity (ezylogin + ezyaccount)** | [plugins/integration/identity.md](plugins/integration/identity.md) |
 | **Deep-dive: mail + marketing (ezymail + ezymarketing)** | [plugins/integration/mail-marketing.md](plugins/integration/mail-marketing.md) |

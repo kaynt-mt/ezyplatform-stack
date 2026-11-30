@@ -5,11 +5,13 @@ can collaborate across them. Compares the **two competing federation models** �
 hub-and-spoke vs peer-to-peer — then analyzes each implementation layer against
 what EzyPlatform actually supports.
 
-**Document structure:** §0 frames the two models and the verdict. §1-4 analyze each
-technical layer (SSO, meetings, chat, provisioning) plus the connect-handshake
-protocol. §5 gives the recommended architecture. §6 deep-dives into implementation
-specifics: exact sequence diagrams, data models, Kafka event schema, failure-mode
-matrix, security analysis. Read §0 for the decision; read §5-6 before building anything.
+**Document structure:** §0 frames the two models and the verdict. §0.7 is the
+reuse-first re-baseline — what existing platform surfaces absorb before any custom
+work. §1-4 analyze each technical layer (SSO, meetings, chat, provisioning) plus
+the connect-handshake protocol. §5 gives the recommended architecture. §6 deep-dives
+into implementation specifics: exact sequence diagrams, data models, Kafka event
+schema, failure-mode matrix, security analysis. Read §0 for the decision; read §5-6
+before building anything.
 
 ---
 
@@ -248,6 +250,73 @@ protocol changes; only who initiates and how much humans review.
 | **Meeting** | ✅ **Sound** — shared media server is architecturally correct under either model; LiveKit/Jitsi are multi-tenant by design | §2 |
 | **Chat** | ⚠️ **Partially sound** — broker-based events are the correct pattern, but requires significant custom development; simpler alternatives exist for Phase 1 | §3 |
 | **User provisioning** | ❌ **The critical gap** — OIDC handles authentication but NOT user record creation or role assignment on the receiving instance; in peer-to-peer this is per-pair, which is actually simpler than hub-wide | §4 |
+
+---
+
+## §0.7 The reuse-first re-baseline — read before accepting any effort estimate in this document
+
+**This section was added after the discovery documented in
+[integration-surfaces.md](integration-surfaces.md): significant pieces of the
+federation machinery this document originally specified as custom-build already
+exist in the platform.** The original analysis remains correct about the *design*;
+what changes is *how much code it takes*. This section re-baselines each layer.
+
+### What already exists, verified against marketplace artifacts
+
+| Federation need | What this doc originally said | What actually exists today |
+|---|---|---|
+| Instance-to-instance event transport | Custom plugin publishing to Kafka + consumers, or custom signed HTTP relay | **GraphQL plugin's system endpoints (outbound webhooks) + `/api/v1/system-event` (inbound whitelisted event bridge)** — the platform's documented microservices mechanism. Outbound: `graphql_webhooks` table rows carry `event_name`, `endpoint_url`, per-endpoint bearer token encrypted at rest; the relay POSTs event payloads to each active endpoint. Inbound: whitelisted event names routed to handlers. **Pairing them across two instances = a working event channel with zero custom code.** Limits: fire-and-forget delivery (no outbox/retry); whitelist management is manual; receiver-side handlers must exist |
+| Thin logic glue (shadow-user creation, profile sync, lightweight reactions) | Java plugin code in the federation plugin | **Rhino-script event handlers authored via the GraphQL plugin** — stored as posts, hot-reloaded, callable with `getBean()` access to platform services. The receiving side of the event bridge can execute admin-authored scripts. For the *simple* federation reactions (create shadow record, update profile cache, log an audit row), script handlers may suffice — no compile/deploy cycle |
+| Data access for debugging/ops | Custom admin screens in the federation plugin | **MCP server + `admin_graphql_data_fetching`** — read-only SELECT access with guardrails, plus schema discovery via `get_sql_scripts`. Federation state (fed_pairs, shadow users) becomes inspectable by operators and agents with zero tooling built |
+| Message injection into channels | Custom federation channel write path | **ezychat's webhook ingress** `POST /ezychat/api/v1/webhooks/{id}/{token}/messages` — external systems post into channels today. For *async notification-style* cross-instance messaging (the Phase 1 simplification), this exists |
+| Machine identity for peer API calls | Part of the custom federation plugin | **Admin access tokens as bearer credentials** — a system account per pair direction, tokens managed in ezylogin's first-class token management. Peer API calls can authenticate as system-account bearer calls against admin APIs |
+
+### What genuinely remains custom (unchanged from the original analysis)
+
+1. **The connect handshake protocol itself** — the invitation/grant/revoke state
+   machine, per-pair scope model, fingerprint verification UX. No platform surface
+   covers bilateral trust establishment. This is the irreducible core.
+2. **Federated socket login** — validating peer-issued JWTs for realtime sessions
+   requires the custom `SocketLoginController` extension regardless.
+3. **Cross-instance channel semantics** — the home-instance single-copy model,
+   federated membership representation in ezychat, `ChannelMemberInformationFetcher`
+   implementation. Chat's hard parts remain hard.
+4. **Durability where it matters** — the platform's webhook relay is
+   fire-and-forget. Deprovisioning events (user deactivated → revoke federated
+   access) are security-critical and **must not** ride a fire-and-forget channel
+   without a compensating control. Either: pair the webhook push with a
+   receiver-side periodic reconciliation pull (compare active-user lists per pair),
+   or implement the outbox pattern for lifecycle events only. The lighter answer —
+   periodic reconciliation pull using existing admin APIs — is newly viable
+   because the admin APIs needed for it already exist.
+
+### Revised effort distribution
+
+Original estimate: identity/handshake 15%, meetings 10%, chat federation 75%,
+total 3.5-5.5 months. The re-baseline does not change the *shape* — chat is still
+the bulk — but it compresses the non-chat parts and derisks everything:
+
+- **Phase 1 (handshake + federated identity) shrinks meaningfully.** The handshake
+  state machine is small; the event transport it would have needed is now
+  config-only; shadow-user creation logic can start as Rhino scripts and graduate
+  to Java only if complexity demands. Realistic revision: **3-5 weeks → 2-4 weeks.**
+- **A new Phase 1.5 becomes nearly free**: async cross-instance notifications
+  ("you were mentioned in a channel on instance B") via system endpoints →
+  system-event → script handler → ezychat webhook injection. This was previously
+  buried inside the heavy Phase 3. It can now ship in week 2 as a genuinely useful
+  intermediate capability.
+- **Phase 3 chat federation is unchanged at 8-14 weeks** — the realtime/socket/
+  channel-semantics core is untouched by all discovered surfaces.
+- **Phase 0 verification gains items**: verify `/api/v1/system-event` authentication
+  enforcement on your runtime (the docs themselves warn it is
+  configuration-dependent); verify webhook relay behavior end-to-end on dev;
+  verify whether script handlers can access the services shadow-provisioning needs.
+
+**The honest meta-lesson** (why this section exists): the original analysis
+under-weighted existing platform surfaces because the artifact-level facts were
+not yet in the repo. The correct default posture for all future design work in
+this repository is: *inventory what exists first, at the artifact level; design
+custom work only for the gaps.*
 
 ---
 

@@ -5,6 +5,38 @@
 **Scope:** payments, bank-transfer reconciliation, Zalo messaging, SMS fallback, and e-invoice compliance.
 **Non-scope:** this document does not propose a product, market, or business model.
 
+> **REUSE-FIRST REVISION (2026-11-30):** after this document was written, artifact-level
+> inspection of the marketplace plugins (see [../integration-surfaces.md](../integration-surfaces.md))
+> established that parts of the integration work estimated here already exist:
+>
+> - **ezypayment 0.2.5 ships Pay2S, PayFS, and SePay checkout integrations** — checkout
+>   pages (`/checkout/pay2s`, `/checkout/sepay`, `/checkout/payfs`) plus order
+>   confirmation endpoints `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`.
+>   Pay2S and SePay are exactly the providers this document recommends. The
+>   "implement a gateway SPI from scratch" work items in section 4 are therefore
+>   mis-framed: the first question is not "how do we build a SePay integration"
+>   but "how complete is the existing one, and what does the bank-transferred
+>   confirmation flow assume?" Unverified: how bank-transfer detection/confirmation
+>   is meant to be triggered (manual ops action vs provider webhook vs polling
+>   integration), and whether renewal automation exists. These are now the pivotal
+>   verification items — see the revised section 8 checklist.
+> - **ezyoa 0.4.3 ships an Official-Account messaging integration**: OA-service
+>   management, send-message/send-notification/extension-message APIs, follower
+>   sync, webhook ingress endpoints (`GET/POST /api/v1/oa/{code}/webhook`),
+>   notification templates, and even payment-confirmation-notification event
+>   handlers. Whether it targets Zalo OA specifically or a generic/FB-shaped OA
+>   model must be verified — but the "6-8 dev-weeks Zalo integration" estimate in
+>   this document must be re-baselined against configuring/extending what exists
+>   rather than greenfield development.
+> - The MCP server + data-fetching surface (GraphQL plugin) gives operations teams
+>   read-only inspection of reconciliation tables without building admin tooling.
+>
+> The legal/architectural analysis in this document is unaffected — money-flow law,
+> reconciliation techniques, ZNS economics, and e-invoice obligations stand exactly
+> as written. What changes is the build-vs-configure boundary. Where a section's
+> effort estimate assumed greenfield integration, treat it as an upper bound and
+> verify against the existing plugin first.
+
 Read this when you already have an idea and need to answer a harder question:
 
 > For my case, how do payments, Zalo, and e-invoices actually work in Vietnam — legally, technically, and economically — and what must I build versus buy?
@@ -847,6 +879,19 @@ Therefore:
 
 Do not treat this section as optional.
 It is the difference between a defensible implementation plan and a demo that fails in production.
+
+### 8.0 Reuse-first verification — do these FIRST (added 2026-11-30)
+
+Before any payment or Zalo development work, verify what the installed plugins
+already do. Each item is a same-day check on a dev instance, not a research project:
+
+| Question | How to verify | What hinges on it |
+|---|---|---|
+| How does ezypayment's `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred` get triggered in the intended design — manual ops action, provider webhook, or external reconciliation system? | Install ezypayment on dev, create an order via web API, inspect the endpoint (permissions in role editor), read the payment-service admin screens | Whether "reconciliation integration" means configuring existing machinery (days) or building it (weeks) |
+| Does ezypayment's SePay integration include webhook/polling detection, or only the checkout+manual-confirm skeleton? | Create a SePay checkout on dev against a sandbox account, watch what arrives | Same as above — the answer splits the payments effort estimate in half either way |
+| Does payment subscription renewal automation exist? | Create a plan+subscription on dev, inspect for renewal processors in admin appenders list | Membership/subscription product viability without custom dunning |
+| Which platforms does ezyoa target — is Zalo OA a supported/configurable provider? | Install ezyoa, open the OA-service add form, inspect provider options and webhook registration docs in the UI | Whether ZNS/OA messaging is configuration vs greenfield build |
+| Can ezyoa's send-notification API deliver ZNS-style templated messages, and how are templates approved/managed? | Inspect the notification-template CRUD in admin | The notification architecture in every archetype doc |
 
 ### 8.1 Legal and tax verification
 

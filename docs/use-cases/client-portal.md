@@ -12,6 +12,20 @@ This is reference material, not a proposal. It answers: *what does a clientflow
 system actually require, what does EzyPlatform give you toward it, what must you
 build yourself, and how hard is that really?*
 
+> **REUSE-FIRST REVISION (2026-11-30):** per [../integration-surfaces.md](../integration-surfaces.md):
+> payment collection per installment re-baselines against ezypayment's existing
+> SePay/Pay2S machinery (verify first — see infrastructure-vietnam.md §8.0), and
+> Zalo/ZNS delivery against ezyoa. Additionally: the **inbound event bridge +
+> Rhino script handlers** cover an interesting clientflow-specific pattern —
+> external systems (bank-transfer reconciliation, e-invoice providers) pushing
+> "payment detected" events into the platform, where script handlers update
+> installment state. That glue no longer requires Java in simple cases. The
+> smart-file engine, contract invariants, payment-plan arithmetic, and the
+> automation branching layer remain genuinely custom — they are this product's
+> substance. Reuse note for §5: Vietnamese contract templates as content — the
+> entire template library can be authored and versioned as ezyarticle posts/pages
+> rather than a custom content system.
+
 ---
 
 ## 1. What you are actually building — honest scope assessment

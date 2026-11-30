@@ -12,6 +12,29 @@ and Mindbody actually implement this domain (see
 `docs/research/booking-domain-deep-design.md` — read it before designing your
 data model; this doc cites it as **BDD** throughout).
 
+> **REUSE-FIRST REVISION (2026-11-30):** after [../integration-surfaces.md](../integration-surfaces.md)
+> established what exists at the artifact level, three estimates in this document
+> re-baseline:
+>
+> 1. **Payment integration (§4, §8)**: ezypayment already ships SePay/Pay2S/PayFS
+>    checkout + confirmation endpoints — the VietQR deposit collection machinery
+>    may be configuration + reconciliation-verification rather than greenfield SPI
+>    implementation. The [VERIFY] spike on PaymentService-outside-checkout remains,
+>    but now the first question is whether the existing ezypayment flow can serve
+>    booking deposits directly.
+> 2. **ZNS/Zalo channel (§6, §8)**: ezyoa already ships OA messaging machinery
+>    (send-message/notification APIs, templates, webhook ingress,
+>    payment-confirmation handlers). Verify-before-building must check ezyoa
+>    before budgeting the 6-8 weeks.
+> 3. **Thin glue logic**: read APIs over booking data, simple client-facing
+>    status endpoints, ops inspection — the GraphQL plugin's script fetchers +
+>    MCP data-fetching cover these without Java. The domain core (availability
+>    engine, concurrency, state machine) remains Java — that part of the estimate
+>    is unchanged and is still the bulk.
+>
+> What does NOT re-baseline: the entire domain core (L4), the concurrency design,
+> the screens. Booking's cost is concentrated exactly where reuse cannot reach.
+
 ---
 
 ## 1. What you are actually building — honest scope assessment

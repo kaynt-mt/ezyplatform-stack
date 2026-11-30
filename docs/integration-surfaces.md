@@ -1,0 +1,343 @@
+# Integration surfaces — what you can use WITHOUT building a plugin
+
+**Read this before writing any code.** The most common mistake when building on
+EzyPlatform is jumping straight to "build a custom Java plugin" when the answer
+might be: install existing plugins, create a system account with an access token,
+and wire things together through APIs, webhooks, or admin-authored scripts that
+already exist. This document is the inventory of those surfaces — the reuse-first
+reference. It exists because the platform's composable surface area is much
+larger than its documentation suggests.
+
+**Relationship to other docs:**
+- [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) —
+  reuse-vs-own decisions *inside* a Java plugin you do build. This doc covers the
+  layer before that: *whether you need the plugin at all*.
+- [plugins/integration/](plugins/integration/) — per-plugin SPI deep-dives for
+  when you do integrate programmatically.
+- [use-cases/](use-cases/README.md) — archetype analyses; each references back
+  here for what can be reused.
+
+**Evidence discipline:** claims are grounded in the marketplace artifacts
+themselves (jar inspections of graphql 0.3.2, ezylogin 0.4.8, ezypayment 0.2.5,
+ezychat 0.3.9, ezyoa 0.4.3 on core 1.6.1), the official marketplace documentation
+(24 doc pages of the graphql plugin, read in full), and the stack's runtime test
+reports. Unverified items are marked **[VERIFY]** with the cheapest way to verify.
+
+---
+
+## The reuse ladder — check these in order before building
+
+```
+1. EXISTING PLUGIN FEATURE     — does a marketplace plugin already do it?
+2. CONFIGURATION               — is it an admin setting in an installed plugin?
+3. ADMIN-LEVEL API             — can an integration layer call existing REST APIs
+                                 with a system-account access token?
+4. OUTBOUND WEBHOOKS           — can the platform push events to your system?
+5. INBOUND EVENT BRIDGE        — can your system fire handlers inside the platform?
+6. LOW-CODE FETCHERS/HANDLERS  — can the logic live in admin-authored scripts
+                                 (Rhino JS) instead of compiled Java?
+7. CUSTOM JAVA PLUGIN          — only when 1-6 genuinely cannot carry the need
+```
+
+Most of this document is the factual inventory for rungs 1-6. The custom plugin
+rung is covered everywhere else in this repo — this doc is deliberately about
+everything else.
+
+---
+
+## 1. Machine identity — the system account pattern
+
+**The single most important reuse primitive.** Almost every admin API in every
+plugin is callable programmatically with an admin access token. You do not need
+plugin code to integrate with the platform — you need a token.
+
+### Facts (verified from ezylogin 0.4.8 artifact + official guides)
+
+- Admin authentication issues access tokens stored server-side (the
+  `ezy_admin_access_tokens` mechanism per the official admin-authentication
+  guide); the browser session carries token cookies; **API calls authenticate
+  with `Authorization: Bearer <token>`** — confirmed working across the entire
+  ezy-* CLI tooling (ezy-sync/publish/media/mail all use exactly this).
+- The token is visible at `/admins/me` — click to reveal, confirm with password.
+- **EzyLogin adds first-class access-token management**: multiple named tokens
+  per admin, with **type** and **status** fields per token (the admin profile
+  fragments `profile-admin-access-tokens`, `profile-add-admin-access-token`,
+  `profile-edit-admin-access-token` are the management UI; API
+  `PUT /api/v1/admin-access-tokens/{id}` updates them).
+- **Auto-renewal** exists: per-admin toggle `allow-auto-renewal-access-token`
+  (API `PUT /api/v1/admins/{username}/allow-auto-renewal-access-token`) plus the
+  `AdminRenewAdminAccessTokenAppender` background appender — tokens can be
+  renewed rather than recreated per device.
+- Admin roles are real RBAC: `@EzyFeature` permissions gate each API. A system
+  account can be created as a limited-role admin. **Do not use the superadmin's
+  token for automation** — create a dedicated admin (e.g. `svc-integration`),
+  grant only the features needed, use its token. **[VERIFY]: exactly how granular
+  the role editor gets per-plugin — inspect `/admins/roles` on your runtime.**
+- User-side equivalents exist too: web users have access tokens
+  (`PUT /ezylogin/api/v1/access-token/renew`, `DELETE /ezylogin/api/v1/access-tokens`),
+  and OAuth2 client registrations with `owner_type`/`owner_id` scoping.
+
+### What this unlocks
+
+Every `AdminApi*` controller in every installed plugin becomes an integration
+surface. Examples from the verified artifact scan:
+
+| Domain | Example existing admin APIs |
+|---|---|
+| Content | full ezyarticle posts/fragments CRUD (the entire ezy-sync/publish tooling is built on these) |
+| Commerce | products, orders, shops, sellers, exchange rates, vouchers, warehouses — 413 admin endpoints in ecommerce alone |
+| CRM | customers, user groups, tags, assigned staff, custom data |
+| Chat | channels, messages, pins, reactions — full admin control |
+| Marketing | campaigns, workflows, segments, advertisements |
+| Payment | payment plans, subscriptions (`POST /api/v1/payment-subscriptions/add`) |
+| Mail | templates, send, resend, delivery services |
+
+**The posture shift: before writing a plugin feature, ask "can an operator (or an
+external system with a system-account token) already do this through the admin
+API?"** If yes, your integration work may be configuration + scripting, not Java.
+
+---
+
+## 2. The GraphQL plugin — the platform's low-code engine (free, 0.3.2)
+
+This is the most under-documented major surface in the ecosystem. The graphql
+plugin is not a GraphQL server in the usual sense — it is a **low-code runtime**
+with five distinct capabilities. Install: `dependencies=ezyarticle,ecommerce`
+(declared); free on the marketplace.
+
+### 2a. Script fetchers — admin-authored API logic without Java
+
+- **What they are**: GraphQL fields whose logic is **Mozilla Rhino JavaScript
+  stored as CMS posts** (slug = field name, summary = JSON schema of args/response,
+  content = the script). This is why the plugin depends on ezyarticle — posts
+  give it storage, draft/publish lifecycle, and versioning-adjacent workflows.
+- **Served at** `POST /graphql` on the web runtime (body: `query`, `variables`;
+  custom parser — use `{ my_fetcher(id: $id) { * } }` form, no typed variable
+  declarations). Web authentication is the normal session/cookie context;
+  per-fetcher login-required flags exist as query metadata, and scripts can
+  check `userId`/`userRoles` themselves.
+- **Script environment**: `queryArguments` (Java Map — `.get('name')`), `query`,
+  `requestArguments`, `userId`, `userRoles`, `getBean(name)` — **this is the
+  power and the danger: scripts can call any bean in the JVM they can name**,
+  including all plugin services. Admin fetchers additionally get `adminId`/`adminRoles`.
+  `properties`, `logger` available. No npm/require/async.
+- **Hot reload**: scripts re-read from DB per request — no build/deploy/restart
+  cycle. Iteration speed is orders of magnitude faster than Java plugin dev.
+- **Segregation**: web fetchers (public `/graphql`) vs admin fetchers (separate
+  post type, admin context, never exposed publicly). Use web-scoped beans in web
+  fetchers, admin-scoped in admin fetchers.
+- **Not read-only**: official docs demonstrate CRUD fetchers (a full task app in
+  the Chapter 9 example). The read-only restrictions apply only to the separate
+  data-fetching MCP tool (2d), not to fetcher scripts.
+- **Governance**: authoring requires admin permission; drafts never execute;
+  publication is the deployment gate. Treat published fetchers as production code:
+  review them, because they are effectively unprivileged inside the JVM.
+
+**When this replaces a custom plugin:** thin read APIs over existing data, glue
+endpoints for a frontend, form handlers, simple write operations composed from
+existing plugin services, template-time server functions. When it does not:
+correctness-critical state machines, concurrency-sensitive writes, heavy domain
+logic, anything needing real transactions or tests — see §7.
+
+### 2b. Event handler scripts — logic triggered inside the platform, no Java
+
+- Same post-based authoring for **event handlers**: `eventName` + Rhino script
+  with `eventData` (Java Map). Handlers fire when platform/modules fire the event
+  internally — they are **not** HTTP endpoints by themselves.
+- Resolution: first non-null result wins; return null/undefined to defer.
+- Events are enumerable: MCP tools `get_admin_event_schema`/`get_web_event_schema`
+  list what exists (module-registered events like ecommerce's order-notification
+  events, pre-registration validation hooks, media hooks...).
+- **Ezy Functions** special case: handlers named `ezy_function_*` callable from
+  Thymeleaf templates server-side (`ezyfunctions.call('short_name')`) — server-
+  rendered dynamic data in pages without Java.
+
+### 2c. System endpoints — OUTBOUND webhooks to other systems
+
+**Correcting the most common misreading of this feature**: system endpoints are
+not configurable inbound APIs. They are **outbound webhook targets** — URLs of
+*other* systems that this instance POSTs events to.
+
+- Data model (0.3.2 artifact, `graphql_webhooks` table): `event_name`,
+  `webhook_type`, `endpoint_url`, `bearer_token` (**encrypted at rest** since
+  0.3.2), `description`, `status` (ACTIVATED/inactivated — 0.3.2 replaced the
+  older visible/hidden semantics; **endpoints created pre-0.3.2 do not migrate —
+  re-add after upgrade**, per release notes).
+- Flow: business modules fire the internal `ezy_system_event` with payload
+  `{"eventName": ..., "data": {...}}` → the relay enumerates active endpoints of
+  type `SYSTEM_ENDPOINT` → POSTs the payload to each with
+  `Authorization: Bearer <token>` → failures log warnings and the relay continues
+  with the others (no retry, no durable queue — fire-and-forget).
+- Documented intent: "**Đây là một trong những tính năng cần thiết để EzyPlatform
+  hoạt động trong môi trường microservices**" — this is the platform's built-in
+  inter-instance/system event-push mechanism. The canonical receiver is another
+  EzyPlatform instance's `/api/v1/system-event` (see 2d) or any compatible endpoint.
+- Real example: ecommerce fires order-notification events with
+  `eventName = ezy_sytem_event_user_order_notification` — **the typo `sytem` is
+  in the actual constant; use exact strings**, the docs warn explicitly.
+- Reliability posture: **this is not a durable eventing system** — no outbox, no
+  retries, no delivery guarantees. For money-critical flows you still need your
+  own durable pattern. For notifications, sync hints, cache invalidation, audit
+  mirrors — it is exactly the right weight.
+
+### 2d. Inbound event bridge — `/api/v1/system-event`
+
+- External systems (or other instances) POST `{"eventName": ..., "data": {...}}`
+  → the platform looks up handlers (Java singletons first, then published script
+  handlers) → first non-null result becomes the response (204 if none).
+- **Whitelist-gated**: only event names in the `allowing_handling_system_event_names`
+  admin setting are accepted; everything else gets 403.
+- **Authentication caveat verbatim from official docs**: bearer enforcement at
+  the HTTP layer "phụ thuộc vào cấu hình platform/runtime bao quanh endpoint đó"
+  — depends on surrounding runtime config; the whitelist is NOT a replacement
+  for authentication. **[VERIFY] on your runtime whether the endpoint requires
+  an authenticated admin token by default or is open; configure accordingly
+  before exposing it.**
+- **This pair (2c+2d) is the federation-relevant discovery**: two instances can
+  exchange events with zero custom code — outbound system endpoints on one side,
+  inbound whitelisted event bridge on the other. See the federation doc's reuse
+  revision for how much of the custom work this absorbs.
+
+### 2e. Data fetching — controlled read-only SQL/JPQL
+
+- Through the MCP tool `admin_graphql_data_fetching` (admin-authenticated,
+  feature-permission-checked): `queryType` SQL|JPQL, `queryString` must be a
+  single SELECT — enforced: no multi-statements, no comments, no DDL/DML, no
+  lock clauses, no system schemas (`information_schema`, `mysql`, etc.), no
+  dangerous functions (`sleep`, `benchmark`, `load_file`...), length-limited,
+  execution timeout, `limit` max 1000. Rows return as arrays in SELECT order
+  (no column metadata — alias explicitly).
+- Companion: `GET /api/v1/sql-scripts` returns concatenated migration SQL from
+  all active modules — the schema-discovery mechanism (agents read real table
+  names instead of guessing; `information_schema` is blocked by design).
+- The underlying admin HTTP API `POST /api/v1/fetch-data` exists in the jar but
+  its direct (non-MCP) contract is undocumented **[VERIFY]**.
+
+### 2f. MCP server — the platform as an AI-agent toolset
+
+- JSON-RPC 2.0 at `POST /graphql/mcp` (plus `/mcp` alias; a separate web-runtime
+  MCP server setting exists in 0.3.2). Auth: admin bearer token; the server
+  injects `adminId`/roles/token into tool params — agents never pass adminId.
+- **Event-driven adapter**: every MCP capability is an event handler named by
+  convention (`<tool>_mcp_tool_event` + schema) — extensible without touching
+  the controller. Registry cached in memory; new MCP handlers need a plugin restart.
+- Shipped tool families: schema discovery (class/event/view/swagger/ezy-function
+  schemas for both admin+web), `get_sql_scripts`, data fetching, **fetcher
+  authoring** (create draft → validate → preview schema → save/publish),
+  **event-handler authoring**, server info, ecommerce helpers (checkout-link
+  prompt, product price), skill library. Guide resources teach agents safe
+  authoring workflows.
+- **Why this matters for this repo's agents**: an agent connected to an instance's
+  MCP server can inspect live schemas, read real data, author fetchers/handlers,
+  and iterate — the feedback loop that Java plugin development entirely lacks.
+  Treat it as the primary agent-integration channel.
+
+### GraphQL plugin honest limits
+
+- The GraphQL API does NOT auto-expose plugin entities — schema = registered
+  fetchers only. REST exposure of existing plugin controllers is a separate
+  mechanism: `graphql.packages_to_scan` config lists controller packages
+  (defaults cover ezyarticle+ecommerce web controllers), applied at web restart.
+  This is the **low-code way to turn on REST APIs for installed plugins** —
+  central to the official low-code workflow.
+- No hardening/rate-limit documentation for public fetcher invocation
+  **[VERIFY before exposing write-fetchers publicly]**.
+- `graphql.enable` / `graphql.authenticated` keys exist in `graphql.properties`
+  but are undocumented — semantics unverified.
+- Version caveat: the stack's plugin catalog documents 0.3.1; marketplace now
+  serves **0.3.2** (2026-11-30) with the webhook-table migration. Pin knowingly.
+
+---
+
+## 3. The per-plugin API inventory — what already exists
+
+From the verified artifact scan (all on core 1.6.1). This is a sample — the full
+scan found hundreds of endpoints. The point: **large areas of "custom" integration
+are already admin-API-complete**.
+
+| Plugin | Key existing surfaces | Notes for integration |
+|---|---|---|
+| **ezypayment** 0.2.5 | Checkout pages for **Pay2S, PayFS, SePay, PayPal** (`/checkout/pay2s` etc.); order bank-transfer confirmation endpoints `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`; payment plans + subscriptions full CRUD; `POST /api/v1/ezypayment/subscriptions/create-from-product` | **Vietnamese bank-transfer payment providers are ALREADY INTEGRATED** — Pay2S and SePay are exactly the providers infrastructure-vietnam.md recommends. What remains unverified: how bank-transferred confirmation is meant to be triggered (manual ops action vs provider webhook vs reconciliation integration) **[VERIFY — biggest payments question]**; renewal automation still unverified |
+| **ezyoa** 0.4.3 | OA service management; `POST /api/v1/oa-services/{code}/send-message`, `send-notification`, `send-extension-message`, `send-task-list-message`; `fetch-all-followers`; webhook endpoints `GET/POST /api/v1/oa/{code}/webhook`; notification templates with CRUD; event handlers `AdminSendOaMessageEventHandler` + payment-confirmation notification handlers | **A Zalo-OA-shaped messaging integration already exists** — OA = Official Account pattern. Whether it targets Zalo OA specifically or Facebook/abstract OA needs verification **[VERIFY]** — but the send-message/notification machinery, webhook ingress, template management, and even payment-confirmation-notification event handlers are built. The "6-8 weeks Zalo integration" in use-case docs must be re-baselined against configuring/extending this |
+| **ezychat** 0.3.9 | Full channel/message CRUD on both admin and web lanes; **outbound webhook ingress `POST /ezychat/api/v1/webhooks/{id}/{token}/messages`** — external systems post messages into channels with a per-webhook token | Cross-system message injection exists today — no custom code needed to pipe external events into chat channels |
+| **ezymail** | Templates CRUD, `POST /api/v1/send`, `resend`, delivery-service test sends | Transactional mail is API-complete — any external system can trigger templated sends |
+| **ezymarketing** | Campaigns, follow-up workflows, segments — full admin CRUD | Enrollment into automation: **[VERIFY]** whether a direct "enroll participant" API exists or whether enrollment is event-driven |
+| **ezycrm** | Customers, tags, groups, assigned staff, custom data key-value | Customer records API-complete |
+| **task** | Issues, sprints, campaigns, KPI — full CRUD surface | Despite being young (see work-plugins.md), the API surface is broad |
+| **meeting** | Meetings, rooms, notes, transcripts, providers (LiveKit/Jitsi setup endpoints exist) | Much broader surface than its reputation — but still verify actual runtime behavior before depending |
+| **ecommerce** | 413 admin + 83 web endpoints: catalog, orders, checkout, vouchers, warehouses, commissions, affiliates, invoices | The web lane already has `POST /checkout`, `POST /orders/create`, order-status transitions — a headless storefront or external system can drive the full purchase flow via API today |
+
+---
+
+## 4. Putting it together — integration patterns that avoid custom code
+
+**Pattern A — external system drives the platform.** System account + bearer
+token + existing admin APIs. Examples: an external CRM syncing customers into
+ezycrm; a script creating ecommerce products; an ops tool reading orders.
+Cost: hours. No Java, no deployment, no upgrade surface.
+
+**Pattern B — platform pushes to external system.** GraphQL system endpoints:
+module events → POST to your endpoint with bearer auth. Good for: notifications,
+cache invalidation, audit mirrors, syncing into a data warehouse.
+Cost: configuration. Caveat: fire-and-forget delivery.
+
+**Pattern C — external system triggers platform logic.** Inbound
+`/api/v1/system-event` with whitelisted events → published script handlers or
+Java handlers execute. The reverse-direction of B. Together B+C = the instance-to-
+instance event channel the federation design needs, available **today, config-only**.
+
+**Pattern D — glue logic inside the platform without Java.** Rhino fetchers at
+`/graphql` (thin APIs, composed reads, simple writes) + event-handler scripts
+(reactive logic). Covers the "I just need a small endpoint that..." class of
+needs at hours-cost instead of weeks. Govern as production code.
+
+**Pattern E — agent-operated platform.** MCP server + admin token: agents inspect
+live schema/data, author fetchers/handlers, manage content. The platform becomes
+directly operable by AI agents — the loop this repository's own workflows use.
+
+**Pattern F — plugin APIs as backend for separate frontends.** The web lanes of
+ecommerce/ezychat/ezycrm etc. are user-authenticated JSON APIs. A mobile app or
+SPA can treat the instance as a headless backend today.
+
+**When you DO need the Java plugin:** durable event delivery guarantees,
+concurrency-critical writes (booking slots!), complex state machines, heavy
+domain invariants, transaction discipline, anything requiring real test coverage,
+performance-critical paths. The use-case docs' domain cores remain justified —
+what changes is how much of the surrounding machinery no longer needs building.
+
+---
+
+## 5. Verify-first list (cheapest verification per item)
+
+1. **[VERIFY] ezypayment bank-transferred flow**: install ezypayment on dev,
+   create an order via web API, inspect what `PUT .../bank-transferred` does and
+   who is meant to call it (permission requirements visible in role editor).
+2. **[VERIFY] ezyoa target platform**: install, inspect OA-service add form —
+   which providers/platforms are configurable. Test webhook registration shape.
+3. **[VERIFY] `/api/v1/system-event` auth enforcement**: call unauthenticated on
+   dev; if 200/204 rather than 401/403, plan runtime-level protection before use.
+4. **[VERIFY] admin role granularity**: create a limited-role admin in dev, check
+   which feature flags gate the specific APIs you intend to automate.
+5. **[VERIFY] fetcher public-invocation security**: publish a test fetcher on dev,
+   call it unauthenticated, confirm login-required metadata enforcement.
+6. **[VERIFY] MCP connectivity**: connect an MCP client to `/graphql/mcp` with an
+   admin token on dev; enumerate tools; confirm `admin_graphql_data_fetching`
+   behavior and limits firsthand.
+7. **[VERIFY] user access tokens**: user-side token lifecycle for end-user
+   programmatic access (renewal endpoint exists; scope model undocumented).
+
+---
+
+## 6. What this document changes elsewhere in the repo
+
+- **federation-architecture-review.md** — revised: instance-to-instance event
+  exchange exists today via system endpoints + system-event bridge (rungs 4+5);
+  significant portions of the custom federation plugin shrink or shift.
+- **use-cases/infrastructure-vietnam.md** — payments integration estimates
+  re-baselined: Pay2S/SePay already integrated in ezypayment; the work shifts to
+  reconciliation configuration and verification, not greenfield SPI implementation.
+- **use-cases/\*** — Zalo/OA messaging work re-baselined against ezyoa's existing
+  machinery; notification delivery may compose rather than build.
+- Each doc carries a "Reuse-first revision" section with specifics. The original
+  analysis stands where the domain core genuinely requires it — the revision is
+  about not rebuilding what exists.
