@@ -13,7 +13,7 @@ Authentication and identity — registration, login, **two full OAuth2/OIDC auth
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Registration + login | ✅ live-tested | `POST /ezylogin/api/v1/register` → 200; `POST /login` → 200. **Response tokens are masked** (`***...suffix`) — real tokens come from the cookie session or DB; plan automation accordingly |
+| Registration + login | ✅ live-tested | `POST /ezylogin/api/v1/register` → 200; `POST /login` → 200. **Correction (arbiter-verified 2026-12-01):** the JSON `accessToken` is a **cleartext 128-char hex** string, NOT masked — earlier notes claiming masking were a display artifact of the terminal/log tooling that redacts secret-looking strings in console output, not API behavior. The token IS directly usable as a bearer token **once the user is ACTIVATED**; INACTIVATED-user tokens authenticate as `401 {"token":"invalid"}`. Re-login returns the same existing token. A fresh user starts `INACTIVATED` and (without SMTP) must be activated manually in the DB on a test instance |
 | Email activation flow | ✅ live-tested | `activationRequired:true` in `/login/settings`; fresh user token INACTIVATED until activated; `POST /resend-activation-email` |
 | Registration variants | ✅ routes | `/register` (standard), `/open-register` (reduced requirements), `/anonymous/register` (guest pattern) + `POST /users/contains` (pre-check availability) |
 | Password recovery | ✅ routes | `/forgot-password` + `/reset-password` |
