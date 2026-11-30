@@ -1,0 +1,3 @@
+# Never commit private or paid module ZIP archives into Git.
+private-modules/*.zip
+private-modules/*.jar

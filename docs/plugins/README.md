@@ -1,56 +1,57 @@
-# Free runtime plugins on EzyPlatform 1.5.9
+# Free Marketplace packages on EzyPlatform 1.6.1
 
-This catalog covers **37/37** ZIP packages downloaded from Marketplace and tested on core **1.5.9**. See the [test report](test-report.md) to reproduce the sandbox, read the HTTP and Socket results, and learn why 18 packages requiring download permission are out of scope.
-
-This is a historical snapshot; see the [installer manifest](../../scripts/plugin-versions.tsv) for the current stack's versions and module types.
+This catalog covers the **40 free Marketplace entries** tracked in the [installer manifest](../../scripts/plugin-versions.tsv): **39 installable on core 1.6.1** — 38 free plugins (including 3 plugin+theme hybrids: `consulting`, `freestyle`, `lucky-wheel`) plus 1 standalone free theme (`ezyblog`) — and **1 blocked on core 1.6.1** (`semi-theme` `1.0.2/1.0.1`, whose `modules/list.html` ships 5 Thymeleaf 3.1.7 incompatible `onclick` expressions). See the [test report](test-report.md) to reproduce the sandbox, read the HTTP and Socket results, and learn why 18 paid packages requiring download permission are out of scope.
 
 ## How to read
 
-- Versions and module types were checked against the [manifest](../../scripts/plugin-versions.tsv) and the installed package's `module.properties`. When the ZIP and module metadata disagree, the version column lists both (`ZIP/module`).
-- The profiles are based on 82 installed modules. They draw on plugin and SDK JARs (`jar`/class files and `javap -v`), HTTP annotations, Socket entry loaders, menus, templates, configuration files, and bundled DDL. Do not add JARs, ZIPs, or configuration values to the repository.
-- **Static analysis is not functional testing.** Class names show where to look next; they do not prove an extension is public or enabled. `CREATE TABLE` identifies declared tables but does not prove migrations ran. The mounted route can have a different prefix from the annotation. Each profile lists sandbox observations separately, including 401 responses and error pages returned with HTTP 200.
+- Versions and module types were checked against the [manifest](../../scripts/plugin-versions.tsv) and the installed package's `module.properties`. When the ZIP and module metadata disagree, the version column lists both (`ZIP/module`). All 40 rows below match the manifest exactly on core **1.6.1**.
+- The profiles are based on 89 installed module lanes across the 40 entries. They draw on plugin and SDK JARs (`jar`/class files and `javap -v` against the 1.6.1 Marketplace artifacts), HTTP annotations, Socket entry loaders, menus, templates, configuration files, and bundled DDL. Do not add JARs, ZIPs, or configuration values to the repository.
+- **Static analysis is not functional testing.** Class names show where to look next; they do not prove an extension is public or enabled. `CREATE TABLE` identifies declared tables but does not prove migrations ran. The mounted route can have a different prefix from the annotation. Each profile lists sandbox observations separately, distinguishing verified 1.6.1 runtime evidence from route checks carried forward from the 1.5.9 run, including 401 responses and error pages returned with HTTP 200.
 
 ## Catalog
 
-| Plugin | Version | Modules | Scope |
+| Package | Version | Modules | Scope |
 |---|---|---|---|
-| [accounting](accounting.md) | `0.3.8` | admin-plugin, web-plugin | Accounting: accounting system, user and trading book |
-| [consulting](consulting.md) | `0.1.6` | admin-plugin, web-plugin, theme | Consultancy: Customer, staff, personal documents and themes |
-| [data-backup](data-backup.md) | `0.0.9` | admin-plugin | Backup data and schedule snapshot |
-| [ecommerce](ecommerce.md) | `1.5.8` | admin-plugin, web-plugin, socket-plugin | Catalog, store, shopping cart, order and checkout |
-| [ezyaccount](ezyaccount.md) | `0.2.4` | admin-plugin, web-plugin | Interface and API Membership Account |
-| [ezyai](ezyai.md) | `0.1.8` | admin-plugin, web-plugin, socket-plugin | Configuration of AI services, skill and skill library |
-| [ezyarticle](ezyarticle.md) | `1.5.6` | admin-plugin, web-plugin, socket-plugin | Articles, content pages, taxonomy and publication |
-| [ezyblockchain](ezyblockchain.md) | `0.0.3` | admin-plugin, web-plugin | Chain, token and address management |
-| [ezychat](ezychat.md) | `0.3.6` | admin-plugin, web-plugin, socket-plugin, socket-app | Channel, profile, conversation and Socket app/plugin |
-| [ezycrm](ezycrm.md) | `0.6.3` | admin-plugin, web-plugin | Customers, responsibilities, groups and history |
-| [ezydefence](ezydefence.md) | `0.1.5` | admin-plugin, web-plugin | IP policies, lists of permits/blocking and HTTP filter |
-| [ezydelivery](ezydelivery.md) | `0.7.7` | admin-plugin, web-plugin | Order code, scan code and delivery |
-| [ezygame](ezygame.md) | `0.0.8` | admin-plugin, web-plugin | Index, events and achievements |
-| [ezyiot](ezyiot.md) | `0.0.3` | admin-plugin, web-plugin, socket-plugin | Equipment, configuration and lane socket |
-| [ezylogin](ezylogin.md) | `0.4.7` | admin-plugin, web-plugin | Login, Configuration of the Supplier and Session |
-| [ezymail](ezymail.md) | `0.3.3` | admin-plugin, web-plugin | Template email, mailing and tracking sending |
-| [ezymarketing](ezymarketing.md) | `0.3.7` | admin-plugin, web-plugin | Advertising, campaigns and short links |
-| [ezyoa](ezyoa.md) | `0.4.2` | admin-plugin, web-plugin | Official Account, Screenplay and Notification |
-| [ezyocr](ezyocr.md) | `0.0.3` | admin-plugin | OCR script and identification configuration |
-| [ezypayment](ezypayment.md) | `0.2.5` | admin-plugin, web-plugin | Payment, packaging and subscription services |
-| [ezyrag](ezyrag.md) | `0.0.6` | admin-plugin, web-plugin, socket-plugin | RAG Management and Integrated Class AI |
-| [ezyrating](ezyrating.md) | `0.4.5` | admin-plugin, web-plugin | User reviews, items and customer travel |
-| [ezyseo](ezyseo.md) | `0.1.2` | admin-plugin, web-plugin | Sitemap, links and robots |
-| [ezysupport](ezysupport.md) | `0.6.2` | admin-plugin, web-plugin | Contact, FAQ, Recruitment and Support Content |
-| [ezyvector](ezyvector.md) | `0.0.5` | admin-plugin, web-plugin | Data collection and vector management |
-| [freestyle](freestyle.md) | `0.2.9` | admin-plugin, theme | General Web Theme and Configuration Interface |
-| [game-master-server](game-master-server.md) | `0.0.7` | admin-plugin, web-plugin, socket-plugin | Master and Instance Game Management |
-| [graphql](graphql.md) | `0.3.1` | admin-plugin, web-plugin, socket-plugin | Endpoint and GraphQL Scheme |
-| [logs-monitor](logs-monitor.md) | `0.0.5` | admin-plugin, web-plugin, socket-plugin | Console, log folder and lane socket |
-| [lucky-wheel](lucky-wheel.md) | `0.0.1` | admin-plugin, web-plugin, theme, socket-plugin, socket-app | Bonus games include Admin, Web, Theme and Socket |
-| [markdown](markdown.md) | `0.2.6` | admin-plugin, web-plugin | Markdown and Web Module |
-| [omnichannel](omnichannel.md) | `0.0.4` | admin-plugin, web-plugin | External Channel Management and Social Network Connections |
-| [postgresql](postgresql.md) | `0.0.1` | admin-plugin | PostgreSQL Management Surface |
-| [semi-theme](semi-theme.md) | `1.0.2/1.0.1` | admin-plugin | Module Admin supports the interface; no Web theme |
-| [sites](sites.md) | `0.0.3` | admin-plugin | Server management and site configuration |
-| [socket-monitor](socket-monitor.md) | `0.0.3` | socket-plugin | Socket monitoring and entry loader |
-| [wordpress](wordpress.md) | `0.1.4` | admin-plugin, web-plugin | Configuration and flow of WordPress data |
+| [accounting](accounting.md) | `0.3.8` | admin-plugin, web-plugin | Accounting: accounts, users, and a transaction ledger |
+| [consulting](consulting.md) | `0.1.7` | admin-plugin, web-plugin, theme | Consulting: customers, staff, documents, and a dedicated theme |
+| [data-backup](data-backup.md) | `0.0.9` | admin-plugin | Data backups and scheduled snapshots |
+| [ecommerce](ecommerce.md) | `1.5.9` | admin-plugin, web-plugin, socket-plugin | Catalog, stores, shopping carts, orders, and checkout |
+| [ezyaccount](ezyaccount.md) | `0.2.4` | admin-plugin, web-plugin | Member account UI and API |
+| [ezyai](ezyai.md) | `0.2.0` | admin-plugin, web-plugin, socket-plugin | AI service configuration, skills, and the skill library |
+| [ezyarticle](ezyarticle.md) | `1.5.8` | admin-plugin, web-plugin, socket-plugin | Articles, content pages, taxonomy, and publishing |
+| [ezyblockchain](ezyblockchain.md) | `0.0.4` | admin-plugin, web-plugin | Chains, tokens, and wallet address management |
+| [ezyblog](ezyblog.md) | `0.1.1` | theme | Standalone blog theme rendering EzyArticle posts, pages, and comments |
+| [ezychat](ezychat.md) | `0.3.9` | admin-plugin, web-plugin, socket-plugin, socket-app | Channels, profiles, conversations, and a Socket app and plugin |
+| [ezycrm](ezycrm.md) | `0.6.3` | admin-plugin, web-plugin | Customers, staff assignments, groups, and history |
+| [ezydefence](ezydefence.md) | `0.1.6` | admin-plugin, web-plugin | IP policies, allowlists and blocklists, and HTTP filtering |
+| [ezydelivery](ezydelivery.md) | `0.7.8` | admin-plugin, web-plugin | Shipment codes, barcode scanning, and delivery |
+| [ezygame](ezygame.md) | `0.1.1` | admin-plugin, web-plugin, socket-plugin | Metrics, events, achievements, game accounts, guilds, and a Socket module |
+| [ezyiot](ezyiot.md) | `0.0.4` | admin-plugin, web-plugin, socket-plugin | Devices, configuration, and a Socket module |
+| [ezylogin](ezylogin.md) | `0.4.8` | admin-plugin, web-plugin | Sign-in, provider configuration, and sessions |
+| [ezymail](ezymail.md) | `0.3.4` | admin-plugin, web-plugin | Email templates, drafts, and delivery tracking |
+| [ezymarketing](ezymarketing.md) | `0.3.8` | admin-plugin, web-plugin | Advertising, campaigns, and shortened links |
+| [ezyoa](ezyoa.md) | `0.4.3` | admin-plugin, web-plugin | Official Accounts, workflows, and notifications |
+| [ezyocr](ezyocr.md) | `0.0.3` | admin-plugin | OCR workflows and recognition configuration |
+| [ezypayment](ezypayment.md) | `0.2.5` | admin-plugin, web-plugin | Payment services, plans, and subscriptions |
+| [ezyrag](ezyrag.md) | `0.0.7` | admin-plugin, web-plugin, socket-plugin | RAG administration and integration with the AI layer |
+| [ezyrating](ezyrating.md) | `0.4.6` | admin-plugin, web-plugin | User reviews, items, and customer journeys |
+| [ezyseo](ezyseo.md) | `0.1.2` | admin-plugin, web-plugin | Sitemaps, links, and robots directives |
+| [ezysupport](ezysupport.md) | `0.6.3` | admin-plugin, web-plugin | Contact forms, FAQs, recruitment, and support content |
+| [ezyvector](ezyvector.md) | `0.0.5` | admin-plugin, web-plugin | Vector collections and data management |
+| [freestyle](freestyle.md) | `0.3.0` | admin-plugin, theme | General-purpose Web theme and interface settings |
+| [game-master-server](game-master-server.md) | `0.0.8` | admin-plugin, web-plugin, socket-plugin | Game master and instance management |
+| [graphql](graphql.md) | `0.3.1` | admin-plugin, web-plugin, socket-plugin | GraphQL endpoint and schema configuration |
+| [logs-monitor](logs-monitor.md) | `0.0.5` | admin-plugin, web-plugin, socket-plugin | Console, log directory, and Socket module |
+| [lucky-wheel](lucky-wheel.md) | `0.0.1` | admin-plugin, web-plugin, theme, socket-plugin, socket-app | Prize wheel with Admin, Web, theme, and Socket modules |
+| [markdown](markdown.md) | `0.2.6` | admin-plugin, web-plugin | Markdown interface and Web module |
+| [meeting](meeting.md) | `0.0.1` | admin-plugin, web-plugin | Online meetings, rooms, invitations, notes, and transcripts over LiveKit or Jitsi |
+| [omnichannel](omnichannel.md) | `0.0.4` | admin-plugin, web-plugin | External channel management and social network connections |
+| [postgresql](postgresql.md) | `0.0.1` | admin-plugin | PostgreSQL administration interface |
+| [semi-theme](semi-theme.md) | `1.0.2/1.0.1` | admin-plugin | Admin module for interface support; **blocked on core 1.6.1** (Thymeleaf 3.1.7) |
+| [sites](sites.md) | `0.0.4` | admin-plugin, web-plugin | Server management and site configuration |
+| [socket-monitor](socket-monitor.md) | `0.0.3` | socket-plugin | Socket monitoring module and entry loader |
+| [task](task.md) | `0.0.1` | admin-plugin, web-plugin | Jira-style projects, boards, sprints, issues, releases, KPI, and campaigns |
+| [wordpress](wordpress.md) | `0.1.4` | admin-plugin, web-plugin | WordPress configuration and data import workflow |
 
 ## Patterns to reuse in plugin development
 
@@ -58,8 +59,9 @@ This is a historical snapshot; see the [installer manifest](../../scripts/plugin
 | --- | --- | --- |
 | Sign-in, accounts, and notifications | [EzyAccount](ezyaccount.md), [EzyLogin](ezylogin.md), [EzyMail](ezymail.md) | Reuse core identity where appropriate, but enforce resource permissions separately. Test email with simulated SMTP. |
 | Forms, filters, and history | [EzyCRM](ezycrm.md), [EzySupport](ezysupport.md) | Use the workflows and data organization as examples. A pattern alone does not require a runtime dependency. |
-| Content and interfaces | [EzyArticle](ezyarticle.md), [Freestyle](freestyle.md), [Markdown](markdown.md) | Test rendering with a fixture and the selected theme. Check media permissions and sanitize user input. |
+| Content and interfaces | [EzyArticle](ezyarticle.md), [EzyBlog](ezyblog.md), [Freestyle](freestyle.md), [Markdown](markdown.md) | Test rendering with a fixture and the selected theme. Check media permissions and sanitize user input. |
 | Real-time features, connectors, and queries | [EzyChat](ezychat.md), [EzyOA](ezyoa.md), [Omnichannel](omnichannel.md), [GraphQL](graphql.md) | Add these only when needed. Verify access on the actual routes and check their dependencies. |
+| Multi-module packaging and deep transitive dependencies | [Meeting](meeting.md), [Consulting](consulting.md), [Lucky Wheel](lucky-wheel.md) | Declare only direct dependencies in `module.properties`; the platform resolves the transitive closure. Meeting's closure pulls in six other packages, so verify dependency order and migration logs before trusting HTTP 200. |
 
 See the [stack's plugin build skill](../../skills/ezy-build-plugin/SKILL.md) for agent skills and new plugin builds. This index covers runtime plugins and evidence from installed packages.
 

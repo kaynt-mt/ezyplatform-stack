@@ -2,9 +2,9 @@
 
 Admin module for interface support; no Web theme.
 
-- **Marketplace version on core 1.5.9:** `1.0.2`. Module metadata reports `1.0.1`.
+- **Marketplace version on core 1.6.1:** `1.0.2`. Module metadata reports `1.0.1`.
 - **Verified modules:** `admin-plugin`.
-- **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
+- **Installation:** **Blocked on core 1.6.1** — the package ships 5 Thymeleaf 3.1.7 incompatible `onclick` expressions in `modules/list.html` (details in the sandbox observations). Do not activate on 1.6.1. See the environment and general limitations in the [test report](test-report.md).
 
 ## Module map
 
@@ -24,7 +24,7 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 
 - **admin-plugin – Template:** `modules/list.html`, `semi-theme/dashboards/admin.html`, `semi-theme/dashboards/scripts.html`, `semi-theme/dashboards/socket.html`, `semi-theme/dashboards/web.html`, `semi-theme/settings.html`.
 
-- **admin-plugin – Static resources:** `css/newsemiv4/index.css`, `css/newsemiv4/index.min.css`, `css/recursive.css`, `css/semi/index.css` (+6).
+- **admin-plugin – Static resources:** `css/newsemiv4/index.css`, `css/newsemiv4/index.min.css`, `css/recursive.css`, `css/semi/index.css` (+19).
 
 ## Data and migrations
 
@@ -42,7 +42,19 @@ Classes and resources show that extension points are packaged; they do not estab
 
 ## Sandbox observations
 
-Admin `/semi-theme/` → 200; ZIP `1.0.2` declares `version=1.0.1` in `module.properties`. This is an Admin module, not a Web theme.
+**Blocked on core 1.6.1:** static inspection of the `1.0.2` ZIP found 5 Thymeleaf 3.1.7 incompatible `th:attr="onclick=|...|"` expressions in `semi-theme/admin/plugins/semi-theme/resources/templates/modules/list.html` (plus 1 benign static `onclick` attribute):
+
+| Line | Expression |
+|---|---|
+| 62 | `th:attr="onclick=\|ezyadmin.showDeactivateModuleModal('${module.typeName}', '${module.name}', '${module.projectName}', '${module.version}')\|"` |
+| 65 | `th:attr="onclick=\|ezyadmin.showActivateModuleModal('${module.typeName}', '${module.name}', '${module.projectName}', '${module.version}')\|"` |
+| 69 | `th:attr="onclick=\|ezyadmin.showDeleteModuleModal('${module.typeName}', '${module.name}', '${module.projectName}', '${module.version}')\|"` |
+| 97 | `th:attr="onclick=\|ezyadmin.onUpdateButtonClick('${module.name}')\|"` |
+| 101 | `th:attr="onclick=\|ezyadmin.onRestartToApplyButtonClick(this, '${module.name}', '${module.projectName}', '${projectNewVersions.get(module.name)}')\|"` |
+
+Thymeleaf 3.1.7 enforces restricted expression evaluation on `on*` event-handler attributes, including values written through `th:attr="onclick=|...|"`: string expressions are rejected and raise a `TemplateProcessingException` at render time. Rendering the modules list on core 1.6.1 would therefore fail unless the values are moved into `th:data-*` attributes and read from JavaScript with `this.dataset`. Do not activate this package on 1.6.1 until upstream ships a fixed template.
+
+Carried forward from the 1.5.9 sandbox run (not re-run on 1.6.1): Admin `/semi-theme/` → 200; ZIP `1.0.2` declares `version=1.0.1` in `module.properties`. This is an Admin module, not a Web theme.
 
 ## Integration notes
 

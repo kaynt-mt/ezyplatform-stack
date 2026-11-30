@@ -2,7 +2,7 @@
 
 Prize wheel with Admin, Web, theme, and Socket modules.
 
-- **Marketplace version on core 1.5.9:** `0.0.1`.
+- **Marketplace version on core 1.6.1:** `0.0.1`.
 - **Verified modules:** `admin-plugin`, `web-plugin`, `theme`, `socket-plugin`, `socket-app`.
 - **Installation:** Passed. See the environment and general limitations in the [test report](test-report.md).
 
@@ -97,6 +97,8 @@ The paths below come from annotations in the JAR. Mount prefixes and access perm
 Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
 
 ## Sandbox observations
+
+The route checks below were recorded in the 1.5.9 sandbox run; a Marketplace HEAD request confirmed that core 1.6.1 serves the identical `0.0.1` artifact, so those observations carry forward unchanged.
 
 Admin `/lucky-wheel/settings` returned 200. The Lucky Wheel theme redirected `/` to `/index.html` (200). `/api/v1/lucky-wheel` returned JSON with status 200, but `/lucky-wheel` showed a “Not found” page. No prize-bearing spins were tested.
 

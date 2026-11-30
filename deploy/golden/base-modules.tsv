@@ -1,0 +1,16 @@
+# Fixed base plugin/theme bundle baked into the Golden Image.
+# Format (tab-separated, 5 columns; '#' starts a comment):
+#   source<TAB>name<TAB>version<TAB>url_or_path<TAB>sha256
+#
+# Supported sources:
+#   marketplace  - Official EzyPlatform Marketplace release (uses EZ_VERSION; url_or_path can be "-" for default API URL)
+#   local        - Private/paid ZIP placed under deploy/golden/private-modules/ (url_or_path is relative filename)
+#   url          - Direct HTTPS download URL (use only for non-secret endpoints; for private storage download in CI into private-modules/ and use "local")
+#
+# sha256:
+#   64-char lowercase hex digest to enforce integrity verification, or "-" to skip checksum check (not recommended for production).
+#
+# Examples (uncomment and pin your real SHA-256 digests):
+# marketplace	ezyseo	0.1.2	-	<64-char-sha256>
+# marketplace	ezyblog	0.1.1	-	<64-char-sha256>
+# local	my-internal-plugin	1.0.0	my-internal-plugin-1.0.0.zip	<64-char-sha256>

@@ -5,10 +5,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import posixbash
 
 UP = Path(__file__).resolve().parents[1] / "scripts" / "up.sh"
 
+# A real POSIX bash (Git-Bash on Windows, system bash on macOS/Linux). None when
+# the host has no usable bash, in which case the whole class skips.
+BASH = posixbash.find_posix_bash()
 
+
+@posixbash.requires_bash
 class RuntimeVersionTests(unittest.TestCase):
     def run_up(self, version):
         with tempfile.TemporaryDirectory() as temp:
@@ -36,7 +42,7 @@ class RuntimeVersionTests(unittest.TestCase):
                 command.chmod(0o755)
             env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "TEST_RUNTIME_VERSION": version}
             return subprocess.run(
-                ["bash", str(scripts / "up.sh")], env=env, capture_output=True, text=True, timeout=10
+                [BASH, str(scripts / "up.sh")], env=env, capture_output=True, text=True, timeout=10
             )
 
     def test_existing_volume_on_older_core_requires_explicit_upgrade(self):

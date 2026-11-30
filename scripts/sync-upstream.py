@@ -124,6 +124,13 @@ def tree_digest(directory):
 
 
 def ak_version_matches(ak_bin, expected_version):
+    # The ak CLI is a POSIX shell script and is never natively executable on
+    # Windows, where os.access(X_OK) is True for any existing file. Probing it
+    # there would exec the script and raise WinError 193 rather than report a
+    # version mismatch, so treat it as absent and let the Windows gate in
+    # sync_agentkit handle the platform gracefully.
+    if sys.platform == "win32":
+        return False
     if not ak_bin.is_file() or not os.access(ak_bin, os.X_OK):
         return False
     probe = subprocess.run([str(ak_bin), "--version"], capture_output=True, text=True)

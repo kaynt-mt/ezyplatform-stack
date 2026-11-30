@@ -1,0 +1,121 @@
+name: Build Golden EzyPlatform Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      golden_version:
+        description: "Immutable Golden Image version tag (e.g. 1.6.1-base.1; never use latest)"
+        required: true
+        default: "1.6.1-base.1"
+      push:
+        description: "Push image to private GHCR registry"
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "golden-*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    env:
+      EZ_VERSION: "1.6.1"
+      EZYARTICLE_VERSION: "1.5.8"
+      CORE_IMAGE: "ezyplatform-stack/core:1.6.1-1.5.8-4cd08df"
+      PYTHON_BASE_IMAGE: "python:3.14-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67"
+      ECLIPSE_TEMURIN_BASE_IMAGE: "eclipse-temurin:11-jre@sha256:7db5776af2396377c8aae2aa124712da7b72a5b6b014c17d77ae37eb5276f37b"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve Golden Image tag
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.golden_version }}"
+          else
+            TAG="${GITHUB_REF_NAME#golden-}"
+          fi
+          if [[ -z "$TAG" || "$TAG" == "latest" ]]; then
+            echo "Error: golden image tag must be an explicit immutable version, not 'latest'" >&2
+            exit 1
+          fi
+          OWNER_LOWER="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${OWNER_LOWER}/ezyplatform-golden:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate Dokploy template contracts
+        run: python3 deploy/dokploy-template/manage-template.py --check
+
+      - name: Sync pinned upstream Docker source
+        run: python3 scripts/sync-upstream.py --runtime-only
+
+      - name: Fetch private/paid module ZIP bundle (optional secret hook)
+        env:
+          PRIVATE_MODULES_TAR_URL: ${{ secrets.PRIVATE_MODULES_TAR_URL }}
+          PRIVATE_MODULES_AUTH_HEADER: ${{ secrets.PRIVATE_MODULES_AUTH_HEADER }}
+        run: |
+          if [[ -n "$PRIVATE_MODULES_TAR_URL" ]]; then
+            curl_args=(-fsSL --max-time 180)
+            if [[ -n "$PRIVATE_MODULES_AUTH_HEADER" ]]; then
+              curl_args+=(-H "$PRIVATE_MODULES_AUTH_HEADER")
+            fi
+            curl "${curl_args[@]}" "$PRIVATE_MODULES_TAR_URL" -o /tmp/private-modules.tar.gz
+            tar -xzf /tmp/private-modules.tar.gz -C deploy/golden/private-modules
+            rm -f /tmp/private-modules.tar.gz
+          else
+            echo "PRIVATE_MODULES_TAR_URL not set; building with deploy/golden/base-modules.tsv entries only."
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build pinned core base image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --load \
+            --build-context "python:3.14-alpine=docker-image://${PYTHON_BASE_IMAGE}" \
+            --build-context "eclipse-temurin:11-jre=docker-image://${ECLIPSE_TEMURIN_BASE_IMAGE}" \
+            --build-arg "EZ_VERSION=${EZ_VERSION}" \
+            --build-arg "EZYARTICLE_VERSION=${EZYARTICLE_VERSION}" \
+            -t "${CORE_IMAGE}" \
+            .upstream/ezyplatform-docker
+
+      - name: Log in to GitHub Container Registry
+        if: ${{ github.event_name == 'push' || inputs.push == true }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Golden Image
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --load \
+            --file deploy/golden/Dockerfile \
+            --build-arg "BASE_CORE_IMAGE=${CORE_IMAGE}" \
+            --build-arg "PYTHON_BASE_IMAGE=${PYTHON_BASE_IMAGE}" \
+            --build-arg "GOLDEN_VERSION=${{ steps.meta.outputs.tag }}" \
+            -t "${{ steps.meta.outputs.image }}" \
+            deploy/golden
+
+      - name: Smoke-test Golden Image entrypoint & heap options
+        run: |
+          docker run --rm \
+            -e ADMIN_MIN_HEAP_SIZE=128m \
+            -e ADMIN_MAX_HEAP_SIZE=256m \
+            -e WEB_MIN_HEAP_SIZE=128m \
+            -e WEB_MAX_HEAP_SIZE=384m \
+            -e UPSTREAM_ENTRYPOINT=/bin/true \
+            "${{ steps.meta.outputs.image }}"
+
+      - name: Push Golden Image to private GHCR
+        if: ${{ github.event_name == 'push' || inputs.push == true }}
+        run: docker push "${{ steps.meta.outputs.image }}"

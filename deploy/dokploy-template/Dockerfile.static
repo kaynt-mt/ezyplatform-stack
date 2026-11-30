@@ -1,0 +1,7 @@
+# Lightweight static server for hosting the Dokploy Custom Template Base URL
+# inside Dokploy itself (serves /meta.json and /blueprints/<id>/* without
+# publishing your template repository publicly on the internet).
+FROM nginx:1.27-alpine
+COPY meta.json /usr/share/nginx/html/meta.json
+COPY blueprints/ /usr/share/nginx/html/blueprints/
+EXPOSE 80
