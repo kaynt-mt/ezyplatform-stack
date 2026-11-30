@@ -1,0 +1,355 @@
+# Multi-instance federation — architecture review
+
+Technical evaluation of the proposal to connect independent EzyPlatform instances
+(one per company) so users can switch between them like workspaces. Reviews the
+proposed 3-layer architecture against what EzyPlatform actually supports.
+
+> **The proposal (as stated by the user):**
+> 1. **Centralized auth (SSO)**: OAuth2/OIDC (Keycloak or Ezy Master) for group-wide
+>    user management, tenant assignment via token
+> 2. **Shared meeting cluster**: Separate media server cluster for the whole group;
+>    whichever instance creates a room sends link/token for cross-instance join
+> 3. **Cross-company chat & directory**: Sync basic user info across instances;
+>    cross-company chat via API/Message Broker events
+
+---
+
+## Verdict summary
+
+| Layer | Verdict | Evidence |
+|-------|---------|----------|
+| **SSO** | ✅ **Sound and implementable today** — EzyLogin IS a full OIDC provider; "Ezy Master" pattern works with zero new code on consumer side | See §1.1-1.3 |
+| **Meeting** | ✅ **Sound** — shared media server is architecturally correct; LiveKit/Jitsi are multi-tenant by design | See §2 |
+| **Chat** | ⚠️ **Partially sound** — broker-based events are the correct pattern, but requires significant custom development; simpler alternatives exist for Phase 1 | See §3 |
+| **User provisioning** | ❌ **The critical gap** — OIDC handles authentication but NOT user record creation or role assignment on each instance | See §4 |
+
+---
+
+## Layer 1: SSO — EzyLogin as the OIDC provider
+
+### What EzyLogin already does (verified from docs)
+
+EzyLogin is **not just an OAuth2 client** — it implements a complete OIDC Provider:
+
+- **OIDC Discovery** at `.well-known/openid-configuration` — publishes authorization,
+  token, userinfo, JWKS, introspection, revocation, PAR, and logout endpoints
+- **RS256-signed JWT id_tokens** with `iss`, `sub`, `aud`, `iat`, `exp`, `nonce`, `sid` claims
+- **JWKS endpoint** for key verification
+- **Authorization Code Flow + Refresh Token + PAR + RP-initiated logout**
+- **Client registration** — admin UI + REST API at `/api/v1/oauth20-client-ids`
+- **Centralized SSO logout** — `id_token_hint` + `sid` revoke the whole session
+
+### The "Ezy Master" pattern — implementable today
+
+The consumer side also works out of the box. EzyLogin's **"Other OAuth2.0 settings"**
+admin screen configures any external OAuth2 provider — authorization endpoint, token
+endpoint, client credentials, display name, icon. **No code needed.**
+
+```
+Instance A (Ezy Master)              Instance B, C, D (Company instances)
+┌─────────────────────┐             ┌─────────────────────┐
+│ EzyLogin            │             │ EzyLogin            │
+│  ├─ OIDC Provider   │◄────────────│  ├─ OAuth2 Consumer │
+│  │   /oauth2/auth   │  auth flow  │  │   (configured to  │
+│  │   /v1/oauth2/    │             │  │    point to A)    │
+│  │     token        │             │  │                   │
+│  │   /v1/oauth2/    │             │  └─ "Login with     │
+│  │     user         │             │      Company SSO"   │
+│  │   .well-known/   │             │      button         │
+│  │     openid-      │             └─────────────────────┘
+│  │     configuration│
+│  │   jwks           │
+│  └─ Client registry │
+│    (B, C, D each    │
+│     registered as   │
+│     OAuth2 clients) │
+└─────────────────────┘
+```
+
+The official docs explicitly name this use case: *"Công ty có các app như Admin
+Portal, Billing Portal, Support Portal và muốn user đăng nhập một lần qua EzyLogin"*
+
+### Caveats discovered
+
+1. **Generic provider config only asks for authorization + token endpoints** — no
+   OIDC discovery, `id_token` verification, or userinfo mapping configuration.
+   Whether the consumer validates `id_token` signatures via JWKS or just calls
+   userinfo with the access token is undocumented — **must verify before relying on
+   for security-sensitive federation**.
+
+2. **EzyLogin-as-provider is OAuth2.0+OIDC hybrid** — the userinfo endpoint
+   (`/v1/oauth2/user`) requires `client_secret` even on userinfo calls, which is
+   non-standard. A generic consumer must handle this.
+
+3. **User provisioning is the real gap** — see §4.
+
+### Verdict: ✅ Sound
+
+The SSO layer is architecturally correct and implementable today. EzyLogin-as-Master
+eliminates the need for Keycloak — a significant simplification since you don't need
+to operate a separate identity platform.
+
+---
+
+## Layer 2: Shared meeting cluster
+
+### Analysis
+
+LiveKit and Jitsi are both designed as multi-tenant media servers. A single LiveKit
+or Jitsi cluster can serve multiple independent applications — each connecting with
+its own API keys/tokens. The key question is: **can instance A create a meeting and
+instance B's users join it?**
+
+**The answer is yes, architecturally:**
+- LiveKit generates access tokens per-room, per-participant. If instance A creates
+  a room on the shared LiveKit server, instance B's users can join with tokens
+  generated by either instance (as long as both use the same LiveKit API key/secret
+  or the server is configured for multi-tenant access).
+- The meeting plugin's provider SPI allows custom providers — a custom provider
+  implementation could generate cross-instance join tokens.
+
+**The simplest implementation:**
+1. Deploy one LiveKit/Jitsi cluster for the group
+2. Configure all Ezy instances to use the same media server endpoint
+3. Instance A creates a meeting → gets the `/meeting/m/<code>` join link
+4. Share the link with users on instance B (via email, chat, or API)
+5. Users join through the link — the meeting plugin handles the media server interaction
+
+**The harder problem is identity in the meeting** — when user from instance B joins
+a meeting created on instance A, what identity do they appear as? If guests are
+allowed, this is fine. If authenticated identity is required, you need the SSO layer
+working first.
+
+### Verdict: ✅ Sound
+
+The shared media server approach is correct. The main complexity is not the media
+server itself but the identity/access control layer around it.
+
+---
+
+## Layer 3: Cross-company chat & directory
+
+### What exists
+
+- **EzyChat webhooks** (since v0.3.5): *"let other tools and services post messages
+  into a channel automatically"* — a ready-made ingress point for cross-instance
+  message injection.
+- **`ChannelMemberInformationFetcher` SPI** — external plugins can supply user
+  information to EzyChat, designed for resolving identities that don't live in the
+  local user table.
+- **EzyMQ** — first-party Young Monkeys library supporting Kafka, RabbitMQ, ActiveMQ,
+  MQTT. The EzyFox scale-up architecture explicitly uses Kafka for socket server
+  message distribution.
+
+### What doesn't exist
+
+- **Events are strictly in-process** — the official docs state explicitly:
+  *"Events are isolated per component (admin ≠ web ≠ socket). Events cannot be
+  shared across servers."* No cross-instance event federation out of the box.
+- **Socket push is local-only** — the server pushes to sessions it can route locally.
+  Multi-node distribution requires external infrastructure even within one instance.
+
+### The correct implementation pattern
+
+```
+Instance A                          Message Broker                    Instance B
+┌──────────────┐              ┌──────────────────┐              ┌──────────────┐
+│ User sends   │              │ Kafka/RabbitMQ   │              │ Consumer     │
+│ message to   │──publish──►  │ topic:           │──consume──►  │ plugin       │
+│ cross-org    │              │ cross-org-chat   │              │              │
+│ channel      │              │                  │              │ → validate   │
+│              │              │                  │              │ → store msg  │
+│              │              │                  │              │ → push via   │
+│              │              │                  │              │   local      │
+│              │              │                  │              │   socket     │
+└──────────────┘              └──────────────────┘              └──────────────┘
+```
+
+### Verdict: ⚠️ Partially sound — correct pattern but heavy lift
+
+The broker-based approach is architecturally correct (it's how Slack Connect and
+Microsoft Teams federation work internally). But it requires:
+
+1. **Custom plugin on each instance** to publish/consume cross-instance messages
+2. **Message broker infrastructure** (Kafka/RabbitMQ cluster)
+3. **User identity resolution** across instances (mapped via SSO)
+4. **Presence/typing indicators** — extremely complex cross-instance
+5. **Message ordering guarantees** — partial ordering per channel
+
+**Critical design lesson from Slack Connect** (slack.engineering, 2019):
+Slack explicitly evaluated and **rejected** the duplicate-data-both-sides model.
+The naive version of the proposal — "Ezy A fires an event to Ezy B to **store**
+and push socket" — implies store-and-forward duplication. Slack chose instead:
+**one copy of the shared channel, homed on the originating workspace; the other
+side routes reads/writes to it.** Reasons: write consistency, no divergent
+histories, no unread-count sync nightmares.
+
+For EzyPlatform federation the correct design is:
+- A cross-company channel has a **home instance** (where it was created)
+- All messages, history, pins, files live there — single source of truth
+- Members from other instances are **federated members** — their home instance
+  holds a reference (channel id, home instance URL, membership state)
+- Real-time delivery via **federated socket login** (client connects to the
+  foreign instance's socket using master-issued JWT verified against JWKS) —
+  the `SocketLoginController` is documented as extensible
+- **Kafka relay as fallback** for instances where direct connections are
+  undesirable, and for lifecycle/directory events regardless
+
+**Simpler Phase 1 alternative**: use EzyChat webhooks for asynchronous notification
+delivery, plus a shared directory service. Real-time cross-instance chat is a
+Phase 3+ feature.
+
+---
+
+## Layer 4: The critical gap — user provisioning
+
+### The problem
+
+OIDC solves *authentication* — proving who the user is. It does **not** solve:
+- Creating a **local user record** in each instance's database
+- Assigning **roles/permissions** on each instance
+- Keeping user data **in sync** across instances
+
+EzyPlatform's authorization (roles, permissions, feature flags) is keyed to **local
+user/admin rows** in each instance's own MySQL database. When user `john@corp.com`
+authenticates via SSO on Instance B, the system needs:
+1. A local user record for John on Instance B
+2. Appropriate role assignments on Instance B
+3. Updated profile info (name, avatar, etc.)
+
+### What doesn't exist
+
+- **No SCIM provisioning** — EzyLogin does not implement SCIM
+- **No documented JIT (just-in-time) provisioning** — whether EzyLogin auto-creates
+  a local user on first external-OAuth2 login is **undocumented and must be verified**
+- **No role/group mapping** from token claims to local roles
+
+### Recommended approaches (in order of complexity)
+
+**Option A: Manual provisioning (Phase 1 — acceptable)**
+- Admin on each instance creates user accounts manually
+- Users then log in via SSO
+- Role assignment is local, manual
+- Works for small teams (<50 users per instance)
+
+**Option B: JIT provisioning (Phase 2 — verify if exists)**
+- Check whether EzyLogin auto-creates a local user on first external-OAuth2 login
+  (it does have registration flows for Google/Facebook social login, suggesting some
+  auto-provisioning path exists)
+- If yes: customize the provisioning handler to assign default roles based on SSO
+  token claims (e.g., tenant membership)
+- If no: implement a custom event handler that creates the local user record on
+  first SSO authentication
+
+**Option C: SCIM-like sync service (Phase 3 — full automation)**
+- Custom plugin on each instance that polls the Master instance's user API
+- Creates/updates/deactivates local user records
+- Maps group membership from Master to local roles
+- This is the "correct" enterprise answer but the most work
+
+---
+
+## Recommended architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Ezy Master (Instance A)                │
+│  ┌──────────┐  ┌──────────┐  ┌────────────────────────┐ │
+│  │ EzyLogin │  │ User     │  │ Group/tenant           │ │
+│  │ OIDC     │  │ registry │  │ membership             │ │
+│  │ Provider │  │          │  │ management             │ │
+│  └──────────┘  └──────────┘  └────────────────────────┘ │
+└──────────────────────────┬──────────────────────────────┘
+                           │ OIDC auth flow
+           ┌───────────────┼───────────────┐
+           ▼               ▼               ▼
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│  Instance B  │ │  Instance C  │ │  Instance D  │
+│  Company A   │ │  Company B   │ │  Company C   │
+│              │ │              │ │              │
+│  EzyLogin    │ │  EzyLogin    │ │  EzyLogin    │
+│  consumer    │ │  consumer    │ │  consumer    │
+│              │ │              │ │              │
+│  Own DB      │ │  Own DB      │ │  Own DB      │
+│  Own plugins │ │  Own plugins │ │  Own plugins │
+└──────────────┘ └──────────────┘ └──────────────┘
+         │               │               │
+         └───────────────┼───────────────┘
+                         │
+              ┌──────────▼──────────┐
+              │  Shared services    │
+              │  ├─ Media server    │
+              │  │  (LiveKit/Jitsi) │
+              │  ├─ Message broker  │
+              │  │  (Kafka/RabbitMQ)│
+              │  │  (Phase 2+)      │
+              │  └─ Directory sync  │
+              │     (Phase 3+)      │
+              └─────────────────────┘
+```
+
+## Implementation roadmap
+
+Total realistic estimate: **3.5–5.5 months** for a team of 1–2 Java developers
+familiar with EzyPlatform plugin development. Effort distribution:
+**SSO 15%, meetings 10%, chat 75%.**
+
+### Phase 0 — Verification spikes (1–2 weeks, do this FIRST)
+- Verify: does generic-OAuth2 login on a consumer instance auto-create local users?
+- Verify: what userinfo/claims mapping exists? Is `id_token` verified?
+- Verify: can one shared client registration serve multiple consumer instances?
+  (**Critical**: EzyLogin's `sub` is per client-user relation — the same user has
+  DIFFERENT subs on different client registrations. Either register one shared
+  client or use email as the federation key.)
+- Verify: exact provider config on Meeting plugin for external LiveKit with per-instance keys
+- **Deliverable**: confirmed config-only SSO working between two test instances
+
+### Phase 1 — SSO + workspace switching (2–4 weeks)
+- Master instance setup, hardening, client registrations
+- JIT provisioning plugin (if spike shows a gap) + deprovisioning events
+- Workspace switcher UI component in theme/plugin
+- **Deliverable**: users log in once at master, land on any company instance,
+  switch with one click
+
+### Phase 2 — Shared meeting cluster (1–2 weeks, parallel with Phase 1)
+- LiveKit cluster deployment, per-instance API key pairs, provider config on each instance
+- **Deliverable**: cross-company meetings via invitation + SSO-identified join
+- **Note**: cross-company meetings already work TODAY via one-time invitation links
+  and guest access — this phase makes them first-class
+
+### Phase 3 — Chat federation (8–14 weeks; the bulk of the project)
+- Federation plugin: federated member type + identity fetcher + directory sync client (3–4 weeks)
+- Federated socket login controller — validates master JWTs against JWKS (2–3 weeks)
+- Cross-instance channel model, invitation flow, admin UI (3–4 weeks)
+- Kafka outbox/relay for lifecycle + optional message relay; typing relay (2–3 weeks)
+- Hardening: idempotency, retry, ordering, audit (ongoing)
+- **Deliverable**: cross-company channels with realtime chat
+
+### Phase 4 — Polish & presence (2–4 weeks)
+- Approximate presence federation, read-receipt semantics, retention-policy reconciliation
+
+Dependencies: Phase 1 before 3 (chat federation needs federated identity).
+Phase 2 independent. Kafka infrastructure before Phase 3 relay work.
+
+## Risks and alternatives
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| JIT provisioning doesn't exist | Users can't log in on new instances | Verify first; implement custom handler if needed |
+| EzyLogin OIDC non-standard userinfo | Generic consumers may fail | Test with actual consumer implementation |
+| Meeting identity mismatch | Users appear anonymous in cross-instance meetings | Accept for Phase 1; integrate with SSO in Phase 2 |
+| Message broker operational complexity | Additional infrastructure to manage | Start with webhooks (simpler); upgrade to broker only when needed |
+| Data consistency across instances | User profile divergence | Implement sync direction (Master → instances) with conflict resolution |
+
+### Alternative: Keycloak instead of Ezy Master
+
+If EzyLogin's OIDC implementation proves too non-standard or limited:
+- Deploy Keycloak as the central identity provider
+- Configure each Ezy instance as a generic OAuth2 consumer pointing to Keycloak
+- Keycloak handles user federation, group management, role mapping
+- Cost: additional infrastructure + learning curve
+- Benefit: battle-tested OIDC implementation, SCIM support, better documentation
+
+**Recommendation**: try Ezy Master first. It's simpler, already deployed, and the
+docs explicitly support this use case. Fall back to Keycloak only if verification
+reveals blocking issues.

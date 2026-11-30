@@ -53,6 +53,13 @@ below; every link is a self-contained guide.
 | Reuse vs reinvent core services | [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) *(PR #47)* |
 | Deep platform research for developers | [research/ezyplatform-deep-research.md](research/ezyplatform-deep-research.md) |
 
+### Strategy and architecture
+
+| Goal | Guide |
+|---|---|
+| **What operational SaaS to build on Ezy** | [use-case-consulting.md](use-case-consulting.md) |
+| **Multi-instance federation (SSO, meeting, chat)** | [federation-architecture-review.md](federation-architecture-review.md) |
+
 ### Work with agents / automation
 
 | Goal | Guide |
