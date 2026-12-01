@@ -219,6 +219,51 @@ not directly internet-exposed unless you expose the admin lane.
 
 ---
 
+## 7d. The shared script engine is unsandboxed Rhino — CRITICAL code-execution surface
+
+Artifact-verified 2026-12-01 (full analysis in the open-questions registry, rows 8/19/22): every
+user-influenced script in the platform is evaluated by **Mozilla Rhino** (`rhino-1.7.15.1`) through
+core `org.youngmonkeys.ezyplatform.util.JavascriptExecutors` / `service.JavascriptService`, using
+`Context.enter()` → `initStandardObjects()` → `evaluateString`.
+
+**There is no sandboxing whatsoever.** Across the entire core SDK there are zero references to
+`ClassShutter`, `initSafeStandardObjects`, `SecurityController`, `WrapFactory`, or any
+optimization/instruction/timeout/memory limit — even though Rhino ships these mechanisms. The full
+unsafe `initStandardObjects()` exposes Rhino LiveConnect top-level objects (`Packages`, `java`,
+`javax`, `org`, `com`, …), so **`java.lang.Runtime` and arbitrary Java reflection are reachable from
+any script that reaches the engine**. There is no timeout, memory cap, or instruction limit.
+
+**Amplifier — the `getBean` bridge:** `JavascriptService` registers a JS global (`GetBeanFunction`)
+that calls `EzyBeanContext.getBean(name)` — **a script can pull any application-context bean by
+name**, turning script execution into full server-side control with application-context access.
+
+**Who feeds user-influenced scripts into it:**
+- **Accounting pricing formulas** — literal JS like `if (weightInKg < 10) { 23000; }` evaluated
+  directly by `AFormulaService`/`AFormulaValidator`.
+- **ezymarketing** — segment `fetch_participants_script` and workflow-step `handler_script` are
+  stored scripts executed through the same engine.
+- **graphql** — `JavascriptGraphQLDataFetcher`/`JavascriptEventHandler` execute scripts **stored as
+  ezyarticle posts** (loaded via `GraphQLPostRepository`), so anyone who can write a script-post
+  drives execution.
+
+**Consequence:** any actor who can author a pricing formula, a marketing script, or a graphql
+script-post can execute arbitrary Java on the server with full application-context access — this is
+a remote-code-execution surface comparable in severity to the host-control injection (7a), reachable
+through *content/operational* authoring surfaces rather than host-control. The reachability depends
+on which roles can write those artifacts — but the engine itself provides **zero isolation** as a
+second line of defense.
+
+**Operational mitigations (partial only):**
+- Treat write-access to accounting formulas, ezymarketing scripts/segments/workflows, and graphql
+  script-posts as **code-execution-equivalent** — grant it only to fully trusted operators.
+- Do not expose any of these authoring surfaces to less-trusted admins, and never to end users.
+- **Platform fix needed upstream:** sandbox Rhino (`ClassShutter`/`initSafeStandardObjects`/a
+  `WrapFactory`/instruction+timeout caps) or migrate to an isolated engine, and remove or tightly
+  constrain the `getBean` bridge. Until then the only real defense is strict control of who can
+  author scripts.
+
+---
+
 ## 8. What is already correct — do not "fix" these
 
 Verified correct on a default deployment:
@@ -244,6 +289,7 @@ Verified correct on a default deployment:
 | 7a | certbot host-control command injection → root | **CRITICAL** | platform defect | upstream; mitigate by never granting host-control |
 | 7b | devops role immutable un-scopable second root | HIGH | platform design | upstream; mitigate by never assigning devops |
 | 7c | no password reconfirmation on host-control | HIGH | platform defect | upstream; protect devops tokens as root-equivalent |
+| 7d | unsandboxed Rhino script engine + `getBean` bridge → arbitrary Java via formulas/marketing/graphql scripts | **CRITICAL** | platform defect | upstream (sandbox Rhino); mitigate by treating script-authoring as code-execution-equivalent |
 | 1a | JWT private key unencrypted at rest | CRITICAL | platform defect | upstream; mitigate via DB/backup protection |
 | 1b | Access tokens cleartext at rest | HIGH | platform defect | upstream; mitigate via DB/backup protection + short TTL |
 | 2 | No brute-force lockout (default off) | HIGH | platform gap | upstream; mitigate via admin-domain protection + proxy rate-limit |
@@ -253,9 +299,11 @@ Verified correct on a default deployment:
 | 6 | Jetty version disclosed | LOW | info disclosure | reverse proxy / upstream |
 
 **Bottom line:** the network-edge guidance in SECURITY.md is necessary but not sufficient. The most
-severe finding is the ezysupport host-control command injection (7a) — it turns any host-control-
-granted credential into root, and the devops role that carries it cannot be scoped down, so **the
-only safe operational posture is to never grant host-control through the platform at all**. The two
-at-rest credential findings (1a/1b) are the next most important: protect the database and its backups
-as if they were the keys themselves, and push for upstream fixes. Everything in sections 3–6 can be
-meaningfully improved at a reverse proxy you control.
+severe findings are the two CRITICAL code-execution surfaces: the ezysupport host-control command
+injection (7a) — which turns any host-control-granted credential into root, so **never grant
+host-control through the platform** — and the unsandboxed Rhino script engine (7d), which turns
+anyone who can author accounting formulas, ezymarketing scripts, or graphql script-posts into an
+arbitrary-Java executor, so **treat script-authoring access as code-execution-equivalent**. The two
+at-rest credential findings (1a/1b) are next: protect the database and its backups as if they were
+the keys themselves, and push for upstream fixes. Everything in sections 3–6 can be meaningfully
+improved at a reverse proxy you control.
