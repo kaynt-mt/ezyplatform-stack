@@ -163,6 +163,14 @@ step execution, and statistics-writing.
 - **A follow-up USER_REGISTER drip only enrolls users who register after `enrollFromTime`.** It is
   not a tool for enrolling your existing user base — the scan picks up registrations by
   `id > last_scanned_id` using `created_at` as anchor.
+- **But enrollment of NEW registrations is effectively real-time once the executor is genuinely
+  running.** Verified 2026-12-01 by adversarial reproduction (3 independent trials, zero
+  manipulation): a freshly registered user is enrolled as a workflow participant within **1-2
+  seconds** of creation (`AdminEzyMarketingFollowUpWorkflowExecutor` is a tight polling scan loop
+  keyed on `lastScannedId`). This corrects the earlier belief that enrollment always required
+  backdating/DB manipulation — manipulation is only needed to enroll *pre-existing* users, not new
+  registrations. Note the executor is a **separate control plane** from the data-appenders (start it
+  via its own endpoint, not the appenders list).
 - **Validation constraints:** `delayAnchorType` accepts ONLY `PARTICIPANT_ANCHOR_TIME` /
   `PREVIOUS_STEP`; `delayUnit` accepts ONLY `MINUTES`/`HOURS`/`DAYS`/`WEEKS`; `overduePolicy` must be
   `RUN` or `SKIP_IF_LATE`.
