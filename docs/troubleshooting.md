@@ -33,6 +33,25 @@ how to start them: [maintenance-playbook §1b](maintenance-playbook.md#1b-the-de
 | Ratings/review statistics empty, no journey or conversion attribution | All 22 ezyrating appenders (journey rollups, statistics) are OFF by default — they must be started **as a set**, partial starts corrupt attribution. |
 | "Feature X does nothing" on a fresh install | First suspect: its appender is OFF. Inventory with `GET /api/v1/settings/data-appenders`, then start the relevant family. maintenance-playbook §1b. |
 
+## End-user / web-lane features missing (the #2 operational trap)
+
+**Plugins are lane-scoped installable — a component can be installed+active on the admin lane
+while its web-lane counterpart was never installed.** When that happens the admin operations
+UI works fully but every end-user-facing route on the web lane is absent. Verified 2026-12-01:
+the sandbox web lane is missing the web components of **ezydelivery** (so `/track-shipment` and
+the recipient self-service portal don't exist), **ecommerce**, **ezypayment**,
+**ezyarticle-settings**, and **ezylogin** — even though several of these are active on the admin lane.
+
+| Symptom | Likely cause → where to look |
+|---|---|
+| A web/end-user route returns the HTML catch-all shell (200 + small HTML body) instead of JSON/data | The web-plugin component is probably not installed on the web lane. **Diagnose by comparing the lane inventories:** `docker compose exec ezyplatform bash -lc 'cat /app/ezyplatform/.runtime/web/plugins.txt'` vs `.../admin/plugins.txt` — if the plugin is in admin but missing (or `active:false`) in web, that's the cause. Do NOT trust a 200 alone — the web lane has a catch-all that returns 200+HTML for any unmatched path. |
+| Recipients can't self-track shipments (`/track-shipment` missing) | ezydelivery web-plugin not installed on web lane — install+activate it there. |
+| Storefront/product endpoints absent on web even though ecommerce admin works | ecommerce web component not installed on web lane. |
+
+**Key discipline:** before concluding any web route "doesn't exist," enumerate the real inventory
+(`GET /management/apis` on the web lane with an admin bearer token) and check lane-scoped install
+state — never infer absence from a guessed-path probe (the catch-all makes every guess look like 200).
+
 ## Moving work between environments
 
 | Symptom | Likely cause → where to look |
