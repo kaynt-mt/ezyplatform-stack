@@ -75,9 +75,15 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Mail open/click tracking + unsubscribe (per-template, expirable) | ezymail | ✅ schema+routes | full | [ezymail](plugins/ezymail.md) |
 | Mail template management (copy/preview/find-by-name) | ezymail | ✅ routes | full | [ezymail](plugins/ezymail.md) |
 | Multi-language mail content (content_languages + md5 integrity) | ezymail | ✅ schema | full-looking | [ezymail](plugins/ezymail.md) |
+| **Full mail server — SMTP 25 + submission 587 + IMAP 143, inbound+outbound, self-hosted** | mail-server | ✅ **live-verified end-to-end 2026-12-01** | full — real server, not a relay client | [mail-server](plugins/mail-server.md) |
+| Authenticated mail over TLS (STARTTLS on all ports) | mail-server | ✅ **live-probed authenticated round-trip** | full — needs a keystore; verified send+receive | [mail-server](plugins/mail-server.md) |
+| DKIM signing + SPF/DMARC record guidance (auto-generated keypair) | mail-server | ✅ dev-verified | full | [mail-server](plugins/mail-server.md) |
+| Multi-domain mailboxes + aliases (incl. SRS) + mailing lists | mail-server | ✅ dev-verified | full | [mail-server](plugins/mail-server.md) |
+| Per-mailbox app passwords (bcrypt) for SMTP/IMAP auth | mail-server | ✅ live-probed | full | [mail-server](plugins/mail-server.md) |
+| Webmail (read/send mail in admin UI) | mail-server | ✅ routes+schema | full | [mail-server](plugins/mail-server.md) |
 | SMS | — | ❌ absent | build (or external) | — |
 | Chat webhook ingress (external → channel, token-rotatable, hashed at rest) | ezychat | ✅ routes+schema | full | [ezychat](plugins/ezychat.md) |
-| Realtime socket delivery | ezychat + socket lane | ❓ | unverified (no socket in dev compose) | [ezychat](plugins/ezychat.md) |
+| Realtime socket delivery | ezychat + socket lane | ❓ | unverified — socket lane IS bootable (see [socket-plugin-development](socket-plugin-development.md)) but most socket plugins fail to load on the mutated sandbox (OQ-063) | [ezychat](plugins/ezychat.md) |
 | Social cross-posting (Facebook pages) | omnichannel | ✅ routes | partial — OAuth connect flow exists; needs real platform credentials | [omnichannel](plugins/omnichannel.md) |
 | Ad-platform event forwarding (Pixel/GA4/TikTok) | omnichannel | 🫙 artifact+ | partial — handlers in bytecode; nothing flowed end-to-end | [omnichannel](plugins/omnichannel.md) |
 | External developer-app registration | omnichannel | ✅ routes | full-looking | [omnichannel](plugins/omnichannel.md) |
