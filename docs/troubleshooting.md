@@ -62,6 +62,19 @@ non-deterministic/classloader-ordering scan bug) is unresolved — registered as
 remember the inventory itself can be scan-incomplete on a given boot, so absence in the inventory is
 not always proof a feature is unimplemented — cross-check the plugin jar's controllers if it matters.
 
+## Socket lane not running / plugins' socket features dead
+
+The socket lane is **not started by the container entrypoint** — `entrypoint.sh` starts only the admin and
+web lanes. Any plugin whose features live in the socket lane (mail-server SMTP/IMAP, games, chat, IoT/MQTT)
+will appear dead until you start the socket lane manually. Verified pitfalls (2026-12-01):
+
+| Symptom | Cause → fix |
+|---|---|
+| Socket features dead, no socket process | Socket lane never started by entrypoint. Start it manually: `docker compose exec ezyplatform bash -lc 'cd /app/ezyplatform && bash cli.sh "start socket"'`. |
+| `cli.sh "start socket"` prints "started successfully" but the JVM silently dies | A **stale PID file** `socket/.runtime/ezyfox_server_instance.pid` from a prior boot blocks restarts. Remove it first. Compounding: `start-service.sh` redirects JVM output to `/dev/null`, so the failure is invisible — run the java command with output preserved to see the real error. |
+| Plugin protocol servers (e.g. mail-server SMTP/IMAP) bound inside container but unreachable | The default compose does not publish ports 25/587/465/143/993 — add port mappings (e.g. `127.0.0.1:10025:25`) to the compose file. |
+| `POST /api/v1/projects/{name}/activate` returns 500 NPE on first activation | Small core bug: an empty request body NPEs at `DoProjectActionRequest.getModuleTypeEnums()`. Retry with a `{}` body — activation is idempotent and returns 204. |
+
 ## Moving work between environments
 
 | Symptom | Likely cause → where to look |

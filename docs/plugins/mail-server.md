@@ -11,9 +11,10 @@ plugin** (it is written by `tvd12`, the platform's creator, so it is canonical b
 - **Artifact:** freely downloadable without auth from
   `https://ezyplatform.com/api/v1/released-projects/mail-server/latest/download?platformVersion=1.6.1`
   (zip `mail-server-0.0.1.zip`, 2,739,511 bytes).
-- **Method:** artifact analysis of the downloaded zip (constant-pool evidence) — see Evidence log.
-  **Live install/run verification is in progress** and will be folded in; until then treat runtime
-  behavior as artifact-derived, not live-verified.
+- **Method:** artifact analysis of the downloaded zip (constant-pool evidence) **plus live
+  install/run verification on the sandbox** — see Evidence log. **Status: VERIFIED-DEV** — the plugin
+  installs, migrates, loads in all three lanes, and completes a real end-to-end inbound mail
+  transaction on the sandbox.
 
 > **Distinction:** `mail-server` is NOT `ezymail`. `ezymail` is a mail **client/sender** (SMTP send,
 > templated mail, Gmail/SES/Mailchimp integrations). `mail-server` is a mail **server** (inbound SMTP,
@@ -175,25 +176,82 @@ the ezyfox-server protocol framework:
 - Rate limits at three levels: per-IP connections, auth failures, sender recipients/hour.
 - App passwords: separate revocable credentials, `last_used_ip` audit.
 
-## Known gaps + open questions
+## Live verification — VERIFIED-DEV 2026-12-01
 
-- **Live install/run verification in progress** — do the 13 migrations auto-run on activation, do the
-  protocol servers bind on a sandbox, does mail actually flow? Will be folded in when verified. Until then
-  runtime behavior is artifact-derived.
-- **App-password hashing algorithm** — constant pool shows `SHA-256`+`hashPassword` but not whether it is
-  salted/iterated (no bcrypt/PBKDF2 in pool — a potential weakness worth verifying).
-- **Ports**: production needs 25/587/465/143/993 open + MX + TLS cert + PTR. In the dockerized sandbox these
-  are not exposed by default — the standard compose doesn't publish them (compose changes required).
+The plugin **actually runs** on the sandbox. End-to-end inbound mail flow proven live:
+
+**Install/migration/routes:**
+- Installed via the official marketplace endpoint `POST /api/v1/projects/mail-server/0.0.1/install` → 204
+  (the platform downloads + deploys all 3 lanes itself), then `POST /api/v1/projects/mail-server/activate`.
+  **⚠ Small core bug:** activate with a truly empty body throws a 500 NPE on first activation
+  (`DoProjectActionRequest.getModuleTypeEnums()` null) — retry with `{}` body returns 204 (activation is idempotent).
+- **Migrations auto-run at activation time** (before any restart) — all **14** `mail_server_*` tables present
+  immediately. This confirms migrations are activation-driven, not restart-driven.
+- Admin routes live after restart: route inventory grew 3812 → **3890** (88 mail-server routes). Real JSON
+  responses verified — `/mail-server/api/v1/domains` (pagination envelope), `/transport-types` (real schema),
+  `/outbound-queue/status-counts`, plus working `POST` endpoints (`/domains/add` auto-generates a DKIM RSA
+  keypair, `/mailboxes/add`, `/app-passwords`).
+
+**Protocol servers (socket lane):**
+- **Ports 25 (smtp), 587 (submission), 143 (imap) all bound inside the container** (465/993 correctly inactive
+  per XML config). Socket lane zones `[game, chat, mail-server, admin, user]` started with plugin loaded.
+- **Inbound SMTP proven end-to-end:** EHLO capabilities (PIPELINING/SIZE/8BITMIME/ENHANCEDSTATUSCODES);
+  `RCPT TO` correctly returns `550 5.7.1 Relaying denied` for external domains and `550 5.1.1 User unknown`
+  for unknown local recipients — **live DB-validated recipients**; after creating the mailbox the same RCPT
+  returns `250 2.1.5 Recipient OK`; `DATA` accepted and **queued** (`.eml` written under
+  `data/mail-server/<domain>/<yyyy>/<mm>/`).
+- **Delivery pipeline verified in DB:** `mail_server_messages` row (INBOUND/ACTIVE, sha256, storage path) +
+  `mail_server_mailbox_messages` row (INBOX) + the `.eml` file on disk includes **server-generated
+  `Authentication-Results` (spf/dkim/dmarc evaluation) and `Received` headers**. Readable back through the
+  webmail API (`/mail-server/api/v1/webmail/mailboxes/{id}/messages`).
+- **Security posture correct live:** both submission (587) AUTH and IMAP LOGIN **refuse plaintext auth without
+  TLS** — `538 5.7.11 Encryption required` on 587, `NO [PRIVACYREQUIRED] Use STARTTLS first` on IMAP. Never an
+  open relay.
+
+**Sandbox-environmental blockers (NOT plugin defects):**
+- **STARTTLS/TLS disabled** — the sandbox has no keystore (`socket/settings/ssl-config.properties` points at a
+  nonexistent `ssl/ssl-keystore.txt`), so no authenticated SMTP/IMAP session could complete end-to-end. Should
+  unblock with a keystore; not proven.
+- **Outbound delivery** unverifiable — no transports configured, no public IP/DNS/MX reachability in sandbox.
+- **DNS-dependent features** (SPF/DKIM/DMARC verification return `none` — no DNS in sandbox; dns-check API exists
+  but would fail against real records).
+
+**Socket-lane operability pitfalls (platform-level, not plugin):** the container `entrypoint.sh` starts only
+admin+web lanes — **socket is never started by default** (manual `bash cli.sh "start socket"`). Worse, a stale
+PID file `socket/.runtime/ezyfox_server_instance.pid` from a prior boot **silently blocks socket restarts**, and
+`start-service.sh` discards JVM output (redirects to /dev/null) so failures are invisible. Fix: remove stale PID
+file + capture output. Also, ports 25/587/143 are NOT published by the default compose — a trivial compose edit
+(adding `127.0.0.1:10025:25` etc.) fixes it.
+
+## Resolved questions
+
+- ~~App-password hashing algorithm~~ — **bcrypt (cost 10), NOT SHA-256.** Live evidence: created app password
+  `xpyp dfrm asfp sjut`, `mail_server_app_passwords.password_hash` = `$2a$10$...` (60 chars). The SHA-256 seen
+  in the artifact scan is for message-content hashing (`mail_server_messages.hash`), not passwords.
+- **Socket auth mechanism:** app passwords are **primary**; platform account password is a **configurable
+  fallback** (setting `mail_server_smtp_account_password_enabled`). Alias expansion supported (ACTIVE aliases
+  resolve to destination mailboxes). Owner must be an ACTIVATED admin/user.
+- ~~ezymail independence~~ — **confirmed at runtime:** zero ezymail references in the mail-server bytecode.
+
+## Remaining open questions
+
 - **SMTP smuggling/STARTTLS-injection resistance** is claimed in marketing copy; strict-parsing evidence
   exists but was not bytecode-verified.
 - **No published user docs yet** — the marketplace Docs tab has no standalone articles; only the in-page
   description + release notes. Operators currently rely on the in-admin DNS guide for setup.
+- Authenticated end-to-end send/receive through a real TLS session — needs a keystore; unverified.
 
 ## Evidence log — 2026-12-01
 
 1. Marketplace page + installation guide fetched live (version 0.0.1, package, lanes, features, ports).
 2. Downloaded `mail-server-0.0.1.zip` (2,739,511 bytes) from the official release endpoint — no auth required.
-3. Full constant-pool analysis of all 4 jars (819 KB string dump, per-class inventory) — all structural
-   claims above are constant-pool-evidenced. See `D:\ezyplatform-sandbox\mailserver-artifact\` for the raw evidence.
+3. Full constant-pool analysis of all 4 jars (819 KB string dump, per-class inventory) — structural claims
+   constant-pool-evidenced.
+4. **Live install/run on sandbox:** installed via `/api/v1/projects/mail-server/0.0.1/install` + `/activate`;
+   14 migrations auto-ran at activation; route inventory 3812→3890 (88 mail-server routes); ports 25/587/143
+   bound; full inbound SMTP transaction verified (recipient DB-validation, relay-denied, DATA queued, `.eml`
+   with Authentication-Results/Received headers, readable via webmail API); plaintext auth refused on both 587
+   and IMAP; app-password confirmed bcrypt. Raw evidence in `D:\ezyplatform-sandbox\mailserver-artifact\` and
+   probe scripts in `D:\ezyplatform-sandbox\`.
 
 [Back to the plugin index](README.md)
