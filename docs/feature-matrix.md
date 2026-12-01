@@ -133,6 +133,17 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
+| **CMS content engine — posts/pages/taxonomy/menus/comments, 21 post types** | ezyarticle | ✅ dev-verified 2026-12-01 | full as an *engine* — but see rendering caveat | [ezyarticle](plugins/ezyarticle.md) |
+| **⚠ Content rendering out-of-the-box — REQUIRES an aware theme** | ezyarticle + theme | ✅ dev-verified 2026-12-01 | **partial/setup-required** — with only the stock `welcome` theme, NO content routes register and probes hit the HTTP-200 catch-all; you MUST install+activate an ezyarticle-aware theme (`freestyle`/`ezyblog`/`consulting`) or implement the page-fragment contract. **The single biggest onboarding trap** | [ezyarticle](plugins/ezyarticle.md) |
+| Row-based multi-language content (posts_i18n translations) | ezyarticle | ✅ schema+artifact | full at storage layer — runtime `?language=` switching ❓ OQ-65 | [ezyarticle](plugins/ezyarticle.md) |
+| Content versioning (full revision history) | ezyarticle | ✅ schema+routes | full | [ezyarticle](plugins/ezyarticle.md) |
+| EditorJS + TinyMCE authoring, JSON→HTML | ezyarticle | ✅ live-probed | full — EditorJS verified live; list items need object-form `items` | [ezyarticle](plugins/ezyarticle.md) |
+| Personalization engine (polymorphic feeds + cursor refill) | ezyarticle | ✅ dev-verified | full — feeds target guest/ezy_users/arbitrary entities; refill appender ON by default | [ezyarticle](plugins/ezyarticle.md) |
+| Post-level password protection | ezyarticle | ✅ dev-verified | full — per-post cookie tokens; hash scheme ❓ OQ-64 | [ezyarticle](plugins/ezyarticle.md) |
+| Comments with moderation + threaded + guest identity | ezyarticle | ✅ live-probed | full — moderation gate enforced (verified `postComment:notAllowed`) | [ezyarticle](plugins/ezyarticle.md) |
+| Markdown→HTML rendering | markdown plugin (**NOT** ezyarticle) | ✅ live-probed | partial — ezyarticle `convert-content` echoes MD unchanged (it is a templating engine); the separate `markdown` plugin renders but is NOT XSS-safe for untrusted input (blacklist policy — `javascript:`/event-handlers/`<iframe>` pass) | [ezyarticle](plugins/ezyarticle.md), [markdown](plugins/markdown.md) |
+| Blog / content site (rendered, themed) | ezyblog / freestyle / consulting themes | 🫙 artifact+ | partial — theme provides the fragment contract; freestyle home needs DB-seeded fragment content ❓ OQ-67 | [ezyblog](plugins/ezyblog.md), [freestyle](plugins/freestyle.md) |
+| WordPress → platform migration | wordpress | ✅ artifact+ | partial — real entity mapping verified (posts/pages/comments/terms); media NOT copied, served in-place from WP uploads | [wordpress](plugins/wordpress.md) |
 | Sitemap management (editable, served) | ezyseo | ✅ routes + carried-forward probe | partial — manual vs generated content unknown | [ezyseo](plugins/ezyseo.md) |
 | Robots.txt platform-served | ezyseo | ✅ carried-forward probe | partial — editability unverified (no robots editing route found) | [ezyseo](plugins/ezyseo.md) |
 
