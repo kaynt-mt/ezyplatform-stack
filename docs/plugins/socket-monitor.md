@@ -60,8 +60,14 @@ No tables — no CREATE TABLE in package; role/permission data presumably lives 
   `[zoneName, username, password, {adminAccessToken|accessToken}]` → server returns
   `socketUserType`/`socketUserUuid`. Reverse-engineered from `ezyclient-1.0.5.js` — no corpus doc
   covers this.
-- **Auth is enforced:** invalid token → LOGIN_ERROR `[21,[4,"invalid token"]]` + session close
-  (server-log verified). Guest login is disabled on the admin zone.
+- **Auth is token-only — the username/password fields are NOT validated when a valid token is
+  present** (red-team verified 2026-12-01: a real `adminAccessToken` with a WRONG username, a WRONG
+  password, or an EMPTY password all yield `LOGIN_OK` as the same socket user; correct password with
+  empty token yields LOGIN_ERROR). The socket login credential is the token alone, and the returned
+  `socketUserUuid` binds to the token owner's real identity. Consequence: socket security reduces
+  entirely to token secrecy — combined with cleartext token-at-rest (security-hardening.md §1b),
+  protect tokens accordingly. Invalid token → LOGIN_ERROR `[21,[4,"invalid token"]]` + session close.
+  Guest login is disabled on the admin zone.
 - **`/management/health-check` shares port 2208** and answers `200 OK` with no auth
   (`management-enable=true`). Small surface (other management paths 404) and unreachable from the
   host — but it is unauthenticated within the network, so protect it if you ever expose the lane.
@@ -70,11 +76,19 @@ No tables — no CREATE TABLE in package; role/permission data presumably lives 
 
 ### ⚠ Security note — default socket admin credential
 
-The socket zone-settings XML (`admin-zone-settings.xml`) ships a **default administrator
-credential `admin` / `admin` with access-token `admin`**. On any real deployment this must be
-changed before the lane is exposed — otherwise anyone who can reach the socket can authenticate
-as a socket admin. Treat this as a production-hardening item on par with the first-admin urgency
-for the HTTP panel.
+The `<administrators>` block of `socket/settings/ezy-settings.xml` ships a **default administrator
+credential `admin` / `admin` with access-token `admin`** (note: it is in `ezy-settings.xml`, NOT
+`admin-zone-settings.xml` as sometimes misstated). On any real deployment this must be changed
+before the lane is exposed — otherwise anyone who can reach the socket can authenticate as a socket
+admin. Treat this as a production-hardening item on par with the first-admin urgency for the HTTP
+panel.
+
+### WSS keystore path correction
+
+For production WSS, the keystore goes under **`socket/settings/ssl/`** (e.g.
+`socket/settings/ssl/ssl-keystore.txt` — the path is relative to the socket settings dir), NOT
+`socket/ssl/`. Enable with `websocket.ssl.enable=true` in `socket/settings/config.properties` and
+restart the socket lane. See official/ezysupport/21 for the full Let's Encrypt keystore procedure.
 
 ## Evidence log — 2026-11-30
 
