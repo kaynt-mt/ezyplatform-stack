@@ -110,8 +110,14 @@ This works and returns real live log lines. **But it is not referenced in the op
 never know remote access exists. That is fixed here: use the logs-monitor API as your primary
 remote-logs surface.
 
-**Caveats:**
+**Caveats (verification-pass refinements 2026-12-01):**
+- Auth detail: the logs-monitor endpoints sit behind admin-lane auth but are reachable with any valid
+  admin bearer token — including a token for a low-privilege admin. Treat log access as sensitive:
+  logs can contain request details, so scope which admin roles should hold a token that reaches them.
 - It sits behind the same admin lane/auth — treat access like any other admin capability.
+- Verified live response shapes: `/management/start-time` returns epoch-millis as a bare number,
+  `/management/live-time` returns uptime-ms as a bare number, `/management/request-per-second` a bare
+  number, and `/management/apis` returns the full route inventory as a large JSON array (~1.2 MB).
 - Noise: expect periodic unauthenticated probes hitting `/` to appear as
   `AdminInvalidAccessTokenException` lines — filter this when building log-based alerts.
 - Slack forwarding exists (`PUT /logs-monitor/api/v1/slack-logs` config + `/slack-logs/test`) but
