@@ -59,6 +59,10 @@ When deploying instances with this stack (see
   only; do not add host port publishing.
 - **Set up backups** (Dokploy MySQL backups to S3/R2 + `ezyplatform-data`
   volume, especially `settings/encryption-keys.txt`) before relying on an instance.
+- **Then harden the application layer** — see
+  [docs/security-hardening.md](docs/security-hardening.md) for the execution-verified
+  application-level findings this checklist does not cover (at-rest credential storage,
+  login lockout, CORS, security headers, TRACE).
 
 ## Scope
 
