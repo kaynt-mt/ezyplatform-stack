@@ -282,3 +282,58 @@ fresh instance.
   mail-server as the structural reference.
 - For packaging/coexistence with other plugins, read [plugins/coexistence.md](plugins/coexistence.md).
 - Release to the marketplace with the `ezy-market-submit` skill when ready.
+
+---
+
+## 9. The single most important implementation pattern: reuse base controllers, don't rewrite them
+
+The scaffold ships an `AGENTS.md` (preserved at [examples/stack-reference/AGENTS.md](../examples/stack-reference/AGENTS.md))
+that documents the platform's core implementation idiom. It is the difference between fighting the
+framework and using it, and it is easy to miss entirely:
+
+**EzyPlatform and its plugins ship base controllers that are NOT annotated with `@Controller`.** They
+already contain routes (`@DoGet`/`@DoPost`), validation, pagination, and view variables. A route only
+becomes active when your module declares a subclass annotated `@Controller` (view) or `@Api` +
+`@Controller("/api/v1")` (API). So most of the time you do not write controllers from scratch:
+
+```java
+// activate every route of ezyarticle's PostController with zero code:
+@Controller
+public class WebStackReferencePostController extends PostController {}
+
+// activate ezyarticle's post API:
+@Api
+@Controller("/api/v1")
+public class WebStackReferenceApiPostController extends ApiPostController {}
+```
+
+Then customize through `protected` hooks (`decorate*View`, `get*Template`, `pre*`) instead of overriding
+the route body — e.g. inject a service with `@EzyAutoBind` and override `decoratePostDetailsView` to add
+view variables, or override `preCheckout` to add validation before the base action runs. The base classes
+use field injection, so inherited services (`postControllerService`, `commonValidator`,
+`languageControllerService`) are directly available in any extra routes you add.
+
+**Catalog of reusable base controllers** (full table with routes/templates/hooks in the example AGENTS.md):
+
+- **Core platform** — error pages (`WebErrorController`), global exception/error handlers, account/letter/
+  notification/media API controllers, the `WebViewDecorator` that injects `user`/`loggedIn`/languages into
+  every view.
+- **EzyArticle** — `PostController`, `PageController`, `HomeController`, `BlogController`, `NewsController`,
+  `SearchController`, and their `api.Api*` counterparts. This is how you build a content site *without*
+  writing content logic.
+- **Ecommerce** — `WebCheckoutController`, `WebOrderController`, `WebAffiliateController` and
+  `api.WebApi*` controllers with `pre*`/`getValidProductStatuses` hooks. Ecommerce also ships reusable
+  fragments so a theme page can be a thin `<th:block th:replace="~{ecommerce/orders/list :: content}"/>`.
+
+**Two critical cautions:**
+
+- **Do NOT subclass controllers already annotated `@Controller` inside a plugin** (e.g. ezyarticle
+  `CommentManagementController`, ecommerce `WebProductController`, core `WebApiMediaController`) — the route
+  would be registered twice. Only extend the *unannotated base* classes.
+- To reuse a plugin's base controllers you must **install that plugin and `ezy dev link` it** — linking
+  adds version properties, `system` dependencies, and the package to startup tests. Never copy jars
+  manually. After upgrading plugins, run `ezy dev sync-versions` (set-dependencies-version) and rebuild.
+
+This pattern is why the example `AGENTS.md` is worth reading in full before writing any feature code — it
+also covers pagination (cursor-based `nextPageToken`/`PaginationModel`), the settings-as-single-JSON-key
+idiom, the i18n message-key discipline, and the admin menu/static-file mounting conventions.
