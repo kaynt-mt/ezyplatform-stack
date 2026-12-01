@@ -307,6 +307,8 @@ docker start <clone>-ezyplatform-1
 of production still thinks it *is* production.** Before letting it run:
 
 1. **Repoint `web_url` / `admin_url`** to the clone's own domains (settings API or admin UI).
+   (Caveat — see the web_url trap below: a *correct-looking* web_url does not prove the clone is
+   otherwise scrubbed.)
 2. **Stop mail-triggering appenders, or reconfigure mail to a sandbox provider** — otherwise
    ezymarketing/ezymail appenders can mail real production customers from the clone.
 3. **Disable or repoint payment webhooks** — payment-service configs carry production
@@ -314,6 +316,34 @@ of production still thinks it *is* production.** Before letting it run:
 4. **Review started appenders** (`GET .../data-appenders`) and stop any that act on the
    outside world before they fire.
 5. **Rotate/replace any stored third-party credentials** the clone should not share with prod.
+
+> **CRITICAL — the secrets are NOT all in `ezy_settings` (execution-verified 2026-12-01).**
+> Steps 2/3/5 above name *categories* but not *where the secrets actually live* — and several live
+> in dedicated tables, NOT in `ezy_settings`, so a settings-only scrub misses them entirely. A
+> faithful clone carries all of these live:
+>
+> | secret | actually lives in | form |
+> |---|---|---|
+> | payment gateway credentials | **`ecommerce_payment_services`** table — `client_id`, `secret_key`, `partner_code`, `service_key` columns | **plaintext** |
+> | SMTP/mail sender password | **`ezymail_mail_sender_configs`** table | plaintext password |
+> | user account credentials | **`ezy_users`** | bcrypt password hashes — clone carries every prod user's login, enabling offline cracking + reuse |
+> | ezylogin JWT signing key | `ezy_settings.ezylogin_jwt_private_key` | unencrypted RSA private key — clone can forge valid JWTs (see security-hardening.md §1a) |
+> | payment webhook/callback URLs + secret key | `ezy_settings` keys `ecommerce_payment_service_{CODE}_*` | mixed |
+>
+> **A real scrub must therefore scrub TABLES, not just settings keys**: null/rotate the credential
+> columns in `ecommerce_payment_services` and `ezymail_mail_sender_configs`, decide what to do about
+> inherited user accounts (delete/force-reset), and rotate the JWT key — in addition to the settings
+> keys. The checklist categories are correct, but as written they are **not actionable**: they do not
+> give the table locations, the endpoint shapes, or the SQL needed to actually perform the scrub.
+
+> **Two more traps verified 2026-12-01:**
+> - **The `install-mockup-data` endpoint is production-unsafe noise, not clean seed data.** It
+>   deletes post id 1, rewrites media, and uses `example.org` placeholder emails — do not use it to
+>   seed a staging clone expecting realistic data; it damages existing content.
+> - **The `web_url` false-confidence trap:** a clone whose `web_url` looks correct (or matches what
+>   you expect) tells you nothing about whether mail/payment/credentials were scrubbed — those live
+>   in independent tables/settings. Verify the scrub by querying the tables above, not by checking
+>   web_url.
 
 > **Open gap (OQ):** there is no automated scrub script that sanitizes a clone. The
 > checklist above is manual. A `scrub-clone` script that nulls mail/payment/webhook config
