@@ -1,6 +1,6 @@
 # Free Marketplace packages on EzyPlatform 1.6.1
 
-This catalog covers the **40 free Marketplace entries** tracked in the [installer manifest](../../scripts/plugin-versions.tsv): **39 installable on core 1.6.1** — 38 free plugins (including 3 plugin+theme hybrids: `consulting`, `freestyle`, `lucky-wheel`) plus 1 standalone free theme (`ezyblog`) — and **1 blocked on core 1.6.1** (`semi-theme` `1.0.2/1.0.1`, whose `modules/list.html` ships 5 Thymeleaf 3.1.7 incompatible `onclick` expressions). See the [test report](test-report.md) to reproduce the sandbox, read the HTTP and Socket results, and learn why 18 paid packages requiring download permission are out of scope.
+This catalog covers the **40 free Marketplace entries** tracked in the [installer manifest](../../scripts/plugin-versions.tsv): **39 installable on core 1.6.1** — 38 free plugins (including 3 plugin+theme hybrids: `consulting`, `freestyle`, `lucky-wheel`) plus 1 standalone free theme (`ezyblog`) — and **1 blocked on core 1.6.1** (`semi-theme` `1.0.2/1.0.1`, whose `modules/list.html` ships 5 Thymeleaf 3.1.7 incompatible `onclick` expressions). See the [test report](test-report.md) to reproduce the sandbox, read the HTTP and Socket results, and learn why 18 paid packages requiring download permission are out of scope. **Plus one additional free plugin not in the manifest:** [`mail-server`](mail-server.md) `0.0.1` (released 2026-11-30, after the manifest was pinned) — the architecturally-canonical full mail server, deep-dived and verified end-to-end.
 
 ## How to read
 
@@ -12,7 +12,7 @@ This catalog covers the **40 free Marketplace entries** tracked in the [installe
 
 The profiles are **not uniform in verification depth**. Three tiers coexist:
 
-- **Full deep-dives** — complete endpoint inventories, entity models with relationships, status-marked feature tables, integration surfaces, dated evidence logs. These are the most trustworthy: `ecommerce`, `ezypayment`, `ezymail`, `ezymarketing`, `ezycrm`, `ezyrating`, `ezyoa`, `ezychat`, `ezysupport`, `ezylogin`, `graphql`, `accounting`, `ezydelivery`, `ezyiot`, `ezyocr`, `ezygame`, `game-master-server`, `lucky-wheel`, `meeting`, `task`, `omnichannel`.
+- **Full deep-dives** — complete endpoint inventories, entity models with relationships, status-marked feature tables, integration surfaces, dated evidence logs. These are the most trustworthy: `ecommerce`, `ezypayment`, `ezymail`, `ezymarketing`, `ezycrm`, `ezyrating`, `ezyoa`, `ezychat`, `ezysupport`, `ezylogin`, `graphql`, `accounting`, `ezydelivery`, `ezyiot`, `ezyocr`, `ezygame`, `game-master-server`, `lucky-wheel`, `meeting`, `task`, `omnichannel`, `mail-server` (the newest, architecturally-canonical reference — full SMTP/IMAP implementation with verified authenticated-TLS end-to-end evidence).
 - **Thin route-extraction profiles** — runtime route extraction + schema census, but no exhaustive endpoint enumeration and minimal/no probe evidence (typical for small single-purpose plugins): `ezyai`, `ezyrag`, `ezyvector`, `ezydefence`, `ezyseo`, `sites`, `ezyaccount`, `data-backup`, `consulting`, `freestyle`, `logs-monitor`, `socket-monitor`, `markdown`, `postgresql`, `wordpress`. Treat their "✅ routes" markers as route-registration evidence, not behavior verification.
 - **Legacy artifact-scan profiles** — pre-deep-dive documents in a different format (no status markers, no integration surfaces): `ezyblog`, `semi-theme` (the latter intentionally — it is blocked on 1.6.1 and cannot be runtime-verified).
 
@@ -53,6 +53,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [graphql](graphql.md) | `0.3.2` | admin-plugin, web-plugin, socket-plugin | GraphQL endpoint and schema configuration |
 | [logs-monitor](logs-monitor.md) | `0.0.5` | admin-plugin, web-plugin, socket-plugin | Console, log directory, and Socket module |
 | [lucky-wheel](lucky-wheel.md) | `0.0.1` | admin-plugin, web-plugin, theme, socket-plugin, socket-app | Prize wheel with Admin, Web, theme, and Socket modules |
+| [mail-server](mail-server.md) | `0.0.1` | admin-plugin, web-plugin, socket-plugin | Full mail server: SMTP/submission/IMAP with STARTTLS, DKIM/SPF/DMARC, multi-domain, aliases, mailing lists, webmail — VERIFIED end-to-end authenticated TLS |
 | [markdown](markdown.md) | `0.2.6` | admin-plugin, web-plugin | Markdown interface and Web module |
 | [meeting](meeting.md) | `0.0.1` | admin-plugin, web-plugin | Online meetings, rooms, invitations, notes, and transcripts over LiveKit or Jitsi |
 | [omnichannel](omnichannel.md) | `0.0.4` | admin-plugin, web-plugin | External channel management and social network connections |
