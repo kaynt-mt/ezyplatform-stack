@@ -81,6 +81,32 @@ The mechanism, verified against the running process classpath and theme jars:
 
 ---
 
+## Builder runbook — getting a content site rendering (verified 2026-12-01)
+
+The exact steps to go from a fresh install to a rendering content site, with the traps called out. Verified end-to-end on core 1.6.1.
+
+1. **Install ezyarticle** (all 3 lanes) **and an ezyarticle-aware theme** — `freestyle` (general), `ezyblog` (blog), or `consulting`. Installing ezyarticle alone gives you the engine but **no rendering**.
+   ```
+   ezy dev install-plugin ezyarticle --dir <site>
+   ezy dev install-plugin freestyle --dir <site>
+   ```
+2. **Verify the theme jars landed in the right place.** They must be at `web/themes/<theme>/lib/*.jar` — **not** nested deeper. If you see `web/themes/<theme>/<theme>/lib/*.jar` (double-nested), move the jars up one level and remove the empty nested dir; the classpath glob `web/themes/<theme>/lib/*` will otherwise match nothing, the fragment config never loads, and **every page (even the error page) 500s on null `commonFragments`**. This is the single most likely failure.
+3. **Ensure exactly one theme is active.** `.runtime/web/themes.txt` can end up with several `active:true` entries — the platform tolerates it and the first correctly-configured one wins, but it is fragile. Deactivate the stock `welcome` theme via `POST /api/v1/projects/welcome/deactivate` (body `{}`) so your content theme is the sole active one.
+4. **Restart the web lane** so the classpath re-scan picks up the theme jars (a full restart is safest; the in-process restart scan can be lossy — see open question #62). Confirm in `logs/web-server.log` that the `WebRegisterPageUriPatternHandlersConfig` skip warning is **gone**.
+5. **Create content** through the admin UI (`/ezyarticle/posts/create`) or API. Then verify:
+   - `GET /` → 200, themed home page (not the 5000-byte catch-all)
+   - `GET /posts` → 200 list · `GET /posts/{slug}` → 200 your post · `GET /pages/{slug}` → 200 your page
+   - **Probe-safety:** the catch-all returns HTTP 200 HTML for unmatched paths — always check the `<title>` / byte size, never trust a bare 200.
+
+**No manual fragment-content seeding is required** — once the theme is correctly installed, home/posts/pages render out-of-the-box.
+
+**Traps hit during verification (so you don't):**
+- *Theme installer health-check chicken-and-egg:* the installer hits `/` after activating and **aborts if it 500s** — which it does when the jars are misplaced. A failed install health-check does not mean the theme is broken; check the jar layout first.
+- *The stock `welcome` theme is a marketing placeholder, not a CMS theme* — it supplies no fragment contract, so with only welcome active you get zero content routes.
+- *Language switching is cookie-based:* the `lang` cookie selects the translation (site-default when absent); the `?language=` query param does nothing. A language switcher must set the cookie.
+
+---
+
 ## Complete endpoint inventory
 
 Runtime-extracted from live `/management/apis` on both lanes, deduplicated. Admin mount prefix `/ezyarticle/api/v1/` (API) and `/ezyarticle/` (views); web lane at `/api/v1/` + root view paths. **Admin API: 135 routes. Admin views: 33. Web (with theme): 28.**
