@@ -71,10 +71,26 @@ docker exec "${PROJECT}-mysql-1" \
   mysqldump -u"${DBUSER}" -p"${DBPASS}" --single-transaction --routines --triggers "${DBNAME}" \
   > "${OUT}/db.sql"
 
-# verify it is non-trivial
+# verify it is a valid, complete dump — not just non-trivial
 ls -la "${OUT}/db.sql"
 head -5 "${OUT}/db.sql"
+grep -c "CREATE TABLE" "${OUT}/db.sql"      # expect ~399 on a full schema; 0 means corrupted
+tail -3 "${OUT}/db.sql"                      # expect a "-- Dump completed on ..." line
 ```
+
+> **CRITICAL Windows/PowerShell trap (verified 2026-12-01): never produce the dump with
+> PowerShell `>` redirection.** PowerShell 5.1 re-encodes the byte stream to **UTF-16LE** — the
+> resulting file has a `\xff\xfe` BOM, every byte interleaved with `\x00` (size doubled), reads as
+> space-separated characters, and is **unrestorable** (`mysql` fails with
+> `ERROR: ASCII '\0' appeared in the statement`; `grep -c "CREATE TABLE"` returns 0). The dump itself
+> is clean ASCII inside the container — the corruption happens on the Windows host during
+> redirection, not in mysqldump or the platform. To avoid it:
+> write the dump **inside the container** (`docker exec ... sh -c 'mysqldump ... > /tmp/db.sql'` then
+> `docker cp` it out), or pipe without shell redirection, or transcode afterward
+> (strip BOM + UTF-16LE→UTF-8 + CRLF→LF). **Always validate with the `grep -c "CREATE TABLE"` check
+> above before trusting a dump** — a backup you cannot restore is not a backup. Note the non-root
+> `ezyplatform` user also emits a cosmetic `PROCESS privilege` warning during mysqldump; the dump is
+> still complete, but it is undocumented-looking and alarming.
 
 If `docker exec` can't find the container name, list it exactly with `docker ps`.
 Some setups name the root user differently — if `${DBUSER}` fails, use `root`
@@ -176,6 +192,34 @@ volume is empty**. Consequences:
 
 See [docs/dokploy-deployment.md](dokploy-deployment.md#5-backups--safe-upgrades-critical-volume-rule)
 for the upgrade procedure.
+
+## The data-backup plugin — read before relying on it (verified 2026-12-01)
+
+The `data-backup` plugin provides scheduled/realtime database backup, but adversarial end-to-end
+testing surfaced serious traps the official docs do not mention:
+
+- **Auto-backup is broken out-of-the-box.** The app container ships with **no MySQL/MariaDB CLI**
+  (`mysqldump`/`mysql` not found), so the snapshot job fails on a loop — `database-tools.log` shows
+  `create database snapshot failed: can not connect to database server by mysql or mariadb client`
+  repeating roughly every 10 minutes indefinitely (observed: ~95 failures vs only manual successes).
+  Installing `mysql-client` inside the container fixes it, **but the fix is ephemeral** — it vanishes
+  when the container is recreated, so it is not a production fix. Treat plugin auto-backup as
+  non-functional until the image ships the client.
+- **CRITICAL — plugin snapshots embed `CREATE DATABASE` + `USE ezyplatform`.** Unlike the manual
+  mysqldump above (which has neither), the plugin's `dump.sql.gz` redirects any restore into the
+  production-named database **regardless of the target schema you pipe it into**. Verified: piping
+  it into a scratch schema produced 0 tables there and wrote into `ezyplatform` instead. Consequences:
+  you **cannot** restore a plugin snapshot into an isolated/side schema for safe testing, and
+  restoring one on a live server silently drops/creates/inserts against the live database. Prefer
+  the manual dump procedure for anything you need to control.
+- **Realtime replication is not self-contained.** It requires REPLICATION privileges the app DB user
+  lacks (`RELOAD`, `REPLICATION CLIENT`, `REPLICATION SLAVE`) **plus a separate external backup-server
+  product** not part of the plugin, and it is disabled out-of-box. End-to-end realtime replication is
+  unverified — do not assume it works.
+
+**Bottom line:** for dependable DR use the manual mysqldump + volume-archive procedure above (with
+the Windows-redirection caveat), and treat the data-backup plugin as unproven until the image ships
+a MySQL client and you have validated a restore of its artifacts.
 
 ## Automating backups
 
