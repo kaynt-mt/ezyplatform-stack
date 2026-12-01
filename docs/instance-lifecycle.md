@@ -86,6 +86,20 @@ yourself (see [observability.md](observability.md) §5).
   (`admin_token_expired_in_day=7`, `user_token_expired_in_day=7`) but expiry only affects validity,
   not row cleanup.
 
+> **Refinement (verification-pass 2026-12-01):** there are **no purge/delete endpoints at all** for
+> expired tokens or sessions — probing `/ezylogin/api/v1/access-tokens/expired` (DELETE) and
+> `/ezylogin/api/v1/user-sessions/expired` (DELETE) returns 404 (these are phantom routes, not real).
+> So expired-token accumulation is not merely un-swept — there is no mechanism to sweep it even
+> manually. **Caveat on "unbounded":** because token expiry is ~7 days, expired rows eventually become
+> invalid even though they persist — so the risk is bounded accumulation of *dead* rows rather than
+> unbounded accumulation of *live* credentials. Still a hygiene/compliance gap (rows never deleted),
+> but the live-credential exposure window is TTL-bounded.
+>
+> **Token encryption note:** the access tokens are encrypted with an **HKDF-derived key** (derived
+> from the platform key), not a plain reversible AES-with-stored-key. This is why the token values in
+> the DB cannot be trivially reversed even with DB read access — the encryption is derived-key based.
+> (This corrects any framing that token-at-rest encryption is simple reversible AES.)
+
 ---
 
 ## 4. The schema has zero foreign-key constraints — integrity is application-level and incomplete
