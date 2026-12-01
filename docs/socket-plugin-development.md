@@ -57,6 +57,19 @@ admin/web lanes, with its own classpath, logs, and lifecycle.
 - On a clean boot you will see `EzyZonesStarter start zones: [<zone names>]` then the EZFREADY banner and
   `socket server start successfully!!!`.
 
+**The modules-classpath requirement — the most important startup fact (verified 2026-12-01):** the socket
+launcher builds `CLASSPATH=lib/*:external/lib/*:external/resources:settings:socket/lib/*:socket/settings:$1`
+where `$1` is the **modules classpath**. If `$1` does not include every `socket/plugins/<name>/lib/*`, each
+affected plugin's entry loader throws `ClassNotFoundException`
+(`SocketSettingsDecorator can not get entry loader of packageName: … due to: class java.lang.ClassNotFoundException`)
+and the plugin **silently never loads — even though its `<protocol>` entries still register in the settings
+dump**, a misleading half-state where the zone appears but nothing works. The platform `cli`/`ctl` assembles
+this classpath for you; if you start `SocketStartup` by hand you must build it yourself, e.g. every
+`socket/plugins/*/lib/*` joined with the platform separator (`;` on Windows, `:` on Linux/macOS). Verify a
+correct start with `grep "added plugin" logs/socket-console.log` and the `start zones: […]` line — your
+plugin should appear in both. On Windows native, launch the JVM with Windows-style paths (gitbash `/c/…`
+paths fail silently) and `/c/ezyplatform-dev-site/ezyplatform`-equivalent as the working directory.
+
 ### Zones, plugins, and apps
 
 The socket server is organized into **zones**. A zone is a namespace with its own user-management,
@@ -159,12 +172,14 @@ This is how a socket plugin becomes a **protocol server**. Each `<protocol>` dec
 - mail-server declares `smtp`/`smtps`/`imap`/`imaps` this way and they bind on boot (`smtp server started
   at: 0.0.0.0:25 … starttls: true`).
 
-> **⚠ Unverified / open:** declaring a protocol `<active>true</active>` does **not guarantee** the server
-> binds. ezyiot declares `mqtt` active on 1883 yet nothing listens on 1883 and no server-start line
-> appears — the protocol server never binds for reasons not yet determined (see
-> [open-questions.md](open-questions.md) #51). mail-server's servers *do* bind. The difference between a
-> protocol that binds and one that silently doesn't is an open investigation — treat `<active>true</active>`
-> as necessary-but-not-proven-sufficient until #51 is settled.
+> **✅ Verified 2026-12-01:** a protocol server binds when (a) `<active>true</active>`, (b) the
+> `<server-creator>` class is loadable, and (c) **the plugin jar is on the modules classpath** (see §2). The
+> earlier mystery — ezyiot's MQTT never binding despite `<active>true</active>` — is settled: it was an
+> environment/startup artifact, not a platform defect. On a clean runtime with correct startup, ezyiot's
+> `MqttServerCreator` binds `mqtt server started at: 0.0.0.0:1883` and the server is standard MQTT 3.1.1
+> with mandatory authentication (anonymous/bad-credential CONNECTs get return code 4). If your protocol
+> server doesn't bind, first check `logs/socket-console.log` for a `ClassNotFoundException` on your entry
+> loader — that is the classpath problem, not a protocol problem.
 
 ---
 
@@ -295,14 +310,16 @@ TLS). Full details and evidence: [plugins/mail-server.md](plugins/mail-server.md
 These are registered in [open-questions.md](open-questions.md) and represent the remaining unknowns a
 socket developer will hit:
 
-- **#51 — ezyiot MQTT never binds despite `<active>true</active>`** + the MQTT wire protocol contract.
-  Until the bind mechanism is understood, the `<server-creator>`/protocol-server path is only proven for
-  mail-server-style protocols, not generically.
+- ~~**#51 — ezyiot MQTT never binds despite `<active>true</active>`**~~ — **SETTLED 2026-12-01** (see the
+  note in §3): MQTT binds fine on a correct start; the wire protocol is standard MQTT 3.1.1 with mandatory
+  auth. Only the full topic/payload message shapes (needing a live device session) remain undocumented.
+- ~~**#63 — most socket plugins never load on the sandbox**~~ — **SETTLED 2026-12-01** (see §2): the cause
+  is the modules classpath / environment, not a platform defect.
 - **#49 — game-master-server control-plane semantics** (instance registration, autoscaling).
 - **#50 — lucky-wheel socket runtime + theme coexistence** (zone registration, guest login, spin flow).
 
-Because the socket lane only became bootable/observable on the sandbox on 2026-12-01, these are newly
-cheap to settle and are the highest-value remaining socket verification work.
+With the lane bootable and the loading mechanism understood, #49/#50 are now the cheapest remaining socket
+verification work — they need only a correct clean-runtime start plus a client.
 
 ---
 
