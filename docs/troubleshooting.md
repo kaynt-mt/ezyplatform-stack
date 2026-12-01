@@ -33,24 +33,34 @@ how to start them: [maintenance-playbook §1b](maintenance-playbook.md#1b-the-de
 | Ratings/review statistics empty, no journey or conversion attribution | All 22 ezyrating appenders (journey rollups, statistics) are OFF by default — they must be started **as a set**, partial starts corrupt attribution. |
 | "Feature X does nothing" on a fresh install | First suspect: its appender is OFF. Inventory with `GET /api/v1/settings/data-appenders`, then start the relevant family. maintenance-playbook §1b. |
 
-## End-user / web-lane features missing (the #2 operational trap)
+## End-user / web-lane features missing (the #2 operational trap — boot-scan incompleteness)
 
-**Plugins are lane-scoped installable — a component can be installed+active on the admin lane
-while its web-lane counterpart was never installed.** When that happens the admin operations
-UI works fully but every end-user-facing route on the web lane is absent. Verified 2026-12-01:
-the sandbox web lane is missing the web components of **ezydelivery** (so `/track-shipment` and
-the recipient self-service portal don't exist), **ecommerce**, **ezypayment**,
-**ezyarticle-settings**, and **ezylogin** — even though several of these are active on the admin lane.
+**The web-lane boot package-scan can silently fail to register a plugin's web routes even when the
+plugin is installed AND `active:true` on the web lane.** Verified 2026-12-01: on the sandbox every
+plugin (ezydelivery, ecommerce, ezylogin, ezymarketing, accounting, …) is `active:true` in
+`.runtime/web/plugins.txt`, yet the web scan registers **zero** `org.youngmonkeys.ezydelivery` routes
+and only a fraction of the ecommerce API routes — with **no error and no skip warning** in the logs.
+The scan result is also **not stable across restarts** (cold-boot vs in-process-restart scans differ;
+a restart does not repair it).
 
 | Symptom | Likely cause → where to look |
 |---|---|
-| A web/end-user route returns the HTML catch-all shell (200 + small HTML body) instead of JSON/data | The web-plugin component is probably not installed on the web lane. **Diagnose by comparing the lane inventories:** `docker compose exec ezyplatform bash -lc 'cat /app/ezyplatform/.runtime/web/plugins.txt'` vs `.../admin/plugins.txt` — if the plugin is in admin but missing (or `active:false`) in web, that's the cause. Do NOT trust a 200 alone — the web lane has a catch-all that returns 200+HTML for any unmatched path. |
-| Recipients can't self-track shipments (`/track-shipment` missing) | ezydelivery web-plugin not installed on web lane — install+activate it there. |
-| Storefront/product endpoints absent on web even though ecommerce admin works | ecommerce web component not installed on web lane. |
+| A web/end-user route returns the HTML catch-all shell (200 + small HTML body) instead of JSON/data | The plugin's web routes may not have been scan-registered this boot — even if the plugin is active. **Diagnose with the authoritative inventory:** `GET /management/apis` on the web lane (admin bearer). If the route is absent there, check `.runtime/web/plugins.txt` for the plugin's `active` flag. If `active:true` but the routes are missing, you are hitting the silent scan-drop — **restarting usually does NOT fix it** (see the restart-scan defect below). Do NOT trust a 200 alone — the web lane has a catch-all that returns 200+HTML for any unmatched path. |
+| Recipients can't self-track shipments (`/track-shipment` missing) | ezydelivery web scan-drop — its web classes depend transitively on `accounting` web-lane classes, and accounting itself contributes nothing to the web lane; the scan silently skips the whole package. Unresolved how to force registration. |
+| Storefront/product endpoints partially present but thin | ecommerce scan is partial/non-deterministic across boots. |
+
+**⚠ Cross-cutting defect — the in-process web restart scan is lossy.** `POST /api/v1/restart?target=web`
+produces a boot registering FEWER routes than a cold boot (verified: 847 vs 939, silently dropping
+most ecommerce API controllers — `/api/v1/orders`, `/api/v1/checkout/*`, `/api/v1/countries`, etc.).
+Worse, even a full container restart did not restore the cold-boot scan on the sandbox. **Do not rely
+on the restart endpoint to repair a degraded scan, and treat any web-lane route inventory as
+potentially incomplete.** The root cause (in-process vs cold-boot scan difference, or a
+non-deterministic/classloader-ordering scan bug) is unresolved — registered as an open question.
 
 **Key discipline:** before concluding any web route "doesn't exist," enumerate the real inventory
-(`GET /management/apis` on the web lane with an admin bearer token) and check lane-scoped install
-state — never infer absence from a guessed-path probe (the catch-all makes every guess look like 200).
+(`GET /management/apis` on the web lane) — never infer absence from a guessed-path probe. But also
+remember the inventory itself can be scan-incomplete on a given boot, so absence in the inventory is
+not always proof a feature is unimplemented — cross-check the plugin jar's controllers if it matters.
 
 ## Moving work between environments
 
