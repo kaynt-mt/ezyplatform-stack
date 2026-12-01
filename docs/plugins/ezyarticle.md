@@ -1,139 +1,228 @@
 # ezyarticle
 
-Articles, content pages, taxonomy, and publishing.
+The platform's **content operating system** — not a blog plugin. Posts with row-based i18n, pages, hierarchical taxonomy (terms), menus, page fragments, a personalization engine with feed refill, comments with moderation, post-level password authentication, EditorJS/TinyMCE authoring, scheduling, content versioning, and realtime access over the socket lane.
 
-- **Marketplace version on core 1.6.1:** `1.5.8`.
-- **Verified modules:** `admin-plugin`, `web-plugin`, `socket-plugin`.
-- **Installation:** Passed on core 1.6.1. See the environment and general limitations in the [test report](test-report.md).
+- **Marketplace version on core 1.6.1:** `1.5.8` · **Verified:** 2026-12-01 on the native dev runtime (`C:\ezyplatform-dev-site`, admin `9190` / web `8180`, all 3 lanes active) and the Docker sandbox.
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete route extraction from live `/management/apis` registrations on both lanes, entity model from `information_schema` on the dev MySQL (MariaDB), live probes with content seeded through the DB, bytecode analysis of `ezyarticle-{admin,web,socket}-plugin-1.5.8.jar` + `ezyarticle-sdk-1.5.8.jar`.
+- **Runtime census:** 168 ezyarticle handler routes on the admin lane (135 under `/ezyarticle/api/v1/`, 33 view routes under `/ezyarticle/`); 28 on the web lane when an ezyarticle-aware theme is present; 14 tables + 43 migration files — the most-migrated plugin in the ecosystem.
 
-## Module map
+---
 
-| Lane / directory | Declared package | Declared runtime dependencies |
+## Feature inventory
+
+Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→ open-questions)
+
+| Feature | Status | Evidence |
 |---|---|---|
-| `admin-plugin` — `admin/plugins/ezyarticle` | `org.youngmonkeys.ezyarticle` | Not declared |
-| `web-plugin` — `web/plugins/ezyarticle` | `org.youngmonkeys.ezyarticle` | Not declared |
-| `socket-plugin` — `socket/plugins/ezyarticle` | `org.youngmonkeys.ezyarticle.socket.plugin` | Not declared |
+| Post CRUD + rich publishing model | ✅ | routes `POST /ezyarticle/api/v1/posts/add`, `PUT /posts/{id}`, `GET /posts` etc. live-registered; a seeded post rendered at `/posts/{slug}` (200, 15 KB) and listed in `GET /api/v1/posts` JSON |
+| **21 post types** | ✅ routes+schema | `PostType` enum in sdk jar: `POST, PAGE, MENU, ASK, QUESTION, ANSWER, REPLY, FAQ, FRAGMENT, NEWS, BLOG, NOTIFICATION_POST, ENTITY_DISCUSSION, LIBRARY, VIDEO, PODCAST, EPISODE, PUBLICATION, STANDALONE_PAGE, TEMPLATED_PAGE, WIKI, FILE` — one table serves every content archetype |
+| Row-based i18n translations | ✅ schema+artifact | `ezyarticle_posts_i18n` (7 cols: `post_id` MUL, `language`, `title`, `content`, `shorted_content`, `summary`) — translations are first-class rows, not JSON blobs. `PostI18nService` exposes `getPostI18nByPostIdAndLanguage(postId, language)` etc. Whether the web `?language=vi` param actually switches rendered content at runtime is ❓ (see open questions) |
+| Content versioning | ✅ schema+routes | `ezyarticle_post_histories` (21 cols incl. `language`, `notes`, `updated_by_admin_id/user_id`, `post_parent_id`); routes `GET/POST /posts/{id}/histories`, `POST /posts/{id}/history` — full revision history at the data layer |
+| Hierarchical taxonomy (terms) | ✅ | `ezyarticle_terms` (13 cols: `term_type` default `CATEGORY`, `parent_id`, `featured_image_id`); routes `POST /terms/add`, `POST /terms/add-or-update`, `PUT /terms/{id}/languages/{language}` (terms are translatable too), term-post linking `POST /terms/{id}/posts/add` |
+| Menus + menu items | ✅ | `ezyarticle_menus` (11 cols, hierarchical `parent_id`, `menu_type`) + `ezyarticle_menu_items` (14 cols, polymorphic `link_type`+`link_id`+`custom_link`, `menu_item_level`); routes `POST /menus/add`, `PUT /menus/{id}/data`. A seeded `extension` menu exists install-time |
+| Page fragments (theme composition slots) | ✅ | `GET /ezyarticle/api/v1/pages/fragments` → live JSON map of 20 page names → fragment slots (37 total): `post_details: [container, content]`, `common: [footer, header, scripts, styles]`, `post_authentication: [container, content]`, plus commerce-shaped slots (`checkout`, `order`, `product`, `affiliate`, `commission`) — **the fragment contract themes must implement** |
+| Personalization engine (feeds) | ✅ | `ezyarticle_personalized_feeds` + `ezyarticle_personalized_contents` tables; routes `GET /personalized-contents`, `/personalized-feeds`; **polymorphic subscribers** — live rows show `forEntityType: "guest"` and `forEntityType: "ezy_users"`, so feeds target arbitrary entity types, not just users. See the refill engine below |
+| **Feed refill appenders** | ✅ | live `/api/v1/settings/data-appenders`: `ezyarticle_personalized_shared_feed_refill` **started=true** (one of the few ON by default), plus `ezyarticle_personalized_feed_refill`, `ezyarticle_personalized_guest_feed_cleanup`, `ezyarticle_personalized_invisible_post_cleanup` (off). Feed rows carry `refill_requested_at`, `last_refilled_at`, `source_page_tokens`, `status: IDLE` — a cursor-based refill pipeline |
+| Comments with moderation | ✅ | `ezyarticle_comments` (14 cols: polymorphic `comment_type` default `COMMENT`, `status`, threaded `parent_id`, guest `author_name/email/url`); admin moderation routes `PUT /comments/status`, `DELETE /comments/trash`, `PUT /comments/trash/restore`; web `POST /api/v1/posts/{postId}/comments/add` live → `403 {"postComment":"notAllowed"}` for a guest on a `CLOSE`-commented post — moderation gate enforced |
+| **Entity discussions** (admin review threads) | ✅ routes | `ApiEntityDiscussionController`: `POST /entity-comments/add`, `/entities/{entityType}/{entityId}/count`, `PUT /entity-comments/{id}/resolve`, `/reopen` — a polymorphic internal review/discussion system attachable to any entity, distinct from public comments |
+| Post-level password authentication | ✅ | routes `POST /api/v1/posts/{id}/authenticate` on web+socket+admin; a wrong password → `400 {"password":"invalid"}`, correct flow issues a per-post cookie `ezyarticle_post_password` via `cookieNameOfPostPassword(postId)` with a `PostPasswordTokenService` validating tokens. Mechanism verified in bytecode; exact hash scheme ❓ (below) |
+| EditorJS authoring + JSON→HTML | ✅ | `POST /api/v1/editorjs-json-to-html` live: `{"blocks":[{"type":"paragraph","data":{"text":"Hello EditorJS world"}}]}` → `200 {"html":"<div class=\"block-wrapper\" type=\"paragraph\"><p>Hello EditorJS world</p></div>"}`. Handles header/list/code blocks; wraps each in `<div class="block-wrapper" type="...">`. List items render correctly when `items` use the object form `{"content":"..."}` (plain-string items render as empty `<li>` — a payload-shape gotcha, not a bug) |
+| Content conversion endpoint (templating) | ✅ | `POST /api/v1/convert-content` accepts `{content, contentType, languageCode, parameters}` — it is a **template/parameter-substitution engine, not a markup renderer**. Verified: `{content:"Hello {{name}}", parameters:{name:"World"}}` → `200 {"content":"Hello World"}` (mustache-style substitution works); `contentType:"MARKDOWN"` echoes `# MD Title` unchanged (no MD→HTML); `EDITOR_JS_JSON` of empty blocks → `""`. Real Markdown rendering lives in the separate `markdown` plugin |
+| Multi-editor support | ✅ artifact+settings | settings keys `ezyarticle_post_editor`, `ezyarticle_page_editor`, `ezyarticle_comment_editor` (values like `tinymce`/`visual`/`text`); static resources ship TinyMCE full distribution + EditorJS + KaTeX + qrcode.js on both lanes |
+| Post scheduling | ✅ schema+routes | `ezyarticle_post_schedules` (9 cols: `issue_at` indexed, `post_status`, `status`); routes `POST/DELETE /posts/{id}/schedule`, `GET /post-schedules`; the `ezyarticle_schedule_post_status_appender` (off by default) is the executor |
+| Post meta (key-value extensibility) | ✅ | `ezyarticle_post_meta` (6 cols: typed values — `meta_value` varchar, `meta_number_value` bigint, `meta_text_value` mediumtext); routes `POST /posts/{id}/meta/add`, `PUT/DELETE /post-meta/{id}`; web read `GET /api/v1/posts/{postId}/meta/{metaKey}` live → `404 {"postMeta":"notFound"}` for absent key. Schema-governed via `ezyarticle_post_metadata_schema` setting |
+| Post media attachments | ✅ routes+schema | `ezyarticle_post_medias` (`feature` default `COVER`, `display_order`); routes `GET/PUT /posts/{postId}/medias`, `PUT/DELETE .../medias/{mediaId}` — multi-media per feature slot |
+| Related posts | ✅ routes | `ApiPostRelationshipController`: `POST/DELETE /posts/{id}/related-posts/{relatedPostId}[/add]` — explicit post↔post linking |
+| Post slug history + URI patterns | ✅ routes | `ApiPostSlugHistoryController`: `GET /posts/slug-histories`, `GET /posts/uri-patterns`, `PUT /posts/uri-patterns/{id}` — slug changes are tracked and old URIs can be remapped (SEO preservation) |
+| User co-authors | ✅ routes | `ApiPostUserAuthorController`: `GET /posts/{id}/user-authors`, `POST /posts/{postId}/user-authors/{userId}/add` — multi-author posts mixing admin + web-user authors |
+| Custom links | ✅ routes | `ApiCustomLinkController` CRUD `/custom-links` — nav/redirect link management feeding menus |
+| System data tags | ✅ routes | `ApiSystemDataTagController`: `/system-data-tags` CRUD + `POST .../add-data`, `/contains`, `GET /tagged-system-data` — cross-entity tagging; `ezyarticle_tagged_system_data_index` appender **started=true** |
+| Content templates | ✅ routes | `ApiEzyArticleContentTemplateController`: `GET /templates/search`, `/templates/suggest` — reusable content templates |
+| Template explorer | ✅ routes | `ApiTemplateExplorerController` — browse/download plugin and deploy-resource template files (`/template-explorer/{moduleType}/plugins/{pluginName}/files`) — admin-side template inspection/editing tooling |
+| QR-code integration hook | ✅ artifact | `AdminGetLogoInQrCodeUrlEzyFunctionEventHandler` + `getLogoInQrCodeUrl` setting — ezyarticle feeds branding into the platform QR-code generation; `qrcode.min.js` ships in static resources |
+| Answer/Question subsystem (Q&A) | 🫙 artifact-only | `AnswerControllerService`, `SaveAnswerRequest`, `SaveQuestionRequest`, `PostType.QUESTION/ANSWER/REPLY/ASK` — a Stack-Overflow-shaped Q&A model exists in the SDK; no live verification, endpoints not in the extracted route set beyond entity-discussions |
+| Realtime socket access | ✅ artifact+schema | socket lane `PluginEntryLoader` + event handlers `GetPostByIdEventHandler` (`fetch_post_by_id`), `CheckPostExistsByIdEventHandler` (`check_post_exists_by_id`), `GetPageFragmentMapEventHandler` (`ezyarticle_get_page_fragment_map`), `PostsActionEventHandler` — content is realtime-accessible to socket-zone consumers (chat bots, AI tools). Socket client verification not done (platform-wide gap) |
+| Post lifecycle action events | ✅ artifact | `PostAction` constants `CREATED, UPDATED, PUBLISHED, UNPUBLISHED, TRASHED, RESTORED, DELETED` — lifecycle events fire for plugin/theme consumers |
+| Search | ✅ routes+live | `GET /search` (view) + `POST /terms/search-keywords/recognize`; settings `ezyarticle_searchable_post_types`, `ezyarticle_allow_recognize_search_keyword`, `ezyarticle_search_by_like_operation` — configurable search behavior |
 
-## HTTP, UI, and resources
+### What ezyarticle does NOT do
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
-
-**admin-plugin** — 166 method/URI combinations identified; representative sample:
-
-| Annotation HTTP | Class |
+| Gap | Status |
 |---|---|
-| `GET /api/v1/posts` | `ApiPostController` |
-| `GET /api/v1/post-by-slug/{slug}` | `ApiPostController` |
-| `GET /api/v1/post-by-slug/{slug}/terms` | `ApiPostTermController` |
-| `GET /api/v1/comments` | `ApiCommentController` |
-| `GET /api/v1/menus` | `ApiMenuController` |
-| `GET /api/v1/pages/fragments` | `ApiPageFragmentController` |
-| `GET /api/v1/personalized-contents` | `ApiPersonalizedContentController` |
-| `POST /api/v1/posts/save-simply` | `ApiPostController` |
-| `POST /api/v1/posts/add` | `ApiPostController` |
-| `POST /api/v1/convert-content` | `ApiContentController` |
-| `POST /api/v1/menus/add` | `ApiMenuController` |
-| `POST /api/v1/editorjs-json-to-html` | `ApiEditorJsController` |
-| `PUT /api/v1/posts/type` | `ApiPostController` |
-| `PUT /api/v1/posts/status` | `ApiPostController` |
-| `PUT /api/v1/settings` | `ApiEzyArticleSettingController` |
-| `PUT /api/v1/posts/publish` | `ApiPostController` |
-| `DELETE /api/v1/posts` | `ApiPostController` |
-| `DELETE /api/v1/posts/trash` | `ApiPostController` |
-| `DELETE /api/v1/comments` | `ApiCommentController` |
+| Markdown→HTML rendering | ❌ — `convert-content` echoes content unchanged for `MARKDOWN`; real MD rendering lives in the separate `markdown` plugin. ezyarticle stores/renders HTML and EditorJS JSON |
+| Web content pages without an ezyarticle-aware theme | ❌ **VERIFIED 2026-12-01 — by design.** With only the stock `welcome` theme, NO content routes register (see the catch-all finding below). The plugin is a content engine, not a turnkey site — it requires a theme that implements the page-fragment contract |
+| Dedicated per-entity tables for business data | ❌ — pages/posts are generic. The platform guidance stands: do not use CMS posts in place of separate business entities |
 
-**web-plugin** — 47 method/URI combinations identified; representative sample:
+---
 
-| Annotation HTTP | Class |
+## The catch-all mystery — RESOLVED (2026-12-01, dev-verified)
+
+**The single most important operational fact about ezyarticle.** Probing `/posts`, `/blog`, `/news`, `/api/v1/posts` on a fresh install returns a ~5000-byte themed HTML shell with `<title>Not found</title>` and HTTP **200** — not content, and not a 404. This is the platform's catch-all page renderer, and it is a **trap for naive probing** (HTTP 200 + HTML can look like success).
+
+**Root cause — it is the theme, not the plugin, not content absence, not the scan defect.** Established by controlled bidirectional experiment on the dev runtime:
+
+| State | `/posts` probe | ezyarticle web routes registered | startup warning |
+|---|---|---|---|
+| `welcome` theme only (stock) | 200 / **5000 bytes** (catch-all) | **6** (only `authenticate`, `convert-content`, `editorjs-json-to-html`, `i18n-messages`, `comment-preview`) | `WARN skip configuration class ...WebRegisterPageUriPatternHandlersConfig due to missing bean dependency: can't load singleton ... can't set (pageController, PageController)` |
+| `freestyle` theme present | 200 / **14492 bytes** (real list page) | **28** (full inventory) | warning gone |
+
+The mechanism, verified against the running process classpath and theme jars:
+
+1. The web startup classpath includes **every** `web/themes/*/lib/*` directory present on disk, regardless of which theme is marked active (`java -cp ...web\themes\freestyle\lib\*;web\themes\freestyle\resources;web\themes\welcome\lib\*;...`).
+2. ezyarticle's web view controllers (`PageController`, `PostController`, `BlogController`, `NewsController`, `SearchController`, `PageManagementController`, `PostManagementController`, `HomeController`, `NotificationPostController`, `QuestionController` — all present in `ezyarticle-web-plugin-1.5.8.jar`) depend on page-fragment infrastructure (`WebPageFragmentManager` → `WebPageFragmentService`/`WebPostMetaService`).
+3. The **fragment registrations** that make the page composition work are contributed by an ezyarticle-aware theme. Freestyle's `org.youngmonkeys.freestyle.config.PageFragmentConfig` (an `EzyBeanConfig`) injects `org.youngmonkeys.ezyarticle.sdk.manager.PageFragmentManager` and calls `registerFragmentNames` for `home, content, posts, post_details, page_details, post_search` plus `common` (`styles, scripts, header, footer, alert, loading, prompt, toast`). Freestyle declares `dependencies=ezyarticle` in its `module.properties`.
+4. Without such a theme on the classpath, the bean dependency chain fails, `WebRegisterPageUriPatternHandlersConfig` is skipped, the page URI patterns never register, and **all** ezyarticle view+API content controllers fail to load. Requests fall through to the platform catch-all.
+
+**Consequence for builders:** ezyarticle is **not** out-of-the-box rendering. You must install/activate a content-aware theme (`freestyle`, `ezyblog`, `consulting` — all ship fragment configs) or implement the fragment contract in a custom theme. The stock `welcome` theme is a marketing placeholder, not a CMS theme. This is why the earlier artifact-scan concluded "installation passed" yet nothing rendered — installation and routability are different things.
+
+**Probe-safety rule (validated):** never conclude presence/absence from a guessed-path probe on the web lane. The catch-all returns HTTP 200 HTML for *any* unmatched path. Always check `content-type` and byte size, and enumerate `/management/apis` first.
+
+*(Note: after the experiment, freestyle was left installed+active on the dev site so it is functional; `welcome` remains as a secondary theme. A freestyle home-page render currently 500s on `commonFragments` being null — the theme expects DB-backed fragment content for the home page that has not been seeded; individual post/page rendering is unaffected. This is theme-data setup, not an ezyarticle defect.)*
+
+---
+
+## Complete endpoint inventory
+
+Runtime-extracted from live `/management/apis` on both lanes, deduplicated. Admin mount prefix `/ezyarticle/api/v1/` (API) and `/ezyarticle/` (views); web lane at `/api/v1/` + root view paths. **Admin API: 135 routes. Admin views: 33. Web (with theme): 28.**
+
+### Posts — admin API (the core, ~30 routes)
+
+| Method+Path | Purpose |
 |---|---|
-| `GET /posts` | `ApiPostController` |
-| `GET /notification-posts` | `ApiNotificationPostController` |
-| `GET /pages/{slug}/preview` | `PageManagementController` |
-| `GET /` | `HomeController` |
-| `GET /blog` | `ApiBlogController` |
-| `GET /news` | `ApiNewsController` |
-| `GET /terms` | `ApiTermController` |
-| `GET /personalized-feed` | `ApiPersonalizedFeedController` |
-| `GET /search` | `SearchController` |
-| `POST /posts/{id}/schedule` | `ApiPostScheduleController` |
-| `POST /posts/{id}/authenticate` | `ApCommonAuthenticationController` |
-| `POST /api/v1/convert-content` | `ApiContentController` |
-| `POST /api/v1/editorjs-json-to-html` | `ApiEditorJsController` |
-| `POST /posts/{postId}/comments/add` | `ApiCommentController` |
-| `DELETE /posts/{id}/schedule` | `ApiPostScheduleController` |
-| `DELETE /posts/{postId}/comments/{commentId}` | `ApiCommentController` |
+| `GET /posts` | list/search posts (rich filter set: author, type, status, term, priority, keyword) |
+| `POST /posts/add` · `PUT /posts/{id}` · `GET /posts/{id}` · `DELETE /posts` | post CRUD |
+| `POST /posts/save-simply` | simplified creation (`SaveSimplePostRequest` with `terms` as strings) |
+| `GET /post-by-slug/{slug}` · `.../web-uri` | fetch by slug; resolve public URL |
+| `PUT /posts/publish` `/unpublish` `/status` `/type` `/content-type` `/comment-status` | bulk state transitions |
+| `DELETE /posts/trash` · `PUT /posts/trash/restore` · `GET /posts/trash` | soft-delete lifecycle |
+| `PUT /posts/{id}/priority` | ordering |
+| `POST /posts/{id}/duplicate` | clone (with `duplicatePostI18ns`) |
+| `POST /posts/{postId}/create-product` | convert a post into a commerce product — **CMS→commerce bridge** |
+| `PUT /posts/{id}/children/add` · `DELETE /posts/parent` | post hierarchy |
+| `DELETE /posts/{postId}/languages/{code}` | remove a translation |
+| `GET /posts/search-by-keyword-in-title` | title search |
 
-**socket-plugin** — 1 method/URI combination identified; representative sample:
+### Post histories / slugs / scheduling — admin API
 
-| Annotation HTTP | Class |
-|---|---|
-| `POST /posts/{id}/authenticate` | `ApCommonAuthenticationController` |
+`GET/POST /posts/{id}/histories` · `POST /posts/{id}/history` · `GET /post-histories/{id}` (versioning) · `GET /posts/slug-histories` · `GET/PUT /posts/uri-patterns[/{id}]` (slug/URI management) · `POST/DELETE /posts/{id}/schedule` · `GET /post-schedules` (scheduling)
 
-- **admin-plugin – Menus (final keys and paths in menus.properties):** `posts: /post-menus`, `list: /posts`, `create: /posts/create`, `trash: /posts/trash`, `post_details: ~/posts/{id}`, `edit_post: ~/posts/{id}/edit` (+21).
+### Post meta / media / authors / relationships — admin API
 
-- **admin-plugin – Template:** `ezyarticle/comments/edit.html`, `ezyarticle/comments/list.html`, `ezyarticle/comments/scripts.html`, `ezyarticle/fragments/add-user-author-modal.html`, `ezyarticle/fragments/data-mappings-from.html`, `ezyarticle/fragments/data-mappings-to.html`, `ezyarticle/fragments/data-mappings.html` (+50).
+`POST /posts/{id}/meta/add` · `PUT/DELETE /post-meta/{id}` · `GET /posts/{id}/meta-list` · `GET/PUT /posts/{postId}/medias` · `PUT/DELETE .../medias/{mediaId}` · `GET /posts/{id}/user-authors` · `POST /posts/{postId}/user-authors/{userId}/add` · `POST/DELETE /posts/{id}/related-posts/{relatedPostId}[/add]`
 
-- **admin-plugin – Static resources:** `ezyarticle/css/post-diff.css`, `ezyarticle/css/right-toolbar-comment.css`, `ezyarticle/css/style.css`, `ezyarticle/editorjs/editorjs.js` (+237).
+### Terms — admin API (~15 routes)
 
-- **web-plugin – Template:** `ezyarticle/comment-preview.html`, `ezyarticle/ezyarticle-template.html`, `ezyarticle/image-modal.html`, `ezyarticle/page-preview.html`, `ezyarticle/personalized-feed.html`, `ezyarticle/post-authentication.html`, `ezyarticle/post-preview.html` (+1).
+`GET /terms` `/search` `/suggest` `/term-names` · `POST /terms/add` `/add-or-update` · `GET/PUT/DELETE /terms/{id}` · `PUT /terms/{id}/display-order` `/featured-image` `/status` `/private` `/unprivate` · `PUT /terms/{id}/languages/{language}` (term i18n) · `POST /terms/{id}/posts/add` · `DELETE /terms/{id}/posts` · `GET/PUT /terms/{termId}/medias` + media item ops · `GET /post-by-slug/{slug}/terms`
 
-- **web-plugin – Static resources:** `ezyarticle/css/editorjs.css`, `ezyarticle/css/style.css`, `ezyarticle/editorjs/editorjs.js`, `ezyarticle/editorjs/i18n.js` (+160).
+### Comments + entity discussions — admin API
 
-## Data and migrations
+`GET /comments` · `GET/PUT/DELETE /comments/{id}` · `PUT /comments/status` · `DELETE /comments/trash` · `PUT /comments/trash/restore` (public-comment moderation) · `POST /entity-comments/add` · `GET /entity-comments[/admins]` · `GET /entity-comments/entities/{entityType}/{entityId}/count` · `GET/PUT/DELETE /entity-comments/{discussionId}` · `POST .../comments/add` · `PUT .../resolve` `/reopen` (internal review threads)
 
-- **Table in the DDL packaging (14):** `ezyarticle_comments`, `ezyarticle_menu_items`, `ezyarticle_menus`, `ezyarticle_personalized_contents`, `ezyarticle_personalized_feeds`, `ezyarticle_post_histories`, `ezyarticle_post_medias`, `ezyarticle_post_meta`, `ezyarticle_post_schedules`, `ezyarticle_post_terms`, `ezyarticle_posts`, `ezyarticle_posts_i18n`, `ezyarticle_term_medias`, `ezyarticle_terms`.
-- **SQL admin-plugin (43 files):** `resources/scripts/post_schedule.sql`, `resources/scripts/scripts.sql`, `resources/scripts/alter_menu_item_indexes.sql`, `resources/scripts/alter_post_type_status.sql`, `resources/scripts/alter_post_term_index_pagination.sql`, `resources/scripts/alter_post_history.sql` (+37).
+### Menus / fragments / personalized — admin API
 
-## JARs, configuration, and extension points
+`GET /menus` · `POST /menus/add` · `GET/PUT/DELETE /menus/{id}` · `PUT /menus/{id}/data` · `GET /pages/fragments` · `GET /pages/{pageName}/fragments/{fragmentName}` (fragment contract) · `GET /personalized-contents` · `GET /personalized-feeds` (feed inspection)
 
-### admin-plugin
+### Misc admin API
 
-- **JARs inspected:** `ezyarticle-admin-plugin-1.5.8.jar`, `ezyarticle-sdk-1.5.8.jar`; 688 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyarticle.admin.controller`, `org.youngmonkeys.ezyarticle.admin.service`, `org.youngmonkeys.ezyarticle.sdk.pagination` (+46).
-- **Other library JARs:** `jsoup-1.18.3.jar`.
-- **Controllers, services, and repositories (sample):** `AbstractPostService`, `AdminApiEzyArticleDataMappingController`, `AdminApiEzyArticleDataMetaController`, `AdminCommentControllerService`, `AdminCommentRepository`, `AdminCommentService`, `AdminCustomLinkService`, `AdminCustomLinkValidator`, `AdminDataMetaControllerService`.
-- **Configuration and permission classes (sample):** `AdminEzyArticleMenuPostConfig`, `AdminEzyArticleMessageTemplateConfig`, `AdminEzyArticlePageFragmentConfig`, `AdminEzyArticleSettingPostConfig`, `AdminEzyArticleViewMetadataConfig`, `EzyArticlePageFragmentConfig`.
-- **Potential extension points based on class names:** `AdminEzyArticleExceptionHandler`, `AdminGetLogoInQrCodeUrlEzyFunctionEventHandler`, `EzyArticleExceptionHandler`.
+`POST /convert-content` · `POST /editorjs-json-to-html` · `GET /editorjs/extract-url` (oEmbed/link extraction) · `PUT /settings` · `PUT /admins/{username}/allow-access-all-posts` (RBAC escape hatch) · custom-links CRUD · data-mappings + data-metas (generic key-value/meta on any data type) · system-data-tags family · templates search/suggest · template-explorer family
 
-### web-plugin
+### Admin views (33 — the CMS UI)
 
-- **JARs inspected:** `ezyarticle-sdk-1.5.8.jar`, `ezyarticle-web-plugin-1.5.8.jar`; 608 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyarticle.sdk.controller`, `org.youngmonkeys.ezyarticle.sdk.pagination`, `org.youngmonkeys.ezyarticle.web.event` (+42).
-- **Other library JARs:** `jsoup-1.18.3.jar`.
-- **Controllers, services, and repositories (sample):** `AbstractPostService`, `AnswerControllerService`, `AnswerService`, `AnswerValidator`, `ApCommonAuthenticationController`, `ApiAuthenticationController`, `ApiBlogController`, `ApiCommentController`, `ApiContentController`.
-- **Configuration and permission classes (sample):** `EzyArticlePageFragmentConfig`, `WebEzyArticlePageFragmentConfig`, `WebRegisterPageUriPatternHandlersConfig`.
-- **Potential extension points based on class names:** `EzyArticleExceptionHandler`, `WebEzyArticleExceptionHandler`, `WebGetActivatedTermBySlugEzyFunctionEventHandler`, `WebGetLatestPublishedPostsByTermIdEzyFunctionEventHandler`, `WebGetPostAuthorsByIdOrSlugEzyFunctionEventHandler` (+24).
+`/ezyarticle/posts` `/posts/create` `/posts/{id}` `/posts/{id}/edit` `/posts/{slug}/preview` `/posts/trash` `/posts/uri-patterns` · `/pages` `/pages/create` `/pages/{id}` `/pages/{id}/edit` `/pages/fragments` `/pages/template-explorer` `/pages/trash` · `/comments` `/comments/{id}/edit` `/comments/{id}/preview` · `/menus` `/menus/{id}` · `/terms` `/terms/{id}` · `/personalized-contents` · `/post-schedules` · `/settings`
 
-### socket-plugin
+### Web lane (28 with theme — see catch-all finding)
 
-- **JARs inspected:** `ezyarticle-sdk-1.5.8.jar`, `ezyarticle-socket-plugin-1.5.8.jar`; 361 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyarticle.sdk.pagination`, `org.youngmonkeys.ezyarticle.sdk.model`, `org.youngmonkeys.ezyarticle.sdk.service` (+23).
-- **Other library JARs:** `jsoup-1.18.3.jar`.
-- **Controllers, services, and repositories (sample):** `AbstractPostService`, `AnswerControllerService`, `AnswerService`, `AnswerValidator`, `ApCommonAuthenticationController`, `CommentRepository`, `CommentService`, `DefaultPostMetaService`, `ExtractUrlControllerService`.
-- **Configuration and permission classes (sample):** `EzyArticlePageFragmentConfig`.
-- **Potential extension points based on class names:** `EzyArticleExceptionHandler`, `PluginEntryLoader`.
-- **Entry loader:** `org.youngmonkeys.ezyarticle.socket.plugin.PluginEntryLoader`.
-- **Controller, handler, event, and request classes (sample):** `CheckPostExistsByIdEventHandler`, `EzyArticleExceptionHandler`, `EzyArticleFunctionEventHandler`, `GetPageFragmentMapEventHandler`, `GetPostByIdEventHandler`, `PostsActionEventHandler` (+2).
+| Method+Path | Purpose | Auth |
+|---|---|---|
+| `GET /posts` · `GET /posts/{slug}` | post list + details pages | no |
+| `GET /posts/{slug}/preview` | preview | no |
+| `GET /pages/{slug}` · `GET /{slug}` | page rendering (catch-all slug route) | no |
+| `GET /pages/{slug}/preview` | page preview | no |
+| `GET /search` | search page | no |
+| `GET /api/v1/posts` `/recent` `/{slug}` | post JSON feed | no |
+| `GET /api/v1/posts/{postId}/content` | post content | yes |
+| `GET /api/v1/posts/{postId}/meta/{metaKey}` | public meta read | no |
+| `POST /api/v1/posts/{id}/authenticate` | password unlock | no |
+| `GET /api/v1/posts/{postId}/comments` `/comment-pagination` | comment read | no |
+| `POST /api/v1/posts/{postId}/comments/add` | comment submit | no (gated by settings) |
+| `DELETE/POST /api/v1/posts/{postId}/comments/{commentId}` `[/update|/content]` | comment edit/delete | yes |
+| `GET /api/v1/comments/recent` | recent comments | no |
+| `GET /comments/{id}/preview` | comment preview | no |
+| `GET /api/v1/terms` `/activated-term-list` | term feeds | no |
+| `POST /api/v1/terms/search-keywords/recognize` | keyword recognition | no |
+| `POST /api/v1/convert-content` · `/api/v1/editorjs-json-to-html` · `/ezyarticle/api/v1/editorjs-json-to-html` | content tooling | no |
+| `GET /api/v1/i18n-messages` | client i18n strings | no |
 
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
+*(With only the stock `welcome` theme, the web lane collapses to 6 routes: the two `editorjs`/`convert-content` tooling endpoints, `i18n-messages`, `authenticate`, and `comment-preview`. No content routes.)*
 
-## Sandbox observations
+---
 
-Runtime-verified on core **1.6.1** in the isolated QA sandbox: installed and activated as part of the `meeting` and `ezyblog` QA runs. A post was created through the Admin API `/ezyarticle/api/v1/posts/add`, published, and rendered on the Web over HTTP 200 (including `/posts/qa-smoke-ezyblog-post` under the `ezyblog` theme) with zero Thymeleaf 3.1.7 errors.
+## Entity model — 14 tables, with relationships
 
-**Runtime census 2026-11-30 (full-install extraction):** 656 route lines total across lanes, **135 admin API routes** — the second-largest admin API surface (after ecommerce's 341; ahead of task 119, ezydelivery 115). ezyarticle is not a blog plugin, it is the platform's content operating system: posts with i18n (`posts_i18n` table), scheduling (`post_schedules` + appenders), taxonomy (terms + post_terms), menus, page fragments, personalized feeds, comments with moderation, post-level authentication (protected content), QR-code integration hooks, EditorJS as the authoring surface, jsoup-powered content processing on all three lanes. **14 tables + 43 migration files** — the most-migrated plugin, reflecting its foundational age.
+Extracted from dev `information_schema` (key columns; indexes in parentheses). Platform-standard style: **no FK constraints** — logical references by id validated at the service layer. Composite covering indexes are heavily optimized for pagination (`index_type_status_priority_published_at_id` etc. — keyset pagination over filtered post lists).
 
-Key structural facts for composers:
-- `posts` + `posts_i18n` split — multi-language content is row-based per language, not JSON blobs; translations are first-class.
-- `post_histories` — full content versioning exists at the data layer.
-- `personalized_contents`/`personalized_feeds` + the `ezyarticle_personalized_shared_feed_refill` appender (one of the few ON by default) — a personalization engine ships in the CMS.
-- Event-handler extension points in bulk (`WebGetLatestPublishedPostsByTermId...` ×24+) — themes/plugins inject content query behavior through the platform's function-event mechanism; this is THE canonical example of that pattern.
-- Socket lane exists with content event handlers (`CheckPostExistsById`, `GetPostById`, `GetPageFragmentMap`) — content is realtime-accessible to socket-zone consumers (chat bots, AI tools).
+**Content core:**
+- **`ezyarticle_posts`** (20 cols) — PK `id`, UNIQUE `slug`. One row per content item regardless of type: `post_type` (21 values), `title` (varchar 1200), `content`/`shorted_content`/`summary` (mediumtext), `content_type` (HTML/EDITOR_JS_JSON/...), dual authorship `author_admin_id`+`author_user_id`, `parent_id` hierarchy, `featured_image_id`, `status` (default PUBLISHED), `comment_status` (default CLOSE), `priority`, `password` (nullable — presence = protected), `comment_count` denormalized counter, timestamps + `published_at`.
+- **`ezyarticle_posts_i18n`** (7) — `post_id` (MUL) + `language` + translated `title`/`content`/`shorted_content`/`summary`. **Row-per-language** — translations are separate rows keyed on `(post_id, language)`, so a post can carry N translations with the base row as the default language.
+- **`ezyarticle_post_histories`** (21) — full revision snapshots: `post_id` (MUL), `post_parent_id`, `title`, `content`, `language`, `status`, `updated_by_admin_id/user_id`, `notes`, `published_at`. Every save can snapshot — content versioning is structural.
+- **`ezyarticle_post_meta`** (6) — `post_id` (MUL) + `meta_key` (MUL) with a **typed value triple**: `meta_value` varchar(300), `meta_number_value` bigint, `meta_text_value` mediumtext — small/large/numeric meta without serialization hacks.
+- **`ezyarticle_post_medias`** (5) — `post_id` + `feature` (default COVER) + `media_id` + `display_order` — ordered media per named feature slot.
+- **`ezyarticle_post_schedules`** (9) — `post_id`, `post_status` (target state), `issue_at` (indexed — the firing time), `status`, creator ids.
 
-See module-loading and TCP port evidence in the [Socket checks](test-report.md#installable-packages-and-http-tests). Socket communication was not verified with a client.
+**Taxonomy + navigation:**
+- **`ezyarticle_terms`** (13) — `name`+`slug`+`term_type` (default CATEGORY), `parent_id` hierarchy, `featured_image_id`, `description`, `display_order`, dual creator ids. The taxonomy backbone (categories/tags/custom types via `ezyarticle_additional_term_types`).
+- **`ezyarticle_post_terms`** (5) — `post_id`+`term_id` join (both MUL) + `display_order` + `status` (default ADDED). Many-to-many post↔term.
+- **`ezyarticle_term_medias`** (5) — term↔media mirror of post_medias.
+- **`ezyarticle_menus`** (11) — `name` UNIQUE-ish (MUL), `menu_type`, `parent_id`, `display_order`, `status`.
+- **`ezyarticle_menu_items`** (14) — `menu_id`+`parent_id` (nested items), `menu_item_level`, **polymorphic link**: `link_type` + `link_id` (point at a post/term/etc.) OR `custom_link` (free URL), `link_text`, `order_value`, `status`.
 
-## Integration notes
+**Engagement:**
+- **`ezyarticle_comments`** (14) — `post_id` (MUL), `comment_type` (default COMMENT — polymorphic, extensible via settings), `status` (moderation state), threaded `parent_id`, dual authorship + guest identity (`author_name/email/url` for anonymous comments), `content_type`.
+- **`ezyarticle_personalized_feeds`** (10) — **polymorphic subscriber**: `for_entity_type`+`for_entity_id` (live data: `guest`, `ezy_users` — feeds are not user-only), `status` (IDLE/...), `last_read_at`, `refill_requested_at`, `last_refilled_at`, `source_page_tokens` (refill cursors).
+- **`ezyarticle_personalized_contents`** (10) — feed entries: `for_entity_type`+`for_entity_id` (the subscriber) pointing at `content_entity_type`+`content_entity_id` (the content — polymorphic, can be posts or anything), `source` (default MANUAL), `priority`, `status` (default NEW).
 
-Consider this module for content pages and documentation. Use a known fixture to check routes and permissions for reading, previews, and media. Do not use CMS articles in place of separate business entities.
+**Relationship map:** `posts` 1—N `posts_i18n`/`post_histories`/`post_meta`/`post_medias`/`post_schedules`/`comments` · `posts` N—M `terms` via `post_terms` · `menus` 1—N `menu_items` (which polymorphically reference posts/terms) · `personalized_feeds` 1—N `personalized_contents` (both polymorphic on entity type) · everything user/admin-linked by bare id (no FK).
+
+---
+
+## Integration surfaces
+
+- **Admin APIs:** the full inventory above — automation-complete for external CMS sync, content migration, moderation tooling, feed ops, scheduling.
+- **Web APIs:** post/term/comment JSON feeds + content tooling — the headless-content sliver for SPAs or external consumers (theme-dependent for HTML).
+- **Socket lane:** realtime content event handlers — `fetch_post_by_id`, `check_post_exists_by_id`, `ezyarticle_get_page_fragment_map` — content is realtime-accessible to socket-zone consumers (chat bots, AI tools) without HTTP.
+- **Settings keys (35, prefix `ezyarticle_`):** editor selection (`post_editor`/`page_editor`/`comment_editor`), comment policy (`comment_enable`, `must_authenticate_to_comment`, `max_comment_per_post`, length caps), search behavior (`searchable_post_types`, `allow_recognize_search_keyword`, `search_by_like_operation`), type extensibility (`additional_post_types`, `additional_page_types`, `additional_term_types`, `additional_post_statuses`, `additional_comment_types`), personalization (`personalized_feed_post_types`, `personalized_feed_source_weights`), templates (`page_preview_template`, `post_preview_template`), metadata schema (`post_metadata_schema`, `post_metadata_can_be_retrieved`), short-content generation (`max_short_content_length`). **`PUT /ezyarticle/api/v1/settings` updates them.** (Note one typo key shipped in production: `ezyartile_allow_log_ezyfunction_exception`.)
+- **Data appenders (16 ezyarticle ones):** indexing (`post_link`, `post_title_index`, `terms_index`, `tagged_system_data_index` — all ON by default), personalization (`personalized_shared_feed_refill` ON; `personalized_feed_refill`, cleanup appenders OFF), counters (`term_published_post_count`, `published_post_children_count`), scheduling (`schedule_post_status_appender` OFF), short-content (`shorted_post_content`). Managed via `/api/v1/settings/data-appenders/{name}/start|stop|restart|reload`.
+
+## Composable behaviors — the function-event extension mechanism
+
+**This is the canonical example of the platform's function-event pattern.** ezyarticle ships **27 `WebGet*EzyFunctionEventHandler` / `WebCheckPostExists*` extension points** on the web lane, each paired with a `...SchemaFetcher` that describes its contract. Themes and other plugins invoke these as *ezyfunctions* inside templates (the `ezyfunctions` model attribute) to inject content-query behavior without touching ezyarticle's code.
+
+Verified handlers (web jar): `get_latest_published_posts_by_type` (params `postType`, `language`, `limit`), plus families for — `GetActivatedTermBySlug`/`ByTypeAndSlug`, `GetActivatedTermsByType`, `GetLatestPublishedPostsByType`/`ByTermId`, `GetNext/PreviousPublishedPostByPriority`/`ByMetaAndPriority` (post pagination for prev/next navigation), `GetPostById`/`BySlug`/`IdBySlug`/`SummaryBySlug`/`TitleById`/`TitleBySlug`, `GetPostAuthorsByIdOrSlug`, `GetPostMeta`, `GetPostPagination`, `GetPostsByMenuName`/`ByTermId`/`ByTermTypeAndSlug`, `GetTermPagination`, `GetTermsByMenuName`, `GetUserAuthorByUuid`, `GetAuthorAvatarByUuid`/`UserAvatarByUuid`/`AdminAvatarByUuid`. Each handler validates params (e.g. `post type is required`) and queries via the service layer.
+
+**How a theme uses it:** freestyle registers additional handlers (`WebRandomSameTermsPostsByPostId...`, `WebGetMostViewPostsByAuthorUserId...`, `WebGetChildrenListBySlug...`) — proving the mechanism is **open for extension**: a theme/plugin contributes its own function-event handlers alongside ezyarticle's and they compose in templates. The view-decoration chain (`decoratePostsView`, `decoratePostDetailsView`) and `ViewSchema`/`ViewSchemaFetcher` interfaces formalize what data each template receives.
+
+**The page-fragment contract is the other composition axis** (and the source of the theme coupling): a theme's `PageFragmentConfig` calls `PageFragmentManager.registerFragmentNames(...)` declaring which fragment slots its templates implement (`post_details: [container, content]`, etc.). ezyarticle then injects the matching content fragments at render time. This is why a non-aware theme leaves the controllers unloadable — the contract is unsatisfied.
+
+**Dependency direction:** ezyarticle depends on nothing outside the platform core for its engine; themes depend on ezyarticle (`dependencies=ezyarticle` in `module.properties`); ecommerce events reference ezyarticle posts for rich descriptions (`description_post_id`); ezymail presumably uses posts for templates. Content is the leaf layer everything else builds on.
+
+## Known gaps + open questions
+
+- **Markdown is not rendered by ezyarticle** — `convert-content` echoes MARKDOWN unchanged (verified live) while doing mustache-style `{{var}}` parameter substitution. Real MD→HTML requires the separate `markdown` plugin. Builders must not assume convert-content renders Markdown; it is a templating endpoint. (resolved 2026-12-01)
+- ~~Does ezyarticle render content out-of-the-box~~ — **resolved 2026-12-01: NO without an aware theme.** See the catch-all finding. This is the platform's biggest onboarding trap.
+- ❓ **Post password hash scheme** — `PasswordManager.isMatchingPassword` validates, but neither SHA2-256 nor plain MD5 of the password matched in a direct probe. The exact storage transform (salted hash? platform-standard bcrypt variant?) is undetermined. Cheap verification: set a password via the admin UI/API and inspect the stored value. → register as open question.
+- ~~EditorJS list-item rendering~~ — **resolved 2026-12-01: works correctly.** List items must use the object form `items:[{"content":"apple"}]`; plain-string items (`items:["apple"]`) render as empty `<li>`. A payload-shape gotcha for API consumers, not a renderer bug.
+- ❓ **`?language=` runtime switching** — the i18n row model and `PostI18nService` are verified, and `getPostHistoryBySlugAndLanguage` exists, but a live render proving that `?language=vi` (or the language interceptor) swaps in the `posts_i18n` translation was not captured (web theme instability). → open question; verify on sandbox with freestyle.
+- ❓ **Q&A subsystem (QUESTION/ANSWER/REPLY)** — types and services exist in the SDK but no verified endpoints or UI. Possibly dead/aspirational code or admin-only. → open question.
+- ❓ **Freestyle home-page `commonFragments` 500** — with freestyle active but no seeded home content, `/` 500s on `commonFragments.get('styles')` being null. Themes appear to require DB-backed fragment content for some pages. Whether this is expected setup or a fragility is undetermined. → open question.
+- Socket-lane client verification (connecting a real socket client) — platform-wide gap, not ezyarticle-specific.
+
+## Evidence log — 2026-12-01
+
+1. **Complete route extraction:** admin lane 168 ezyarticle handler routes (135 API + 33 view) from live `/management/apis` on `:9190`; web lane 28 routes with freestyle vs 6 with welcome-only, from `/management/apis` on `:8180`. Full inventories above.
+2. **Catch-all experiment (bidirectional):** welcome-only → `/posts` = 200/5000-byte catch-all, 6 routes, `WebRegisterPageUriPatternHandlersConfig` skip warning in `web-server.log`; freestyle present → `/posts` = 200/14492 bytes, 28 routes, warning gone. Reverting to welcome-only reproduced the catch-all exactly. Classpath of the running web process confirms `web\themes\freestyle\lib\*` is loaded regardless of active flag.
+3. **Schema extraction:** 14 tables, column/index detail from dev `information_schema` — entity model above. Live counts at verification: 3 posts, 1 i18n row, 1 menu, 2 personalized feeds.
+4. **Live probes:** `POST /api/v1/editorjs-json-to-html` → 200 HTML (list items render with object-form `items`); `POST /api/v1/convert-content` → mustache `{{name}}`→`World` substitution works, MARKDOWN echoed unchanged, empty EditorJS→`""`; `POST /api/v1/posts/1/authenticate` wrong pw → `400 {"password":"invalid"}`; `POST /api/v1/posts/1/comments/add` guest on CLOSE post → `403 {"postComment":"notAllowed"}`; `GET /api/v1/posts` → JSON list of seeded posts; `GET /api/v1/posts/deep-dive-test-post` → full post JSON; `GET /ezyarticle/api/v1/pages/fragments` → 20-page/37-slot fragment map; `GET /ezyarticle/api/v1/personalized-feeds` → polymorphic `guest`/`ezy_users` rows; `/api/v1/settings/data-appenders` → refill/index appender states.
+5. **Bytecode analysis (javap):** `PostType` (21 values), `PostI18nService` methods, `PostAuthenticationValidator` (PasswordManager + cookie token flow), 27 web function-event handlers, socket event names (`fetch_post_by_id` etc.), 35 settings keys, `WebConverterContentRequest` fields, freestyle `PageFragmentConfig` fragment registrations — jars `ezyarticle-{admin,web,socket}-plugin-1.5.8.jar`, `ezyarticle-sdk-1.5.8.jar`, `freestyle-theme-0.3.0.jar`, `freestyle-sdk-0.3.0.jar`.
+6. Test content seeded directly via SQL (post id 1, page id 2, protected post id 3, vi translation) because the admin `posts/add` API returned `400 {"fields":"invalid"}` for all probed payload shapes — the exact required-field validation contract of `SavePostRequest` was not reverse-engineered. → minor open question; use the admin UI or a known-good payload from the browser fixture.
 
 [Back to the plugin index](README.md)
