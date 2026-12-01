@@ -119,7 +119,8 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Wallet linking (users + admins) | ezyblockchain | ✅ routes | partial — proof-of-ownership ❓ OQ-29, security-critical | [ezyblockchain](plugins/ezyblockchain.md) |
 | **Scriptable OCR pipelines** (Python business scripts, draft→publish) | ezyocr | ✅ live-probed | full — seeded CN-waybill script verified; desktop station app | [ezyocr](plugins/ezyocr.md) |
 | OCR desktop-app update distribution (signed, cached) | ezyocr | ✅ live-probed | full | [ezyocr](plugins/ezyocr.md) |
-| IoT device registry (MQTT credential shape, live connection status) | ezyiot | ✅ schema+routes | partial — registry only, no telemetry; socket lane unverified | [ezyiot](plugins/ezyiot.md) |
+| IoT device registry (MQTT credential shape, live connection status) | ezyiot | ✅ schema+routes | partial — registry only, no telemetry | [ezyiot](plugins/ezyiot.md) |
+| **MQTT broker — standard MQTT 3.1.1, mandatory auth, binds 1883** | ezyiot + socket lane | ✅ **live-probed 2026-12-01** | full at transport+auth layer — needs correct socket startup (modules classpath); topic/payload shapes undocumented | [ezyiot](plugins/ezyiot.md) |
 | **Game platform core** (games/rooms/achievements/metrics/bundles/releases) | ezygame | ✅ live-probed | partial — management plane works on 1.6.1 (9/9 probes 200); narrow defect: first-boot metric seeding lost (OQ-32); 51-table Silkroad-shaped MMORPG world model socket-only | [ezygame](plugins/ezygame.md) |
 | Game-client distribution (versioned bundles/releases, force-update, checksums) | ezygame | ✅ routes+schema | full-looking — self-hosted Steam-style update channel | [ezygame](plugins/ezygame.md) |
 | SQL/JS-defined game metrics + leaderboards + threshold achievements | ezygame | ✅ schema+routes | full-looking — admin-authored expressions | [ezygame](plugins/ezygame.md) |
