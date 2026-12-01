@@ -137,6 +137,75 @@ targeted CVE lookup. Low severity on its own. Can be suppressed at the reverse p
 
 ---
 
+## 7. The ezysupport host-control surface — CRITICAL authenticated command injection
+
+This is the most severe finding in this guide. The ezysupport plugin exposes host-control endpoints
+(nginx/certbot/crontab) on the admin lane, and adversarial testing confirmed a **command injection
+that yields remote command execution as root**.
+
+### 7a. Command injection in `certbot/{domain}/ssl` — CRITICAL
+
+`POST /ezysupport/api/v1/certbot/{domain}/ssl` concatenates the `{domain}` path parameter
+**unsanitized** into a shell command executed via `bash -lc`. Verified live with proof-of-execution
+payloads (not mere reflection):
+- arithmetic expansion `$((1337*3))` → `4011` in the response (only a real shell evaluates this)
+- multi-command injection `x; echo A123; echo B456` → both injected commands execute, output on
+  separate lines
+- `x; echo WHOAMI-$(whoami)-PWD-$(pwd)` → `WHOAMI-root-PWD-/app/ezyplatform` — **injected commands
+  run as root**, non-blind, with stdout/stderr reflected in the HTTP response
+
+Bytecode confirms the root cause: `'certbot --nginx -d '+domain+' -m '+email+' ...'` built by raw
+string concatenation, executed with `ProcessBuilder("bash","-lc",...)`, validated only for blankness —
+no shell escaping anywhere. A **second injection vector** exists via the certbot contact-email setting
+(`PUT /settings/certbot` accepts any string with no format validation; it is concatenated unescaped
+into the same shell command).
+
+**Precise reachability — read this before panicking:** the injection is reachable only by a caller
+who **already holds a host-control-granted credential** (superadmin, or the `devops` role, or any
+custom role assigned that URI). It is NOT unauthenticated exposure. What it does is **amplify** a
+scoped operational capability ("manage certs") into **unrestricted root shell** — a genuine privilege
+escalation. In the sandbox the impact is masked only because the container lacks the
+`certbot`/`nginx`/`systemctl` binaries; on a real host deployment these commands execute as root.
+
+**Platform fix needed upstream:** validate/escape the domain (and email) — never interpolate into a
+shell command. As an operator, you cannot fix this; you can only refuse to grant host-control.
+
+### 7b. The `devops` role is an immutable, un-scopable second root — HIGH
+
+Host-control is gated by a single built-in `devops` role that is a `specialAdmin` — it **implicitly
+bypasses per-feature enforcement for all ~123 features** (verified live: a devops-only token reached
+`admin_management`/`user_management` endpoints not in the devops feature map). Critically:
+- The role is **immutable and undeletable**: `DELETE /api/v1/admin/role-names/devops` →
+  `403 {"deleteUnmodifiableRoles":"forbidden"}`; feature-stripping → `403 {"saveUnmodifiableRoles":"forbidden"}`
+  even for superadmin.
+- **There is no granular host-control feature** — unlike ordinary features (faq/contact/template
+  management), no `nginx_management`/`certbot_management` feature exists. You cannot grant
+  "manage nginx but not certbot" or "host-control but not platform admin."
+
+**Consequence:** least-privilege host-control is **architecturally impossible**. Any devops-role
+credential is root-equivalent (via the injection in 7a). **Operational guidance: never assign the
+devops role operationally**; if host ops are genuinely required, treat that credential as a root
+credential and protect it accordingly (and prefer doing host ops outside the platform entirely).
+
+### 7c. No password reconfirmation on host-control mutations — HIGH
+
+The ezysupport host-control mutation endpoints execute with a **bearer token alone — no password
+reconfirmation** — unlike the core DevOps controller which validates `isCorrectPassword`. Verified:
+`POST /ezysupport/api/v1/nginx/install`, `/certbot/install`, `/nginx/reload` with an **empty body**
+still trigger shell execution (`bash: ... command not found` proves the shell ran). So a stolen or
+leaked devops token is immediately usable with no second factor.
+
+### 7d. Reconnaissance assist — the route inventory leaks the surface
+
+`GET /management/apis` (any admin token) returns the full route inventory including every
+host-control endpoint — useful for defenders, but it also means any admin-level token holder can
+enumerate the exact attack surface. The web lane additionally exposes its own `/management/*`
+telemetry (cpu/memory/threads/apis) to any valid admin token — a lesser information-disclosure
+surface. The host-control API itself is **admin-lane only** (the web lane returns soft-404) — it is
+not directly internet-exposed unless you expose the admin lane.
+
+---
+
 ## 7. What is already correct — do not "fix" these
 
 Verified correct on a default deployment:
@@ -159,6 +228,9 @@ Verified correct on a default deployment:
 
 | # | Finding | Severity | Type | Where to fix |
 |---|---|---|---|---|
+| 7a | certbot host-control command injection → root | **CRITICAL** | platform defect | upstream; mitigate by never granting host-control |
+| 7b | devops role immutable un-scopable second root | HIGH | platform design | upstream; mitigate by never assigning devops |
+| 7c | no password reconfirmation on host-control | HIGH | platform defect | upstream; protect devops tokens as root-equivalent |
 | 1a | JWT private key unencrypted at rest | CRITICAL | platform defect | upstream; mitigate via DB/backup protection |
 | 1b | Access tokens cleartext at rest | HIGH | platform defect | upstream; mitigate via DB/backup protection + short TTL |
 | 2 | No brute-force lockout (default off) | HIGH | platform gap | upstream; mitigate via admin-domain protection + proxy rate-limit |
@@ -167,7 +239,10 @@ Verified correct on a default deployment:
 | 5 | No security headers | MEDIUM | missing hardening | reverse proxy |
 | 6 | Jetty version disclosed | LOW | info disclosure | reverse proxy / upstream |
 
-**Bottom line:** the network-edge guidance in SECURITY.md is necessary but not sufficient. The two
-at-rest credential findings (1a/1b) are the ones that should drive real operational change: protect
-the database and its backups as if they were the keys themselves, and push for upstream fixes.
-Everything in sections 3–6 can be meaningfully improved at a reverse proxy you control.
+**Bottom line:** the network-edge guidance in SECURITY.md is necessary but not sufficient. The most
+severe finding is the ezysupport host-control command injection (7a) — it turns any host-control-
+granted credential into root, and the devops role that carries it cannot be scoped down, so **the
+only safe operational posture is to never grant host-control through the platform at all**. The two
+at-rest credential findings (1a/1b) are the next most important: protect the database and its backups
+as if they were the keys themselves, and push for upstream fixes. Everything in sections 3–6 can be
+meaningfully improved at a reverse proxy you control.
