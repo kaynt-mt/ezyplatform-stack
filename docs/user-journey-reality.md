@@ -3,13 +3,19 @@
 What a real end-user journey (register → activate → browse → buy → pay → fulfillment) actually looks
 like on a default EzyPlatform instance, measured **execution-only against a live instance
 (2026-12-01)** through adversarial evaluation. This corrects several easy-to-misread realities —
-including two common probing mistakes that lead agents to wrong conclusions in *both* directions
+including common probing mistakes that lead agents to wrong conclusions in *both* directions
 ("everything is broken" and "everything works").
 
 > **Probing warning that applies throughout:** the web lane serves a soft-404 HTML shell on
 > plugin-prefixed guesses, and many APIs live at **unprefixed** paths on the web lane. Never conclude
 > "exists" or "absent" from a guessed path — enumerate the real route inventory first
 > (`GET /management/apis` on the lane, with an admin token).
+>
+> **A second, subtler trap:** when measuring a "manipulation-free" journey, a *simulated webhook*
+> counts as manipulation. A payment that completes because you handcrafted a webhook payload into
+> `/payment/verify/...` is **not** a manipulation-free completion — it is the same scaffolding round 1
+> used. This distinction decides whether the platform has a real automatic purchase path (it does
+> not — see §4/§5).
 
 ---
 
@@ -35,8 +41,11 @@ arrives, so self-serve activation stalls and manual activation is the fallback. 
 configuration consequence, not a platform defect.
 
 **Journey impact:** registration + activation is completable end-to-end when mail delivery works.
-Configure a real mail delivery service (or lower `need_activation` for dev) to unblock self-serve
-registration fully.
+But note a compounding blocker verified live: the activation email embeds the instance base URL, and
+on an unconfigured instance `web_url` is the default `http://localhost:8080` — so even if mail IS
+delivered, the activation link points at a dead/wrong address until you configure `web_url` correctly.
+Configure a real mail delivery service AND a correct public `web_url` (or lower `need_activation`
+for dev) to unblock self-serve registration fully.
 
 ---
 
@@ -60,9 +69,16 @@ but at unprefixed web-lane paths, not plugin-prefixed ones. Verified in the web-
 - **Authenticated buyer flow:** `POST /api/v1/orders/create`, `/api/v1/orders/create-waiting-to-confirm`,
   `/api/v1/checkout/shopping-cart` (cart get/add/delete), QR-code endpoints
 
-So browse → cart → checkout → order is a real first-party surface. Caveats that ARE real:
-admin/back-office shop configuration is split from the public catalog in confusing ways, and getting
-a product actually purchasable end-to-end has real friction — but the surface is not absent.
+So browse → cart → checkout → order is a real first-party surface. Caveats that ARE real (verified):
+- **The product LIST endpoint is empty even when a product is PUBLISHED** — `GET /api/v1/products`
+  returns `{"items":[],"count":0,"total":0}` while `GET /api/v1/products/{code}/details` returns the
+  full product. Casual catalog browsing hits a real snag (possibly missing undocumented config/indexing).
+- **Order creation has undocumented friction**: the client must echo the product price or it gets
+  `400 productSizeColorPricesChanged`; the payment-url message field is required-but-undocumented.
+- **The SePay checkout QR page 404s cryptically** (`{bank=notFound}`) until the merchant completes
+  bank + bank-account + default-shop setup — the user sees a generic error page with no indication of
+  the real cause.
+So the surface exists but the browse→purchase path has real, undocumented friction.
 
 ---
 
@@ -80,20 +96,39 @@ subscription with renewal scheduled. The gotcha is the code format — it is con
 ezypayment recipe. Do not treat "payment needed a simulated webhook" as evidence the platform is
 broken — the machinery works when fed correctly.
 
+**But understand what this means for a manipulation-free journey:** because a sandbox cannot receive
+a real webhook, the ONLY ways a purchase reaches completion in practice are (a) a real provider
+webhook — untestable without live provider credentials — or (b) manual intervention. There is no
+automatic self-contained completion. And the manipulation-free fallback that DOES exist has serious
+problems — see §5.
+
 ---
 
-## 5. The audit trail — largely intact; one narrow write-back gap
+## 5. The manipulation-free completion path (manual merchant approve) is broken in three ways
 
-It is easy to misread the audit trail as fractured. It is mostly intact:
-`ecommerce_order_histories` records the full `WAITING_FOR_PAYMENT → PAID` transition with
-`method_call: [OrderService approveOrder]` provenance + timestamps, and subscription histories record
-the lifecycle. **The one genuine gap:** `payment_service_code` is NOT written back on approval — it
-stays `UNKNOWN` (the schema default) even after a real payment, and this happens on manual admin
-approvals too, so it is a uniform write-back omission in the approve path, not webhook-specific.
-Note `ecommerce_payment_histories` is a **user-balance ledger** (it has a `remaining_balance` column),
-not an order-payment audit table — its being empty for orders is expected, not a fracture. So: the
-provenance trail is intact, but you cannot reliably tell *which provider* an order paid through from
-`payment_service_code` alone.
+The buyer-facing "I have transferred the money" action only moves the order to
+`WAITING_FOR_CONFIRMATION` — a merchant-review state, not completion. The only way to complete
+payment WITHOUT a provider webhook is the documented back-office ops action
+`PUT /ecommerce/api/v1/orders/{id}/approve?status=PAID`. That is legitimate merchant behavior in the
+manual-transfer flow — but verified live, this path is broken in three independent ways:
+
+1. **It writes no payment audit rows** — `ecommerce_payment_histories` has zero rows for the order
+   (and note that table is a user-balance *ledger*, not an order audit — so the real payment evidence
+   is simply absent), and `payment_service_code` stays `UNKNOWN`. You cannot tell which provider /
+   whether the money actually moved.
+2. **It sends no customer confirmation** — no payment-confirmation email or notification is generated
+   on approval; the user only sees the status flip if they re-check their orders.
+3. **It breaks subscription fulfillment** — critically, the subscription appender treats the
+   manually-approved order as rejected: the subscription is created then immediately marked
+   **CANCELLED with a REJECT history** instead of ACTIVATED+RENEW. So a manually-approved order does
+   NOT fulfill subscriptions correctly, unlike the webhook path.
+
+The order-history provenance IS intact (`ecommerce_order_histories` records the transition with
+`method_call: [OrderService approveOrder]`). So the audit trail is not "fractured" in the order-history
+sense — but the payment evidence, the customer notification, and the subscription fulfillment are all
+broken on the manual path. Net: **even the legitimate manipulation-free completion is a second-class,
+audit-incomplete, fulfillment-breaking dead end** — which is why round-1 demos resorted to simulated
+webhooks in the first place.
 
 ---
 
@@ -119,16 +154,21 @@ open-questions. Do not assume either safety or vulnerability here without checki
 | Activate | completable via the emailed link; manual fallback needed only on no-SMTP | correct-by-design verification; no-SMTP = config consequence |
 | Browse content | works | — |
 | Browse/buy products | real first-party surface exists (unprefixed paths) | friction real but surface not absent |
-| Pay | verify pipeline functional; webhook simulated in sandbox | **by design** for provider integration |
-| Audit trail | provenance intact; `payment_service_code` stays UNKNOWN | narrow write-back gap |
+| Pay | verify pipeline functional; but NO automatic completion without a real provider webhook | manual intervention required in practice |
+| Manual-approve completion | works to flip status BUT: no payment audit rows, no customer confirmation, breaks subscription fulfillment (CANCELLED+REJECT) | **real defects — the manipulation-free path is a dead end** |
+| Audit trail | order-history provenance intact; `payment_service_code` stays UNKNOWN; no payment rows | mixed — order history fine, payment evidence absent |
 | Order data exposure | lists/details auth-gated | mostly fine; HTML-order-page IDOR unverified |
 
-**Bottom line:** a manipulation-free end-to-end journey IS largely completable — an adversarial
-red-team did register → activate → login → browse → checkout → pay (via the real webhook) →
-subscription fulfillment with no DB manipulation. The genuine gaps are narrow: no default password
-policy, `payment_service_code` not written back on approval, and the no-SMTP dependency for
-self-serve activation. The journey is **not** "broken everywhere" — most of the brokenness claims
-trace to probing guessed paths or misreading which table records what. The single most important
-operational takeaway: **configure real mail delivery** — it unblocks registration/activation,
-notifications, and password reset, and its absence is the root of half the "journey is broken"
-impressions.
+**Bottom line:** the honest verdict is nuanced and NOT "everything works." Registration, browsing,
+cart, order-creation, and the payment *machinery* are all real and largely functional. **But there is
+no manipulation-free path to a completed purchase that is both automatic and correct.** The webhook
+path requires a real provider webhook (untestable in a sandbox); the only manipulation-free fallback —
+manual merchant approve — flips the status but writes no payment audit rows, sends no customer
+confirmation, and breaks subscription fulfillment. A red-team's claim to have completed a
+"manipulation-free" journey relied on a handcrafted webhook payload, which *is* manipulation. The
+genuine gaps are therefore real and user-facing: no default password policy, the compounding
+no-SMTP + `web_url=localhost:8080` activation blocker, the empty product-list endpoint, order-creation
+friction (price-echo, cryptic checkout 404s), and the broken manual-approve completion. The single
+most important operational takeaways: **configure real mail delivery AND a correct public `web_url`**,
+and do not expect a purchase to complete cleanly without either a real payment provider integration or
+accepting the broken manual-approve path.
