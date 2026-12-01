@@ -190,10 +190,11 @@ From backup-restore.md and pilot-verification §4, verified practice:
 ## 8. Operational health monitoring (dev-verified failure modes)
 
 > **Companion doc:** [observability.md](observability.md) — the observability machinery itself:
-> there is **no health endpoint** and the admin lane is a **200-HTML catch-all** (naive uptime probes
-> lie), there is **no metrics surface**, and the **logs-monitor remote log API** (the real
-> remote-observability win) is documented there. Read it before building any monitoring — this
-> section covers *what* to watch, that one covers *how the machinery works*.
+> the **real liveness endpoint** (`/management/health-check`, unauthenticated 204), the **real
+> `/management/*` metrics surface** (cpu/memory/disk/threads/request-per-second/route-inventory),
+> the **200-HTML catch-all trap** that makes naive probes on guessed paths lie, and the
+> **logs-monitor remote log API** (the real remote-observability win). Read it before building any
+> monitoring — this section covers *what* to watch, that one covers *how the machinery works*.
 
 The silent-failure risks worth monitoring, from infrastructure-vietnam §8.6 + sandbox verification:
 
