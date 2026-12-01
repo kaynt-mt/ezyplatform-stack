@@ -9,59 +9,81 @@ where its traps are*.
 
 ---
 
-## 1. The most important fact: there is no health endpoint, and the 200-catch-all lies to you
+## 1. Health check: `/management/health-check` — the unauthenticated liveness endpoint
 
-**There is no machine-readable health/liveness/readiness endpoint anywhere** on the admin or web
-lane. Every conventional health path returns the HTML SPA shell with HTTP 200:
+**A real health endpoint exists.** The platform ships a management module
+(`ezyhttp-server-management-1.6.7.jar`) that registers a `/management/*` route tree on **both** the
+admin and web lanes. The liveness probe:
 
 ```
-GET /health /healthz /status /api/v1/health /metrics /actuator/health   → all 200 text/html (the SPA, ~131 KB on admin)
-GET /xyzabc123 (a garbage path)                                       → 200 text/html, byte-length near-identical
+GET /management/health-check      → 204 No Content, application/json, NO authentication required
 ```
+verified live on both lanes (admin :19090, web :18080). It is a genuine registered route, not the
+catch-all — a non-existent sibling path (`/management/health-check-nonexistent`) returns the HTML
+SPA 200 instead. **Use this for load-balancer / uptime liveness checks.**
 
-**The admin lane is a 200-HTML catch-all for unmatched paths** — including non-existent `/api/v1/*`
-paths. Verified byte-level: the response is the admin SPA template with the requested path injected;
-byte-length drifts only with the path length. **A standard `curl -f`-style uptime probe therefore
-returns success even when the application is serving nothing useful** — your monitor is blind
-exactly when it matters.
+**The trap that hides it:** the *conventional* paths do not exist. `/health`, `/healthz`, `/status`,
+`/api/v1/health`, `/metrics`, `/actuator/health` all return the HTML SPA shell with HTTP 200. If you
+probe a guessed/conventional path, you get a false-positive 200. The real endpoint is exactly
+`/management/health-check` — not `/management/health`, not `/api/v1/management/health`.
 
-**Nuance:** endpoints that ARE real registered API routes behave correctly (e.g.
-`/api/v1/admins/me` → `401 {"token":"invalid"}` anonymous, proper JSON). The catch-all only swallows
-paths that match no registered route. This is why you cannot simply probe a made-up health path.
+**The 200-catch-all still bites naive probes.** The admin lane is a 200-HTML catch-all for unmatched
+paths (including non-existent `/api/v1/*`): a garbage path `/xyzabc123` returns 200 with the SPA
+(~131 KB), byte-length drifting only with path length. **A standard `curl -f` probe on a made-up
+path returns success even when nothing useful is served.** Always probe the exact registered routes.
 
-**What to use instead (verified):**
-- A **content-aware** probe, not a status-code probe. The most reliable machine-readable liveness
-  signal is `GET /api/v1/platform/version` — it returns JSON
-  `{"currentVersion":"1.6.1","latestVersion":"1.6.1","javaVersion":"11"}` **but requires a bearer
-  token** (401 anonymous). Treat "returns JSON with `currentVersion`" as healthy; treat "returns
-  HTML or 401" as a probe-config problem, and treat connection-refused/timeout as down.
-- For an unauthenticated liveness hint, `GET /login` returns the login HTML page (200) — but that
-  only proves the web tier renders, nothing about app health.
-- Configure your load balancer/monitor to check **response content** (JSON shape), never just the
-  status code.
+**Nuance:** endpoints that ARE real registered routes behave correctly (e.g. `/api/v1/admins/me` →
+`401 {"token":"invalid"}` anonymous, proper JSON). The catch-all only swallows unmatched paths.
+
+**Recommended probes (verified):**
+- **Liveness (unauthenticated):** `GET /management/health-check` → expect `204`. Down =
+  connection-refused/timeout/non-204.
+- **Deep health (authenticated):** `GET /api/v1/platform/version` → JSON
+  `{"currentVersion":"1.6.1","javaVersion":"11"}` with a bearer token.
+- Configure monitors to check the **exact path and expected status**, never a guessed health path.
 
 ---
 
-## 2. No metrics surface — plan for pull-based + external monitoring
+## 2. Metrics: the `/management/*` surface exists — token-gated JSON, plus pull-based app data
 
-There is **no Prometheus `/metrics`, no actuator, no JVM/heap/thread/CPU endpoint**. Verified: all
-probed metrics-ish paths (`/metrics`, `/api/v1/metrics`, `/api/v1/statistics`, `/api/v1/dashboard`,
-`/api/v1/server-resources`, `/api/v1/runtime`, `/api/v1/jvm`) return the HTML catch-all.
+**A metrics surface exists** — the same `/management/*` tree. These return real live JSON (verified,
+token-gated: `401 {"token":"invalid"}` anonymous, `200` JSON with an admin bearer token):
 
-What you CAN measure (all verified):
+```
+GET /management/start-time          → 1796037772882                          (epoch millis)
+GET /management/live-time           → 49188                                  (ms uptime)
+GET /management/cpu-usage           → {"systemCpuLoad":0.019,"processCpuLoad":0.002,"processGcActivity":...}
+GET /management/memory-usage        → {"maxMemory":4162846720,"freeMemory":...,"usedMemory":...}
+GET /management/disk-space          → {"freeSpace":...,"totalSpace":1081101176832,"usableSpace":...}
+GET /management/thread-count        → {"threadCount":78,"daemonThreadCount":9}
+GET /management/active-threads      → {"totalThreadsCpuTime":...,"threads":[...]}
+GET /management/total-request       → 4491
+GET /management/request-per-second  → 14
+GET /management/apis                → [full route inventory JSON — every registered uri/method/auth flag]
+GET /management/features            → {feature → routes map}
+```
+
+There is **no Prometheus-format `/metrics` and no actuator** — but `/metrics`/`/api/v1/metrics`/
+`/api/v1/statistics`/`/api/v1/dashboard` returning the HTML catch-all does NOT mean metrics are
+absent; they are just at `/management/*` instead of the conventional paths. If you scrape
+Prometheus, write a small exporter that polls the `/management/*` JSON endpoints.
+
+What you CAN measure, combining management metrics + app-level signals (all verified):
 
 | Signal | How | Notes |
 |---|---|---|
-| **Appender fleet state** | `GET /api/v1/settings/data-appenders?size=300` (bearer) | 176 appenders; check `started` per appender. This is your main "is automation alive" surface |
+| **JVM/system metrics** | `/management/cpu-usage`, `/memory-usage`, `/disk-space`, `/thread-count`, `/request-per-second` (bearer) | real-time JSON, both lanes |
+| **Route inventory** | `/management/apis`, `/management/features` (bearer) | the definitive list of what is registered |
+| **Appender fleet state** | `GET /api/v1/settings/data-appenders?size=300` (bearer) | 176 appenders; check `started` per appender — your main "is automation alive" surface |
 | **Appender heartbeat** | `SELECT setting_value, updated_at FROM ezy_settings WHERE setting_name='<appender>_appender_page_token'` — sample twice ~75s apart; a live appender's embedded `updatedAt`/`updated_at` **advances roughly every 60-75s** | verified live; a **frozen** timestamp = stuck processor |
-| **Logs** | remote via logs-monitor API — see §3 | the one real remote-observability win |
-| **DB size/capacity** | SQL only: `SELECT SUM(data_length+index_length) FROM information_schema.tables WHERE table_schema='ezyplatform'` | ~34 MB on a fresh sandbox; no admin surface exposes disk/DB growth |
-| **Record counts** | `ezy_data_record_counts` table (per-entity row counts, fed by the `data_record_counts` appender) | crude growth proxy |
+| **Logs** | remote via logs-monitor API — see §3 | the real remote-observability win |
+| **DB size** | SQL: `SELECT SUM(data_length+index_length) FROM information_schema.tables WHERE table_schema='ezyplatform'` — and disk capacity via `/management/disk-space` | disk IS exposed via management API |
+| **Record counts** | `ezy_data_record_counts` table (per-entity row counts) | crude growth proxy |
 
-**Operational consequence:** monitoring is **pull-based and manual**. Nothing pushes. There is no
-built-in alerting. If you need proactive alerting, you must build the polling yourself against the
-surfaces above (or ship logs somewhere that can alert). Container-level health (`docker ... Up
-(healthy)`) exists but only proves the process is up, not that the app works.
+**Operational consequence:** the platform is **pull-based, not push** — metrics are queryable but
+nothing pushes them anywhere, and there is no built-in alerting. But you are NOT blind: a working
+metrics + health + log surface exists. Build polling/alerting on these surfaces (or export to an
+external system). Container-level health (`docker ... Up (healthy)`) only proves the process is up.
 
 ---
 
@@ -123,16 +145,16 @@ the operational summary.)
 
 ---
 
-## 5. Capacity monitoring — SQL-only
+## 5. Capacity monitoring — disk via management API, DB-size via SQL
 
-No admin surface exposes disk or DB growth. Monitor with SQL against the runtime DB:
+Disk capacity IS exposed: `GET /management/disk-space` (bearer) returns
+`{"freeSpace":...,"totalSpace":1081101176832,"usableSpace":...}` live. DB-specific size is SQL-only:
 ```sql
 SELECT ROUND(SUM(data_length+index_length)/1024/1024,2) AS mb
 FROM information_schema.tables WHERE table_schema='ezyplatform';
 ```
-And per-table for the growers (see the lifecycle notes in your data-governance runbook — log/history/
-token tables accumulate). There is no built-in retention/pruning warning — you must watch growth
-yourself.
+And per-table for the growers (log/history/token tables accumulate — see your data-governance
+runbook). There is no built-in retention/pruning warning — you must watch growth yourself.
 
 ---
 
@@ -140,14 +162,25 @@ yourself.
 
 | Area | Reality | Mitigation |
 |---|---|---|
-| Health/liveness | **none** + 200-catch-all poisons naive probes | content-aware probe on `/api/v1/platform/version` |
-| Metrics | **none** | pull-based: appenders census + heartbeat SQL + external monitoring |
+| Health/liveness | **real** — `/management/health-check` (204, unauthenticated) | probe that exact path; the 200-catch-all lies on guessed paths |
+| Metrics | **real** — `/management/*` JSON (cpu/mem/disk/threads/rps/apis) token-gated | poll it; no Prometheus format, write an exporter if needed |
 | Logs | real, remote via logs-monitor API | use it (now documented); beware noise + false-positive slack test |
 | Alerting | **none built-in** | build polling or ship logs to an alerting system |
 | Silent failures | several, all off-by-default/audit-invisible | maintenance-playbook §8 + this doc's §4 |
-| Capacity | SQL-only | periodic SQL; no warnings built in |
+| Capacity | disk via `/management/disk-space`; DB-size SQL-only | periodic polling; no warnings built in |
 
-**Bottom line:** out of the box, a production operator is blind exactly where it matters — nothing
-tells you when the system silently stops working. The observability that DOES exist is real but
-pull-based, manual, and partly undiscoverable. Budget for building your own polling/alerting layer
-on the surfaces documented here, or ship logs/metrics to an external system.
+**Bottom line:** a production operator is **inadequately documented but not blind**. The platform
+ships a real observability surface — an unauthenticated liveness endpoint (`/management/health-check`),
+live JVM/system metrics (`/management/cpu-usage`, `/memory-usage`, `/disk-space`, `/thread-count`,
+`/request-per-second`), a full route inventory (`/management/apis`), and remote log access (logs-monitor)
+— it is just **undiscoverable** because none of it sits at the conventional paths an operator guesses,
+and none of it is in the ops runbooks. The genuine gaps are: it is pull-based with **no push/alerting**,
+several silent-failure modes are off-by-default or audit-invisible, and the 200-catch-all punishes
+anyone who probes a guessed path. Budget for building your own polling/alerting on the surfaces
+documented here.
+
+> **Provenance note:** an earlier revision of this doc claimed "no health endpoint / no metrics
+> surface." That was wrong — those paths were guessed (`/management/health`, `/metrics`) rather than
+> the real `/management/health-check` + `/management/*` metrics names. Corrected after adversarial
+> red-team verification against live bytecode + probes. Lesson: never conclude "absent" from
+> guessed-path probes; enumerate the real route inventory first (`/management/apis`).
