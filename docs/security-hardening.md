@@ -187,6 +187,11 @@ credential is root-equivalent (via the injection in 7a). **Operational guidance:
 devops role operationally**; if host ops are genuinely required, treat that credential as a root
 credential and protect it accordingly (and prefer doing host ops outside the platform entirely).
 
+**Compounding gap (verification-pass 2026-12-01):** even if you could revoke a host-control grant,
+**route deactivation does not take effect until a platform restart** — routes stay live (200) after
+deactivation. So there is no immediate way to revoke already-granted access; the blast radius of a
+granted credential persists until restart. See instance-lifecycle.md §1.
+
 ### 7c. No password reconfirmation on host-control mutations — HIGH
 
 The ezysupport host-control mutation endpoints execute with a **bearer token alone — no password
