@@ -9,6 +9,7 @@ reference. It exists because the platform's composable surface area is much
 larger than its documentation suggests.
 
 **Relationship to other docs:**
+- [core-admin-api.md](core-admin-api.md) — the platform's **own** REST surface (297 core routes: identity, settings, media, project/plugin lifecycle, server control, introspection) independent of any plugin. Most platform-level remote operations run over this. Read it together with this doc.
 - [feature-matrix.md](feature-matrix.md) — the per-capability lookup across all deep-dived plugins (24+ as of 2026-11-30). This doc is the cross-cutting pattern layer; the matrix is the per-plugin index.
 - [maintenance-playbook.md](maintenance-playbook.md) — operations including the **default-OFF appender census** — critical context: API-triggerable automation often needs its appenders started first.
 - [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) —
