@@ -64,6 +64,7 @@ below; every link is a self-contained guide.
 | The plugin catalog (40 free plugins, verified profiles) | [plugins/README.md](plugins/README.md) |
 | Prove a plugin works end-to-end | [plugins/pilot-verification.md](plugins/pilot-verification.md) |
 | Build a Java plugin with the stack | [skills/ezy-build-plugin/SKILL.md](../skills/ezy-build-plugin/SKILL.md) |
+| **Build a realtime / socket plugin** (chat, games, IoT, protocol servers) | [socket-plugin-development.md](socket-plugin-development.md) — the socket lane runtime model, packaging contract, entry-loader/event-handler patterns, TLS, deployment |
 | Many plugins on one host (coexistence) | [plugins/coexistence.md](plugins/coexistence.md) *(PR #47)* |
 | Reuse vs reinvent core services | [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) *(PR #47)* |
 | Deep platform research for developers | [research/ezyplatform-deep-research.md](research/ezyplatform-deep-research.md) |
