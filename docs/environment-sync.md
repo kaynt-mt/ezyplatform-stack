@@ -319,37 +319,54 @@ of production still thinks it *is* production.** Before letting it run:
 
 > **CRITICAL — the secrets are NOT all in `ezy_settings` (execution-verified 2026-12-01).**
 > Steps 2/3/5 above name *categories* but not *where the secrets actually live* — and several live
-> in dedicated tables, NOT in `ezy_settings`, so a settings-only scrub misses them entirely. A
-> faithful clone carries all of these live:
+> in dedicated tables / token stores, NOT in `ezy_settings`, so a settings-only scrub misses them
+> entirely. A faithful clone carries all of these live:
 >
 > | secret | actually lives in | form |
 > |---|---|---|
-> | payment gateway credentials | **`ecommerce_payment_services`** table — `client_id`, `secret_key`, `partner_code`, `service_key` columns | **plaintext** |
-> | SMTP/mail sender password | **`ezymail_mail_sender_configs`** table | plaintext password |
-> | user account credentials | **`ezy_users`** | bcrypt password hashes — clone carries every prod user's login, enabling offline cracking + reuse |
-> | ezylogin JWT signing key | `ezy_settings.ezylogin_jwt_private_key` | unencrypted RSA private key — clone can forge valid JWTs (see security-hardening.md §1a) |
-> | payment webhook/callback URLs + secret key | `ezy_settings` keys `ecommerce_payment_service_{CODE}_*` | mixed |
+> | payment service config | **`ecommerce_payment_service_settings`** table — `client_key`, `callback_url`, `payment_service_url`/`api_url` columns, `status=ACTIVATED` rows | plaintext, ACTIVATED |
+> | payment secret keys | `ezy_settings` keys `ecommerce_payment_service_{CODE}_secret_key` | ciphertext-ish |
+> | mail delivery credentials (SMTP password, Gmail OAuth refresh token + client secret, Mailchimp/Mailgun/MS-Graph/SES keys) | **`ezy_settings`** keys `ezymail_smtp_host/port/username/password`, `ezymail_gmail_api_client_id/client_secret/refresh_token`, etc. — written when configured (bytecode-verified surface; absent on a fresh sandbox) | plaintext / OAuth tokens |
+> | **live admin/user sessions** | **`ezy_admin_access_tokens` / `ezy_user_access_tokens`** rows + the token-signing/encryption keys that travel with the volume | **live reusable sessions — the clone is a session-replay + token-minting oracle** |
+> | user account credentials | **`ezy_users`** | bcrypt password hashes |
+> | ezylogin JWT signing key | `ezy_settings.ezylogin_jwt_private_key` | unencrypted RSA private key — clone can forge valid JWTs (security-hardening.md §1a) |
 >
-> **A real scrub must therefore scrub TABLES, not just settings keys**: null/rotate the credential
-> columns in `ecommerce_payment_services` and `ezymail_mail_sender_configs`, decide what to do about
-> inherited user accounts (delete/force-reset), and rotate the JWT key — in addition to the settings
-> keys. The checklist categories and named actions are correct, but as written they are **incomplete
-> and inconvenient to execute**: they do not give the table locations, the endpoint shapes, or the SQL
+> **The single biggest clone-scrub gap (previously undocumented): inherited live sessions.** A clone
+> inherits working admin/user access tokens AND the keys that validate them — so anyone holding the
+> clone DB has working production sessions (until expiry, ~7 days), and tokens minted on the clone
+> validate on production. Scrubbing requires truncating both token tables AND rotating the JWT/encryption
+> keys on one side — never mentioned in the original checklist.
+>
+> **A real scrub must therefore scrub TABLES + token stores, not just settings keys**: scrub
+> `ecommerce_payment_service_settings`, the `ezymail_*` credential settings, truncate both access-token
+> tables, rotate the JWT/encryption keys, and decide what to do about inherited user accounts. The
+> checklist categories and named actions are correct, but as written they are **incomplete and
+> inconvenient to execute**: they do not give the table locations, the endpoint shapes, or the SQL
 > needed to actually perform the scrub — an operator must still figure out the mechanics. (The
 > corrective work is tedious-but-doable, not impossible — but the dangerous-secret locations above
 > were genuinely missing from the checklist entirely.)
 
-> **Two more notes (refined after red-team verification 2026-12-01):**
-> - **`install-mockup-data` seeds demo/boilerplate content, not realistic test data** — it inserts
->   ~51 rows of generic sample content with `example.org` placeholder emails. It is intended as
->   demo scaffolding. (An earlier note claimed it destructively deletes post id 1 / rewrites media —
->   red-team disproved this: the writes are conditional inserts, and on a fresh instance they insert
->   rather than overwrite. It is merely useless as *realistic* seed data, not destructive.) Don't
->   rely on it for meaningful staging data — use clone-and-scrub instead.
+> **Two more notes (corrected after byte-level ground-truth verification 2026-12-01):**
+> - **`install-mockup-data` seeds NOTHING in the current plugin ecosystem.** Verified live: firing it
+>   writes only the marker `ezysupport_mockup_data_installed=true` and inserts **zero** rows into any
+>   business table. It is an extension point (an event with no shipped subscribers), not a working
+>   seeder. (This corrects two earlier wrong claims — that it destructively deletes content, and that
+>   it seeds ~51 demo rows; both were artifacts of corrupted report fragments, disproven by direct
+>   before/after table counts.) There is effectively **no business-data seeding tool** — use
+>   clone-and-scrub for realistic staging data.
 > - **The `web_url` false-confidence trap:** a clone whose `web_url` looks correct (or matches what
 >   you expect) tells you nothing about whether mail/payment/credentials were scrubbed — those live
 >   in independent tables/settings. Verify the scrub by querying the tables above, not by checking
 >   web_url.
+> - **Appenders have TWO independent state stores (execution-verified 2026-12-01).** Appender started
+>   state lives BOTH in `ezy_settings` (`*_appender_started` rows — 15 observed) AND in the volume file
+>   `data/local-setting.properties` (52 `*_appender_started=true` lines observed — a superset). A scrub
+>   that only nulls the DB flags does NOT stop the volume-side state, and a db-only clone resurrects the
+>   DB's 15. To actually stop automation on a clone you must address both stores (and the sync direction
+>   between them is itself an open question). The externally-facing dangerous appenders
+>   (payment/marketing/crm/chat) appear in both.
+> - **`websocket_url` is a third production-identifying URL** beyond `web_url`/`admin_url` — a clone's
+>   socket clients can be directed at the production socket endpoint if it is not repointed too.
 
 > **Open gap (OQ):** there is no automated scrub script that sanitizes a clone. The
 > checklist above is manual. A `scrub-clone` script that nulls mail/payment/webhook config
