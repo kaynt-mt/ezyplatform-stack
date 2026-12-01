@@ -1,0 +1,27 @@
+<assembly>
+    <id>bin</id>
+    <includeBaseDirectory>false</includeBaseDirectory>
+    <formats>
+        <format>dir</format>
+    </formats>
+
+    <dependencySets>
+        <dependencySet>
+            <useProjectArtifact>true</useProjectArtifact>
+            <outputDirectory>lib</outputDirectory>
+            <excludes>
+                <exclude>com.stackreference:ezyplatform-common</exclude>
+                <exclude>com.stackreference:ezyplatform-admin</exclude>
+                <exclude>com.stackreference:ezyplatform-admin-sdk</exclude>
+                <exclude>com.stackreference:ezyplatform-common-sdk</exclude>
+                <exclude>com.stackreference:ezyplatform-devtools</exclude>
+                <exclude>com.stackreference:ezyplatform-http-sdk</exclude>
+                <exclude>com.stackreference:ezyplatform-socket</exclude>
+                <exclude>com.stackreference:ezyplatform-socket-sdk</exclude>
+                <exclude>com.stackreference:ezyplatform-web</exclude>
+                <exclude>com.stackreference:ezyplatform-web-sdk</exclude>
+            </excludes>
+        </dependencySet>
+    </dependencySets>
+
+</assembly>
