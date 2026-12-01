@@ -333,13 +333,19 @@ of production still thinks it *is* production.** Before letting it run:
 > **A real scrub must therefore scrub TABLES, not just settings keys**: null/rotate the credential
 > columns in `ecommerce_payment_services` and `ezymail_mail_sender_configs`, decide what to do about
 > inherited user accounts (delete/force-reset), and rotate the JWT key — in addition to the settings
-> keys. The checklist categories are correct, but as written they are **not actionable**: they do not
-> give the table locations, the endpoint shapes, or the SQL needed to actually perform the scrub.
+> keys. The checklist categories and named actions are correct, but as written they are **incomplete
+> and inconvenient to execute**: they do not give the table locations, the endpoint shapes, or the SQL
+> needed to actually perform the scrub — an operator must still figure out the mechanics. (The
+> corrective work is tedious-but-doable, not impossible — but the dangerous-secret locations above
+> were genuinely missing from the checklist entirely.)
 
-> **Two more traps verified 2026-12-01:**
-> - **The `install-mockup-data` endpoint is production-unsafe noise, not clean seed data.** It
->   deletes post id 1, rewrites media, and uses `example.org` placeholder emails — do not use it to
->   seed a staging clone expecting realistic data; it damages existing content.
+> **Two more notes (refined after red-team verification 2026-12-01):**
+> - **`install-mockup-data` seeds demo/boilerplate content, not realistic test data** — it inserts
+>   ~51 rows of generic sample content with `example.org` placeholder emails. It is intended as
+>   demo scaffolding. (An earlier note claimed it destructively deletes post id 1 / rewrites media —
+>   red-team disproved this: the writes are conditional inserts, and on a fresh instance they insert
+>   rather than overwrite. It is merely useless as *realistic* seed data, not destructive.) Don't
+>   rely on it for meaningful staging data — use clone-and-scrub instead.
 > - **The `web_url` false-confidence trap:** a clone whose `web_url` looks correct (or matches what
 >   you expect) tells you nothing about whether mail/payment/credentials were scrubbed — those live
 >   in independent tables/settings. Verify the scrub by querying the tables above, not by checking
