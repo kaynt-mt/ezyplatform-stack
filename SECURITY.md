@@ -24,7 +24,9 @@ issues/PRs/chat:
 - GitHub Personal Access Tokens (`GHCR_PAT`)
 - AgentKit API keys (`AGENTKIT_API_KEY`) and any paid kit files
 - Private/paid plugin ZIPs or JARs — `deploy/golden/private-modules/` is gitignored for this reason
-- `settings/encryption-keys.txt` from any running instance
+- `settings/platform-key.txt` from any running instance — the immutable platform key that encrypts
+  stored secrets. (Note: on core 1.6.1 there is **no** `encryption-keys.txt`; the file that actually
+  exists is `settings/platform-key.txt`. Backing up a file named `encryption-keys.txt` yields nothing.)
 - Real database passwords
 
 See [docs/credentials-setup.md](docs/credentials-setup.md) for how to create
@@ -58,7 +60,8 @@ When deploying instances with this stack (see
 - **Never expose MySQL or socket ports** — the template uses internal `expose`
   only; do not add host port publishing.
 - **Set up backups** (Dokploy MySQL backups to S3/R2 + `ezyplatform-data`
-  volume, especially `settings/encryption-keys.txt`) before relying on an instance.
+  volume, especially `settings/platform-key.txt` — the file that actually exists on 1.6.1, **not**
+  `encryption-keys.txt` which does not exist) before relying on an instance.
 - **Then harden the application layer** — see
   [docs/security-hardening.md](docs/security-hardening.md) for the execution-verified
   application-level findings this checklist does not cover (at-rest credential storage,

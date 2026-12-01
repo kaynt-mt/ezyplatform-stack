@@ -35,6 +35,10 @@ below; every link is a self-contained guide.
 | Deploy production instances on Dokploy | [dokploy-deployment](dokploy-deployment.md) |
 | **Move work between local / dev / staging / production** (promote, replicate config, clone, drift, seed, go-live) | **[environment-sync](environment-sync.md)** — the promotion/replication lifecycle + `settings_sync.py` |
 | Back up / restore an instance | [backup-restore](backup-restore.md) |
+| **Harden a production instance** (at-rest credentials, lockout, CORS, headers, host-control RCE) | **[security-hardening.md](security-hardening.md)** — execution-verified application-level findings; **read before exposing any instance** |
+| **Monitor / observe an instance** (health, metrics, remote logs, silent failures) | **[observability.md](observability.md)** — the real `/management/*` surface + the catch-all trap that makes naive probes lie |
+| **Understand the data lifecycle** (plugin removal, GDPR erase, retention, orphaned data) | **[instance-lifecycle.md](instance-lifecycle.md)** — incl. the critical one-erase-only GDPR defect |
+| **What a real end-user journey actually looks like** (registration → purchase → fulfillment) | [user-journey-reality.md](user-journey-reality.md) — execution-measured demo-vs-reality |
 | Something is broken | [troubleshooting](troubleshooting.md) |
 | Set up the keys/credentials | [credentials-setup](credentials-setup.md) |
 

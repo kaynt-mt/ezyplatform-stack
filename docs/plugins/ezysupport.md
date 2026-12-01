@@ -16,7 +16,16 @@ Support content (contact forms, FAQs, recruitment, help posts) — **plus a host
 - install certbot and issue SSL certificates per domain (`/certbot/install`, `/certbot/{domain}/ssl`),
 - install/start/stop cron-based auto-restart of **arbitrary services** (`/crontab/{target}/...`).
 
-Treat these routes as live root-equivalent surface. For multi-admin instances verify role granularity for these features before granting ezysupport access (links to OQ-007). On Docker-compose deployments where nginx runs as a separate container, these commands either fail harmlessly (as probed) or — worse — mutate whatever the admin container's shell can reach. **Least-privilege ezysupport access is mandatory on shared infrastructure.**
+Treat these routes as live root-equivalent surface. **Execution-verified escalation (2026-12-01, see
+[../security-hardening.md §7](../security-hardening.md)):** this is worse than "shell passthrough" — it is **authenticated non-blind command injection to root**:
+
+- `POST /ezysupport/api/v1/certbot/{domain}/ssl` concatenates `{domain}` **unsanitized** into `bash -lc`. Verified live: arithmetic `$((1337*3))` executed and reflected (`4011`), multi-command injection (`; echo X; echo Y`) executed, `whoami` → **`root`**, `id -u` → **0**, output reflected non-blind in the HTTP response. This is execution, not reflection — it is the most severe finding in the program.
+- **No granular host-control feature exists.** Scanning the full route inventory for a feature like `nginx_management`/`certbot_management`/`host_control` returns nothing. The only role that carries host-control is **`devops`**, which is an **immutable/undeletable `specialAdmin`** — `DELETE /api/v1/admin/role-names/devops` returns `403 {"deleteUnmodifiableRoles":"forbidden"}` and it bypasses all ~123 feature checks. **Least-privilege host-control is architecturally impossible**: you cannot grant nginx access without granting full root-equivalent access, and you cannot scope or delete the role that carries it.
+- **Operational guidance: never grant the devops role operationally.** In the default deployment the superadmin token itself reaches these endpoints, so any superadmin credential is root-equivalent out of the box. Prefer doing host ops (nginx/certbot/crontab) outside the platform entirely.
+- **No password reconfirmation** gates these endpoints — empty-body probes still execute shell.
+- Compounding: even if you could revoke the grant, **route deactivation does not take effect until a platform restart**, so there is no immediate revocation path.
+
+On Docker-compose deployments where nginx runs as a separate container, these commands either fail harmlessly (as probed — but note the *shell still runs*, so injected commands execute even when the target binary is absent) or — worse — mutate whatever the admin container's shell can reach. The earlier guidance in this note to "verify role granularity before granting ezysupport access" is **outdated**: granularity does not exist; the correct posture is to treat any host-control-capable credential as a root credential.
 
 ---
 
@@ -194,7 +203,7 @@ Extracted from sandbox `information_schema` (TSV: table, column, type, null, key
 - Docker-awareness of infra routes: shell execution verified; no evidence the plugin detects containerized deployments and disables/warns. OQ-44 (operationally important — half the deploy-base runs compose).
 - Template store backing: `templates` endpoints exist but no `ezysupport_templates` table — storage is core-side; exact core table unverified (likely core template/settings store). Cheap verification via template write + table diff.
 - `app-secret/fetch` mechanics: which platforms, what it fetches (OAuth client secret resolution? token exchange?) — unverified.
-- Granularity of admin feature permissions for infra routes vs. content routes (can an admin have FAQ access but NOT nginx access?) — links to OQ-007, security-relevant.
+- ~~Granularity of admin feature permissions for infra routes vs. content routes (can an admin have FAQ access but NOT nginx access?)~~ — **RESOLVED 2026-12-01**: no granular host-control feature exists (route-inventory scan finds no `*_management`/`host_control` feature for these routes). Host-control is carried only by the immutable `devops` specialAdmin role, which bypasses all feature checks. Least-privilege host-control is architecturally impossible — see [../security-hardening.md §7](../security-hardening.md). This resolves the ezysupport-specific portion of OQ-007.
 
 ## Evidence log — 2026-11-30
 

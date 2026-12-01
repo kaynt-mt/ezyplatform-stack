@@ -94,6 +94,7 @@ Until the first super admin is created, `/setup-admin` is unauthenticated. Treat
 - Complete `/setup-admin` immediately after the container reports healthy.
 - Strongly recommended: protect `admin.<domain>` behind **Cloudflare Access**, VPN, IP allowlist, or Traefik BasicAuth middleware in Dokploy so the Admin panel is not exposed to the open internet.
 - Do **not** expose EzyPlatform Socket ports (`3005`, `2208`, `2812/udp`) unless your base bundle explicitly requires the Socket runtime.
+- **Then read [security-hardening.md](security-hardening.md) before considering the instance production-ready** — it documents execution-verified application-level findings this deployment checklist does not cover: at-rest credential storage (unencrypted JWT key, cleartext session tokens), disabled-by-default login lockout, CORS/header gaps, and the critical ezysupport host-control command-injection surface (never grant the `devops` role). Also see [observability.md](observability.md) for how to monitor the instance correctly (the `/management/health-check` endpoint and the catch-all trap that makes naive uptime probes lie).
 
 ### Domain naming behind Cloudflare (hard-won lesson)
 

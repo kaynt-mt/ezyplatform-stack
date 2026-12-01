@@ -36,7 +36,15 @@ token — can extract the signing key and **forge valid JWTs for any user**.
 - Restrict who can reach the admin panel and the sql-scripts console (see SECURITY.md admin-domain protection).
 - Rotate the JWT key if you ever suspect DB exposure (ezylogin has JWT key rotation endpoints —
   different mechanism from the immutable platform key).
-- **Platform fix needed upstream:** encrypt this key at rest with the platform key.
+- **Platform fix needed upstream:** encrypt this key at rest — **but NOT with the platform key as
+  naively suggested. Verified amplification (2026-12-01 verification-pass):** `platform-key.txt`
+  sits at mode **644 (world-readable) inside the same container filesystem**, and the host-control
+  command injection (§7) can read it directly (`wc`/`cat` through the injected shell). Since the app
+  also runs as **root in-container**, encryption-at-rest keyed by a co-located root-readable key is
+  **theater against this exact threat** — the same RCE that motivates the encryption defeats it.
+  The correct upstream fix is **key isolation**: an env-injected key or external KMS/secret store
+  that never touches the container filesystem, so a container compromise does not yield the
+  encryption key. Do not treat "encrypt with the platform key" as a fix.
 
 ### 1b. Access tokens are stored in cleartext-equivalent form — HIGH
 
@@ -211,7 +219,7 @@ not directly internet-exposed unless you expose the admin lane.
 
 ---
 
-## 7. What is already correct — do not "fix" these
+## 8. What is already correct — do not "fix" these
 
 Verified correct on a default deployment:
 
