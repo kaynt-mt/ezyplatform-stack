@@ -25,16 +25,18 @@ accepted (200 + accessToken). This is a **security weakness**, the opposite of a
 problem. (ezylogin has a password-validation-rule mechanism, but no enforcing rule is active on a
 default install — if you need a policy, you must configure one.)
 
-**But the account is created INACTIVATED.** `need_activation` defaults to true, and activation is
-meant to happen via an email link. On an instance without working SMTP (the default — see the
-ezymail blackhole in observability.md §4), **the activation email never arrives, so the user cannot
-actually log in.** Registration "succeeds" but the account is dead until someone activates it
-manually. This is the real registration impedance — correctly framed as an activation blocker, not a
-password-rule problem.
+**The account is created INACTIVATED — and that is correct-by-design email verification, not a bug.**
+`need_activation` defaults to true; registration generates an activation email containing a
+`/account/activate?uuid=...&key=...` link, and following that link flips the user to ACTIVATED (after
+which login works). INACTIVATED users correctly get 401 on authenticated APIs until they activate —
+that is intended gating. **The only real impediment is mail delivery**: on an instance without working
+SMTP (the default — see the ezymail blackhole in observability.md §4) the activation email never
+arrives, so self-serve activation stalls and manual activation is the fallback. That is a
+configuration consequence, not a platform defect.
 
-**Journey impact:** a brand-new self-serve user cannot complete registration-and-login on a default
-no-SMTP instance without manual activation. Configure a real mail delivery service (or lower
-`need_activation` for dev) to unblock this.
+**Journey impact:** registration + activation is completable end-to-end when mail delivery works.
+Configure a real mail delivery service (or lower `need_activation` for dev) to unblock self-serve
+registration fully.
 
 ---
 
@@ -64,24 +66,34 @@ a product actually purchasable end-to-end has real friction — but the surface 
 
 ---
 
-## 4. Payment — simulated webhook in sandbox is BY DESIGN, not a defect
+## 4. Payment — the verify pipeline genuinely works; simulation is by-design, not a defect
 
 The sandbox payment service (SePay) is a real provider integration: it expects a real bank transfer
 plus a webhook callback to a **public HTTPS** URL. A localhost/private sandbox cannot receive that
 webhook — so completing a payment in a test environment **requires simulating the webhook**, and that
-is the correct, documented test procedure, not a platform flaw. See the ezypayment recipe. Do not
-treat "payment needed a simulated webhook" as evidence the platform is broken.
+is the correct, documented test procedure, not a platform flaw. **Crucially, the verify pipeline
+itself is genuinely functional** (verified end-to-end): firing a correctly-formed webhook
+(`/payment/verify/sepay` with the concatenated `YMSUser{userId}Order{orderId}` code format + the
+correct apiKey) returns `{"success":true}`, advances the order to PAID, and creates/activates the
+subscription with renewal scheduled. The gotcha is the code format — it is concatenated
+(`YMSUser26Order4`), NOT space-separated (`PAY User 26 Order 4`); wrong formats are rejected. See the
+ezypayment recipe. Do not treat "payment needed a simulated webhook" as evidence the platform is
+broken — the machinery works when fed correctly.
 
 ---
 
-## 5. The audit-trail fracture — a real data-integrity gap
+## 5. The audit trail — largely intact; one narrow write-back gap
 
-Even when an order reaches `PAID`, the audit trail is fractured. Verified: PAID orders carry
-`payment_service_code = UNKNOWN`/null and the corresponding rows in `ecommerce_payment_histories`
-are missing. So **status says "paid" but the payment-service attribution and history are absent or
-wrongly-attributed** — you cannot reliably answer "which provider, which transaction, what happened"
-from the data. This is a genuine data-integrity defect (also seen in round-1 testing), independent
-of the by-design webhook framing. Relatedly, stock is not reliably decremented on these orders.
+It is easy to misread the audit trail as fractured. It is mostly intact:
+`ecommerce_order_histories` records the full `WAITING_FOR_PAYMENT → PAID` transition with
+`method_call: [OrderService approveOrder]` provenance + timestamps, and subscription histories record
+the lifecycle. **The one genuine gap:** `payment_service_code` is NOT written back on approval — it
+stays `UNKNOWN` (the schema default) even after a real payment, and this happens on manual admin
+approvals too, so it is a uniform write-back omission in the approve path, not webhook-specific.
+Note `ecommerce_payment_histories` is a **user-balance ledger** (it has a `remaining_balance` column),
+not an order-payment audit table — its being empty for orders is expected, not a fracture. So: the
+provenance trail is intact, but you cannot reliably tell *which provider* an order paid through from
+`payment_service_code` alone.
 
 ---
 
@@ -103,17 +115,20 @@ open-questions. Do not assume either safety or vulnerability here without checki
 
 | step | reality | defect or by-design? |
 |---|---|---|
-| Register | wide-open (no password policy) but account INACTIVATED | weak policy = security gap; inactive = activation blocker |
-| Activate | needs manual intervention on no-SMTP default | consequence of mail blackhole |
+| Register | wide-open (no password policy) but account INACTIVATED | weak policy = security gap; inactive = activation-by-email design |
+| Activate | completable via the emailed link; manual fallback needed only on no-SMTP | correct-by-design verification; no-SMTP = config consequence |
 | Browse content | works | — |
 | Browse/buy products | real first-party surface exists (unprefixed paths) | friction real but surface not absent |
-| Pay | simulated webhook required in sandbox | **by design** for provider integration |
-| Audit trail | PAID but `UNKNOWN` service + empty payment history | **real data-integrity defect** |
+| Pay | verify pipeline functional; webhook simulated in sandbox | **by design** for provider integration |
+| Audit trail | provenance intact; `payment_service_code` stays UNKNOWN | narrow write-back gap |
 | Order data exposure | lists/details auth-gated | mostly fine; HTML-order-page IDOR unverified |
 
-**Bottom line:** the manipulation-free journey is neither "0% broken" nor "works end-to-end." It is a
-mix of real friction (activation-on-no-SMTP, audit fracture), one security weakness (no password
-policy), correct-by-design scaffolding (webhook simulation), and surfaces that genuinely exist but are
-easy to miss if you probe the wrong paths. The single most important operational takeaway: **configure
-real mail delivery** — it unblocks registration/activation, notifications, and password reset, and its
-absence is the root of half the "journey is broken" impressions.
+**Bottom line:** a manipulation-free end-to-end journey IS largely completable — an adversarial
+red-team did register → activate → login → browse → checkout → pay (via the real webhook) →
+subscription fulfillment with no DB manipulation. The genuine gaps are narrow: no default password
+policy, `payment_service_code` not written back on approval, and the no-SMTP dependency for
+self-serve activation. The journey is **not** "broken everywhere" — most of the brokenness claims
+trace to probing guessed paths or misreading which table records what. The single most important
+operational takeaway: **configure real mail delivery** — it unblocks registration/activation,
+notifications, and password reset, and its absence is the root of half the "journey is broken"
+impressions.
