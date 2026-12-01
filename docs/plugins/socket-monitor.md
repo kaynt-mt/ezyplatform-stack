@@ -29,9 +29,52 @@ No tables — no CREATE TABLE in package; role/permission data presumably lives 
 
 ## Known gaps
 
-- Everything behavioral — socket lane never started in dev compose: handshake shape, message protocol, permission semantics, statistics content all unverified ❓.
-- How the socket service itself is deployed in production (separate process? embedded?) — deployment topology question shared with all socket-lane plugins ❓.
-- Relationship between socket-lane admin roles and HTTP admin roles — two parallel permission systems or linked? ❓ security-relevant.
+- ~~Everything behavioral~~ — **partially resolved 2026-12-01.** The socket lane CAN run in the
+  compose setup — the earlier note "the socket lane does not run in the dev compose setup" is
+  **wrong**. It is enable-able at runtime via the REST control plane (see below), and a full
+  handshake/login/app-access exchange was execution-verified live. What remains unverified: the
+  socket-monitor plugin's own statistics/permission semantics in detail.
+- How the socket service itself is deployed in production — see the execution-validated topology
+  notes below.
+- Relationship between socket-lane admin roles and HTTP admin roles — still unverified, but note
+  the socket zone-settings XML ships a **default administrator credential `admin/admin` with
+  access-token `admin`** (see security note below) — implying a separate socket-lane admin model.
+
+## Execution-validated socket-lane facts (verified live 2026-12-01)
+
+- **The socket lane exists but is stopped by default; enable it via REST:**
+  `POST /api/v1/enable?target=socket` then `POST /api/v1/start?target=socket` (both → 204,
+  idempotent). A `SocketStartup` JVM process then runs inside the container.
+- **Listeners (inside the container):** TCP socket `3005` (MsgPack codec), websocket `2208`
+  (Jackson codec, context `/ws` + `/management`), UDP `2611`. Websocket SSL port `2812` is NOT
+  listening — although `ezy-settings.xml` sets `ssl-active=true`, `config.properties` overrides
+  with `websocket.ssl.enable=false`, so WSS is effectively OFF unless you install a keystore and
+  enable it.
+- **Ports are NOT host-published** in the compose setup — the socket is only reachable inside the
+  container/compose network. This is by design (troubleshooting.md). Production exposure is via
+  reverse proxy — see [official/ezysupport/21](official/ezysupport/21-mo-ta-tinh-nang-cai-dat-socket-voi-ezysupport.md)
+  which documents proxying `/ws/` → port 2208 with `Upgrade`/`Connection` header passthrough.
+- **Wire protocol:** JSON text frames `[cmdId, dataArray]`. Command ids include HANDSHAKE=11,
+  PING=12, PONG=13, LOGIN=20, LOGIN_ERROR=21, APP_ACCESS=30, PLUGIN_INFO=40. Client connects →
+  sends HANDSHAKE → server returns session key+id → client sends LOGIN
+  `[zoneName, username, password, {adminAccessToken|accessToken}]` → server returns
+  `socketUserType`/`socketUserUuid`. Reverse-engineered from `ezyclient-1.0.5.js` — no corpus doc
+  covers this.
+- **Auth is enforced:** invalid token → LOGIN_ERROR `[21,[4,"invalid token"]]` + session close
+  (server-log verified). Guest login is disabled on the admin zone.
+- **`/management/health-check` shares port 2208** and answers `200 OK` with no auth
+  (`management-enable=true`). Small surface (other management paths 404) and unreachable from the
+  host — but it is unauthenticated within the network, so protect it if you ever expose the lane.
+- **`websocket_url` setting defaults to `ws://localhost:2208/ws`** — non-TLS localhost; must be
+  set to the real public `wss://` origin for production browsers.
+
+### ⚠ Security note — default socket admin credential
+
+The socket zone-settings XML (`admin-zone-settings.xml`) ships a **default administrator
+credential `admin` / `admin` with access-token `admin`**. On any real deployment this must be
+changed before the lane is exposed — otherwise anyone who can reach the socket can authenticate
+as a socket admin. Treat this as a production-hardening item on par with the first-admin urgency
+for the HTTP panel.
 
 ## Evidence log — 2026-11-30
 
