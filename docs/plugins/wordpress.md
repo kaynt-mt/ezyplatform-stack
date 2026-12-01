@@ -38,13 +38,29 @@ No own tables — migration state in settings; migrated content lands in **ezyar
 ## Integration surfaces + composable behaviors
 
 - One-shot tooling rather than a permanent integration: connect → migrate → disconnect → clear. The operational shape implies the intended use is a **one-time content migration** when moving a site from WordPress to EzyPlatform.
-- Target content presumably becomes ezyarticle posts (composable with the CMS) — the exact mapping (posts→articles? pages? media? categories→tags?) is the key composition question when actually migrating ❓ OQ-46.
+- ~~Target content presumably becomes ezyarticle posts~~ — **resolved 2026-12-01, VERIFIED (OQ-46):** the exact mapping is now known (artifact scan of `wordpress-admin-plugin-0.1.4.jar`, migration logic admin-lane only). See the mapping table below.
 - Restart-shaped control means migrations are resumable — important for large WordPress sites.
+
+### Entity mapping (verified 2026-12-01, OQ-46)
+
+11 migrators map WordPress → EzyPlatform (source entities from `jwordpress-1.0.5.jar`, a JPA model of the WP schema):
+
+| WP source | EzyPlatform target |
+|---|---|
+| `wp_users` (admin-capable) | `ezy_admins` + admin meta (`wpUserId` kept in meta) |
+| `wp_users` (regular) | `ezy_users` + user meta; feeds user keywords |
+| `wp_posts` | `ezyarticle_posts` + PostMeta (`wpPostId`/`wpAuthorId`); `postType` page/post distinguished; slug → Link |
+| `wp_comments` | `ezyarticle_comments` (author linkage resolved by email) |
+| `wp_terms` + `wp_term_taxonomy` | ezyarticle terms — `nav_menu`→Menu+MenuItem, `category`→TermType.CATEGORY, `post_tag`→TermType.TAG |
+| `wp_term_relationships` | ezyarticle PostTerm (post↔term join) |
+
+Plus author-backfill migrators (re-write `authorAdminId`/`authorUserId` from meta), a comment-count recomputation migrator, and a dirty-content cleaner (rewrites post HTML in place). Migration is resumable (state in setting `wordpress_migration_state`).
+
+**⚠ MEDIA IS NOT COPIED.** Attachments/images are **not** migrated into the EzyPlatform media library. Instead they are served **in place** from the WordPress upload folder via `/public/media/{year}/{month}/...` routes that preserve the `wp-content/uploads` URL layout — i.e. the migration leaves media dependent on the old WP files being reachable. **Plan media hosting/file transfer separately** when migrating a real site; the content migration does not bring media into the platform.
 
 ## Known gaps
 
-- Content mapping detail (what WordPress entities map to what EzyPlatform entities) — unverified, needs a fixture WP database ❓ OQ-46.
-- Media migration (images/files) handling — unextracted ❓.
+- ~~Media migration (images/files) handling~~ — **resolved 2026-12-01:** media is NOT migrated; served in-place pass-through from the WP upload folder (see above).
 - Whether migration is idempotent / how duplicates are handled on restart — unverified ❓.
 - Supported WordPress versions — unextracted ❓.
 
