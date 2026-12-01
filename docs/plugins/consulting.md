@@ -51,7 +51,7 @@ Consulting-business site package — services showcase, document library, **cons
 
 ## Known gaps
 
-- Consultation registration data model — where bookings persist ❓ OQ-36 (the single most important composition question).
+- ~~Consultation registration data model — where bookings persist~~ — **resolved 2026-12-01, VERIFIED (OQ-36):** bookings persist in **`ezysettings_forms` + `ezysettings_form_datas`** — the shared form-builder store, NOT ezycrm customers / ecommerce orders / ezyarticle posts. The register endpoint writes a form-data row into a per-service form. **Compliance consequence:** bookings carry PII (name/email/phone/message) but live in the generic form-data store, which retention/export tooling does NOT treat as a business entity — a compliance blind spot (no GDPR export/erasure path covers it as "customer data"). External systems query bookings via the form-data API, not a domain endpoint.
 - Consultation scheduling semantics (time slots? staff assignment? confirmation workflow?) — unextracted ❓.
 - Whether `services/{id}` ids are ecommerce product ids — probable but unverified ❓.
 - Admin screens depth — the 7 pages may be thin delegations into platform CRUD; per-screen capability unverified ❓.

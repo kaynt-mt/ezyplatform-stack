@@ -185,7 +185,7 @@ Extracted from sandbox `information_schema`. Relationship style: platform standa
 ## Known gaps + open questions
 
 - **0.0.1 breadth≠depth caveat stands:** no behavior-level verification of sprint transitions, drag-drop board interactivity, or KPI aggregation was performed end-to-end — treat every feature as requiring a pilot before production reliance.
-- KPI `actual_value` aggregation: manual vs automatic roll-up unverified — ❓ OQ-53.
+- ~~KPI `actual_value` aggregation: manual vs automatic roll-up~~ — **resolved 2026-12-01, VERIFIED MANUAL-ONLY (OQ-53):** no automatic roll-up from linked-issue completion. Created a KPI linked to an issue, drove the issue to completion, PATCHed progress — `actual_value` did not update. KPI actuals are **manual-entry-only**. **Consequence:** KPI tracking is ceremonial overhead unless someone manually updates values — it does not passively reflect delivery. The differentiating feature is a manual data-entry surface, not a live metric. Do not pitch it as automatic tracking.
 - Exact enum sets (`link_type`, `value_type`, `period_type`, `campaign_type`, `phase`, `project_role`) unverified — cheap schema/artifact verification possible.
 - Whether task campaigns and ezymarketing campaigns are the same entities or distinct (evidence suggests distinct work-campaigns with advertisement links) — partially answered, exact interplay ❓.
 - Settings keys content unverified — batched into OQ-55.

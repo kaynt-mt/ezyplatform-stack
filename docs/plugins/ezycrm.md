@@ -141,7 +141,7 @@ Extracted from sandbox `information_schema` (key columns; `_histories` tables au
 ## Known gaps + open questions
 
 - ~~Customer dedup/merge~~ — **resolved 2026-11-30, VERIFIED ABSENT (OQ-17):** zero merge capability at any surface; duplicates require manual SQL or an external process. Architectural gap — feature-request-worthy, blocks naive external-sync design.
-- Auto-provisioning wiring: which events create customers — OQ-52.
+- ~~Auto-provisioning wiring: which events create customers~~ — **resolved 2026-12-01, VERIFIED NONE (OQ-52):** no platform event auto-provisions a customer — not registration, not activation, not a completed/paid order. `ezycrm_customers` count is unchanged across the full register→activate→order→pay cycle. The seeded `chat-bot` row is install-time seed data, not runtime wiring. **CRM population is entirely manual or a greenfield integration build** — there is no automatic customer pipeline. Do not assume the CRM fills itself; plan a custom event-consumer or scheduled sync.
 - Portrait aggregation trigger (scheduled appender vs manual) — the `aggregate` endpoints exist; whether a background processor refreshes portraits automatically is unverified (check data-appenders list — cheap).
 - Settings keys content unverified — batched into OQ-55.
 
