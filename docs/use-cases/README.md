@@ -57,6 +57,8 @@ composed into one runtime sharing one database. When these documents say a capab
 | Level | Meaning | Example |
 |---|---|---|
 | **L1 — Turnkey** | Exists, mature, works out of the box after install + admin config | User registration/login (ezylogin), templated email (ezymail), product catalog + cart + checkout (ecommerce) |
+
+> **⚠ Correction on ezyarticle (verified 2026-12-01):** it is frequently cited as L1-turnkey, but that is true only of the **content engine** (CRUD, taxonomy, versioning, feeds). **Rendering is NOT turnkey** — with only the stock `welcome` theme, no content routes register and every page falls through to the HTTP-200 catch-all shell. You must install+activate an ezyarticle-aware theme (`freestyle`/`ezyblog`/`consulting`) or implement the page-fragment contract in a custom theme before any content renders. Treat ezyarticle as **L1-engine + L2-rendering**: the engine is turnkey, the rendering requires a deliberate theme step. See [../plugins/ezyarticle.md](../plugins/ezyarticle.md) — this is the platform's most common onboarding trap.
 | **L2 — API-ready** | Exists with documented API/SPI surface; you integrate programmatically | Payment gateway integration (PaymentService SPI), order status events, customer records (ezycrm), workflow automation (ezymarketing) |
 | **L3 — Partial** | Exists but missing pieces you'll hit within the first week | Invoicing (template exists, PDF pipeline unclear), subscriptions (tables + CRUD exist, renewal automation unverified), community chat (ezychat exists but no course-specific structures) |
 | **L4 — Absent** | Does not exist in any form; you build it as a custom plugin | Booking/scheduling engine, course player + progress tracking, quiz engine, proposals/client portal |
@@ -119,7 +121,7 @@ IDENTITY       — ezylogin + ezyaccount      (L1: who users are, their profiles
 COMMERCE       — ecommerce                  (L1/L2: catalog, cart, orders, payments)
 COMMUNICATION  — ezymail + ezymarketing     (L1/L2: templated mail, automation)
 CRM            — ezycrm                     (L2: customer records, lifecycle)
-CONTENT        — ezyarticle                 (L1: pages, posts, marketing content)
+CONTENT        — ezyarticle + a theme       (L1 engine / L2 rendering: pages, posts, marketing content — needs an aware theme to render)
 OPERATIONS     — ezysupport                 (L2: contact intake, captcha, FAQs)
 REALTIME       — ezychat / meeting          (L2/L3: chat, video — maturity varies)
 ```
