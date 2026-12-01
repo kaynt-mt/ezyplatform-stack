@@ -233,13 +233,53 @@ file + capture output. Also, ports 25/587/143 are NOT published by the default c
   resolve to destination mailboxes). Owner must be an ACTIVATED admin/user.
 - ~~ezymail independence~~ — **confirmed at runtime:** zero ezymail references in the mail-server bytecode.
 
+## TLS / authenticated end-to-end — VERIFIED-DEV 2026-12-01
+
+Authenticated mail over TLS **fully works** once a keystore is provided. Proven live: an authenticated
+SMTP submission over STARTTLS (587) was accepted, queued, and delivered, and the message was read back
+over authenticated IMAP STARTTLS (143) — a complete round-trip.
+
+**Setup procedure (verified on sandbox):**
+
+1. Generate a keystore. For a self-signed/dev cert you can use `keytool` directly (no openssl needed):
+   ```
+   keytool -genkeypair -alias certificate -keyalg RSA -keysize 2048 -validity 3650 \
+     -keystore ssl-keystore.txt -storepass 123456 -keypass 123456 \
+     -dname "CN=mail.yourdomain.com, OU=dev, O=org, C=VN" -storetype JKS
+   ```
+   For a real (Let's Encrypt / commercial) cert follow the official `openssl pkcs12 -export` +
+   `keytool -importkeystore` procedure (ezyfox websocket-SSL guide) — the output is the same JKS keystore.
+2. Place the keystore as **`socket/settings/ssl/ssl-keystore.txt`** (it IS a JKS/PKCS12 binary despite the
+   `.txt` name), and write the password into **`socket/settings/ssl/ssl-keystore-password.txt`** and
+   **`socket/settings/ssl/ssl-certificate-password.txt`** (plain password, no trailing newline/space).
+3. Restart the socket lane correctly (see troubleshooting — must start from `/app/ezyplatform` via
+   `bash cli.sh "start socket"`, after removing the stale PID file). On boot you will see
+   `EzySslHandshakeSigner ssl handshake signer: sign socket handshakes with SHA256withRSA … certificate: CN=…`
+   and each server logs `starttls: true` (it is `false`/absent without a keystore).
+
+**Verified TLS behavior:**
+- `openssl s_client -starttls smtp -connect …:587` completes the TLS handshake with the configured cert.
+- AUTH is only advertised **after** STARTTLS (`250-AUTH PLAIN LOGIN` appears post-upgrade, never before) —
+  correct security.
+- Authenticated send: `235 2.7.0 Authentication successful` → `250 Sender/Recipient OK` → `354` →
+  `250 2.0.0 OK: queued as <id>`; the server **validates message structure** (`550 5.6.0 Message must have
+  exactly one From address` when the `From:` header is missing — RFC-compliant).
+- Authenticated IMAP: `a1 OK [CAPABILITY …] Logged in`, `SELECT INBOX` → `* N EXISTS`, correct
+  UIDVALIDITY/UIDNEXT. INBOX count went 1 → 2 after the authenticated send.
+- Self-signed certs produce `verify error:num=18` in clients — expected; use a real cert in production.
+
+**Socket auth recap:** the app password (created via `POST /mail-server/api/v1/app-passwords` with body
+`{"name":"<label>"}` — note it is bound to the *current admin's* mailbox, so no `mailboxId` field) is the
+username+password pair for both SMTP and IMAP logins. Username is the mailbox address.
+
 ## Remaining open questions
 
 - **SMTP smuggling/STARTTLS-injection resistance** is claimed in marketing copy; strict-parsing evidence
   exists but was not bytecode-verified.
 - **No published user docs yet** — the marketplace Docs tab has no standalone articles; only the in-page
   description + release notes. Operators currently rely on the in-admin DNS guide for setup.
-- Authenticated end-to-end send/receive through a real TLS session — needs a keystore; unverified.
+- Outbound delivery to external domains (MX lookup, relay fallback, bounce generation) — needs real
+  DNS/public IP; unverified.
 
 ## Evidence log — 2026-12-01
 
