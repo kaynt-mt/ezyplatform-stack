@@ -77,3 +77,44 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 See the [stack's plugin build skill](../../skills/ezy-build-plugin/SKILL.md) for agent skills and new plugin builds. This index covers runtime plugins and evidence from installed packages.
 
 For new Java plugins, use the end-to-end [plugin lifecycle verification recipe](pilot-verification.md) before treating the runtime as proven. When several plugins must share one host as a unified internal app, follow the [multi-plugin coexistence checklist](coexistence.md); for when to reuse a core service versus own your pipeline, see [core service reuse boundaries](../research/core-service-reuse-boundaries.md).
+
+## The rest of the marketplace — what this catalog does NOT cover
+
+The full marketplace has **63 items** (enumerated 2026-12-01 via `ezy dev market search`). The 40 free entries above are the verified core. The remainder falls into two groups you should know exist — they are **out of verification scope** (paid entries return `403` on download, so nothing below is verified; treat the descriptions as vendor marketing, not evidence), but a consulting answer of "the platform can't do X" is wrong if a paid plugin does X.
+
+### Free items not in the verified catalog
+
+These are free but outside the installer manifest (mostly non-plugin deliverables or very new), so they carry no deep-dive:
+
+| Package | Version | What it is |
+|---|---|---|
+| `ezyplatform-app` | `0.0.1` | Desktop app to manage EzyPlatform sites |
+| `ezyplatform-backup` | `0.0.4` | **Realtime backup, point-in-time restore** — potentially significant for the operations story; unverified |
+| `ezyplatform-scanner` | `0.0.1` | Verify files and detect server threats (security) |
+| `welcome` | `0.0.2` | Simple welcome theme (the default active theme on a fresh install) |
+| `mail-server` | `0.0.1` | covered — see [mail-server](mail-server.md) (the exception: deep-dived despite being post-manifest) |
+
+### Paid plugins (18) — capabilities invisible to this catalog
+
+| Package | Price | Category | Vendor description |
+|---|---|---|---|
+| `elearning` | $25 | e-learning | Online Learning Made Easy |
+| `publishing` | $25 | website | Allow authors to publish posts |
+| `stackask` | $25 | website | Question and Answer (StackOverflow-style) |
+| `retail` | $25 | ecommerce | Retail theme |
+| `fashion` | $25 | ecommerce | Fashion theme |
+| `ai-skill-marketplace` | $25 | ai | Marketplace theme for AI agent skills |
+| `ezysmashers` | $25 | game | Realtime MMO Game (incl. socket-app) |
+| `community` | $50 | website | Connect, engage and grow your community |
+| `story` | $150 | content | Build your story website |
+| `official-shipping` | $150 | logistics | Official Shipping Management |
+| `tournament` | $300 | event | Tournament theme |
+| `logistics` | $300 | logistics | Logistics theme |
+| `dropship` | $597 | logistics | Dropship theme |
+| `zalo-sandbox` | $5 | sandbox | Zalo Sandbox Environment |
+| `viettel-post-sandbox` | $5 | logistics | Viettel Post APIs |
+| `code` | $5 | editor | Code editor (admin) |
+| `enhancement` | $3 | utilities | Admin UI enhancement |
+| `ezytank` | $5 | game | Multiplayer online tank game (incl. socket-app) |
+
+**Consulting note:** several paid items fill gaps the free catalog flags as absences or partials — e.g. Q&A (`stackask`), e-learning (`elearning`), community forums (`community`), advanced logistics (`logistics`/`dropship`/`official-shipping`), and additional realtime games (`ezysmashers`/`ezytank`). When a user needs one of these verticals, the honest answer is "not in the free verified set, but a paid plugin exists — unverified by this repository."
