@@ -17,6 +17,15 @@ registered as an open question — it is never presented as fact.
 > MCP)** for everything content/settings/runtime — and a surprisingly large fraction of the work
 > (including deploying a built plugin zip) needs *only* HTTPS. The ideal posture minimizes SSH.
 
+> **Related: the maintainer ships a skill for the content-operation half of this.** Young Monkeys'
+> free `ezyplatform-vps` skill (skill-library id 1676) is production tooling for building/changing a
+> site directly on a VPS over SSH — but it is scoped to content/theme/plugin operations for a
+> non-technical user and **explicitly defers custom Java to a build machine**, whereas this document
+> covers the full lifecycle *including* server-side compilation. See
+> [remote-development-maintainer-skill.md](remote-development-maintainer-skill.md) for the full
+> comparison — including its cleaner SSH-mediated loopback-admin posture (§1.5) and its
+> browser-approved auth model vs. the `/api/v1/login` automation path.
+
 ---
 
 ## 0. Evidence status of this document
@@ -237,10 +246,20 @@ There are **three** distinct answers, and they are not interchangeable:
    covers only single-level subdomains — use `site-a.example.com` / `site-a-admin.example.com`, never
    `admin.site-a.example.com`.
 
-3. **No TLS / SSH-tunnel only (the minimal-exposure answer).** If the agent reaches the admin API only
-   through an SSH tunnel or a tightly-restricted proxy, the lanes can stay on loopback with no public
-   TLS at all. This is the lowest-exposure posture and pairs naturally with the minimize-SSH-exposure
-   recommendation (the tunnel *is* the SSH channel).
+3. **No TLS / SSH-mediated loopback (a first-class primary posture, not just a minimal one).** If the
+   agent reaches the admin API through SSH — whether a manual SSH tunnel, or a helper that runs *on*
+   the VPS and talks to `127.0.0.1` — the lanes can stay on loopback with no public TLS at all, **and
+   the admin never needs to be exposed to the internet at all**. This is arguably the *most* secure
+   posture: SSH is already the authenticated, encrypted transport, so the HTTP hop being plain
+   loopback is fine, and there is no certificate to provision or attack surface to expose. The
+   maintainer's `ezyplatform-vps` skill uses exactly this model in production (its VPS-side helper
+   hits `http://127.0.0.1:<admin_port>` for everything) — proof it is fully capable, not a fallback.
+   **The TLS "hard constraint" in §2.4 applies only to the *direct-from-the-agent-machine* pure-REST
+   path** (credentials crossing the public internet); it does **not** apply to this SSH-mediated path.
+   Choose this when SSH is already in use for builds/provisioning (it usually is); choose the
+   reverse-proxy-TLS model when you need the admin API reachable without SSH (e.g. non-technical
+   users, or agents without SSH keys). See
+   [remote-development-maintainer-skill.md](remote-development-maintainer-skill.md) §3.1.
 
 ---
 
