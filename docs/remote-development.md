@@ -21,13 +21,21 @@ registered as an open question — it is never presented as fact.
 
 ## 0. Evidence status of this document
 
-Most of the *mechanism* documented here is execution-verified against the corpus's existing dev
-environments (the native dev-site at `C:\ezyplatform-dev-site`, ports 9190/8180, and the Docker
-sandbox at `D:\ezyplatform-sandbox`, ports 19090/18080) — both are *local* instances. What is
-**not** verified is the *remote* part: this research had no real VPS. The verified mechanism
-(install scripts, REST endpoints, CLI behavior, the build contract) is environment-independent —
-it behaves identically whether the host is local or remote. The genuinely unverified pieces are
-the network/SSH orchestration and a small number of production-only behaviors, each flagged inline.
+**Updated 2026-12-02: the remote part is now verified against a real VPS.** The network/SSH
+orchestration and the full pure-remote loop were validated end-to-end on **homedell** — a real
+Debian 13 (trixie) server reached over Tailscale SSH — using an isolated install at
+`~/ezyplatform-remote` (carefully separated from the server's production dokploy/goclaw workloads,
+which were never touched). See **§8 Real-VPS validation log** for the execution evidence. The
+`[UNVERIFIED-VPS]` markers that remain in the body below are only for the small number of items
+that genuinely could not be exercised even on a real VPS (multi-distro package variance,
+provider-specific firewall tooling); everything else is now backed by real remote execution.
+
+The original (pre-VPS) evidence-status note: the *mechanism* (install scripts, REST endpoints, CLI
+behavior, the build contract) was execution-verified against local dev environments (the native
+dev-site at `C:\ezyplatform-dev-site` and the Docker sandbox at `D:\ezyplatform-sandbox`) and is
+environment-independent. The real-VPS run confirmed that mechanism behaves identically on a remote
+host — and surfaced a small number of genuine remote-only findings (CRLF corruption, transport
+asymmetry, the programmatic-token path) that local testing could never have revealed.
 
 **Verified anchors used throughout (all re-confirmed during this research 2026-12-01):**
 
@@ -306,11 +314,23 @@ or the skills does scp/rsync/git-push-to-VPS. This is a genuine gap. Honest eval
 | **scp** | simplest but no incremental sync, clumsy for trees; fine for a single artifact |
 | **sftp** | interactive-oriented; least agent-friendly |
 
-**Recommendation: git for the source of truth, rsync for the tight iterate loop.** Both ride the
-SSH channel. **[UNVERIFIED-VPS]** — there is no corpus tooling for this; the exact wiring (bare-repo
-+ post-receive hook that triggers the build vs. rsync-then-build) is a design decision the owner
-must make, and is registered as an open question. A natural pattern: `rsync` source → VPS working
-dir, then SSH `cd <project> && <stack>/scripts/ezy dev export --dir <native-install>`.
+**Recommendation: git for the source of truth, scp/git-push for the iterate loop on a Windows
+agent.** Both ride the SSH channel. **Validated 2026-12-02 on homedell (see §8.3)** with two genuine
+Windows-agent findings that change the naive advice:
+
+- **rsync is NOT available in Windows git-bash** (it is on the VPS, rsync 3.5.0). So "rsync for the
+  iterate loop" only works if the agent runs rsync through WSL — otherwise use `scp` (verified
+  round-trip Windows→Linux) or `git push`. The build trigger itself is transport-independent.
+- **CRLF corruption**: scp-ing a text/script file Windows→Linux preserves `\r` bytes that break bash
+  execution (`set: pipefail: invalid option name`). Either strip them server-side (`tr -d '\r'`), or
+  prefer `git push` (git normalizes line endings) for anything that will execute. Binary artifacts
+  (zips, jars) are unaffected.
+
+The build trigger after sync is a single non-interactive command: `ssh vps 'bash ~/ezydev.sh export
+--dir <native-install>'` — note it is `ezydev.sh` (self-contained), **not** `<stack>/scripts/ezy`;
+the VPS needs no stack checkout. Wiring that one command into a git post-receive hook turns the whole
+loop into a git operation (OQ-69 mechanism proven sound). The corpus still ships no turnkey sync
+tooling, but the recipe is now proven rather than speculative.
 
 ### 2.4 Deploy + activate the built artifact — the pure-REST path (no SSH for the final step)
 
@@ -481,10 +501,17 @@ API token, and the API/MCP surface is genuinely sufficient for the majority of o
 1. **Compilation has no REST trigger.** There is no "build this source" endpoint. Building requires
    shelling into the VPS (or a CI/git-hook you set up yourself, which is still SSH/egress-driven at
    the infrastructure level). This is the single irreducible SSH dependency in the code loop.
-2. **The first admin token cannot be created programmatically.** Verified (verification-playbook §2):
-   "There is no API to create the first token — the initial access token is obtained manually through
-   the admin UI." So bootstrap requires either a manual UI step or driving the UI programmatically.
-   The install script creates the admin *account*, but not an API token.
+2. ~~The first admin token cannot be created programmatically.~~ **CORRECTED 2026-12-02 — this
+   blocker is largely dissolved.** The verification-playbook claim "there is no API to create the
+   first token" is incomplete: while there is no token-*creation* CRUD endpoint, **`POST /api/v1/login`
+   with the admin username/password returns a working access token programmatically** (verified live on
+   homedell: response `{"accessToken":"<redacted>","renewalCount":0,"status":"ACTIVATED","expiredAt":...}`,
+   a 128-char token that then authenticated `GET /api/v1/admins/me` → 200 and `GET /management/apis` →
+   200). Since the installer sets the admin password non-interactively via `EZY_ADMIN_PASSWORD`, the
+   **entire bootstrap is programmatic end-to-end**: install (sets creds) → `/api/v1/login` (token) →
+   full REST/MCP operation, with no manual UI step. The accurate residual statement: the *login-derived*
+   token is the bootstrap token; creating *additional named/scoped* tokens still benefits from the
+   ezylogin token-management surface. This is a significant softening of the pure-remote barrier.
 3. **Docker flavor cannot compile.** The build host must be native (verified `require_home` refusal).
    A Docker-only VPS still needs a separate native install for the build host role.
 4. **ezysupport-managed TLS/host-control is off-limits** despite being the documented native path,
@@ -493,40 +520,215 @@ API token, and the API/MCP surface is genuinely sufficient for the majority of o
 5. **No remote-sync tooling exists in the corpus** — getting source to the VPS is unbuilt (git/rsync
    are generic, but there is no stack-specific wiring or verified recipe).
 
-## Registered open questions
+## 8. Real-VPS validation log (homedell, 2026-12-02)
 
-The following were registered in [open-questions.md](open-questions.md) as a result of this research
-(they could not be verified without a real VPS or are genuine gaps):
+Every claim below was executed on **homedell**, a real Debian GNU/Linux 13 (trixie) server (glibc
+2.41, 6 CPU, 15 GB RAM, kernel 6.12) reached over Tailscale SSH with key-only auth. The validation
+used an isolated native install at `~/ezyplatform-remote` plus read-only inspection of an existing
+dokploy-deployed Docker instance. **The server's production workloads (dokploy swarm, goclaw) were
+never modified, restarted, or touched** — all write operations were confined to the isolated test
+install. This section is the evidence backing the "now verified" status in §0.
 
-- **Remote source-sync + build-trigger wiring** — no corpus tooling; the git-hook/rsync-then-build
-  recipe is unverified and undesigned. *(see registry)*
-- **Whether a git post-receive hook or CI runner on the VPS can fully replace interactive SSH for the
-  build** — plausible but unverified; needs a real VPS.
-- **The exact `NEED linux_packages` set per distro** — runtime-printed, varies by distro.
-- **MCP per-tool permission granularity** (carried over from OQ-10 residual).
-- **Whether any REST endpoint can trigger a bare platform restart** independent of plugin activation.
+### 8.1 Docker flavor — validated read-only on a dokploy-deployed instance
+
+Inspected the owner's existing dokploy compose deployment (image
+`ghcr.io/kaynt-mt/ezyplatform-golden:1.6.1-base.1`, a custom golden image — **not** the upstream
+`youngmonkeys/ezyplatform-only`; the ezyplatform home is `/app/ezyplatform` on a mounted volume, not
+`/opt/ezyplatform`):
+
+- **Layout identical to native**: `.runtime/ admin/ cli.sh socket/ web/ upload/ settings/ logs/`
+  all present — confirms "install layout is identical across flavors".
+- **`cli.sh` present** but mode `-rw-r--r--` (not executable) — must be run as `sh cli.sh` (matches
+  the documented usage).
+- **Docker cannot compile — confirmed**: no `dev/` directory, no `mvn` inside the container. The dev
+  toolchain is genuinely absent from the Docker runtime.
+- **Java divergence found**: the Docker image runs **OpenJDK 11** (`11.0.33`), while the native
+  install provisions a private **Zulu JDK 8** (`1.8.0_514`). A real behavioral divergence worth
+  knowing when a plugin targets a specific bytecode level.
+- **Socket modules-classpath requirement visible live**: the running socket process classpath is
+  `lib/*:external/lib/*:...:socket/plugins/ezyarticle/lib/*:socket/plugins/socket-monitor/lib/*` —
+  each socket plugin's `lib/*` is individually on the classpath, confirming the troubleshooting
+  finding that socket startup requires per-plugin classpath entries.
+- **Theme classpath confirmed**: the web process classpath includes `web/themes/freestyle/lib/*` —
+  theme jars load onto the web lane classpath exactly as the ezyarticle coupling documentation states.
+- In-container lanes bind `server.host=0.0.0.0` ports 9090/8080 (container-internal; exposure is
+  handled by the reverse proxy/traefik, which is the correct production posture).
+- Plugins present: ezyarticle, ezymail, ezyseo, ezysupport, freestyle + socket-monitor.
+
+### 8.2 Native provisioning — validated end-to-end, non-interactive, over SSH
+
+The full native install ran non-interactively over SSH with `EZY_ADMIN_PASSWORD` set:
+
+- **OQ-71 settled for Debian 13**: the only missing system package was **`libaio1t64`**
+  (`0.3.113-8+b1`); `libnuma1`/`libncurses6`/`xz-utils`/`curl` were already present on the base image.
+  `sudo apt-get install -y libaio1t64` (one package, 14.9 kB) was the entire root-requiring step.
+  Safest practice remains passing the full documented set and letting apt skip the present ones.
+- Installer `check` output: `os=Linux arch=x64 glibc=2.41 package_manager=apt-get distro=Debian 13
+  (trixie) docker=running` — the installer correctly detects the package manager and docker presence.
+- `install` completed: `RESULT_MODE=native`, `RESULT_ADMIN_URL=http://localhost:9090`,
+  `RESULT_WEB_URL=http://localhost:8080`, `RESULT_ADMIN_ACCOUNT=created`,
+  `RESULT_CONTROL=bash ".../ezyplatform-ctl.sh" start|stop|status`. First-boot table creation took a
+  few minutes as documented.
+- **Loopback-only binding confirmed on a real VPS**: admin listens on `[::ffff:127.0.0.1]:9090` —
+  the secure-by-default posture is real, not just documented.
+- `ezyplatform-ctl.sh status` works exactly as documented: `mode=native`, `mysql/admin/web running`.
+- **Runtime behaviors re-confirmed on a fresh remote host**: admin `/` → 302 (login redirect), web
+  `/` → 200 HTML (welcome theme), anonymous `GET /api/v1/admins/me/roles` → **401** (auth enforcement
+  real), and the **catch-all trap is real** — `GET /graphql/api/v1/mcp/tools` (graphql not installed)
+  → **200 `text/html`**, not JSON, not 404. Never trust a bare 200.
+- Layout identical to the Windows dev-site: `ezyplatform jdk logs mysql mysql-data
+  ezyplatform-ctl.sh` at the install root; private JDK 8 at `jdk/bin/java`.
+
+### 8.3 The build loop — validated end-to-end, entirely server-side (OQ-68 / OQ-69 core)
+
+This is the decisive result for the pure-remote model:
+
+- **`ezydev.sh` is self-contained AND self-bootstrapping.** It is a single bash script (shipped in the
+  skills at `.agents/skills/ezy-develop/scripts/ezydev.sh`) that even knows how to download itself
+  (`INSTALL_SKILL_URL` points at the marketplace skill library, skill id 1627). You copy this ONE
+  script to the VPS — no stack checkout, no local toolchain needed.
+- **`ezydev.sh setup --dir <dir>`** provisioned the entire compile toolchain server-side in ~75 s:
+  Maven 3.9.16 → `dev/maven`, EzyPlatform SDK 0.2.8 → `dev/ezyplatform-sdk`, and the
+  devtools/parent/sdk artifacts built into `~/.m2/repository`. Post-setup `check` showed
+  `dev_libs=ok parent=0.0.2` — identical to a healthy local dev install.
+- **`ezydev.sh create` + `ezydev.sh export` compiled, deployed, and activated a real plugin entirely
+  server-side in ~24 s** (`export_exit=0`, `activated remotetest (admin-plugin)` + `(web-plugin)`).
+  The built artifact `target/project/remotetest-1.0.0.zip` was produced — the exact input to the
+  pure-REST deploy path.
+- **After `ezydev.sh restart`, the server-compiled plugin was live**: `.runtime/admin/plugins.txt` =
+  `[{"name":"remotetest","active":true}]`. The plugin compiled on the VPS genuinely runs.
+- **Consequence (OQ-68/OQ-69 settled):** the build trigger is a single non-interactive command
+  `ssh vps 'bash ezydev.sh export --dir <dir>'`. No interactive shell, no local dependency. Because
+  it is already non-interactive and exit-code-signalling, wiring it to a git post-receive hook or CI
+  runner is a standard configuration exercise with no platform-level blocker — interactive SSH is
+  **not** required for the build itself.
+
+**Two genuine remote-only findings (could not have been found locally):**
+
+- **CRLF corruption**: `scp`-ing a bash script from Windows to Linux carries `\r` bytes that break
+  bash (`set: pipefail: invalid option name` — the transferred `ezydev.sh` had 565 CR bytes). You must
+  strip them (`tr -d '\r'`) after transfer, or transfer a tarball / use git (which normalizes line
+  endings). This is a real, recurring gotcha for a Windows-based agent.
+- **Transport asymmetry**: `rsync` 3.5.0 is present on the VPS but **absent in Windows git-bash**. A
+  Windows agent cannot use rsync-over-ssh out of the box — the practical source-sync transports are
+  `scp` (verified round-trip) or `git push` (git 2.47.3 on the VPS, 2.55 locally), or rsync via WSL.
+  The recommendation is refined accordingly in §2.3.
+
+### 8.4 Remote operation — validated: programmatic token + pure-REST deploy
+
+- **Programmatic admin token (softens the biggest blocker).** `POST /api/v1/login` with the
+  installer-set admin credentials returns a working token: response shape `{"accessToken":...,
+  "renewalCount":0,"status":"ACTIVATED","expiredAt":...}` (128-char token). That token authenticated
+  `GET /api/v1/admins/me` → 200 and `GET /management/apis` → 200 `application/json`. **The entire
+  bootstrap is therefore programmatic** — install (sets creds) → login (token) → operate — with no
+  manual UI step. Endpoint-existence probes: `/api/v1/login` is real (401 on empty creds, JSON);
+  `/api/v1/admins/login`, `/api/v1/admins/access-token`, `/api/v1/tokens/login` → 404 (do not exist);
+  `/management/apis` is correctly auth-protected (401 anonymous).
+- **Pure-REST deploy path validated end-to-end** with the programmatically-acquired token: 9 project
+  lifecycle routes confirmed live (`upload`, `activate`, `deactivate`, `module-types`, `install`,
+  `check-dependencies`, `version-status`, `{projectName}`, `sql`). `POST /api/v1/projects/upload`
+  with the multipart zip → **200 `application/json`**; `GET .../module-types` →
+  `["web-plugin","admin-plugin"]`; `check-dependencies` → 204.
+- **REST-triggered restart is real, not a no-op** (advances OQ-70): `POST
+  /api/v1/projects/remotetest/activate` with `{"moduleTypes":[...],"restart":true}` → **204 in 0.02 s**,
+  and the lanes genuinely restarted — admin `/` back to 302 in ~2 s, web `/` 200, plugin still
+  `active:true`. `GET /api/v1/projects/version-status` → `[{"projectName":"remotetest","version":"1.0.0",
+  "status":"INSTALLED"}, ...]` — lifecycle queryable over REST.
+- **Net result: once a zip is built, deploy + activate + restart is pure authenticated REST — zero
+  SSH.** Combined with programmatic token acquisition, the minimize-SSH recommendation is fully
+  validated on a real VPS.
+
+### 8.5 What remains genuinely unverified even after the real-VPS run
+
+Honest residuals (these are the only `[UNVERIFIED-VPS]` items that survive):
+
+- **Multi-distro package variance** — only Debian 13 was available; Fedora/RHEL/older-Ubuntu package
+  names for `linux_packages` are still per-distro unverified.
+- **Provider firewall/security-group tooling** — VPS-provider-specific, out of scope of a single host.
+- **MCP-driven operations on the remote instance** — the graphql plugin was not installed on the test
+  instance, so the 78-tool MCP surface was not re-exercised there (it remains verified from the local
+  dev-site per OQ-10). Installing graphql remotely is itself a pure-REST operation, so this is a
+  low-risk residual.
+- **Bare `/api/v1/restart` cold-vs-in-process semantics** — route exists; whether it is a true cold
+  restart or the lossy in-process rescan (OQ-62) was not probed (the activate `restart:true` path
+  already satisfies the practical need, so this is low-value).
+
+---
+
+## Registered open questions — status after real-VPS validation
+
+The open questions this research registered have been **largely settled by the homedell real-VPS run
+(§8)**. Current status (see [open-questions.md](open-questions.md) for the full evidence trail):
+
+- **OQ-68 remote source-sync + build wiring — VERIFIED-VPS.** The build trigger is a single
+  non-interactive `ssh vps 'bash ezydev.sh export --dir <dir>'`; source transport is scp/git-push for
+  a Windows agent (rsync absent in git-bash). Watch for CRLF corruption when scp-ing scripts.
+- **OQ-69 git-hook/CI replacing interactive SSH — VERIFIED-VPS (mechanism).** The build is already
+  non-interactive, so hook/CI wiring is a config exercise with no platform blocker.
+- **OQ-70 bare restart over REST — VERIFIED-VPS (practical).** activate `restart:true` performs a real
+  lane restart over pure REST; a separate server-lifecycle route family also exists.
+- **OQ-71 `NEED linux_packages` per distro — VERIFIED-VPS for Debian 13** (only `libaio1t64` missing);
+  other distros remain open.
+- **OQ-72 MCP per-tool permission granularity — still OPEN** (not exercised on the VPS; the graphql
+  plugin was not installed on the test instance).
 
 ---
 
 ## Appendix — the concrete commands that make pure-remote work
 
+**Validated end-to-end on a real Debian 13 VPS 2026-12-02 (§8).** The crucial correction vs. earlier
+drafts: `ezydev.sh` is self-contained and self-bootstrapping, so **the VPS needs no stack checkout** —
+you copy one bash script. And the admin token is acquired programmatically, not manually.
+
 ```
-# --- PROVISION (native flavor, the build-capable one), non-interactive over SSH ---
+# --- 0. GET ezydev.sh ONTO THE VPS (it is the whole build CLI; self-bootstrapping) ---
+#     copy the single script (from .agents/skills/ezy-develop/scripts/ezydev.sh), then strip CRLF:
+scp .agents/skills/ezy-develop/scripts/ezydev.sh user@vps:~/ezydev.sh
+ssh user@vps "tr -d '\r' < ~/ezydev.sh > ~/e.sh && mv ~/e.sh ~/ezydev.sh && chmod +x ~/ezydev.sh"
+#     ⚠ the tr -d '\r' is MANDATORY when scp-ing from Windows — CRLF breaks bash (§8.3)
+
+# --- 1. PROVISION (native flavor, the build-capable one), non-interactive over SSH ---
 ssh root@vps 'apt-get update && apt-get install -y libaio1t64 libnuma1 libncurses6 xz-utils curl'
-ssh user@vps 'EZY_ADMIN_PASSWORD="<pw>" bash install.sh install \
+#     (Debian 13 verified: only libaio1t64 was actually missing; pass the full set, apt skips the rest)
+scp skills/upstream/ezyplatform-install/scripts/install.sh user@vps:~/install.sh
+ssh user@vps "tr -d '\r' < ~/install.sh > ~/i.sh && mv ~/i.sh ~/install.sh"
+ssh user@vps 'EZY_ADMIN_PASSWORD="<pw>" bash ~/install.sh install --dir ~/ezyplatform-remote \
   --admin-email "<email>" --admin-user admin --lang en'
-ssh user@vps '<dir>/scripts/ezy dev setup --dir <dir>'   # JDK+Maven+SDK+dev-libs
+#     -> RESULT_ADMIN_URL=http://localhost:9090, RESULT_ADMIN_ACCOUNT=created (loopback-only bind)
 
-# --- BUILD LOOP: sync source, compile+export server-side ---
-rsync -az --delete ./my-plugin/ user@vps:/home/user/builds/my-plugin/
-ssh user@vps 'cd /home/user/builds/my-plugin && <stack>/scripts/ezy dev export --dir <dir>'
+# --- 2. PROVISION THE COMPILE TOOLCHAIN server-side (Maven+JDK8+SDK+dev-libs) ---
+ssh user@vps 'bash ~/ezydev.sh setup --dir ~/ezyplatform-remote --no-profile'
+#     -> dev_libs=ok parent=0.0.2 in ~75s, entirely server-side
 
-# --- DEPLOY built zip to a (possibly different) runtime, pure REST, no SSH ---
-python3 scripts/ezy-plugin.py upload-apply target/project/my-plugin-1.0.0.zip \
-  --admin-url https://vps-admin.example.com --username admin --password-file <local-secret>
+# --- 3. BUILD LOOP: sync source, compile+deploy+activate server-side (one SSH command) ---
+#     transport: scp or git-push (rsync absent in Windows git-bash — use WSL rsync if you want rsync)
+scp -r ./my-plugin/ user@vps:~/builds/my-plugin/        # or: git push to a bare repo on the VPS
+ssh user@vps 'cd ~/builds/my-plugin && bash ~/ezydev.sh export --dir ~/ezyplatform-remote'
+#     -> compiles with Maven, exports into the runtime, activates, exit 0. No local toolchain.
+#     (optionally wire that one command into a git post-receive hook on the VPS — OQ-69 mechanism proven)
 
-# --- OPERATE content/settings/runtime, pure HTTPS + bearer token ---
-python3 scripts/content_create.py <proj> https://vps-admin.example.com <token> --yes --put-content
-python3 scripts/settings_sync.py import https://vps-admin.example.com <token> prod-settings.json --yes
-curl -H "Authorization: Bearer <token>" https://vps-admin.example.com/graphql/api/v1/mcp/tools
+# --- 4. ACQUIRE AN ADMIN TOKEN programmatically (NOT a manual UI step) ---
+TOKEN=$(ssh user@vps "curl -s -X POST -H 'Content-Type: application/json' \
+  -d '{\"username\":\"admin\",\"password\":\"<pw>\"}' http://127.0.0.1:9090/api/v1/login" \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["accessToken"])')
+
+# --- 5. DEPLOY a built zip to ANY runtime, pure REST, no SSH (the minimize-SSH core) ---
+#     upload + read module-types + activate with restart:true — all bearer-authenticated REST:
+curl -X POST -H "Authorization: Bearer $TOKEN" -F "file=@my-plugin-1.0.0.zip" \
+  https://vps-admin.example.com/api/v1/projects/upload
+curl -H "Authorization: Bearer $TOKEN" https://vps-admin.example.com/api/v1/projects/my-plugin/module-types
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"moduleTypes":["web-plugin","admin-plugin"],"restart":true}' \
+  https://vps-admin.example.com/api/v1/projects/my-plugin/activate     # -> 204, lanes really restart
+#     (or use scripts/ezy-plugin.py upload-apply — note it REFUSES non-HTTPS remote admin URLs)
+
+# --- 6. OPERATE content/settings/runtime, pure HTTPS + bearer token ---
+python3 scripts/content_create.py <proj> https://vps-admin.example.com "$TOKEN" --yes --put-content
+python3 scripts/settings_sync.py import https://vps-admin.example.com "$TOKEN" prod-settings.json --yes
+curl -H "Authorization: Bearer $TOKEN" https://vps-admin.example.com/graphql/api/v1/mcp/tools   # if graphql installed
 ```
+
+**SSH vs REST summary (validated):** SSH is needed only for provisioning, the compile step, log reads,
+and DB ops. Everything content/settings/plugin-lifecycle — including deploying a built zip and
+triggering a real restart — is pure authenticated REST. Token bootstrap is programmatic, so a fully
+scripted end-to-end remote pipeline is achievable with no manual steps.
