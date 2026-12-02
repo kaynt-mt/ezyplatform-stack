@@ -1,5 +1,19 @@
 # Use-case integration references — how to build YOUR idea on EzyPlatform
 
+> **Foundation first.** Before these deep dives, read the maintainer's own reuse
+> guidance — it is the canonical quick answer and these documents assume it:
+> [`../../skills/upstream/ezy-develop/references/plugins.md`](../../skills/upstream/ezy-develop/references/plugins.md)
+> maps business-need → plugin → tables-to-reuse and even works through examples that
+> overlap these archetypes directly (a spa booking, courses, a job board — showing how
+> each composes from `ecommerce`/`ezyarticle`/`ezy_data_mappings` instead of new tables);
+> and [`../../skills/upstream/ezy-develop/SKILL.md`](../../skills/upstream/ezy-develop/SKILL.md)
+> step 6 is "look at what exists; do not invent tables or classes that already exist".
+> **These use-case documents are the deep, evidence-verified analysis layer on top of
+> that foundation** — they verify what each plugin mechanically gives you, expose the
+> limits and gaps the maintainer does not document, and cost the custom work honestly.
+> Use the maintainer's ladder for the first-cut mapping; use these for the real depth.
+> See [../../AGENTS.md](../../AGENTS.md) "leverage before research".
+
 **This is not a proposal of what to build.** This is reference material for when you
 (or your agent) already have an idea — a booking app, a course platform, a client
 portal, whatever — and need to answer: *"How do I build this on EzyPlatform? Which

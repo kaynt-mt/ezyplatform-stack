@@ -8,6 +8,18 @@ already exist. This document is the inventory of those surfaces — the reuse-fi
 reference. It exists because the platform's composable surface area is much
 larger than its documentation suggests.
 
+**Relationship to the official tooling (read first):** the reuse-first philosophy of this document
+is the same one the maintainer builds into its tooling. Before designing any integration, read the
+canonical reuse ladder in
+[`../skills/upstream/ezy-develop/references/plugins.md`](../skills/upstream/ezy-develop/references/plugins.md)
+(business-need → plugin → tables/services to reuse) and the build workflow in
+[`../skills/upstream/ezy-develop/SKILL.md`](../skills/upstream/ezy-develop/SKILL.md) — whose step 6 is
+literally "look at what exists; do not invent tables or classes that already exist", with the same
+ordering (plugin feature → core tables → plugin tables → new table). **This document is the
+evidence-verified, cross-cutting detail layer on top of that foundation** — it verifies which of those
+surfaces actually work and how, and maps the gaps the maintainer does not document. It does not replace
+the maintainer's reuse guidance; it assumes you have read it.
+
 **Relationship to other docs:**
 - [core-admin-api.md](core-admin-api.md) — the platform's **own** REST surface (297 core routes: identity, settings, media, project/plugin lifecycle, server control, introspection) independent of any plugin. Most platform-level remote operations run over this. Read it together with this doc.
 - [feature-matrix.md](feature-matrix.md) — the per-capability lookup across all deep-dived plugins (24+ as of 2026-11-30). This doc is the cross-cutting pattern layer; the matrix is the per-plugin index.

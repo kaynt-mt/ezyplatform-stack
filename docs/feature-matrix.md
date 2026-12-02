@@ -2,6 +2,17 @@
 
 Machine-readable capability index for consulting. Rows are capabilities; columns tell you which plugin provides it, whether it's dev-verified, how complete it is, and where the details live.
 
+> **Foundation first — read this before relying on the matrix.** The authoritative starting point for
+> "what exists to reuse" is the maintainer's own reuse ladder:
+> [`../skills/upstream/ezy-develop/references/plugins.md`](../skills/upstream/ezy-develop/references/plugins.md)
+> (business-need → plugin → tables-to-reuse, plus the core tables/services like `ezy_settings`,
+> `ezy_data_mappings`, `ezy_medias`). That is Young Monkeys' canonical answer to "is there already a
+> plugin/table for this". **This matrix does not replace it — it is the evidence-verified completeness
+> layer on top.** The maintainer's table says *what to reach for*; this matrix says *whether it actually
+> works, how completely, and with what caveats* — verified with the status discipline below. Start from
+> the maintainer's reuse ladder, then use this matrix to check verified depth before you commit to
+> reusing or building. See [AGENTS.md](../AGENTS.md) "leverage before research".
+
 **How to read:**
 - **Status** — the verification level of the *capability claim*, per the verification-playbook honesty discipline: `✅ dev-verified` · `🫙 artifact+` (strong artifact evidence plus partial runtime evidence) · `🫙 artifact` (bytecode/class evidence only) · `❌ absent` · `❓ unknown` (in [open-questions](open-questions.md)). **`✅` cells always carry a qualifier** — read it: `✅ live-probed` means observed running end-to-end on the sandbox, but `✅ routes` means only route-registration evidence and `✅ schema` means only schema evidence (neither is observed behavior). The qualifier is the honest signal.
 - **Completeness** — `full` (production-ready as-is) / `partial` (meaningful pieces missing or requiring caveated setup) / `config` (capability is configuration of existing machinery, not code) / `build` (requires custom development)
