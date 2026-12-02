@@ -1,5 +1,15 @@
 # Working with EzyPlatform Core
 
+## The first rule — leverage before research, always
+
+**Before researching, building, or answering anything about EzyPlatform, check what the maintainer already made.** This repository exists to help someone build on EzyPlatform *by reusing what already exists*, so the worst failure is rebuilding or re-explaining what the official tooling already covers. Apply this order:
+
+1. **The official `ezy` CLI and the `ezy-*` / `ezyplatform-*` skills** (in [`skills/upstream/`](skills/upstream/), mirrored to `.agents/skills/`). These are Young Monkeys' / CPPAI's canonical, verified tooling: `ezy-guide` is the signpost, `ezy-develop`/`ezyplatform-develop` build themes+plugins, `ezyplatform-install` installs, `ezyplatform-vps` operates a site on a VPS, `ezy-new`/`ezy-sync`/`ezy-author`/`ezy-publish`/`ezy-media`/`ezy-i18n`/`ezy-mail`/`ezy-verify` manage site content, `ezyplatform-vibe-game` builds games. **If a skill covers the task, use it — do not write your own mechanism.**
+2. **The maintainer's verified references** — especially [`skills/upstream/ezy-guide/references/platform-gotchas.md`](skills/upstream/ezy-guide/references/platform-gotchas.md) (verified live server behavior, incl. several traps this corpus also found independently) and [`.../api-endpoints.md`](skills/upstream/ezy-guide/references/api-endpoints.md) (the canonical endpoint inventory). Read these *before* probing or decompiling.
+3. **Then — and only then — this corpus's `docs/`** for what the official tooling does *not* cover: the evidence-verification layer, gap analysis, paid-plugin deep-dives, real-VPS validation, and the open-questions registry.
+
+**What this corpus is for:** the official skills tell you *how to use* the platform; this corpus verifies *what it actually does* (with evidence), maps the gaps they don't document, and deep-dives what they don't cover. They are complementary layers — the official skill is the foundation, the corpus is the evidence/gap analysis on top. When they overlap, **the official skill is the starting point and the corpus only adds what it lacks** — never treat a corpus rediscovery of a documented behavior as a new finding.
+
 ## Read this first — routing by scenario
 
 Pick your scenario; it tells you which docs to read **before** doing anything else. The knowledge base is evidence-disciplined: verified claims carry evidence, unverified behavior lives in [docs/open-questions.md](docs/open-questions.md) — never guess what the platform does.
