@@ -307,9 +307,10 @@ interaction, SMS as the universal-but-expensive fallback (650-900đ).
 5. Retention/win-back/birthday campaigns: ezymarketing workflows (L2) — this is
    its proper use, loosely coupled to booking state.
 
-**The ezymail silent-failure trap applies to everything**: a booking system whose
-confirmation emails silently don't send is indistinguishable from a broken booking
-system. Delivery monitoring is launch-blocking.
+**The ezymail silent-failure trap applies to everything** (documented as the maintainer's
+gotcha #16 — empty SMTP host after install, every mail lands `SEND_ERROR` with no visible
+alert): a booking system whose confirmation emails silently don't send is indistinguishable
+from a broken booking system. Delivery monitoring is launch-blocking.
 
 ---
 

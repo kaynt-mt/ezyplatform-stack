@@ -55,11 +55,20 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 ---
 
-## The catch-all mystery — RESOLVED (2026-12-01, dev-verified)
+## The catch-all behavior — attribution and the root-cause mechanism
 
-**The single most important operational fact about ezyarticle.** Probing `/posts`, `/blog`, `/news`, `/api/v1/posts` on a fresh install returns a ~5000-byte themed HTML shell with `<title>Not found</title>` and HTTP **200** — not content, and not a 404. This is the platform's catch-all page renderer, and it is a **trap for naive probing** (HTTP 200 + HTML can look like success).
+> **Attribution (corrected 2026-12-02).** The *generic* catch-all behavior — a removed/unmatched page's
+> URL renders the theme's "not found" page with HTTP **200**, not a 404, so HTTP 200 + HTML can look
+> like success — was **documented first by the maintainer** as **gotcha #14** in
+> [`../../../skills/upstream/ezy-guide/references/platform-gotchas.md`](../../../skills/upstream/ezy-guide/references/platform-gotchas.md)
+> (verified on payfs.vn, 2026-10-11), and is reinforced in the `ezyplatform-vps` and `ezy-publish`
+> skills. **This corpus did not discover that trap; it is the maintainer's.** What follows is the
+> corpus's genuine addition, which the maintainer does *not* document: **why** content routes are
+> absent in the first place on a stock install (the theme-coupling root cause), verified here. The
+> heading previously called this a "mystery — RESOLVED", conflating the maintainer's generic trap
+> with the corpus's mechanism; that framing was wrong and is corrected here.
 
-**Root cause — it is the theme, not the plugin, not content absence, not the scan defect.** Established by controlled bidirectional experiment on the dev runtime:
+**The corpus's actual contribution — the root cause of the missing content routes.** Probing `/posts`, `/blog`, `/news`, `/api/v1/posts` on a fresh install returns a ~5000-byte themed HTML shell with `<title>Not found</title>` and HTTP **200** — not content, and not a 404 (this is the maintainer's catch-all, gotcha #14). The non-obvious question the maintainer does not answer is *why those routes are missing at all*: it is the theme, not the plugin, not content absence, not the scan defect. Established by controlled bidirectional experiment on the dev runtime:
 
 | State | `/posts` probe | ezyarticle web routes registered | startup warning |
 |---|---|---|---|
