@@ -5,6 +5,8 @@
     "agents-plugins": "23b0afeb6daa4b35880bcc61f72359d1b4e8fc68"
   },
   "skill_library": {
+    "1676": ["ezyplatform-vps", "e79c70cbfaf063ba3eb7d8cc6e655151b7a30c59a64332ca3325f473ba600bbc"],
+    "1669": ["ezyplatform-vibe-game", "03d90570d98a924edff60148d3a217474a12458a23823dcfad7fdf3c7e7aee83"],
     "1652": ["ezyplatform-landing-page", "5baf874dfa96a53fac85fbeae924f963ba43d9a44a62debe2386d3c58416e55f"],
     "1650": ["ezyplatform-market-submit", "26d8867161cf419bf030734a8ebdabe14b0da23ca83e1f0e6f20af55ed7c9895"],
     "1649": ["ezyplatform-publish-skill", "2ccb02e6577aca52ccbcbe9b911d41f7904c7a7ff8365fd4962ebfc6634a4bb3"],
