@@ -1,9 +1,19 @@
 # Reference plugin build — the complete, verified end-to-end worked example
 
-This is the **missing tutor** for Java plugin development: a complete, follow-along, version-current
-worked example of taking a plugin from an empty folder to a deployed, behaviorally-verified artifact on
-the pinned stack version (core **1.6.1**). Every command below was actually executed and every claim is
-backed by observed output on **2026-12-01**.
+> **Foundation first (corrected 2026-12-02).** The canonical workflow for building an EzyPlatform
+> plugin is the maintainer's own [`ezy-develop`](../../skills/upstream/ezy-develop/SKILL.md) skill —
+> it already documents the native-vs-Docker build wall, `ezydev setup`/`check`/`create`/`link`/`export`,
+> `find-class`/`decompile`, base-controller reuse, migration-once-per-filename, and checkstyle, for a
+> general audience. **This document does not replace that skill — read it first.** What the maintainer's
+> skill does *not* give you is a **verified, follow-along reproduction on the pinned version with the
+> actual output and the actual frictions hit**, and in particular the **Windows-specific friction
+> catalog** that the upstream workflow (written primarily for POSIX) does not warn about. That verified,
+> platform-specific delta is this document's real contribution — treat it as the evidence-backed
+> companion to `ezy-develop`, not as the primary tutor.
+
+This is a complete, follow-along, version-current worked example of taking a plugin from an empty
+folder to a deployed, behaviorally-verified artifact on the pinned stack version (core **1.6.1**). Every
+command below was actually executed and every claim is backed by observed output on **2026-12-01**.
 
 Unlike [plugins/pilot-verification.md](plugins/pilot-verification.md) — which is a *recipe* describing
 what to prove, with the probe's source absent and its evidence one version stale — this document is a

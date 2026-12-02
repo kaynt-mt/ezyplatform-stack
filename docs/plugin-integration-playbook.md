@@ -5,6 +5,19 @@ core services and existing plugins when you build your own plugin. It answers
 "which class do I extend, which service do I inject, which annotation do I use,
 and what's the catch?" — with real code patterns, not just lists of endpoints.
 
+> **Foundation first (noted 2026-12-02).** The structural patterns in this playbook (base controllers
+> to extend, the entity/repository/model/service/converter/request/response/validator layering,
+> interceptors, i18n, migrations, checkstyle) are **already documented in two authoritative places you
+> should read first**: (1) the generated project's own `AGENTS.md`/`SKILL.md` — the coding rules the SDK
+> scaffolds into every new project, which the maintainer's
+> [`ezy-develop`](../skills/upstream/ezy-develop/SKILL.md) step 4 tells you to read before writing code;
+> and (2) the official youngmonkeys.org guides. **This playbook is not a replacement for those** — much
+> of its skeleton is a re-organized restatement of them. Its genuine contribution is the **runtime-verified
+> caveat layer** the official sources do not give you: which of those patterns actually hold at runtime
+> and which bite (e.g. `@EzyTransactional` not rolling back, the notification no-idempotency verdict, the
+> `Reactive` shared-thread-pool starvation trap, cron Sunday-0/AND-semantics quirks). Read the generated
+> project's rules and the official guides for the patterns; use this playbook for the verified catches.
+
 Use it with:
 - [plugin-selection-guide.md](plugin-selection-guide.md) — **what** to reuse (which plugin)
 - [plugins/integration/identity.md](plugins/integration/identity.md) — deep-dive: EzyLogin + EzyAccount
