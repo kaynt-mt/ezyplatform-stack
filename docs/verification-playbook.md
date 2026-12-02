@@ -116,15 +116,36 @@ docker compose exec -T ezyplatform cat .runtime/web-plugins.txt 2>$null
 ## 2. Getting an admin access token (system-account pattern)
 
 Almost every admin API in every plugin is callable programmatically with
-`Authorization: Bearer <token>`. **There is no API to create the first token** —
-the initial access token is obtained manually through the admin UI, then used for
-everything else. This is deliberate platform design.
+`Authorization: Bearer <token>`. There are **two** ways to get a working admin token:
+
+- **Programmatic (verified 2026-12-02 on a real VPS / homedell):** `POST /api/v1/login`
+  with the admin username/password returns a ready-to-use access token —
+  response shape `{"accessToken":...,"renewalCount":0,"status":"ACTIVATED","expiredAt":...}`.
+  The token then authenticates `GET /api/v1/admins/me` (200) and `/management/apis` (200).
+  Because the installer sets the admin password non-interactively (`EZY_ADMIN_PASSWORD`),
+  this makes the **whole bootstrap scriptable with no manual UI step** — the correct pattern
+  for automation and pure-remote operation. (Note: `/api/v1/login` is the real endpoint;
+  `/api/v1/admins/login`, `/admins/access-token`, `/tokens/login` do **not** exist — probe
+  returns 404.) See [remote-development.md](remote-development.md) §8.4.
+- **Manual UI (the long-standing pattern):** reveal the token in the admin UI. Still the
+  simplest for a one-off local sandbox, and documented below. The older claim that "there is
+  no API to create the first token" is imprecise — there is no token-*creation CRUD* endpoint,
+  but `/api/v1/login` yields a token programmatically.
 
 ### One-time manual step (per sandbox rebuild)
 
 1. Open <http://127.0.0.1:19090/admins/me> and sign in as `admin`.
 2. Find **Access Token**, click to reveal it, confirm with the admin password.
 3. Store it in `D:\ezyplatform-sandbox\admin-token.txt` (outside git).
+
+### Programmatic token (no UI — correct for scripts/automation)
+
+```powershell
+# returns {"accessToken":"...","status":"ACTIVATED",...} — extract accessToken
+curl.exe -s -X POST -H "Content-Type: application/json" `
+  -d '{"username":"admin","password":"<admin-password>"}' `
+  http://127.0.0.1:19090/api/v1/login
+```
 
 ### Using the token
 
