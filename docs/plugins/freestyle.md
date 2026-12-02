@@ -1,52 +1,180 @@
-# freestyle
+# freestyle — the reference theme implementation
 
-The platform's general-purpose theme — what most EzyPlatform sites actually render with — plus per-page/per-post display settings management in the admin.
+The platform's general-purpose theme — what most EzyPlatform sites actually render with — plus
+per-page/per-post display settings in the admin. Freestyle is the **canonical reference for how
+platform themes work**: understanding freestyle is understanding the theme system itself. Custom
+themes should copy its architecture.
 
-- **Marketplace version on core 1.6.1:** `0.3.0` (admin-plugin + theme) · **Verified:** 2026-11-30 — activated as the sandbox's running theme (all web-lane probes in the program rendered through it). Dependency: ezyarticle.
-- **Method:** dev-first — freestyle has been the live rendering layer of every web probe in the verification program; artifact scan folded in.
+> **Foundation first (the leverage rule).** The *authoring* side of themes — how to write fragments,
+> light/dark tokens, server-rendered menus, language switching — is documented in the maintainer's
+> [`ezy-author`](../../skills/upstream/ezy-author/SKILL.md) skill and its
+> [`authoring-patterns.md`](../../skills/upstream/ezy-author/references/authoring-patterns.md) reference,
+> and the *build* workflow in [`ezy-develop`](../../skills/upstream/ezy-develop/SKILL.md). Read those
+> first for how to author and build a theme. **This document does not re-teach that.** Its contribution
+> is the verified *mechanism* layer the maintainer does not document: how a theme is actually packaged,
+> scanned, activated, and wired into rendering at runtime — the part you need when a theme fails to
+> load, when you integrate a plugin with it, or when you want to know what a theme can actually do.
+
+- **Marketplace version on core 1.6.1:** `0.3.0` (admin-plugin + theme) · **Verified:** 2026-11-30 —
+  activated as the sandbox's running theme (every web-lane probe in the program rendered through it).
+  Deepened 2026-12-02 from the dev-site artifact. Dependency: ezyarticle.
+- **Method:** dev-first — freestyle has been the live rendering layer of every web probe in the
+  verification program; artifact scan of the installed theme on the dev-site folded in.
 
 ---
 
-## Feature inventory
+## 1. How a theme is packaged — the two-jar split
+
+A theme is **not** just templates. On disk under `web/themes/<theme>/` it is:
+
+```
+freestyle/
+├── module.properties          # theme descriptor
+├── lib/
+│   ├── freestyle-sdk-0.3.0.jar     # the SHARED contract jar (8 classes)
+│   └── freestyle-theme-0.3.0.jar   # the theme implementation jar (48 classes)
+└── resources/
+    ├── templates/             # Thymeleaf: fragments/ + account/ + posts/ + pages/ + home-*.html …
+    ├── static/                # css/ + js/ + images/
+    └── messages/              # messages.properties + messages_vi + messages_ar …
+```
+
+**The `lib/` jar-layout is load-bearing and is the single most important operational fact about themes:**
+jars must sit **directly** under `web/themes/<theme>/lib`. If they end up one level too deep (a nested
+`lib/lib/` from a mis-extracted zip) the web lane boots *without error* but silently skips the theme's
+classes — and the symptom surfaces far away (ezyarticle pages failing to render because the
+theme-coupled beans were never created). This is the trap documented in
+[ezyarticle.md — the catch-all/root-cause mechanism](ezyarticle.md) and
+[troubleshooting.md](../troubleshooting.md). **Verified on the dev-site 2026-11-30.**
+
+### SDK jar vs theme jar — the separation of concerns
+
+| Jar | Classes | Holds |
+|---|---|---|
+| `freestyle-sdk` | 8 | the **shared contracts** other modules compile against: `FreestyleConstants`, `LayoutStyle`, `MenuPosition`, `AdditionalPostSettingsModel`, `FreestylePostService`, `FreestyleSettingService`, `PageFragmentConfig` |
+| `freestyle-theme` | 48 | the **implementation**: 15 controllers, 6 function-event handlers, converters, repos, services, validators, views |
+
+This split is the reuse contract: the **SDK jar is the stable surface** — a plugin or an admin module
+that wants to read freestyle's per-post settings or layout constants depends on the SDK jar, not on the
+theme internals. When you build a custom theme, replicate this: keep constants/models/services that
+others consume in a thin SDK artifact, keep controllers/views in the theme artifact.
+
+---
+
+## 2. How a theme renders — fragments, controllers, function handlers
+
+Freestyle renders through three cooperating mechanisms, all verified in the artifact:
+
+### Template fragments (the composition layer)
+`resources/templates/fragments/` holds the reusable page regions; page templates
+(`home-default.html`, `page.html`, `posts/`, `pages/`, `account/`, `orders/`) compose them. This is the
+platform's theme-fragment pattern — the same pattern the maintainer's `ezy-author` reference documents
+from the *authoring* side (`theme`/`header`/`footer` fragments with `head`/`content`/`foot` regions).
+Freestyle is the in-the-box exemplar of that pattern.
+
+### Web controllers (15 in the theme jar)
+The theme ships its own controllers — it is not passive HTML. Verified classes include
+`FreestyleHomeController` (the storefront entry `GET /`), `FreestylePageController`,
+`FreestylePostController`, `FreestylePostManagementController`, `FreestyleErrorController`. **The theme
+consumes content through its own API layer** rather than the page template pulling everything.
+
+### Function event handlers — the non-obvious extension point (6 verified)
+This is the part that makes themes *behavioral*, not just presentational. Freestyle registers
+template-callable functions through the platform's **event mechanism**. Verified handler classes:
+
+- `WebGetChildrenListBySlugSortByPriorityAscIdAscEzyFunctionEventHandler` — navigation hierarchies
+- `WebGetMostViewPostsByAuthorUserIdEzyFunctionEventHandler` + `...UserUuid...` — most-viewed-by-author
+- `WebGetPostTitleAndChildrenListByMenuNameEzyFunctionEventHandler` — menu-driven navigation
+- `WebRandomSameTermsPostsByPostIdEzyFunctionEventHandler` — related-posts logic (+ its `...SchemaFetcher`)
+
+**Why this matters for integration:** because these are *event handlers*, a plugin can register its own
+function handlers and augment what any freestyle-based theme can render **without touching the theme**.
+This is the cleanest plugin↔theme integration surface — and it is the same mechanism ezyarticle uses to
+couple itself to an aware theme (the root cause behind the catch-all behavior). If you build a custom
+theme, these handlers are how you expose related-posts / most-viewed / menu logic to templates.
+
+---
+
+## 3. Feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
 | Full-site theme rendering | ✅ live | every web probe of the program (18080) rendered through freestyle — posts, pages, account flows; zero Thymeleaf errors observed |
-| Theme fragments architecture | ✅ artifact | fragment-based composition: header/footer/post-menu/posts/comments fragments + account templates (register-success, reset-password) — the reference implementation of the platform's theme-fragment pattern |
+| Two-jar packaging (SDK + theme) | ✅ artifact | `freestyle-sdk-0.3.0.jar` (8 classes) + `freestyle-theme-0.3.0.jar` (48 classes) directly under `lib/` — **dev-site 2026-12-02** |
+| Fragment composition architecture | ✅ artifact | `templates/fragments/` + page templates (`home-default`, `page`, `posts`, `pages`, `account`, `orders`) — the reference fragment pattern |
 | **Per-page/per-post display settings** | ✅ routes | `PUT /freestyle/api/v1/pages/{pageId}/settings` + `PUT .../posts/{postId}/settings` + `PUT .../settings` — admin-controlled per-content display customization beyond global theme settings |
-| Content APIs for theme rendering | ✅ routes | `GET /freestyle/api/v1/posts/{slug}/children` `/shorted-posts` `/shorted-posts-by-ids` `/users/{uuid}/shorted-posts` — **the theme consumes content through its own API layer** — navigation hierarchies (children), list rendering (shorted = summary-shaped posts), author archives |
-| RTL support | ✅ artifact | `styles.rtl.css` — right-to-left language support ships in the theme |
-| **Theme function event handlers** | 🫙 artifact | `WebGetChildrenListBySlug...EzyFunctionEventHandler`, `WebGetMostViewPostsByAuthorUserId/UserUuid`, `WebGetPostTitleAndChildrenListByMenuName`, `WebRandomSameTermsPostsByPostId` — **the theme registers template-callable functions through the platform's event mechanism**: related-posts logic, most-viewed-by-author, menu-driven navigation — themes are not just HTML, they ship behavior |
+| Content APIs for theme rendering | ✅ routes | `GET /freestyle/api/v1/posts/{slug}/children` `/shorted-posts` `/shorted-posts-by-ids` `/users/{uuid}/shorted-posts` — navigation hierarchies, list rendering (shorted = summary-shaped), author archives |
+| **Theme function event handlers** | ✅ artifact | 6 verified `...EzyFunctionEventHandler` classes (related-posts, most-viewed-by-author, menu hierarchies) — themes ship behavior through the event mechanism |
+| RTL support | ✅ artifact | `styles.rtl.css` ships in the theme |
+| i18n bundles | ✅ artifact | `messages.properties` + `messages_vi` + `messages_ar` — the theme carries its own translatable strings |
 | Own data | ❌ none | zero tables — settings live in core stores; content is ezyarticle's |
 
-## Complete endpoint inventory
+---
 
-**Admin API (4):** `PUT /freestyle/api/v1/settings` · `PUT /freestyle/api/v1/pages/{pageId}/settings` · `PUT /freestyle/api/v1/posts/{postId}/settings` · admin settings page `GET /freestyle/settings`
+## 4. Complete endpoint inventory
 
-**Theme web APIs (5):** `GET /freestyle/api/v1/posts/{slug}/children` · `GET /freestyle/api/v1/shorted-posts` · `GET /freestyle/api/v1/shorted-posts-by-ids` · `GET /freestyle/api/v1/users/{uuid}/shorted-posts` · `GET /` (home controller — the storefront entry)
+**Admin API (4):** `PUT /freestyle/api/v1/settings` · `PUT /freestyle/api/v1/pages/{pageId}/settings` ·
+`PUT /freestyle/api/v1/posts/{postId}/settings` · admin settings page `GET /freestyle/settings`
 
-Plus template/static assets: ~15 templates, css ×3 (incl. RTL), js, images.
+**Theme web APIs (5):** `GET /freestyle/api/v1/posts/{slug}/children` ·
+`GET /freestyle/api/v1/shorted-posts` · `GET /freestyle/api/v1/shorted-posts-by-ids` ·
+`GET /freestyle/api/v1/users/{uuid}/shorted-posts` · `GET /` (home controller — the storefront entry)
 
-## Entity model
+Plus template/static assets: ~8 template areas, css ×3 (incl. RTL), js, images, i18n ×3 languages.
 
-No own tables — pure presentation layer. Configuration persists through core settings mechanisms; content lives in ezyarticle.
+---
 
-## Integration surfaces + composable behaviors
+## 5. Entity model
 
-- **The reference theme implementation** — understanding freestyle is understanding how platform themes work: fragments, function event handlers, per-content settings, API-backed rendering. Custom themes should copy this architecture (the ezy-author/ezy-develop skills build on these primitives).
-- **Theme function handlers are the non-obvious extension point**: template functions (most-viewed posts, related content, menu hierarchies) register as event handlers — meaning a plugin can augment what any freestyle-based theme can render without touching the theme.
-- Per-page/per-post settings APIs mean display customization is scriptable (bulk operations, migrations).
+No own tables — pure presentation layer. Configuration persists through core settings mechanisms
+(`AdditionalPostSettingsModel` in the SDK jar shapes the per-post settings payload); content lives in
+ezyarticle. This is why freestyle has zero migration surface of its own.
 
-## Known gaps
+---
 
-- The exact per-page/per-post settings schema (what's customizable) — unextracted ❓.
-- Menu/navigation management — where menus are defined (admin UI? content structure?) ❓.
-- RTL coverage completeness — which components actually flip ❓.
+## 6. Integration surfaces + composable behaviors
 
-## Evidence log — 2026-11-30
+- **The reference theme implementation** — copy this architecture for custom themes: fragment
+  composition, function event handlers, per-content settings, API-backed rendering, the SDK/theme jar
+  split. The maintainer's `ezy-author`/`ezy-develop` skills build on these primitives.
+- **Function event handlers are the cleanest plugin↔theme extension point** — register your own
+  `...EzyFunctionEventHandler` to expose new template-callable functions to any freestyle-based theme
+  without touching the theme's code.
+- **Per-page/per-post settings APIs mean display customization is scriptable** — bulk operations,
+  migrations, and per-content layout control can be driven through the REST surface.
+- **The SDK jar is the compile-time contract** — depend on `freestyle-sdk`, never on the theme jar's
+  internals.
 
-1. Live rendering: freestyle served every web-lane probe in the verification program without template errors.
-2. Route extraction: admin/theme API surface as listed.
-3. Artifact scan: 20/49 classes per lane, function event handlers, fragment architecture.
+---
+
+## 7. What the corpus verified that the maintainer does not document
+
+This is the value-add layer — the mechanism truths established by evidence, not in any maintainer skill:
+
+- **The `lib/` jar-layout trap and its silent-skip failure mode** — boots clean, fails far away.
+- **The scan/boot interaction** — the web lane's boot scan can miss theme classes in a way the admin
+  lane does not (see [troubleshooting.md](../troubleshooting.md) — cold-boot vs in-process divergence).
+- **Theme function handlers as the ezyarticle theme-coupling mechanism** — the reason ezyarticle needs
+  exactly one correctly-installed aware theme (see [ezyarticle.md](ezyarticle.md)).
+
+---
+
+## 8. Known gaps
+
+- The exact per-page/per-post settings schema (`AdditionalPostSettingsModel` fields — what's
+  customizable) — class confirmed present in SDK jar, fields unextracted ❓.
+- Menu/navigation management — where menus are defined and how `menuId` links (see maintainer gotcha
+  #6) — partially documented upstream, the freestyle-specific wiring unextracted ❓.
+- RTL coverage completeness — `styles.rtl.css` exists; which components actually flip unverified ❓.
+- The full list of template-callable function *names* the 6 handlers expose (the strings templates use
+  in `ezyfunctions.call(...)`) — unextracted ❓.
+
+## Evidence log
+
+- **2026-11-30** — live rendering: freestyle served every web-lane probe without template errors; route
+  extraction of the admin/theme API surface.
+- **2026-12-02** — dev-site artifact scan: two-jar `lib/` layout confirmed; SDK jar 8 classes /
+  theme jar 48 classes; 6 function-event handler classes named; 15 controllers; templates/static/messages
+  structure enumerated; i18n ×3 confirmed.
 
 [Back to the plugin index](README.md)
