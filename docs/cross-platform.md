@@ -14,6 +14,7 @@ The operational entry points are POSIX bash scripts in `scripts/`:
 | `parity.sh` | Compare a cloud checkout against a local checkout (commit, image, plugins, schema, ports) |
 | `sync-agent-skills.sh` | Sync the AgentKit/Ezy skill set (licensed AgentKit when `AGENTKIT_API_KEY` is set) |
 | `rollback-1.6.1.sh` | Roll back from 1.6.1 to the verified 1.6.0 checkpoint (dry-run by default) |
+| `ezy` | Run the pinned ezy CLI (no `.sh` suffix; bash script, Windows wrappers `ezy.ps1`/`ezy.bat`) |
 
 These scripts orchestrate `docker`, `docker compose`, `python3`, and `curl`, and they assume a POSIX userland (bash parameter expansion, heredocs, POSIX file locks in the Python helpers). They are the single source of truth for every operating system — they are **not** duplicated per platform.
 
@@ -42,6 +43,7 @@ scripts\up.bat                    # cmd.exe
 .\scripts\parity.ps1 --cloud C:\cloud --local C:\ezy-stack-local
 .\scripts\sync-agent-skills.ps1
 .\scripts\rollback-1.6.1.ps1 --execute --both
+.\scripts\ezy.ps1 --version
 ```
 
 The wrappers forward **every argument and environment variable unchanged** into the corresponding `.sh` script, then propagate the exit code. They are thin shims over two shared helpers:

@@ -2,7 +2,7 @@
 
 A shared foundation for developing multiple EzyPlatform apps, not a landing page app. The stack includes EzyPlatform **1.6.1**, EzyArticle **1.5.8** already active, Java 11 in the container, and MySQL 8.0. The runtime builds from CPPAI's Dockerfile; the ezy CLI, CPPAI agent plugin repository, and Young Monkeys public skill packages are pinned in `upstream.lock.json`.
 
-**Cloning or forking this stack for yourself?** Start with the [Getting started guide](docs/getting-started.md) — it covers what to change for your own accounts and the shortest correct path for both local development and Dokploy deployment. For everything else, the **[documentation index](docs/README.md)** is the map to all guides, the plugin knowledge base, troubleshooting, backup/restore, and development workflows.
+**Cloning or forking this stack for yourself?** Start with the [Getting started guide](docs/getting-started.md) — it covers what to change for your own accounts and the shortest correct path for both local development and Dokploy deployment. **Setting EzyPlatform up for the first time and not sure which install path is yours** (docker vs native, local vs VPS, end user vs developer)? Read the **[setup paths router](docs/setup-paths.md)** — it routes every persona to the correct path end to end. For everything else, the **[documentation index](docs/README.md)** is the map to all guides, the plugin knowledge base, troubleshooting, backup/restore, and development workflows.
 
 New team? [Create your own core repository from this template and set up Devin Bots](docs/template-setup.md). Neither Devin nor AgentKit is required to run the core.
 
@@ -87,6 +87,8 @@ The [catalog of 19 Ezy skills](skills/README.md) explains when to use each skill
 ./scripts/sync-agent-skills.sh
 ./scripts/ezy --version
 ```
+
+On Windows use the wrappers instead (`.\scripts\sync-agent-skills.ps1`, `.\scripts\ezy.ps1 --version`; `.bat` equivalents exist for cmd.exe) — they forward into Git-Bash like the other entry points.
 
 The CLIs run from pinned source or binaries in `.upstream/`, not from a global install. Sync fetches the [CPPAI Agents Plugins](https://github.com/cppai-vn/agents-plugins) repository and installs the pinned skills from that repository and the [EzyPlatform Skill Library](https://ezyplatform.com/ezyai/skill-library?lang=vi) into `.agents/skills/`.
 

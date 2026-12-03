@@ -29,13 +29,17 @@ existing link still works.
 
 ## I just got this repository — where do I start? *(Track A)*
 
-1. **[Getting started](getting-started.md)** — what to change for your own accounts,
-   and the shortest correct path for local dev vs production. **Start here.**
-2. **[Credentials setup](credentials-setup.md)** — exactly where to create each
+1. **[Setup paths](setup-paths.md)** — the routing document: which of the five
+   install/operate paths (docker or native, local or VPS) is yours, per persona,
+   written so a beginner or an AI agent can follow it end to end. **Start here if
+   you are setting EzyPlatform up.**
+2. **[Getting started](getting-started.md)** — what to change for your own accounts,
+   and the shortest correct path for local dev vs production.
+3. **[Credentials setup](credentials-setup.md)** — exactly where to create each
    key/token (Dokploy API key, GitHub PAT, admin access token), written so you or
    an AI agent can follow it step by step.
-3. **[README](../README.md)** — the local dev stack in detail (`up.sh`, pins, upgrades).
-4. **[SECURITY.md](../SECURITY.md)** — the secrets rules and the production security checklist.
+4. **[README](../README.md)** — the local dev stack in detail (`up.sh`, pins, upgrades).
+5. **[SECURITY.md](../SECURITY.md)** — the secrets rules and the production security checklist.
 
 ## What do you want to do?
 
@@ -47,6 +51,7 @@ Pick a track, then a goal. Docs tagged *mixed* carry a banner naming their prima
 
 | Goal | Guide |
 |---|---|
+| **Set up EzyPlatform for the first time — which path is mine** (docker/native, local/VPS, per persona) | [setup-paths](setup-paths.md) |
 | Run EzyPlatform locally for development | [README](../README.md) + [cross-platform](cross-platform.md) |
 | Deploy production instances on Dokploy | [dokploy-deployment](dokploy-deployment.md) |
 | **Move work between local / dev / staging / production** (promote, replicate config, clone, drift, seed, go-live) | **[environment-sync](environment-sync.md)** — the promotion/replication lifecycle + `settings_sync.py` |
