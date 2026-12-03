@@ -161,6 +161,10 @@ Track B items establish verified truth/mechanism/gaps; Track A items guide an op
   - `ezy-new` scaffold a content project · `ezy-sync` server→local · `ezy-publish` local→server
   - `ezy-author` write pages · `ezy-verify` preview/check · `ezy-media` / `ezy-i18n` / `ezy-mail`
   - `ezy-develop` Java theme/plugin · `ezyplatform-install` install from scratch · `ezy-admin-customize`
+- **Skill deep-dives** *(Track B)* — evidence-verified analysis of individual marketplace *skills*
+  (what they do, how they work, whether their API assumptions hold), in [`docs/skills/`](skills/README.md).
+  Currently: [`ezyplatform-mail-server-check`](skills/ezyplatform-mail-server-check.md) (+
+  `ezyplatform-ezylogin-cli-login`) — the diagnostic/CLI-auth pair new to the skill library 2026-12-02.
 
 ## Core concepts in one paragraph each
 
