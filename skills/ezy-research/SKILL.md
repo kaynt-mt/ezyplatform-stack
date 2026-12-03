@@ -102,16 +102,30 @@ plugin appears, or you need to understand one deeply). The gold standard to imit
 **Step 0 — leverage first.** Read the maintainer's marketplace docs and any ezy-* skill that touches
 the domain (`ezydev market docs <name>`, the plugin's page on ezyplatform.com). Read the existing
 corpus deep-dive if there is one. Note what is already known so you only add what is missing.
+**To detect what is NEW:** the marketplace is a public unauthenticated JSON API —
+`GET https://ezyplatform.com/api/v1/market/items?limit=100` (skills at `/api/v1/skill-library/skills`) —
+diff it against the covered set (40 pinned in `plugin-versions.tsv` + post-manifest plugins in
+`docs/plugins/README.md`). No native toolchain needed. (Full recipe:
+[`../../docs/verification-playbook.md`](../../docs/verification-playbook.md) §1b.)
 
 **Step 1 — install + enumerate.** Install on the sandbox/dev runtime, then enumerate live routes via
 `/management/apis` on both admin and web lanes. Never conclude a capability is absent without this.
+**If the plugin is NOT yet pinned in the manifest** (a post-manifest release), `--only` fails with
+"dependencies outside the tested set" — follow the post-manifest install procedure in
+[`../../docs/verification-playbook.md`](../../docs/verification-playbook.md) §1 (pin it in the sandbox
+TSV and align dependency pins with installed reality, not the stale curated pins).
 
 **Step 2 — entity model.** Inspect the database for the plugin's tables (columns, indexes,
-relationships). Distinguish declared DDL from tables that actually migrated.
+relationships). Distinguish declared DDL from tables that actually migrated. **Do not look for an
+`ezy_data_appenders` table — there is none.** Appender/processor start-stop state lives in
+`GET /api/v1/settings/data-appenders` and persists in `ezy_settings` (verification-playbook §1b).
 
 **Step 3 — live-probe the key behaviors.** Exercise the real flows with the discipline in §2 —
 create/read/update, the security-relevant paths (permission gates, sharing, tokens), the failure
-modes. Record exact request/response evidence.
+modes. Record exact request/response evidence. When a write probe returns `400 <field> invalid`, use
+the **request-schema discovery loop** (probe → decompile the validator/enum for the exact vocabulary →
+retry) — verification-playbook §1b. On Windows, shell into the container byte-safely via a Python stdin
+helper, never a PowerShell pipe (§1b — the stdin corruption trap).
 
 **Step 4 — bytecode only as a supplement.** When behavior is ambiguous (an endpoint exists but
 nothing triggers it, a flow's intent is unclear), decompile the jar (`ezydev find-class` /

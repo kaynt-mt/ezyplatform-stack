@@ -113,6 +113,111 @@ docker compose exec -T ezyplatform cat .runtime/admin-plugins.txt 2>$null
 docker compose exec -T ezyplatform cat .runtime/web-plugins.txt 2>$null
 ```
 
+### Installing a plugin that is NOT yet in the manifest (post-manifest release)
+
+`install-plugins.py` installs only what is pinned in `scripts/plugin-versions.tsv`, and it
+**refuses any dependency outside the pinned set** (`install_closure` raises
+`<name>: dependencies outside the tested set`). A brand-new marketplace plugin is not pinned, so a
+naive `--only <new-plugin>` fails. This is the correct procedure (verified 2026-12-03 installing
+`ezyerp`):
+
+1. **Pin the new plugin** into the sandbox copy of `scripts/plugin-versions.tsv`:
+   `<name>\t<version>\t<module-types>` (tab-separated; read module types from the marketplace listing).
+   Pin it in the **sandbox copy** — the research sandbox manifest is a working file, not the stack's
+   curated pin set.
+2. **Align dependency pins with installed reality, not the curated pins.** The manifest pin for a
+   dependency may lag the marketplace (e.g. it pinned `ecommerce 1.5.9` while the sandbox already had
+   `1.6.0` installed). Because the installer enforces exact-version match against what is installed, a
+   stale pin fails the closure. Read the already-installed dependency versions from the container
+   (`docker compose exec -T ezyplatform cat admin/plugins/<dep>/module.properties`) and set the pins to
+   match **those**, then install. (This is the version-drift trap: the marketplace serves *latest*, the
+   manifest pins a tested version — see [maintenance-playbook.md](maintenance-playbook.md).)
+3. Then run `python scripts\install-plugins.py --only <new-plugin>` as normal; the dependency closure
+   now resolves because every dependency is pinned at an installed-compatible version.
+
+---
+
+## 1b. Research tooling recipes — the last-mile operational knowledge
+
+These are the operational recipes a research agent needs that are easy to miss because they are
+scattered across other docs (or were, until consolidated here). Read them before deep-diving; they
+save the reverse-engineering they cost the first time.
+
+### How to enumerate the marketplace (detect what is NEW)
+
+The marketplace catalog is a **public, unauthenticated JSON API** — you do not need the native
+`ezydev` toolchain (which requires a JDK8/Maven/SDK native install a Docker-only sandbox does not
+have) just to list plugins:
+
+```
+GET https://ezyplatform.com/api/v1/market/items?limit=100
+GET https://ezyplatform.com/api/v1/skill-library/skills?limit=100   # the skill library
+```
+
+Send an explicit `User-Agent` header (the marketplace edge blocks bare-curl/no-UA requests). Parse the
+JSON, take the set of plugin `name`s, and **diff against the covered set** — the 40 pinned in
+`scripts/plugin-versions.tsv` plus the post-manifest plugins already deep-dived in
+[plugins/README.md](plugins/README.md). Anything in the marketplace set but not in the covered set is
+NEW and is a deep-dive candidate. (Verified 2026-12-03: this is how `ezyerp` was found — total went
+63 → 64 → 65 across three days.) `ezydev market search` is a thin curl wrapper over this same endpoint;
+calling it directly is equivalent and needs no native install.
+
+### Where appender/processor start-stop state actually lives
+
+**Not a database table.** There is no `ezy_data_appenders` table — do not look for one. Appender
+start/stop state is read and toggled through the settings REST surface:
+
+```
+GET /api/v1/settings/data-appenders        # per-processor `started` flags — the authoritative census
+```
+
+and it **persists in `ezy_settings`** across restarts. So: to enumerate which appenders run by
+default, query that endpoint, not the schema. (Full census and the default-OFF analysis:
+[maintenance-playbook.md](maintenance-playbook.md) §1b.) This is the single most common dead-end when
+deep-diving a plugin with background/periodic jobs.
+
+### The request-schema discovery loop (when a probe returns `400 <field> invalid`)
+
+Live-probing a write endpoint almost always hits a wall of `400` validation errors because the exact
+request vocabulary is not documented. The correct loop — probe → read the validator → retry — is:
+
+1. Fire a best-guess payload; read the exact `400` error body. It names the offending field
+   (`status invalid`, `direction invalid`, `partnerType invalid`, …).
+2. **Decompile the validator/enum for that field** to get the exact accepted vocabulary instead of
+   guessing: `javap -p -c -constants` the plugin jar (see §5), or read the enum constants
+   (`ErpContractDirection` is `SELL/BUY` not `OUTBOUND`; status is `ACTIVATED` not `ACTIVE`). The field
+   name in the error usually maps to a `<Plugin>...Validator` class or an `Erp*/Ezy*` enum.
+3. Retry with the discovered vocabulary; repeat per field. Some fields are not enums but references —
+   `currencyId required` means a rows-must-exist foreign key; `sourceType invalid` may be a
+   per-contract-type registered vocabulary that is NOT the raw table name (register what you cannot
+   crack as an open question rather than brute-forcing — see ezyerp OQ-78).
+4. Some mutation endpoints require **re-auth**: master-key generation takes the admin `password` in the
+   body and returns `password incorrect` otherwise.
+
+This loop is normal, not a failure — budget for it. Never present the discovered schema as documented
+fact; it is reverse-engineered, so mark it ✅-verified-by-probe with the exact accepted values as evidence.
+
+### Byte-safe shell into the container from Windows (the stdin corruption trap)
+
+Piping a script into `docker compose exec -T ezyplatform bash -s` from PowerShell is **broken in a
+non-obvious way**: PowerShell does not pipe raw bytes — a byte-array or here-string becomes
+*formatted decimal text* (`$'102\r': command not found` and similar garbage), and even when bytes pass,
+CRLF line endings corrupt bash (`set: pipefail: invalid option name` — see OQ-68). Do not fight it.
+The reliable pattern is a small Python helper that feeds UTF-8 bytes to the process stdin:
+
+```python
+import subprocess
+script = "bash commands here, LF endings\n"
+subprocess.run(["docker","compose","exec","-T","ezyplatform","bash","-s"],
+               input=script.encode("utf-8"), cwd=r"D:\ezyplatform-sandbox", check=True)
+```
+
+For one-shot commands prefer `docker compose exec -T ezyplatform bash -c "..."` with the command as a
+single argument (no stdin involved). For transferring files use `docker cp` or write the file
+byte-safely then copy — never `scp`/pipe a shell script through PowerShell. (This Windows-specific
+friction is exactly what [reference-plugin-build.md](reference-plugin-build.md) catalogs for the build
+loop; the same byte-safety rules apply to runtime container access.)
+
 ---
 
 ## 2. Getting an admin access token (system-account pattern)
