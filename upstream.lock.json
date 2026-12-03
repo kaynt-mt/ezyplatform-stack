@@ -5,6 +5,8 @@
     "agents-plugins": "23b0afeb6daa4b35880bcc61f72359d1b4e8fc68"
   },
   "skill_library": {
+    "1680": ["ezyplatform-mail-server-check", "850ee9f435e2d3f142a07fb73b889c1dd577eb10da9453441d23f9dc7c405539"],
+    "1679": ["ezyplatform-ezylogin-cli-login", "95d8a02434e9641df8754301035ae8f503fa9b692130dae6a0a57b6e4414da3d"],
     "1676": ["ezyplatform-vps", "e79c70cbfaf063ba3eb7d8cc6e655151b7a30c59a64332ca3325f473ba600bbc"],
     "1669": ["ezyplatform-vibe-game", "03d90570d98a924edff60148d3a217474a12458a23823dcfad7fdf3c7e7aee83"],
     "1652": ["ezyplatform-landing-page", "5baf874dfa96a53fac85fbeae924f963ba43d9a44a62debe2386d3c58416e55f"],
