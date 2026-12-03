@@ -51,9 +51,22 @@ So: to read a skill's name, use `title`/`slug` (there is no `name`); to tell fre
 
 ## Catalog
 
-| Skill | Library id | Published | Deep-dive |
+The skill library holds 11 skills (2026-12-03). Nine are vendored in `skills/upstream/`; two
+(`1679`/`1680`) are newer. All eleven now have an evidence-layer deep-dive or are covered within one.
+
+| Skill | Library id | Deep-dive | Verification status |
 |---|---|---|---|
-| `ezyplatform-mail-server-check` | `1680` | 2026-12-02 | [ezyplatform-mail-server-check.md](ezyplatform-mail-server-check.md) — Mail Server diagnostic runbook + `mail_check.py`; all 12 admin-API endpoints confirmed live-registered on the sandbox. Covers its dependency `ezyplatform-ezylogin-cli-login` (id `1679`, the PKCE loopback CLI-auth foundation) in the same document. **VERIFIED-DEV (API surface + CLI-login status logic)** |
+| `ezyplatform-reset-admin-password` | `1626` | [ezyplatform-reset-admin-password.md](ezyplatform-reset-admin-password.md) — reset admin password in DB; the bcrypt hash format + the `$2y$` question settled | **VERIFIED-DEV** (schema + hash format + class) — **notable: the skill's claim that the official images ship `javac` is FALSE on the real JRE-11 image** |
+| `ezyplatform-install` | `1627` | [ezyplatform-install.md](ezyplatform-install.md) — provision a native install (JDK8 + MySQL 8.4 + admin/web + first admin) | **VERIFIED-VPS** (native decision logic, end-to-end) + VERIFIED-DEV (download endpoints) — **notable: the MySQL version-discovery scrape is dead code (OQ-87)** |
+| `ezyplatform-develop` | `1628` | [ezyplatform-develop.md](ezyplatform-develop.md) — build themes+plugins end-to-end | **VERIFIED-DEV** (informational command surface + endpoints + decision logic) |
+| `ezyplatform-admin-customize` | `1636` | [ezyplatform-admin-customize.md](ezyplatform-admin-customize.md) — customize the admin UI for non-technical users | **VERIFIED-DEV** (API surface + login flow + version gates) |
+| `ezyplatform-publish-skill` | `1649` | [ezyplatform-publish-skill.md](ezyplatform-publish-skill.md) — publish a skill to the library | **VERIFIED-ARTIFACT** + partial VERIFIED-DEV (public surface + auth gates) — write path unverifiable without a test marketplace (OQ-85) |
+| `ezyplatform-market-submit` | `1650` | [ezyplatform-market-submit.md](ezyplatform-market-submit.md) — submit a plugin/theme to the marketplace | **VERIFIED-ARTIFACT** + partial VERIFIED-DEV — **notable: two commands scrape HTML (fragile), undisclosed upstream** |
+| `ezyplatform-landing-page` | `1652` | [ezyplatform-landing-page.md](ezyplatform-landing-page.md) — build landing pages for non-technical users | **VERIFIED-DEV** (API surface + error vocabularies + save-simply write path incl. i18n) — **notable: concrete never-trust-a-204 trap on bulk `DELETE /posts`** |
+| `ezyplatform-vibe-game` | `1669` | [ezyplatform-vibe-game.md](ezyplatform-vibe-game.md) — build realtime games on the socket lane | **VERIFIED-ARTIFACT** + partial VERIFIED-DEV (dependencies + socket constants + server chain surface) |
+| `ezyplatform-vps` | `1676` | [ezyplatform-vps.md](ezyplatform-vps.md) — operate a site on a VPS (thin — see the existing analysis) | covered by reference; the heavy analysis lives in [../remote-development-maintainer-skill.md](../remote-development-maintainer-skill.md) |
+| `ezyplatform-ezylogin-cli-login` | `1679` | covered within [ezyplatform-mail-server-check.md](ezyplatform-mail-server-check.md) | PKCE loopback CLI-auth foundation; VERIFIED-DEV (status logic) — OQ-80/81/82 |
+| `ezyplatform-mail-server-check` | `1680` | [ezyplatform-mail-server-check.md](ezyplatform-mail-server-check.md) — Mail Server diagnostic runbook + `mail_check.py` | **VERIFIED-DEV** (API surface + CLI-login status logic); all 12 admin-API endpoints confirmed live-registered |
 
 ## Detection note
 
