@@ -1,5 +1,7 @@
 # Multi-instance federation — architecture review
 
+> **Track B — evidence / mechanism / gap** *(mixed — primary B)*. Primarily an evidence-grounded analysis of what the platform actually supports for federation. It also recommends an architecture (§5–6) — a Track A how-to-build input. See the [docs index](README.md#the-two-research-tracks).
+
 Technical evaluation of how to connect independent EzyPlatform instances so users
 can collaborate across them. Compares the **two competing federation models** —
 hub-and-spoke vs peer-to-peer — then analyzes each implementation layer against

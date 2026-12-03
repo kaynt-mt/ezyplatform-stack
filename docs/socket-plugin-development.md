@@ -1,5 +1,7 @@
 # Socket-plugin development guide
 
+> **Track A — how-to / using / operating** *(mixed — primary A)*. Primarily a build/package/deploy how-to. Its socket-lane runtime model, packaging contract, and wiring are a verified Track B mechanism layer — see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 How to build, package, deploy, and verify a **socket plugin** — the third runtime lane of EzyPlatform
 (alongside the admin and web HTTP lanes). Realtime features (chat, games, IoT, live updates, and even
 full protocol servers like SMTP/IMAP) live here.

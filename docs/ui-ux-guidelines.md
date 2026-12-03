@@ -1,5 +1,7 @@
 # UI/UX guidelines for EzyPlatform apps
 
+> **Track A — how-to / using / operating.** Operational/build guidance: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 Use the host interface for navigation, identity and theme. Build app-specific workflows inside it. These guidelines apply to Admin and Web; the two surfaces do not have to look identical.
 
 ## Design approval gate

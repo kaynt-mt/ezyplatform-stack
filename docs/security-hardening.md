@@ -1,5 +1,7 @@
 # Security hardening guide — application layer
 
+> **Track B — evidence / mechanism / gap** *(mixed — primary B)*. Primarily execution-verified security findings about what the application actually does (at-rest credentials, lockout, CORS, headers). Those findings directly inform the Track A how-to-harden task — read before exposing any instance. See the [docs index](README.md#the-two-research-tracks).
+
 This guide covers the **application-level** security posture of a running EzyPlatform
 instance — the things [SECURITY.md](../SECURITY.md) (network edge: admin-domain protection,
 port exposure, first-admin urgency, backups) does **not** cover. Every finding here was

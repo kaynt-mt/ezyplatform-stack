@@ -1,5 +1,7 @@
 # The EzyPlatform theme system — how themes actually load, activate, and render
 
+> **Track B — evidence / mechanism / gap.** Verified runtime mechanism: answers "how do themes actually load/activate/render, verifiably?" For the how-to-author/build skills, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 This is the corpus's centralized reference for the **runtime mechanics** of EzyPlatform themes — the
 layer you need when a theme fails to load, when rendering breaks, or when you integrate a plugin with
 the rendering pipeline. It consolidates mechanism knowledge that the verification program established

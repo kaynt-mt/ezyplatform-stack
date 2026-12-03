@@ -1,5 +1,7 @@
 # The maintainer's `ezyplatform-vps` skill — analysis and reconciliation with remote-development.md
 
+> **Track B — evidence / mechanism / gap.** Analysis/reconciliation: answers "what does the maintainer's skill actually do, verifiably, and how does it compare?" For the how-to remote-operating runbook, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 This document analyzes the maintainer's (Young Monkeys') official skill
 **`ezyplatform-vps`** — marketplace skill-library id **1676**, slug
 `lam-website-ezyplatform-truc-tiep-tren-vps` ("Build an EzyPlatform website directly on a VPS") —

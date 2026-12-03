@@ -1,5 +1,7 @@
 # Environment synchronization — moving work between local, dev, staging, and production
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" This runbook is evidence-disciplined, but its primary purpose is to guide a task, not to establish mechanism truth. For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 How to move work between EzyPlatform environments: local machine ↔ dev ↔ staging ↔
 production. This is the runbook for **promotion** (pushing finished work forward),
 **replication** (copying configuration between instances), **cloning** (copying a whole

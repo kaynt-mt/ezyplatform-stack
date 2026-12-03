@@ -1,5 +1,7 @@
 # Verification playbook — how to verify any marketplace plugin dev-first
 
+> **Track B — evidence / mechanism / gap.** The evidence-production methodology underpinning the whole evidence track: how verified truth about the platform is produced ("no claim without evidence"). Though a method/runbook in form, its purpose is establishing verified truth, not operating a site. For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 This is the standard runbook for producing **behavior-verified** knowledge about a
 marketplace plugin. It exists because static artifact analysis (jar inspection)
 tells you what classes exist, but not what the system actually does. The method

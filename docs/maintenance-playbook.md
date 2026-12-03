@@ -1,5 +1,7 @@
 # Maintenance playbook — upgrades, migrations, failure recovery
 
+> **Track A — how-to / using / operating** *(mixed — primary A)*. Primarily an operational playbook for upgrade/migration/recovery. Its **default-OFF appender census** (§1b) is also a verified Track B evidence finding — see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 How to safely maintain a running EzyPlatform system: upgrade plugins/core, verify data before/after, roll back when things break. Synthesized from [backup-restore](backup-restore.md), [pilot-verification](plugins/pilot-verification.md), [test-report](plugins/test-report.md), [troubleshooting](troubleshooting.md) — plus dev-verified operational facts from the sandbox program.
 
 **The sandbox-first pattern governs everything here: rehearse on a copy before touching the real system.** Every procedure below assumes you can afford to be wrong exactly once — on the rehearsal, not on production.

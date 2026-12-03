@@ -1,5 +1,7 @@
 # The real end-user journey — what works without manipulation
 
+> **Track B — evidence / mechanism / gap.** Verified behavioral truth: answers "what does a real end-user journey actually do, verifiably?" For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 What a real end-user journey (register → activate → browse → buy → pay → fulfillment) actually looks
 like on a default EzyPlatform instance, measured **execution-only against a live instance
 (2026-12-01)** through adversarial evaluation. This corrects several easy-to-misread realities —

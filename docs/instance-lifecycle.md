@@ -1,5 +1,7 @@
 # Instance lifecycle and data governance
 
+> **Track B — evidence / mechanism / gap.** Verified truth: answers "what does the platform actually do, verifiably, and what can it honor?" For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 What happens to an EzyPlatform instance over time: plugin lifecycle, data growth, retention,
 session/token lifecycle, and — critically — what data-governance/compliance obligations (like GDPR
 erasure) the platform can and cannot actually honor. Every finding here was **execution-verified

@@ -1,5 +1,7 @@
 # Observability and operations runbook
 
+> **Track B — evidence / mechanism / gap** *(mixed — primary B)*. Primarily verified mechanism/trap truth: how the observability machinery itself actually works (the real `/management/*` surface, the catch-all trap). It doubles as the Track A operations runbook for monitoring — the "what to watch" operational table lives in [maintenance-playbook §8](maintenance-playbook.md). See the [docs index](README.md#the-two-research-tracks).
+
 How to actually monitor a running EzyPlatform instance — what exists, what does not, and how to
 compensate. Every finding here was **execution-verified against a live instance (2026-12-01)**,
 not read from documentation. Read this together with

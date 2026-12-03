@@ -1,5 +1,7 @@
 # Reference plugin build — the complete, verified end-to-end worked example
 
+> **Track A — how-to / using / operating.** A follow-along build tutorial: answers "how do I do X?" Every command is evidence-backed, but its primary purpose is to guide the build, not to establish mechanism truth. For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 > **Foundation first (corrected 2026-12-02).** The canonical workflow for building an EzyPlatform
 > plugin is the maintainer's own [`ezy-develop`](../../skills/upstream/ezy-develop/SKILL.md) skill —
 > it already documents the native-vs-Docker build wall, `ezydev setup`/`check`/`create`/`link`/`export`,

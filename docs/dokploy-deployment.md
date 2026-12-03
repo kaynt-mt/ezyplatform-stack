@@ -1,5 +1,7 @@
 # Deploying Multiple EzyPlatform Instances on Dokploy
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This runbook covers deploying many isolated, fresh EzyPlatform instances (>15 instances on one or more servers) from **Dokploy UI** using:
 
 1. **One Private Golden Image** (`deploy/golden/`) containing core `1.6.1`, `EzyArticle 1.5.8`, and your fixed base bundle of free and private/paid plugins & themes.

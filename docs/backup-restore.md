@@ -1,5 +1,7 @@
 # Backup and restore runbook
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 Concrete commands for backing up and restoring an EzyPlatform instance. This
 covers the Docker/Dokploy deployment (the production case). Read it **before**
 you need it — test a restore once on a throwaway instance so you trust it.

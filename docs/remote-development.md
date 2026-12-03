@@ -1,5 +1,7 @@
 # Pure remote development on a VPS — the agent-operates-EzyPlatform-from-nowhere model
 
+> **Track A — how-to / using / operating** *(mixed — primary A)*. Primarily a runbook for the remote operating model. It is evidence-disciplined and registers unverifiable guesses as Track B open questions — see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This is the runbook for the operating model where **the AI agent's local machine has nothing
 EzyPlatform on it** — no plugin source it must compile locally, no JDK, no Maven, no running
 platform. The agent reasons and edits locally, pushes *source* to a remote VPS over the network,

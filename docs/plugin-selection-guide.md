@@ -1,5 +1,7 @@
 # Plugin selection guide — reuse-first
 
+> **Track A — how-to / using / operating.** Operational/decision procedure: answers "how do I choose what to reuse?" For the verified per-plugin evidence it rests on, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 When you build a new plugin or feature, the first question is never "how do I
 build this?" but **"what already exists that I can reuse or compose?"** This
 guide is the detailed reference for that decision: what each reusable plugin

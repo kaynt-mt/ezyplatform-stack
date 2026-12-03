@@ -1,5 +1,7 @@
 # Use this stack as your team's EzyPlatform core
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 ## 1. Create your core repository
 
 The source owner enables **Template repository** in [GitHub repository settings](https://github.com/kaynt-mt/ezyplatform-stack/settings). On the [source repository](https://github.com/kaynt-mt/ezyplatform-stack), a recipient with access then chooses **Use this template → Create a new repository**, selects their own owner and visibility, and leaves **Include all branches** off. This copies the default-branch files, not its history, GitHub secrets, access settings, or Devin Bots.

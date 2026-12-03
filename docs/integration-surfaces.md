@@ -1,5 +1,7 @@
 # Integration surfaces — what you can use WITHOUT building a plugin
 
+> **Track B — evidence / mechanism / gap.** Verified inventory + gap map: answers "what integration surfaces actually exist and work, verifiably?" For the how-to-integrate playbook, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 **Read this before writing any code.** The most common mistake when building on
 EzyPlatform is jumping straight to "build a custom Java plugin" when the answer
 might be: install existing plugins, create a system account with an access token,

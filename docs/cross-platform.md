@@ -1,5 +1,7 @@
 # Cross-platform support
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 How the stack's entry points run on macOS, Linux, and Windows, and how the test suite stays truthful on each.
 
 ## The entry points

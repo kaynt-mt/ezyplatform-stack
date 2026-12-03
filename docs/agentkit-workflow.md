@@ -1,5 +1,7 @@
 # AgentKit workflow for bots and Devin sessions
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This workflow is for the stack owner and the Bots and Devin sessions that work on EzyPlatform. The `ak-*` steps refer to AgentKit **3.2.0** (the `engineer` and `marketing` kits exported for the `portable` target), but the workflow does not require AgentKit.
 
 **Without AgentKit:** Follow [the Ezy-only setup](template-setup.md#2-start-the-core-without-agentkit). Use the EzyPlatform skills and Devin's built-in tools to plan, implement, test, and review. Keep the same approval, evidence, and handoff rules. If you have only one kit, use this fallback for any missing skill.

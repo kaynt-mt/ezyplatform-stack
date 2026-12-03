@@ -1,5 +1,7 @@
 # Developing a project and syncing local ↔ production
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This guide explains what a local project folder looks like and how work moves
 between your machine and a live (production) EzyPlatform site. It applies
 whether your production instance runs on Dokploy/Docker or anywhere else —

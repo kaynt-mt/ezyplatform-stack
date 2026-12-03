@@ -1,5 +1,7 @@
 # Feature matrix — "can the platform do X?" lookup table
 
+> **Track B — evidence / mechanism / gap.** Verified truth: answers "what does the platform actually do, verifiably?" For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 Machine-readable capability index for consulting. Rows are capabilities; columns tell you which plugin provides it, whether it's dev-verified, how complete it is, and where the details live.
 
 > **Foundation first — read this before relying on the matrix.** The authoritative starting point for

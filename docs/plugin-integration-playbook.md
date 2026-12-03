@@ -1,5 +1,7 @@
 # Plugin integration playbook — how to reuse the platform
 
+> **Track A — how-to / using / operating** *(mixed — primary A)*. Primarily a hands-on how-to-integrate playbook. Its genuine Track B contribution is the **runtime-verified caveat layer** (which patterns actually hold at runtime and which bite) — see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This is the hands-on reference for **how to actually integrate** with EzyPlatform
 core services and existing plugins when you build your own plugin. It answers
 "which class do I extend, which service do I inject, which annotation do I use,

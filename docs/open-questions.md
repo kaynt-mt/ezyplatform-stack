@@ -1,5 +1,7 @@
 # Open questions registry
 
+> **Track B — evidence / mechanism / gap.** The honest-gap tracker: answers "what is still unknown about what the platform does?" For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 **Purpose:** the single place where unresolved questions about the platform
 accumulate. When an agent cannot verify something from the repo's research, it
 goes here — never a guess in its place. When the maintainer answers, the answer

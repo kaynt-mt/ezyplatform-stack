@@ -1,5 +1,7 @@
 # Getting started: set up this stack as your own
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This is the shortest correct path for someone who clones or forks this
 repository and wants either (a) a local development stack or (b) production
 multi-instance deployment on Dokploy. It assumes no Devin and no AgentKit —

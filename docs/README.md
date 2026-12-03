@@ -6,7 +6,28 @@ below; every link is a self-contained guide.
 
 ---
 
-## I just got this repository — where do I start?
+## The two research tracks
+
+This corpus has two kinds of documentation. Knowing which you are holding tells you
+what question it answers:
+
+- **Track A — how-to / using / operating.** Answers *"how do I DO X?"* — runbooks,
+  setup, deployment, and operational procedures. These mostly point to the maintainer's
+  official `ezy-*` / `ezyplatform-*` skills as the foundation and add operational specifics.
+- **Track B — evidence / mechanism / gap.** Answers *"what does the platform ACTUALLY do,
+  verifiably, and where are the gaps?"* — verified behavioral truth, runtime mechanism,
+  gap analysis, and deep-dives. This is the corpus's unique value the maintainer does not have.
+
+Two cautions. First, **almost every corpus doc is evidence-disciplined** (it cites
+verification) — that alone does not make it Track B. Track B is for docs whose *primary
+purpose* is to establish verified truth/mechanism/gaps, not to guide a task. Second, a few
+docs are genuinely **mixed**; each carries a banner at the top naming its primary track and
+cross-noting the other. The separation is **navigational only — no file moved**, so every
+existing link still works.
+
+---
+
+## I just got this repository — where do I start? *(Track A)*
 
 1. **[Getting started](getting-started.md)** — what to change for your own accounts,
    and the shortest correct path for local dev vs production. **Start here.**
@@ -18,14 +39,9 @@ below; every link is a self-contained guide.
 
 ## What do you want to do?
 
-### Look up capabilities, verify, and operate
+Pick a track, then a goal. Docs tagged *mixed* carry a banner naming their primary track.
 
-| Goal | Guide |
-|---|---|
-| **Does the platform/plugin already do X?** — the machine-readable capability matrix | [feature-matrix.md](feature-matrix.md) — 160+ rows of verified features across all plugins, with status markers |
-| **Verify any marketplace plugin dev-first** (the verification method) | [verification-playbook.md](verification-playbook.md) — sandbox setup, route extraction, evidence discipline |
-| **Upgrade/migrate/recover + the appender census** | [maintenance-playbook.md](maintenance-playbook.md) — incl. the critical finding that **all business automation appenders are OFF by default** |
-| **Open questions registry** (what we don't know yet) | [open-questions.md](open-questions.md) — 33+ numbered questions with status; the honest-gap tracker |
+## Track A — how-to / using / operating
 
 ### Run and operate sites
 
@@ -35,10 +51,8 @@ below; every link is a self-contained guide.
 | Deploy production instances on Dokploy | [dokploy-deployment](dokploy-deployment.md) |
 | **Move work between local / dev / staging / production** (promote, replicate config, clone, drift, seed, go-live) | **[environment-sync](environment-sync.md)** — the promotion/replication lifecycle + `settings_sync.py` |
 | Back up / restore an instance | [backup-restore](backup-restore.md) |
-| **Harden a production instance** (at-rest credentials, lockout, CORS, headers, host-control RCE) | **[security-hardening.md](security-hardening.md)** — execution-verified application-level findings; **read before exposing any instance** |
-| **Monitor / observe an instance** (health, metrics, remote logs, silent failures) | **[observability.md](observability.md)** — the real `/management/*` surface + the catch-all trap that makes naive probes lie |
-| **Understand the data lifecycle** (plugin removal, GDPR erase, retention, orphaned data) | **[instance-lifecycle.md](instance-lifecycle.md)** — incl. the critical one-erase-only GDPR defect |
-| **What a real end-user journey actually looks like** (registration → purchase → fulfillment) | [user-journey-reality.md](user-journey-reality.md) — execution-measured demo-vs-reality |
+| **Upgrade/migrate/recover + the appender census** *(mixed — primary A)* | [maintenance-playbook.md](maintenance-playbook.md) — incl. the critical finding that **all business automation appenders are OFF by default** |
+| **Develop/operate entirely on a remote VPS** *(mixed — primary A)* | [remote-development.md](remote-development.md) — the agent-operates-from-nowhere model (SSH + HTTPS) |
 | Something is broken | [troubleshooting](troubleshooting.md) |
 | Set up the keys/credentials | [credentials-setup](credentials-setup.md) |
 
@@ -50,39 +64,15 @@ below; every link is a self-contained guide.
 | Design/review a UI | [ui-ux-guidelines](ui-ux-guidelines.md) |
 | Understand the content/Java project split | [project-development](project-development.md) |
 
-### Build plugins and themes (Java)
+### Build plugins and themes (Java) — the how-to lane
 
 | Goal | Guide |
 |---|---|
-| **How to integrate/reuse — the hands-on playbook** | [plugin-integration-playbook.md](plugin-integration-playbook.md) |
-| **What integration surfaces already exist — the reuse ladder** | [integration-surfaces.md](integration-surfaces.md) — read before designing ANY custom integration: system-account bearer auth, webhooks, event bridge, script engine, MCP server, per-plugin API inventories |
+| **How to integrate/reuse — the hands-on playbook** *(mixed — primary A)* | [plugin-integration-playbook.md](plugin-integration-playbook.md) |
 | **What to reuse — plugin selection** | [plugin-selection-guide.md](plugin-selection-guide.md) |
-| **Deep-dive: identity (ezylogin + ezyaccount)** | [plugins/integration/identity.md](plugins/integration/identity.md) |
-| **Deep-dive: mail + marketing (ezymail + ezymarketing)** | [plugins/integration/mail-marketing.md](plugins/integration/mail-marketing.md) |
-| **Deep-dive: ecommerce** | [plugins/integration/commerce.md](plugins/integration/commerce.md) |
-| **Deep-dive: support + CRM + task + meeting** | [plugins/integration/work-plugins.md](plugins/integration/work-plugins.md) |
-| The plugin catalog (40 free plugins, verified profiles) | [plugins/README.md](plugins/README.md) |
-| Prove a plugin works end-to-end | [plugins/pilot-verification.md](plugins/pilot-verification.md) |
 | Build a Java plugin with the stack | [skills/ezy-build-plugin/SKILL.md](../skills/ezy-build-plugin/SKILL.md) |
 | **The complete worked example** — empty folder → deployed+verified plugin on 1.6.1, incl. the Windows native-install runbook | [reference-plugin-build.md](reference-plugin-build.md) — **start here if you are new to Java plugin builds** |
-| **Build a realtime / socket plugin** (chat, games, IoT, protocol servers) | [socket-plugin-development.md](socket-plugin-development.md) — the socket lane runtime model, packaging contract, entry-loader/event-handler patterns, TLS, deployment |
-| Many plugins on one host (coexistence) | [plugins/coexistence.md](plugins/coexistence.md) *(PR #47)* |
-| Reuse vs reinvent core services | [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) *(PR #47)* |
-| Deep platform research for developers | [research/ezyplatform-deep-research.md](research/ezyplatform-deep-research.md) |
-
-### Strategy and architecture
-
-| Goal | Guide |
-|---|---|
-| **Build YOUR idea on Ezy — the use-case series** | [use-cases/README.md](use-cases/README.md) — start here: booking, client portal, courses, VN infrastructure, unit economics |
-| Booking/scheduling deep-dive | [use-cases/booking-scheduling.md](use-cases/booking-scheduling.md) |
-| Client portal/clientflow deep-dive | [use-cases/client-portal.md](use-cases/client-portal.md) |
-| Course + community deep-dive | [use-cases/course-community.md](use-cases/course-community.md) |
-| Vietnam payments/Zalo/e-invoice infrastructure | [use-cases/infrastructure-vietnam.md](use-cases/infrastructure-vietnam.md) |
-| Unit economics + GTM evidence | [use-cases/unit-economics.md](use-cases/unit-economics.md) |
-| Market landscape evidence (superseded framing, data still valid) | [use-case-consulting.md](use-case-consulting.md) |
-| **Multi-instance federation (peer-to-peer vs hub-and-spoke)** | [federation-architecture-review.md](federation-architecture-review.md) |
-| Booking domain design reference (586-line product teardown) | [research/booking-domain-deep-design.md](research/booking-domain-deep-design.md) |
+| **Build a realtime / socket plugin** (chat, games, IoT, protocol servers) *(mixed — primary A)* | [socket-plugin-development.md](socket-plugin-development.md) — the socket lane runtime model, packaging contract, entry-loader/event-handler patterns, TLS, deployment |
 
 ### Work with agents / automation
 
@@ -93,28 +83,81 @@ below; every link is a self-contained guide.
 | Set up the stack as a team template | [template-setup](template-setup.md) |
 | Model routing rules | [model-routing](model-routing.md) |
 
+## Track B — evidence / mechanism / gap
+
+### Look up capabilities, verify, and find the gaps
+
+| Goal | Guide |
+|---|---|
+| **Does the platform/plugin already do X?** — the machine-readable capability matrix | [feature-matrix.md](feature-matrix.md) — 160+ rows of verified features across all plugins, with status markers |
+| **The core platform's own REST surface** (identity, settings, media, lifecycle, server control) | [core-admin-api.md](core-admin-api.md) — 297 verified core routes, independent of any plugin |
+| **Verify any marketplace plugin dev-first** (the verification method) | [verification-playbook.md](verification-playbook.md) — sandbox setup, route extraction, evidence discipline |
+| **Open questions registry** (what we don't know yet) | [open-questions.md](open-questions.md) — 33+ numbered questions with status; the honest-gap tracker |
+
+### Platform mechanism, verified reality, and hardening findings
+
+| Goal | Guide |
+|---|---|
+| **What integration surfaces already exist — the reuse ladder** | [integration-surfaces.md](integration-surfaces.md) — read before designing ANY custom integration: system-account bearer auth, webhooks, event bridge, script engine, MCP server, per-plugin API inventories |
+| **How themes actually load, activate, and render** (runtime mechanism) | [theme-system.md](theme-system.md) — the failure-and-wiring layer the authoring skills do not document |
+| **Harden a production instance** (at-rest credentials, lockout, CORS, headers, host-control RCE) *(mixed — primary B)* | **[security-hardening.md](security-hardening.md)** — execution-verified application-level findings; **read before exposing any instance** |
+| **Monitor / observe an instance** (health, metrics, remote logs, silent failures) *(mixed — primary B)* | **[observability.md](observability.md)** — the real `/management/*` surface + the catch-all trap that makes naive probes lie |
+| **Understand the data lifecycle** (plugin removal, GDPR erase, retention, orphaned data) | **[instance-lifecycle.md](instance-lifecycle.md)** — incl. the critical one-erase-only GDPR defect |
+| **What a real end-user journey actually looks like** (registration → purchase → fulfillment) | [user-journey-reality.md](user-journey-reality.md) — execution-measured demo-vs-reality |
+| The maintainer's `ezyplatform-vps` skill — independent corroboration/analysis | [remote-development-maintainer-skill.md](remote-development-maintainer-skill.md) |
+
+### Plugin deep-dives and platform research
+
+| Goal | Guide |
+|---|---|
+| **Deep-dive: identity (ezylogin + ezyaccount)** | [plugins/integration/identity.md](plugins/integration/identity.md) |
+| **Deep-dive: mail + marketing (ezymail + ezymarketing)** | [plugins/integration/mail-marketing.md](plugins/integration/mail-marketing.md) |
+| **Deep-dive: ecommerce** | [plugins/integration/commerce.md](plugins/integration/commerce.md) |
+| **Deep-dive: support + CRM + task + meeting** | [plugins/integration/work-plugins.md](plugins/integration/work-plugins.md) |
+| The plugin catalog (40 free plugins, verified profiles) | [plugins/README.md](plugins/README.md) |
+| Prove a plugin works end-to-end | [plugins/pilot-verification.md](plugins/pilot-verification.md) |
+| Many plugins on one host (coexistence) | [plugins/coexistence.md](plugins/coexistence.md) *(PR #47)* |
+| Reuse vs reinvent core services | [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) *(PR #47)* |
+| Deep platform research for developers | [research/ezyplatform-deep-research.md](research/ezyplatform-deep-research.md) |
+
+### Strategy and architecture analysis
+
+| Goal | Guide |
+|---|---|
+| **Build YOUR idea on Ezy — the use-case series** | [use-cases/README.md](use-cases/README.md) — start here: booking, client portal, courses, VN infrastructure, unit economics |
+| Booking/scheduling deep-dive | [use-cases/booking-scheduling.md](use-cases/booking-scheduling.md) |
+| Client portal/clientflow deep-dive | [use-cases/client-portal.md](use-cases/client-portal.md) |
+| Course + community deep-dive | [use-cases/course-community.md](use-cases/course-community.md) |
+| Vietnam payments/Zalo/e-invoice infrastructure | [use-cases/infrastructure-vietnam.md](use-cases/infrastructure-vietnam.md) |
+| Unit economics + GTM evidence | [use-cases/unit-economics.md](use-cases/unit-economics.md) |
+| Market landscape evidence (superseded framing, data still valid) | [use-case-consulting.md](use-case-consulting.md) |
+| **Multi-instance federation (peer-to-peer vs hub-and-spoke)** *(mixed — primary B)* | [federation-architecture-review.md](federation-architecture-review.md) |
+| Booking domain design reference (586-line product teardown) | [research/booking-domain-deep-design.md](research/booking-domain-deep-design.md) |
+
 ---
 
 ## The knowledge base (reference)
 
-- **[Feature matrix](feature-matrix.md)** — the capability lookup: what each plugin
+Track B items establish verified truth/mechanism/gaps; Track A items guide an operational task.
+
+- **[Feature matrix](feature-matrix.md)** *(Track B)* — the capability lookup: what each plugin
   verifiably does, machine-readable.
-- **[Environment sync](environment-sync.md)** — moving content, configuration, and whole
+- **[Environment sync](environment-sync.md)** *(Track A)* — moving content, configuration, and whole
   instances between local/dev/staging/prod: promotion, replication, cloning, drift, seeding,
   and the unified go-live ordering.
-- **[Maintenance playbook](maintenance-playbook.md)** — upgrades, migrations, recovery,
+- **[Maintenance playbook](maintenance-playbook.md)** *(Track A, mixed)* — upgrades, migrations, recovery,
   and the default-OFF appender census.
-- **[Verification playbook](verification-playbook.md)** — how every plugin was verified.
-- **[Open questions](open-questions.md)** — the registry of what's still unknown.
-- **[Plugin catalog](plugins/README.md)** — 40 free marketplace plugins on core 1.6.1,
+- **[Verification playbook](verification-playbook.md)** *(Track B)* — how every plugin was verified.
+- **[Open questions](open-questions.md)** *(Track B)* — the registry of what's still unknown.
+- **[Plugin catalog](plugins/README.md)** *(Track B)* — 40 free marketplace plugins on core 1.6.1,
   each with a verified profile: modules, tables, routes, reuse patterns.
-- **[Deep research](research/ezyplatform-deep-research.md)** — EzyPlatform extension
+- **[Deep research](research/ezyplatform-deep-research.md)** *(Track B)* — EzyPlatform extension
   points and their limits, for plugin developers.
-- **[Young Monkeys projects](research/youngmonkeys/index.md)** — notes on the underlying
+- **[Young Monkeys projects](research/youngmonkeys/index.md)** *(Track B)* — notes on the underlying
   libraries (ezyfox, ezyhttp, ezyplatform…).
-- **[Blog knowledge base](research/ezyplatform-blogs/README.md)** — indexed background
+- **[Blog knowledge base](research/ezyplatform-blogs/README.md)** *(Track B)* — indexed background
   articles (large).
-- **Skills** — the actionable how-to lives in `skills/upstream/*/SKILL.md`:
+- **Skills** *(Track A)* — the actionable how-to lives in `skills/upstream/*/SKILL.md`:
   - `ezy-new` scaffold a content project · `ezy-sync` server→local · `ezy-publish` local→server
   - `ezy-author` write pages · `ezy-verify` preview/check · `ezy-media` / `ezy-i18n` / `ezy-mail`
   - `ezy-develop` Java theme/plugin · `ezyplatform-install` install from scratch · `ezy-admin-customize`

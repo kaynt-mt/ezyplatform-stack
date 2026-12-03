@@ -1,5 +1,7 @@
 # Use-case consulting — what to build on EzyPlatform
 
+> **Track B — evidence / mechanism / gap.** Market-landscape/capability evidence and analysis (superseded framing — see the warning below). For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 > **SUPERSEDED — read the use-cases series instead.** This document was written
 > with a "what should we build" framing that was too shallow and pointed the wrong
 > direction. It is superseded by the consulting reference series in

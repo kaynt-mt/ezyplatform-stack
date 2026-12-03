@@ -1,5 +1,7 @@
 # Core admin API — the platform's own REST surface (independent of plugins)
 
+> **Track B — evidence / mechanism / gap.** Verified truth: answers "what does the platform actually do, verifiably?" For how-to/operating guidance, see the Track A docs in the [docs index](README.md#the-two-research-tracks).
+
 The platform core itself exposes a large REST surface on the **admin lane** that is independent of
 any plugin: identity/admin management, user management, settings, media, the project/plugin
 lifecycle, platform self-update, server control, and runtime introspection. This is the surface an

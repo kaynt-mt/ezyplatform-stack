@@ -1,5 +1,7 @@
 # Credentials and keys setup guide
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 This guide tells you — or your automation/agent — exactly **where to create
 each credential** this stack needs, what scope it requires, and how to supply
 it. Nothing here is committed to Git. Follow it top to bottom for a full setup.

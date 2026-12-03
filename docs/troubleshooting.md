@@ -1,5 +1,7 @@
 # Troubleshooting index
 
+> **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" (here: how to diagnose and fix). For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
+
 A single place to start when something does not work. Find your symptom, follow
 the linked detail. This index **points to** the authoritative sections rather
 than duplicating them — the detail lives in the runbooks, skills, and gotchas.
