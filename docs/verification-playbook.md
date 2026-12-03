@@ -162,6 +162,17 @@ NEW and is a deep-dive candidate. (Verified 2026-12-03: this is how `ezyerp` was
 63 → 64 → 65 across three days.) `ezydev market search` is a thin curl wrapper over this same endpoint;
 calling it directly is equivalent and needs no native install.
 
+**For skills specifically** (two traps, both verified 2026-12-03 — see
+[skills/README.md](skills/README.md) for the full detail):
+
+- **Downloading a skill zip:** `GET /api/v1/skill-library/skills/{id}/package`. There is an equivalent
+  alias `/skills/{id}/download` (used by `ezydev.sh`) — both return the identical zip; they are aliases,
+  not different resources. Prefer `/package` (the form `sync-upstream.py` uses).
+- **The skill-library JSON shape differs from the plugin marketplace — do not parse it the same way.**
+  Skill items have **no top-level `name`** (use `title`/`slug`/`productCode`) and use
+  `forSale`/`originalPrice` for pricing instead of the plugin-style `price` alone. Diff skills by `id`
+  or `slug`, not `name`.
+
 ### Where appender/processor start-stop state actually lives
 
 **Not a database table.** There is no `ezy_data_appenders` table — do not look for one. Appender

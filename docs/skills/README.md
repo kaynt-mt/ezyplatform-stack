@@ -12,11 +12,39 @@
 ## How skills differ from plugins for verification
 
 - Plugins are installed/activated on the sandbox and deep-dived under `docs/plugins/<name>.md`.
-- Skills are **not installed** — they are downloaded as zips from
-  `GET /api/v1/skill-library/skills/{id}/package` (the same mechanism `scripts/sync-upstream.py` uses,
-  SHA-256-pinned in `upstream.lock.json`) and their scripts read. Verification cross-checks every API
-  endpoint a script calls against the live `/management/apis` route enumeration on the sandbox, and
-  live-probes any decision logic the script depends on.
+- Skills are **not installed** — they are downloaded as zips and their scripts read. Verification
+  cross-checks every API endpoint a script calls against the live `/management/apis` route enumeration
+  on the sandbox, and live-probes any decision logic the script depends on.
+
+### Downloading a skill zip — the canonical endpoint (and the alias trap)
+
+There are **two equivalent endpoint aliases**, both returning the identical zip (verified byte-identical
+200 / `application/zip` / same length on 2026-12-03):
+
+```
+GET https://ezyplatform.com/api/v1/skill-library/skills/{id}/package    # used by scripts/sync-upstream.py — prefer this
+GET https://ezyplatform.com/api/v1/skill-library/skills/{id}/download   # used by ezydev.sh — same result
+```
+
+They are aliases, not different resources — pick `/package` (the form `sync-upstream.py` uses, and the
+one SHA-256-pinned in `upstream.lock.json`). Do not be confused when you see `/download` in
+`ezydev.sh` or older docs; it is the same zip. Send a `User-Agent` either way.
+
+### The skill-library JSON shape differs from the plugin marketplace — do not assume consistency
+
+`GET /api/v1/skill-library/skills` returns a **different schema** from the plugin marketplace
+(`/api/v1/market/items`). A researcher who assumes they match will mis-parse it. Verified key
+differences (2026-12-03):
+
+| | skill-library item | plugin market item |
+|---|---|---|
+| identity | **no top-level `name`** — use `title` (display), `slug`, `productCode` | has `name` + `displayName` |
+| pricing | `forSale` (bool) + `originalPrice` + `price` + many `formatted*` variants | `price`/`formattedPrice` — **no `forSale`** |
+| skill-specific | `skillPackage`, `outline`, `totalLineCount`, `content` (frontmatter) | — |
+| plugin-specific | — | `latestVersion`, `includeModuleTypes`, `componentsString` |
+
+So: to read a skill's name, use `title`/`slug` (there is no `name`); to tell free vs paid, read
+`forSale`/`originalPrice`, not the plugin-style `price` alone.
 - The vendored, runnable copies of skills live in [`skills/upstream/`](../../skills/upstream/) and are
   catalogued in [`skills/README.md`](../../skills/README.md). This directory is the *analysis* layer,
   not the runnable layer.
