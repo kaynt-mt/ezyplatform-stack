@@ -6,7 +6,7 @@ mysql_password = "${password:32}"
 
 [config]
 env = [
-  "EZY_GOLDEN_IMAGE=ghcr.io/kaynt-mt/ezyplatform-golden:1.6.1-base.1",
+  "EZY_GOLDEN_IMAGE=ghcr.io/kaynt-mt/ezyplatform-golden:1.6.3-base.1",
   "MYSQL_ROOT_PASSWORD=${mysql_root_password}",
   "MYSQL_PASSWORD=${mysql_password}",
   "MYSQL_DATABASE=ezyplatform",

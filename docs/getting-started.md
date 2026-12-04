@@ -7,6 +7,12 @@ repository and wants either (a) a local development stack or (b) production
 multi-instance deployment on Dokploy. It assumes no Devin and no AgentKit —
 both are optional.
 
+> **Setting EzyPlatform up for the first time, or not sure which install path
+> is yours** (docker vs native, local vs VPS, end user vs developer)? Read
+> **[setup-paths.md](setup-paths.md) first** — it routes every persona to the
+> correct path. This page assumes you have already chosen this repository's
+> pinned-core workflow.
+
 Choose your path:
 
 | I want to... | Go to |
@@ -34,7 +40,7 @@ Everything else is generic. The pinned upstream versions
 
 ## Path A — local development
 
-**Prerequisites:** Git, Bash, curl, Python 3.9+, Docker Engine/Desktop with
+**Prerequisites:** Git, Bash, curl, Python 3.11+, Docker Engine/Desktop with
 Compose v2.17+. On Windows, install Git for Windows (Git-Bash). No Java or
 MySQL needed on the host — they run in containers.
 

@@ -15,14 +15,14 @@ SPEC.loader.exec_module(INSTALL_PLUGINS)
 MANIFEST = {
     "ezyarticle": ("1.5.8", "1.5.8", ["admin-plugin", "web-plugin", "socket-plugin"]),
     "ezymail": ("0.3.4", "0.3.4", ["admin-plugin", "web-plugin"]),
-    "ezylogin": ("0.4.8", "0.4.8", ["admin-plugin", "web-plugin"]),
-    "ezysupport": ("0.6.3", "0.6.3", ["admin-plugin", "web-plugin"]),
+    "ezylogin": ("0.4.9", "0.4.9", ["admin-plugin", "web-plugin"]),
+    "ezysupport": ("0.6.4", "0.6.4", ["admin-plugin", "web-plugin"]),
     "freestyle": ("0.3.0", "0.3.0", ["admin-plugin", "theme"]),
 }
 
 
 # Manifest mirroring the real pinned closure of meeting 0.0.1 and ezyblog 0.1.1 on
-# core 1.6.1, derived from the observed module.properties dependencies:
+# core 1.6.3, derived from the observed module.properties dependencies:
 #   meeting admin-plugin -> ecommerce,ezychat ; web-plugin -> ezyaccount,ezychat,ezylogin
 #   ezyblog theme        -> ezyarticle
 MEETING_EZYBLOG_MANIFEST = {
@@ -30,7 +30,7 @@ MEETING_EZYBLOG_MANIFEST = {
     "ecommerce": ("1.5.9", "1.5.9", ["admin-plugin", "web-plugin", "socket-plugin"]),
     "ezyaccount": ("0.2.4", "0.2.4", ["admin-plugin", "web-plugin"]),
     "ezychat": ("0.3.9", "0.3.9", ["admin-plugin", "web-plugin", "socket-plugin", "socket-app"]),
-    "ezylogin": ("0.4.8", "0.4.8", ["admin-plugin", "web-plugin"]),
+    "ezylogin": ("0.4.9", "0.4.9", ["admin-plugin", "web-plugin"]),
     "ezymail": ("0.3.4", "0.3.4", ["admin-plugin", "web-plugin"]),
     "meeting": ("0.0.1", "0.0.1", ["admin-plugin", "web-plugin"]),
     "ezyblog": ("0.1.1", "0.1.1", ["theme"]),
@@ -59,10 +59,10 @@ class SelectedPluginsTests(unittest.TestCase):
     def test_none_selects_the_default_manifest(self):
         self.assertEqual(INSTALL_PLUGINS.selected_plugins(None, MANIFEST), list(MANIFEST))
 
-    def test_blocks_semi_theme_on_1_6_1(self):
+    def test_blocks_semi_theme_on_1_6_3(self):
         manifest_with_semi = {**MANIFEST, "semi-theme": ("1.0.2", "1.0.1", ["admin-plugin"])}
         self.assertNotIn("semi-theme", INSTALL_PLUGINS.selected_plugins(None, manifest_with_semi))
-        with self.assertRaisesRegex(ValueError, "blocked on EzyPlatform 1.6.1.*semi-theme"):
+        with self.assertRaisesRegex(ValueError, "blocked on EzyPlatform 1.6.3.*semi-theme"):
             INSTALL_PLUGINS.parse_only("semi-theme", manifest_with_semi)
 
     def test_empty_value_is_rejected_instead_of_selecting_the_manifest(self):
@@ -86,6 +86,42 @@ class AddRequestedThemeTests(unittest.TestCase):
             INSTALL_PLUGINS.add_requested_theme(["ezylogin"], "welcome", MANIFEST),
             ["ezylogin"],
         )
+
+
+class InstallVersionRefreshTests(unittest.TestCase):
+    def test_mismatched_installed_version_is_updated_through_cli(self):
+        old = {"admin-plugin": {"version": "0.4.8", "dependencies": "ezyarticle,ezymail"}}
+        new = {"admin-plugin": {"version": "0.4.9", "dependencies": "ezyarticle,ezymail"}}
+        with mock.patch.object(INSTALL_PLUGINS, "modules", side_effect=[old, new]), \
+             mock.patch.object(INSTALL_PLUGINS, "check_release") as check_release, \
+             mock.patch.object(INSTALL_PLUGINS, "run", side_effect=["", ""]) as run:
+            dependencies = INSTALL_PLUGINS.install(
+                "ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None
+            )
+        self.assertEqual(dependencies, {"ezyarticle", "ezymail"})
+        check_release.assert_called_once_with("ezylogin", "0.4.9")
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("update-modules admin-plugin ezylogin", run.call_args.kwargs["input"])
+
+    def test_matching_installed_version_does_not_update(self):
+        current = {"admin-plugin": {"version": "0.4.9", "dependencies": "ezyarticle"}}
+        with mock.patch.object(INSTALL_PLUGINS, "modules", return_value=current), \
+             mock.patch.object(INSTALL_PLUGINS, "check_release") as check_release, \
+             mock.patch.object(INSTALL_PLUGINS, "run") as run:
+            dependencies = INSTALL_PLUGINS.install(
+                "ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None
+            )
+        self.assertEqual(dependencies, {"ezyarticle"})
+        check_release.assert_not_called()
+        run.assert_not_called()
+
+    def test_staged_updates_block_plugin_refresh(self):
+        old = {"admin-plugin": {"version": "0.4.8", "dependencies": ""}}
+        with mock.patch.object(INSTALL_PLUGINS, "modules", return_value=old), \
+             mock.patch.object(INSTALL_PLUGINS, "check_release"), \
+             mock.patch.object(INSTALL_PLUGINS, "run", return_value="upload/modules/admin-plugin/other.jar"):
+            with self.assertRaisesRegex(ValueError, "staged module updates already exist"):
+                INSTALL_PLUGINS.install("ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None)
 
 
 class InstallClosureTests(unittest.TestCase):
@@ -188,7 +224,7 @@ class MeetingDependencyClosureTests(unittest.TestCase):
 
     def test_meeting_direct_dependencies_are_all_inside_the_tested_set(self):
         # install_closure must not raise "dependencies outside the tested set"
-        # for meeting's observed dependency union on the pinned 1.6.1 manifest.
+        # for meeting's observed dependency union on the pinned 1.6.3 manifest.
         try:
             self.install_closure(["meeting"])
         except ValueError as error:
@@ -210,7 +246,7 @@ class TaskDependencyClosureTests(unittest.TestCase):
         "task": ("0.0.1", "0.0.1", ["admin-plugin", "web-plugin"]),
         "ecommerce": ("1.5.9", "1.5.9", ["admin-plugin", "web-plugin", "socket-plugin"]),
         "ezymarketing": ("0.3.8", "0.3.8", ["admin-plugin", "web-plugin"]),
-        "ezysupport": ("0.6.3", "0.6.3", ["admin-plugin", "web-plugin"]),
+        "ezysupport": ("0.6.4", "0.6.4", ["admin-plugin", "web-plugin"]),
         "ezymail": ("0.3.4", "0.3.4", ["admin-plugin", "web-plugin"]),
         "ezyarticle": ("1.5.8", "1.5.8", ["admin-plugin", "web-plugin", "socket-plugin"]),
         "ezyrating": ("0.4.6", "0.4.6", ["admin-plugin", "web-plugin"]),
@@ -275,7 +311,7 @@ class TaskDependencyClosureTests(unittest.TestCase):
 
     def test_task_direct_dependencies_are_all_inside_the_tested_set(self):
         # install_closure must not raise "dependencies outside the tested set"
-        # for task's observed dependency union on the pinned 1.6.1 manifest.
+        # for task's observed dependency union on the pinned 1.6.3 manifest.
         try:
             self.install_closure(["task", "ezyrating"])
         except ValueError as error:

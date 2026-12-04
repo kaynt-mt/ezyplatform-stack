@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -54,7 +55,7 @@ def make_module_zip(dest: Path, project: str, lanes=("admin", "web"), version="1
 class DokployTemplateContractTests(unittest.TestCase):
     def test_manage_template_check_passes_for_repo(self):
         result = subprocess.run(
-            ["python3", str(MANAGER_PATH), "--check"],
+            [sys.executable, str(MANAGER_PATH), "--check"],
             capture_output=True,
             text=True,
             check=False,
@@ -64,7 +65,7 @@ class DokployTemplateContractTests(unittest.TestCase):
 
     def test_base64_import_matches_dokploy_compose_router_schema(self):
         result = subprocess.run(
-            ["python3", str(MANAGER_PATH), "--base64", "ezyplatform-base"],
+            [sys.executable, str(MANAGER_PATH), "--base64", "ezyplatform-base"],
             capture_output=True,
             text=True,
             check=False,
@@ -126,7 +127,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         self.private.mkdir()
         (self.base / "settings").mkdir(parents=True)
         (self.base / "settings" / "platform.properties").write_text(
-            "ezyplatform.version=1.6.1\n", encoding="utf-8"
+            "ezyplatform.version=1.6.3\n", encoding="utf-8"
         )
         (self.base / ".runtime" / "admin").mkdir(parents=True)
         (self.base / ".runtime" / "admin" / "plugins.txt").write_text(
@@ -150,7 +151,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         )
         result = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 str(INSTALLER_PATH),
                 str(self.base),
                 str(self.overlay),
@@ -184,7 +185,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         )
         result = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 str(INSTALLER_PATH),
                 str(self.base),
                 str(self.overlay),
@@ -203,7 +204,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         manifest = self.root / "sym.tsv"
         manifest.write_text(f"local\tevil-sym\t1.0.0\tevil-sym.zip\t{digest_sym}\n", encoding="utf-8")
         res_sym = subprocess.run(
-            ["python3", str(INSTALLER_PATH), str(self.base), str(self.overlay), str(manifest), str(self.private)],
+            [sys.executable, str(INSTALLER_PATH), str(self.base), str(self.overlay), str(manifest), str(self.private)],
             capture_output=True,
             text=True,
             check=False,
@@ -219,7 +220,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         manifest2 = self.root / "trav.tsv"
         manifest2.write_text(f"local\tevil-trav\t1.0.0\tevil-trav.zip\t{digest_trav}\n", encoding="utf-8")
         res_trav = subprocess.run(
-            ["python3", str(INSTALLER_PATH), str(self.base), str(self.overlay), str(manifest2), str(self.private)],
+            [sys.executable, str(INSTALLER_PATH), str(self.base), str(self.overlay), str(manifest2), str(self.private)],
             capture_output=True,
             text=True,
             check=False,
@@ -232,7 +233,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         empty_manifest.write_text("# empty base bundle\n", encoding="utf-8")
         result = subprocess.run(
             [
-                "python3",
+                sys.executable,
                 str(INSTALLER_PATH),
                 str(self.base),
                 str(self.overlay),

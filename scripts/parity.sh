@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+resolve_python() {
+    local candidate
+    for candidate in python3 python; do
+        if command -v "$candidate" >/dev/null 2>&1 && \
+            "$candidate" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+            PYTHON="$candidate"
+            return 0
+        fi
+    done
+    echo 'Python 3.11+ is required; install Python 3.11 or newer and make it available as python3/python.' >&2
+    return 1
+}
+resolve_python
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_CLOUD_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 DEFAULT_LOCAL_DIR="${EZY_PARITY_LOCAL_DIR:-$(dirname -- "$DEFAULT_CLOUD_DIR")/ezy-stack-local}"
@@ -8,7 +22,7 @@ DEFAULT_LOCAL_DIR="${EZY_PARITY_LOCAL_DIR:-$(dirname -- "$DEFAULT_CLOUD_DIR")/ez
 export EZY_PARITY_DEFAULT_CLOUD="$DEFAULT_CLOUD_DIR"
 export EZY_PARITY_DEFAULT_LOCAL="$DEFAULT_LOCAL_DIR"
 
-exec python3 - "$@" <<'PY'
+exec "$PYTHON" - "$@" <<'PY'
 import argparse
 import difflib
 import hashlib

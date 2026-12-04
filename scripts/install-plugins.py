@@ -14,7 +14,7 @@ from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, ProxyHandle
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = "1.6.1"
+CORE = "1.6.3"
 BLOCKED_PLUGINS = frozenset({"semi-theme"})
 MARKET = "https://ezyplatform.com"
 COMPOSE = ["docker", "compose"]
@@ -225,6 +225,20 @@ def install_from_admin(opener, admin, name, release):
             raise ValueError(f"{name}: expected HTTP 204 from admin installer, got {response.status}")
 
 
+def update_installed_module(name, kinds):
+    staged = run([*CONTAINER, "bash", "-lc",
+                  "if [ -d upload/modules ]; then find upload/modules -type f -print; fi"],
+                 capture_output=True).strip()
+    if staged:
+        raise ValueError(
+            f"{name}: staged module updates already exist; run `cli.sh` command `run-update` "
+            "or clear them before refreshing plugins"
+        )
+    commands = [f"update-modules {kind} {name}" for kind in sorted(set(kinds))]
+    run([*CONTAINER, "bash", "cli.sh"], input="\n".join([*commands, "run-update", "exit", ""]),
+        capture_output=True, timeout=600)
+
+
 def install(name, release, version, kinds, admin, opener):
     installed = modules(name)
     if not installed:
@@ -233,6 +247,13 @@ def install(name, release, version, kinds, admin, opener):
         else:
             check_release(name, release)
             run([*CONTAINER, "bash", "cli.sh", f"install {name}"], timeout=600)
+        installed = modules(name)
+    if set(installed) != set(kinds) or any(meta.get("version") != version for meta in installed.values()):
+        if opener is not None:
+            install_from_admin(opener, admin, name, release)
+        else:
+            check_release(name, release)
+            update_installed_module(name, kinds)
         installed = modules(name)
     if set(installed) != set(kinds) or any(meta.get("version") != version for meta in installed.values()):
         found = {kind: meta.get("version") for kind, meta in installed.items()}

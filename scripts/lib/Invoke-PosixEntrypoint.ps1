@@ -25,7 +25,8 @@ function Invoke-PosixScript {
     param(
         [Parameter(Mandatory = $true)][string]$ScriptName,
         [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [hashtable]$BashResolution
     )
 
     if (-not $RepoRoot) {
@@ -34,13 +35,14 @@ function Invoke-PosixScript {
     }
     $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
 
-    $res = Resolve-Bash
+    $res = if ($BashResolution) { $BashResolution } else { Resolve-Bash }
     if (-not $res.Kind) {
         Write-Error $res.Reason
         exit 127
     }
 
     $scriptWindows = Join-Path $RepoRoot "scripts\$ScriptName"
+
 
     if ($res.Kind -eq 'wsl') {
         # WSL path conversion; the distro must reach the repo through /mnt/<drive>.
@@ -50,8 +52,12 @@ function Invoke-PosixScript {
         exit $LASTEXITCODE
     }
 
-    # gitbash / msys path conversion.
-    $scriptPosix = ConvertTo-MsysPath $scriptWindows
+    # gitbash / msys / cygwin path conversion.
+    $scriptPosix = if ($res.Kind -eq 'cygwin') {
+        ConvertTo-CygwinPath $scriptWindows
+    } else {
+        ConvertTo-MsysPath $scriptWindows
+    }
 
     # Build a single bash -c command so that arguments with spaces survive intact.
     # Each argument is single-quoted for bash after escaping embedded single quotes.

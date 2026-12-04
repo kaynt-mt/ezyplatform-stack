@@ -64,24 +64,43 @@ window (`admin_token_expired_in_day`, `user_token_expired_in_day` — default 1 
 
 ---
 
-## 2. Brute-force / login lockout — present but disabled by default
+## 2. Brute-force / login lockout — machinery works when enabled, but is OFF by default and leaks state
 
-The login response schema carries `loginFailures` / `maxLoginFailures` / `loginBlockDuration`,
-and the account meta rows (`login_failures`, `login_blocked_util`) exist — but by default
-`maxLoginFailures` stays `0` and the counter never increments. Verified: 11+ consecutive wrong
-passwords produce identical `401` responses with no lockout, no backoff, no CAPTCHA, and a correct
-password immediately succeeds afterward.
+**Behavioral-verified 2026-12-04:** the lockout machinery is **fully functional once enabled** — it is
+not a dead feature. Setting `user_max_login_failures=3` + `user_login_failure_block_durations=60`
+(unit: **seconds**) in `ezy_settings` and brute-forcing produced, per attempt:
+```
+1: {"password":"incorrect","loginBlockDuration":0, "loginFailures":1,"maxLoginFailures":3}
+2: {"password":"incorrect","loginBlockDuration":0, "loginFailures":2,"maxLoginFailures":3}
+3: {"password":"incorrect","loginBlockDuration":60,"loginFailures":3,"maxLoginFailures":3}  ← threshold hit
+4: {"loginBlockDuration":60}   ← blocked before password check
+5: {"loginBlockDuration":60}
+correct-password afterward: 400 BLOCKED  ← lockout is hard (correct credentials do NOT bypass)
+```
+So enabling it is a real, working hardening step. **But it is OFF by default:** the compile-time
+default for `user_max_login_failures` / `admin_max_login_failures` is hardwired `0` (no-default
+`getIntValue`), no migration seeds the rows, so a stock install has unlimited online guessing
+rate-limited only by network. (Test rows were removed after verification; the sandbox is back to default-off.)
 
-**Consequence:** unlimited online password guessing against the admin (and web) login, rate-limited
-only by network.
+**Two secondary problems when it IS enabled:**
+- **Information disclosure in the error response:** every failed attempt returns the exact
+  `loginFailures` count, the `maxLoginFailures` threshold, and the `loginBlockDuration`. An attacker
+  learns precisely how many attempts remain and when the lock engages — enough to stop one short of
+  locking, or to time a lock deliberately.
+- **Account-lockout DoS:** because correct credentials are ALSO blocked once locked, an attacker can
+  deliberately brute-force a victim's account to lock them out for `loginBlockDuration` seconds —
+  a cheap harassment/denial vector against a known username (e.g. the admin). There is no CAPTCHA or
+  per-IP dimension visible in the mechanism, so the lock is per-account and trivially triggerable.
 
 **Operational mitigations:**
 - The strongest available control is **not exposing the admin login to the internet at all**
   (SECURITY.md: Cloudflare Access / IP allowlist / VPN / BasicAuth). This is the recommended posture.
 - Rate-limit at the reverse proxy (Traefik/nginx) as a compensating control.
-- **Platform gap:** there is no documented setting to enable the built-in lockout
-  (`maxLoginFailures`). Track as an open question; if a setting is found upstream, enabling it is
-  a high-value hardening step.
+- **The lockout CAN be enabled** — insert `user_max_login_failures` / `admin_max_login_failures` and
+  the matching `*_login_failure_block_durations` into `ezy_settings` (no upstream documentation, but
+  verified working). Weigh the account-lockout-DoS tradeoff: a low threshold protects against guessing
+  but makes the lockout-DoS easier; combine with reverse-proxy rate-limiting so the per-account lock
+  is a backstop rather than the primary control.
 
 ---
 
@@ -266,6 +285,100 @@ second line of defense.
 
 ---
 
+## 7e. The compromise cascade — how the CRITICAL findings chain into total compromise
+
+Artifact-verified 2026-12-03 (worker security deep-dive; threat-model precision corrected 2026-12-04).
+The individual findings above are severe on their own, but their real danger is that **they chain**.
+**Read this section with the two distinct threat models separated** — conflating them overstates what
+the fallback key buys on one path and understates it on the other:
+
+### Path A — RCE to datasource creds (read-WRITE): game over before the fallback key matters
+
+```
+authenticated script-authoring (graphql/marketing/accounting — even ONE content-editor account)
+        │
+        ▼  unsandboxed Rhino (7d): beanContext + getBean + properties in scope
+read any application bean + all config properties (incl. datasource credentials)
+        │
+        ▼  direct DB access with the recovered datasource creds  == READ **AND WRITE**
+   *** TOTAL COMPROMISE IS ALREADY AVAILABLE HERE ***
+```
+
+Once the attacker holds the **application's own datasource credentials** they have write access, and
+write access alone is game-over **regardless of any encryption key**: insert an access-token row
+directly (any digest for the revocable half), reset a bcrypt password hash, insert a new admin, or
+flip role grants. None of that needs the fallback encryption key or the token-encryption keys. The
+split-token design correctly means *neither the AES key alone nor DB-read alone mints a token* — but
+the cascade hands the attacker DB-**write**, which is the half that does suffice by itself. So on this
+path the fallback key is **not the linchpin**, and presenting token-forge as the culminating step
+misattributes the takeover to the keys.
+
+### Path B — DB read-only exposure (backup / read-replica / snapshot leak): the fallback key IS the linchpin
+
+```
+leaked database backup / rogue read replica / exfiltrated settings table (READ-ONLY, no write)
+        │
+        ▼  hardcoded fallback encryption key (OQ-93) — encryption-keys.txt absent by default
+decrypt everything "encrypted-at-rest": SMTP password, Mailgun/Mailchimp/SES/MS-Graph/Gmail API keys,
+TOTP secrets, webhook bearer tokens, AND the access-token encryption keys themselves
+        │
+        ▼  plaintext secrets + token-encryption keys recovered
+reuse live third-party credentials immediately; combine token keys with any later write/row to mint tokens
+```
+
+Here the attacker never gets write access, so the only thing standing between ciphertext and total
+compromise **is the encryption key** — and that key is a hardcoded, public-in-bytecode constant
+(`KSYzjcc8nqrBk8jXtW4QaMpr2suBU9vY`) unless `encryption-keys.txt` overrides it. This is the threat
+model where the fallback key does the damage, and it is the more common/realistic exfiltration vector
+(a stolen backup is far easier than achieving Rhino RCE).
+
+**The mitigation is correct and high-value for both paths, but for different reasons.** The
+minimum-cost circuit breaker:
+
+1. **Create `<ezyHome>/settings/encryption-keys.txt` with a strong random key on every deployment**
+   — this single file breaks Path B outright (the secrets stay encrypted even if the settings
+   table is read). It is the cheapest, highest-value hardening in the entire platform. Verify it
+   exists; the sandbox does NOT have it. **Note it does nothing for Path A** — once the attacker has
+   write-capable datasource creds, no encryption key helps; Path A is stopped earlier, at the Rhino
+   and script-authoring layer.
+2. **Network-restrict the MCP admin endpoint (see 7f)** — it is the remote fetcher-authoring channel
+   that starts Path A.
+3. **Minimize who can author scripts** (7d) — every script-authoring account is a potential Path A
+   entry point, and this is where Path A is actually stopped.
+4. **Protect DB + backups (1a/1b) — this is the primary defense for Path B.** Backup/snapshot hygiene
+   and least-privilege DB access are what keep the read-only exposure from happening in the first place.
+
+---
+
+## 7f. The MCP endpoint is effectively a root shell — network-protect it
+
+Artifact-verified 2026-12-03 (worker mail-mcp + security deep-dives; settles OQ-72). The graphql
+plugin's MCP server (`POST /graphql/api/v1/mcp` on admin, `/graphql/mcp` on web) is a low-code,
+agent-operable surface — **by design**. Methods/tools/fetchers are all event handlers discovered by
+naming suffix; the admin lane exposes **~80 tools** including fetcher-authoring
+(`create_admin_graphql_fetcher_draft`/`save_admin_fetcher`).
+
+**Two structural facts make it a root-shell-equivalent:**
+- **No per-tool authorization (OQ-72 settled).** `tools/call` performs zero authorization — it never
+  inspects the injected `userId`/`userRoles`/`accessToken`. Once past the all-or-nothing transport
+  auth, **every one of the ~80 admin tools is callable**. There is no read-vs-write split, no per-tool
+  ACL, no rate limiting in dispatch.
+- **Fetcher-authoring = remote code deployment.** The `save_fetcher`/`save_admin_fetcher` tools persist
+  JavaScript as a `WEB_GRAPHQL_FETCHER_SCRIPT` post that executes through unsandboxed Rhino (7d) on
+  every request. So MCP access chains directly into the Rhino RCE — a remote, authenticated
+  code-deployment channel.
+
+**Operational consequence:** treat the admin MCP endpoint exactly as you would a root shell.
+- **Network-restrict it** — IP allow-list, a separate admin host, or mTLS. Do not expose it to the
+  general admin-user population's network.
+- ezydefence provides only a thin per-IP flood limit + geo filter + admin IP allow-list — nothing
+  MCP-specific, and nothing that mitigates Rhino/fallback-key/CORS/CSRF.
+- A scoped least-privilege machine account is **not achievable at the framework level** — if you need
+  per-tool scoping, put a filtering proxy in front that allows only specific tool names.
+- The web-lane MCP (`/graphql/mcp`) is narrower (5 tools) but the same no-per-tool-authz model applies.
+
+---
+
 ## 8. What is already correct — do not "fix" these
 
 Verified correct on a default deployment:
@@ -292,6 +405,9 @@ Verified correct on a default deployment:
 | 7b | devops role immutable un-scopable second root | HIGH | platform design | upstream; mitigate by never assigning devops |
 | 7c | no password reconfirmation on host-control | HIGH | platform defect | upstream; protect devops tokens as root-equivalent |
 | 7d | unsandboxed Rhino script engine + `getBean` bridge → arbitrary Java via formulas/marketing/graphql scripts | **CRITICAL** | platform defect | upstream (sandbox Rhino); mitigate by treating script-authoring as code-execution-equivalent |
+| 7e | compromise cascade — Rhino → DB read → fallback-key decrypt → token-forge = total compromise from ONE script-authoring account | **CRITICAL** | chain of defects | break it: create `encryption-keys.txt` (cheapest), restrict MCP, minimize script authors |
+| 7f | MCP endpoint = root shell — no per-tool authz + fetcher-authoring is remote code deployment | **CRITICAL** | platform design | network-restrict the endpoint; no framework-level least-privilege possible |
+| OQ-93 | hardcoded fallback encryption key — encryption-keys.txt absent by default; encrypts SMTP/mail-provider keys, TOTP, token-encryption keys | HIGH (CRITICAL in cascade) | platform defect | create `<ezyHome>/settings/encryption-keys.txt` with a strong random key on every deployment |
 | 1a | JWT private key unencrypted at rest | CRITICAL | platform defect | upstream; mitigate via DB/backup protection |
 | 1b | Access tokens cleartext at rest | HIGH | platform defect | upstream; mitigate via DB/backup protection + short TTL |
 | 2 | No brute-force lockout (default off) | HIGH | platform gap | upstream; mitigate via admin-domain protection + proxy rate-limit |
@@ -301,11 +417,13 @@ Verified correct on a default deployment:
 | 6 | Jetty version disclosed | LOW | info disclosure | reverse proxy / upstream |
 
 **Bottom line:** the network-edge guidance in SECURITY.md is necessary but not sufficient. The most
-severe findings are the two CRITICAL code-execution surfaces: the ezysupport host-control command
-injection (7a) — which turns any host-control-granted credential into root, so **never grant
-host-control through the platform** — and the unsandboxed Rhino script engine (7d), which turns
-anyone who can author accounting formulas, ezymarketing scripts, or graphql script-posts into an
-arbitrary-Java executor, so **treat script-authoring access as code-execution-equivalent**. The two
-at-rest credential findings (1a/1b) are next: protect the database and its backups as if they were
-the keys themselves, and push for upstream fixes. Everything in sections 3–6 can be meaningfully
-improved at a reverse proxy you control.
+severe findings chain into a single total-compromise cascade (7e): **one script-authoring account →
+unsandboxed Rhino (7d) → DB read → fallback-key decrypt (OQ-93) → forge access tokens**. The cascade
+makes severity multiplicative. The cheapest, highest-value circuit breaker is a single file: **create
+`<ezyHome>/settings/encryption-keys.txt` with a strong random key on every deployment** — the sandbox
+does not have it, and without it the entire secret chain is protected by a world-known key. Second,
+**network-restrict the MCP admin endpoint (7f)** — it is a root-shell-equivalent remote code-deployment
+channel with no per-tool authorization. Third, the two standing CRITICALs: never grant ezysupport
+host-control (7a), and treat all script-authoring access as code-execution-equivalent (7d). The
+at-rest credential findings (1a/1b) mean protecting the database and backups as if they were the keys
+themselves. Everything in sections 3–6 can be meaningfully improved at a reverse proxy you control.

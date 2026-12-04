@@ -27,7 +27,7 @@ does not cover multi-level subdomains and the edge TLS handshake then fails.
 
 Optional:
   --server-id <id>       target worker server (default: Dokploy host)
-  --image <tag>          override golden image (default ghcr.io/kaynt-mt/...:1.6.1-base.1)
+  --image <tag>          override golden image (default ghcr.io/kaynt-mt/...:1.6.3-base.1)
   --skip-registry        do not (re)create the ghcr registry entry
   --deploy               trigger deployment immediately (default: only configure)
   --dry-run              print the planned API calls without executing them
@@ -49,7 +49,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 COMPOSE_FILE = SCRIPT_DIR / "blueprints" / "ezyplatform-base" / "docker-compose.yml"
 
-DEFAULT_IMAGE = "ghcr.io/kaynt-mt/ezyplatform-golden:1.6.1-base.1"
+DEFAULT_IMAGE = "ghcr.io/kaynt-mt/ezyplatform-golden:1.6.3-base.1"
 DB_ENV = "ezyplatform"
 
 

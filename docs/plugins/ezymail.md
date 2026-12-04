@@ -152,12 +152,68 @@ This minimal form renders and logs SENT. The hard part is **addressing a recipie
 
 **What "SENT" means with the sandbox provider:** logged as sent through the configured delivery service — with the `sandbox` provider that's a dev-null write. Production delivery semantics (queueing, retry) remain per-provider.
 
+## Delivery pipeline internals — bytecode-verified (2026-12-03)
+
+Deep `javap -p -c` of `ezymail-web/admin-plugin-0.3.4` + sdk + `javax.mail-1.6.2`. This is the reliability
+layer a builder must understand before trusting transactional mail. Full citations in
+`<sandbox>/core-dive/w-mail-mcp/REPORT.md`.
+
+### The mechanism — store-and-forward, in-memory, at-most-once
+
+`MailDeliver` is the heart: `LinkedBlockingQueue(3000)` (`MAX_MAIL_QUEUE`) consumed by
+`availableProcessors` workers (`newFixedThreadPool`), started in the constructor. `sendLoop()` blocks on
+`mailQueue.take()` → `saveAndSend` per recipient-copy. `saveAndSend`: `saveSendingMail` (persist status
+`SENDING`) → `doSend` boolean → `updateMailStatus(SENT|SEND_ERROR)`. Transport resolution is a scan-driven
+registry of all `MailDeliveryService` singletons keyed by `getCode()` (SMTP, SANDBOX, Mailgun, Mailchimp,
+GmailApi, MicrosoftGraph, SES) — drop in a bean to add a provider.
+
+**Two `MailStatus` values matter for operators:** `QUEUE_FULL` (the one honest back-pressure point — when the
+queue is full, the send is dropped but a `QUEUE_FULL` row is recorded) and `SENDING` (the stuck state — see below).
+
+### Confirmed reliability gaps — treat as the delivery ceiling (OQ-96) ⚠️
+
+1. **In-memory non-durable queue** — restart/crash loses all unsent mail. No spill-to-disk, no re-claim.
+2. **No delivery retry/backoff/bounce anywhere** — scans for `retry`/`backoff`/`bounce` return zero hits across
+   all three jars. Failure → permanent `SEND_ERROR`; manual resend only (`mailsResendPost`). No inbound bounce processor.
+3. **Stuck-at-`SENDING`** — `saveAndSend`'s catch-all `Throwable` only logs; if `doSend`/persistence throws, the row
+   is stranded at `SENDING` forever with no alert.
+4. **Consumer threads die silently** — `sendLoop` returns on `InterruptedException` with no replacement/supervision;
+   the queue can accept mail that is never sent.
+5. **At-most-once + duplicate-on-resend** — partial batch failure + manual resend re-sends to all; one status per mail,
+   no per-recipient rows.
+6. **Empty SMTP host → silent per-mail `SEND_ERROR`** — no proactive alert; `SmtpSettings.isValid()` requires host/port.
+7. **No SMTP timeouts/pooling** — fresh `Session`+connection per message; no `connectiontimeout`/`timeout`/`writetimeout`,
+   so a hung SMTP server can block a worker indefinitely; STARTTLS-only, no port-465 implicit-TLS path.
+
+**Operational consequence:** ezymail is a fire-and-forget single-node sender with bookkeeping, **not** a durable mailer.
+For transactional mail that must not be lost (password reset, order confirmation), either accept the loss window or
+monitor `SEND_ERROR`/`SENDING`/`QUEUE_FULL` rows as your re-queue source and build your own retry sweeper. The transport
+abstraction means an external durable provider (SES/Mailgun with real SLAs) is the production answer — the platform adds
+templating/tracking/queueing on top, not durability. → OQ-96.
+
+### What IS clever — worth reusing ✅
+
+- **Event-driven templating with `${var}` fallback** — `EzyArticleTemplateTranslator.translateTemplate` fires a
+  `translate_templated_content` event first, falling back to a hand-written `${var}` char-scanner only on null. Rendering
+  is a pluggable extension point.
+- **Per-recipient UUID content-id** — `replaceContentId` swaps `__EZYMAIL_CONTENT_ID__`/`${contentId}` for a per-recipient
+  UUID = zero-schema open/click/unsubscribe correlation.
+- **RFC 2369/8058 List-Unsubscribe auto-injection** — added only when content contains an unsubscribe link + single recipient;
+  unsubscribe suppression built into the send path.
+- **Scan-driven transport registry** + a Sandbox delivery service for safe testing.
+
 ## Known gaps
 
-- **Direct-compose send/save 500s need root-causing upstream** — the NPE in `MailAttachmentService` even with explicit empty attachments suggests either a version drift bug (ezymail 0.3.4 on core 1.6.1) or an undocumented payload requirement. The templated-event path is unaffected (it doesn't compose attachments this way). Worth an ASK-MAINTAINER note if the templated path can't cover a use case.
+- ~~**Direct-compose send/save 500s need root-causing upstream**~~ — **RESOLVED 2026-12-03 (OQ-16):** the NPE is a plain
+  **null-safety bug, not version drift**. `AdminSendMailRequest.getAttachmentMediaIds()` returns the raw field with no
+  empty-list fallback (unlike sibling getters); when the client omits attachments the field is `null` and
+  `getMailAttachments` NPEs on `.stream()` → 500. One-line fix. Workaround confirmed working: templated-event path.
+- ~~Rate limiting / queueing semantics — synchronous or queued?~~ — **RESOLVED 2026-12-03:** queued + asynchronous via
+  `MailDeliver`'s in-memory `LinkedBlockingQueue(3000)` with `availableProcessors` workers — but at-most-once, non-durable,
+  no retry. See "Delivery pipeline internals" above.
+- ~~Bounce/complaint handling~~ — **RESOLVED 2026-12-03:** absent. No inbound-webhook routes and zero bounce-handling
+  bytecode; `READ`/`RECEIVED` statuses are aspirational. No retry/backoff/bounce mechanism anywhere.
 - ~~Whether send-with-template through REST exists at all~~ — **partially answered in-file:** `/send` supports content type `THYMELEAF` with `${var}`/`{{var}}` parameter substitution (template-ish rendering through REST), and `GET /template-by-name/{name}` retrieves templates for manual composition. The dedicated full-template-resolution send path is the event surface (verified working). What remains open: whether `/send` performs server-side template-resolution-by-name or only inline-variable substitution — ❓ narrow residual.
-- Bounce/complaint handling (SES webhooks? mailgun events?) — no inbound-webhook routes in inventory ❓.
-- Rate limiting / queueing semantics — synchronous or queued? unverified ❓.
 - Tracking data aggregation (open rates per template?) — raw facts exist; aggregate reporting endpoints absent ❓.
 
 ## Evidence log — 2026-11-30
