@@ -28,6 +28,8 @@ class WindowsWrapperTests(unittest.TestCase):
         self.assertIn("'cygwin' { return ConvertTo-CygwinPath $fullPath }", invoker)
         self.assertIn("default { return ConvertTo-MsysPath $fullPath }", invoker)
         self.assertIn("$wslArgs = @('-e', 'bash', $scriptPosix) + $forwardedArguments", invoker)
+        self.assertIn("$Arguments[0] -eq 'new'", invoker)
+        self.assertIn("-not $path.StartsWith('\\')", invoker)
 
 
 if __name__ == "__main__":

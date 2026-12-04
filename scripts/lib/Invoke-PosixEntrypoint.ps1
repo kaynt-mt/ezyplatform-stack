@@ -25,7 +25,7 @@ function ConvertTo-PosixArgument {
     )
     if (-not (Test-WindowsPathArgument $Value)) { return $Value }
     $path = $Value
-    if ($path -notmatch '^[A-Za-z]:[\\/]' -and -not $path.StartsWith('\\')) {
+    if ($path -notmatch '^[A-Za-z]:[\\/]' -and -not $path.StartsWith('\\') -and -not $path.StartsWith('\')) {
         $path = Join-Path (Get-Location).Path $path
     }
     try {
@@ -75,7 +75,7 @@ function Invoke-PosixScript {
 
     $scriptWindows = Join-Path $RepoRoot "scripts\$ScriptName"
     $forwardedArguments = @($Arguments)
-    if ($ConvertWindowsPathArguments) {
+    if ($ConvertWindowsPathArguments -and $Arguments.Count -gt 0 -and $Arguments[0] -eq 'new') {
         $forwardedArguments = @($Arguments | ForEach-Object { ConvertTo-PosixArgument $_ $res.Kind })
     }
 
