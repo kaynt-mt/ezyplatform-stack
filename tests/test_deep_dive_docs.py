@@ -65,7 +65,7 @@ class DeepDiveDocsTests(unittest.TestCase):
             "QoS0 subscribe/publish round trip",
             "TLS 1.3 handshake",
             "operator-provided JKS",
-            "scanning/instantiating the subclass is insufficient",
+            "route counting cannot distinguish shallow scanning",
             "real manual JPA transactions",
             "root-shell-equivalent network surface",
         ]:

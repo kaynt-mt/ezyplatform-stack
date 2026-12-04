@@ -162,7 +162,7 @@ The GraphQL secondary scan only picks up `IRequestController` implementations, a
 
 Treat simple `@Api`-only byte scans as a lead, not proof; inherited interfaces/superclasses can still make a class register.
 
-Boundary experiment ✅/🫙: `WebEzyDeliveryDeliveryCallbackController` carries `@Controller` and extends ecommerce's callback controller, and scan logs show it is instantiated as a singleton. Adding `org.youngmonkeys.ezydelivery.web.controller` to `graphql.packages_to_scan` and restarting the web lane still produced zero ezydelivery routes. Therefore scanning/instantiating the subclass is insufficient: route method annotations do not propagate through cross-plugin subclassing in a way that creates endpoints. The parent ecommerce controller registers because its own declared methods carry route annotations; the ezydelivery subclass declares no annotated route methods. Treat the subclass as dormant/dead extensibility unless upstream redeclares route methods or another registration mechanism is proven.
+Boundary experiment ❓ inconclusive: `WebEzyDeliveryDeliveryCallbackController` carries `@Controller` and extends ecommerce's callback controller, and scan logs show it is instantiated as a singleton. Adding `org.youngmonkeys.ezydelivery.web.controller` to `graphql.packages_to_scan` and restarting the web lane produced no additional ezydelivery routes. However, this does **not** prove a universal no-inheritance rule: the subclass inherits callback paths already registered by ecommerce, so route counting cannot distinguish shallow scanning from duplicate-path deduplication. Cross-review also found counter-evidence in theme coupling: ezyblog controllers can register inherited route methods even when the subclass declares no method-level route annotations. The defensible conclusion is narrower — the `packages_to_scan` experiment did not surface ezydelivery-specific behavior, and propagation differs by scan/registration path. Treat the subclass as dormant unless a behavior-specific probe or a non-duplicate parent route proves otherwise.
 
 ## 7. Theme activation and rendering matrix
 
@@ -268,13 +268,13 @@ Correct startup requirements:
 - run from `/app/ezyplatform`, because the classpath entries are cwd-relative;
 - pass an expanded classpath containing each `socket/plugins/<name>/lib/*` and `socket/apps/<name>/lib/*` entry. Java does not expand a nested wildcard such as `socket/plugins/*/lib/*` as operators often expect.
 
-The first boot produced repeated `ClassNotFoundException` warnings for `com.tvd12.ezyfoxserver.client.handler.*` during reflection scanning, but those warnings were nonfatal noise: startup later completed and the socket process stayed up. Do not treat those warnings alone as failed startup.
+The first boot produced repeated `ClassNotFoundException` warnings for `com.tvd12.ezyfoxserver.client.handler.*` during reflection scanning, but those warnings were nonfatal noise in this run because startup later logged zone/plugin/app startup and the process stayed up. Do not use listener binding alone as the success test: server-level websocket/TCP listeners can bind even if zero plugins load. Check `start zones`, `zone: ... added plugin`, and `start apps` log lines instead.
 
 Verified listeners and behavior:
 
 - websocket HTTP connector bound `0.0.0.0:2208`; `/ws` and `/management` contexts started;
 - embedded MQTT broker bound `0.0.0.0:1883` with `ssl:false`, zone `iot`, plugin `ezyiot`;
-- MQTT anonymous connect returned CONNACK return code 4; valid throwaway activated device credentials returned 0; wrong client returned 5 and wrong password returned 4;
+- MQTT anonymous connect returned CONNACK return code 4; valid throwaway activated device credentials returned 0; wrong client returned 5 and wrong password returned 4. These numeric results are live observations, not artifact-confirmed constants; artifact review additionally shows connector validation is admin-aware, distinct from device credential validation;
 - two independently activated devices completed a QoS0 subscribe/publish round trip with exact payload delivery.
 
 Device administration evidence: device status vocabulary is `ACTIVATED`, `INACTIVATED`, `BLOCKED`; connection status vocabulary is `CONNECTED`, `DISCONNECTED`.
@@ -285,6 +285,7 @@ Device administration evidence: device status vocabulary is `ACTIVATED`, `INACTI
 
 - TCP connect to 2812 succeeded;
 - `openssl s_client` completed a TLS 1.3 handshake using the self-signed `CN=localhost` certificate;
+- a counter-test with a PKCS12 keystore also completed TLS 1.3 after startup finished, so keystore loading is format-flexible in practice (both JKS and PKCS12 were accepted); the SSL connector explicitly logged `Started ServerConnector ... {SSL, ...}{0.0.0.0:2812}`;
 - plaintext websocket 2208 and MQTT 1883 remained available.
 
 Conclusion: the platform can serve TLS websocket transport when operator-provided JKS key material exists, but it is not secure-by-default. Reconnect/resume semantics remain ❓ separate and unverified.
