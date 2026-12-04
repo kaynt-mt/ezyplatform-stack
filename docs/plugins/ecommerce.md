@@ -181,7 +181,7 @@ Core total: 74. Borderline families that may belong to ezypayment or core rather
 
 Deep `javap -p -c` of `ecommerce-web/admin-plugin-1.6.0` + sdk + `ezypayment-sdk/web-plugin-0.2.5`.
 This is the layer a builder most needs to understand before trusting the hot path. Full citations in
-`D:\ezyplatform-sandbox\core-dive\w-plugin-eco\REPORT.md`.
+`<sandbox>/core-dive/w-plugin-eco/REPORT.md`.
 
 ### The lifecycle machinery that IS solid ✅
 

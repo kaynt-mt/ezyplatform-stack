@@ -25,7 +25,7 @@ Pick your scenario; it tells you which docs to read **before** doing anything el
 | **Remote development on a VPS** — agent operates EzyPlatform entirely from local, VPS does all build/run/host | 1. [docs/remote-development.md](docs/remote-development.md) — the complete model: VPS provisioning (docker + native), remote build+deploy, remote operation, and the minimize-SSH access recommendation |
 | **Question you cannot answer from the docs** | 1. Check [docs/open-questions.md](docs/open-questions.md) — the question may already be registered with its verification status · 2. If registered and open: follow its cheapest verification path on the sandbox · 3. If absent: verify on the sandbox per [docs/verification-playbook.md](docs/verification-playbook.md), or register it as a new open question — **never guess** |
 
-**The sandbox rule:** behavior verification happens only on the sandbox compose project at `D:\ezyplatform-sandbox` (admin `127.0.0.1:19090`, web `127.0.0.1:18080`), never on this checkout's LOCAL compose project. Full procedure: [docs/verification-playbook.md](docs/verification-playbook.md).
+**The sandbox rule:** behavior verification happens only on the sandbox compose project at `<sandbox>` (admin `127.0.0.1:19090`, web `127.0.0.1:18080`), never on this checkout's LOCAL compose project. Full procedure: [docs/verification-playbook.md](docs/verification-playbook.md).
 
 ---
 

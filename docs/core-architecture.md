@@ -328,7 +328,7 @@ sandbox `ps` showing flat `-cp`.*
 The bytecode tells you the *mechanism*; these are the *numbers*, load-tested on the
 sandbox (single container, 12 CPU/16 GB, web lane `127.0.0.1:18080`). Method: real
 concurrency ramped until the ceiling showed, worst-case (max) latencies reported, not
-just averages. Probe scripts + raw JSON: `D:\ezyplatform-sandbox\core-dive\perf-probe.py`,
+just averages. Probe scripts + raw JSON: `<sandbox>/core-dive/perf-probe.py`,
 `perf-deep.py`, `perf-results.json`, `perf-deep-results.json`.
 
 > **Measurement-honesty caveats (read before quoting any number here):** these are
@@ -523,4 +523,4 @@ Registered in [open-questions.md](open-questions.md):
 (DI/events/scheduler/migrations; lifecycle/classloader/scan; security/settings/routing;
 socket/data/concurrency) over `ezyplatform-*-0.0.2` and `ezyfox*-1.3.3`/`ezyhttp-1.6.7`
 jars, plus live sandbox probes. Analysis artifacts are under
-`D:\ezyplatform-sandbox\core-dive\` (`w-sec`, `w-sock`, `w-lifecycle` reports).*
+`<sandbox>/core-dive/` (`w-sec`, `w-sock`, `w-lifecycle` reports).*

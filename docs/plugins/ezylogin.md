@@ -49,7 +49,7 @@ Authentication and identity — registration, login, **two full OAuth2/OIDC auth
 Deep `javap -p -c` analysis of `ezylogin-web/admin-plugin-0.4.8` + `ezylogin-sdk-0.4.8`. The headline
 for builders: **ezylogin is two asymmetric security postures in one plugin** — a production-grade CLI
 flow and a browser OIDC flow with meaningful gaps. Full citations in
-`D:\ezyplatform-sandbox\core-dive\w-plugin-eco\REPORT.md`.
+`<sandbox>/core-dive/w-plugin-eco/REPORT.md`.
 
 ### The CLI device flow — exemplary, textbook PKCE ✅
 

@@ -206,7 +206,7 @@ Plus the non-API management endpoint `GET /management/graphql/schema` (operation
 
 Deep `javap -p -c` of `graphql-web/admin-plugin-0.3.2` + sdk + `ezyhttp-server-graphql-1.6.7`. This is the most
 capable **and** most dangerous plugin — read this before exposing the MCP endpoint. Full citations in
-`D:\ezyplatform-sandbox\core-dive\w-mail-mcp\REPORT.md`.
+`<sandbox>/core-dive/w-mail-mcp/REPORT.md`.
 
 ### The central design — everything-is-an-event extensibility
 

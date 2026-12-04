@@ -156,7 +156,7 @@ This minimal form renders and logs SENT. The hard part is **addressing a recipie
 
 Deep `javap -p -c` of `ezymail-web/admin-plugin-0.3.4` + sdk + `javax.mail-1.6.2`. This is the reliability
 layer a builder must understand before trusting transactional mail. Full citations in
-`D:\ezyplatform-sandbox\core-dive\w-mail-mcp\REPORT.md`.
+`<sandbox>/core-dive/w-mail-mcp/REPORT.md`.
 
 ### The mechanism — store-and-forward, in-memory, at-most-once
 
