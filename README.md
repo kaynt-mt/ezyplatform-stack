@@ -16,14 +16,14 @@ Requires Git, Bash, curl, Python 3.9+, and Docker Engine or Docker Desktop with 
 ./scripts/up.sh
 ```
 
-**Windows** runs the same entry points through a real POSIX bash (Git-Bash preferred, or WSL). Use the Windows wrappers instead of the `.sh` files — they locate a usable bash and forward every argument unchanged:
+**Windows** runs the shell entry points through a real POSIX bash (Git-Bash preferred, or WSL). Use the Windows wrappers instead of the `.sh` files — they locate a usable bash and forward shell-script arguments unchanged:
 
 ```powershell
 .\scripts\up.ps1        # PowerShell
 scripts\up.bat          # or cmd.exe
 ```
 
-Install [Git for Windows](https://git-scm.com/download/win) (which provides Git-Bash) for the smoothest path; the wrappers fall back to WSL when Git-Bash is absent. Do not invoke the `.sh` files through the bare `bash` that ships with Windows — that is the WSL shim, which enters the wrong environment. Every `.sh` entry point has a matching `.ps1` and `.bat` wrapper (`up`, `parity`, `sync-agent-skills`, `rollback-1.6.1`). See [Cross-platform support](docs/cross-platform.md) for details.
+Install [Git for Windows](https://git-scm.com/download/win) (which provides Git-Bash) for the smoothest path; the wrappers fall back to WSL when Git-Bash is absent. Do not invoke the `.sh` files through the bare `bash` that ships with Windows — that is the WSL shim, which enters the wrong environment. Every `.sh` entry point has a matching `.ps1` and `.bat` wrapper (`up`, `parity`, `sync-agent-skills`, `rollback-1.6.1`); the pinned Python ezy CLI also has `ezy.ps1`/`ezy.bat` wrappers that run it natively on Windows. See [Cross-platform support](docs/cross-platform.md) for details.
 
 On a fresh clone, start the runtime with `up.sh` first, then run the full sync in the [CLI and skills section](#cli-plugins-and-skills-for-agents). Startup already syncs the pinned Docker source and CLI. Full sync populates `.agents/skills/`, which is absent in a fresh clone. If both commands are started in the same checkout concurrently, their sync operations wait for the same file lock.
 
@@ -88,7 +88,7 @@ The [catalog of 19 Ezy skills](skills/README.md) explains when to use each skill
 ./scripts/ezy --version
 ```
 
-On Windows use the wrappers instead (`.\scripts\sync-agent-skills.ps1`, `.\scripts\ezy.ps1 --version`; `.bat` equivalents exist for cmd.exe) — they forward into Git-Bash like the other entry points.
+On Windows use the wrappers instead (`.\scripts\sync-agent-skills.ps1`, `.\scripts\ezy.ps1 --version`; `.bat` equivalents exist for cmd.exe). The shell wrapper forwards into Git-Bash; the ezy wrapper invokes the pinned Python CLI natively so Windows paths remain valid.
 
 The CLIs run from pinned source or binaries in `.upstream/`, not from a global install. Sync fetches the [CPPAI Agents Plugins](https://github.com/cppai-vn/agents-plugins) repository and installs the pinned skills from that repository and the [EzyPlatform Skill Library](https://ezyplatform.com/ezyai/skill-library?lang=vi) into `.agents/skills/`.
 

@@ -24,7 +24,7 @@ class WindowsWrapperTests(unittest.TestCase):
         self.assertIn("Get-Command py", wrapper)
         self.assertIn("Get-Command $name", wrapper)
         self.assertIn("'scripts\\ezy_runner.py'", wrapper)
-        self.assertIn("@('-I', $runner, $repoRoot) + @($args)", wrapper)
+        self.assertIn("$pythonArgs = $pythonPrefix + @('-I', $runner, $repoRoot) + $args", wrapper)
         self.assertNotIn("Invoke-PosixScript", wrapper)
         self.assertNotIn("ConvertTo-PosixArgument", invoker)
         self.assertNotIn("ConvertWindowsPathArguments", invoker)

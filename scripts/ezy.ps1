@@ -33,6 +33,6 @@ if (-not $pythonExe) {
     exit 127
 }
 
-$pythonArgs = @($pythonPrefix) + @('-I', $runner, $repoRoot) + @($args)
+$pythonArgs = $pythonPrefix + @('-I', $runner, $repoRoot) + $args
 & $pythonExe @pythonArgs
 exit $LASTEXITCODE

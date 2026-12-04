@@ -14,7 +14,7 @@ The operational entry points are POSIX bash scripts in `scripts/`:
 | `parity.sh` | Compare a cloud checkout against a local checkout (commit, image, plugins, schema, ports) |
 | `sync-agent-skills.sh` | Sync the AgentKit/Ezy skill set (licensed AgentKit when `AGENTKIT_API_KEY` is set) |
 | `rollback-1.6.1.sh` | Roll back from 1.6.1 to the verified 1.6.0 checkpoint (dry-run by default) |
-| `ezy` | Run the pinned ezy CLI (no `.sh` suffix; bash script, Windows wrappers `ezy.ps1`/`ezy.bat`) |
+| `ezy` | Run the pinned ezy CLI (bash launcher on POSIX; native Python wrappers `ezy.ps1`/`ezy.bat` on Windows) |
 
 These scripts orchestrate `docker`, `docker compose`, `python3`, and `curl`, and they assume a POSIX userland (bash parameter expansion, heredocs, POSIX file locks in the Python helpers). They are the single source of truth for every operating system — they are **not** duplicated per platform.
 
@@ -46,10 +46,12 @@ scripts\up.bat                    # cmd.exe
 .\scripts\ezy.ps1 --version
 ```
 
-The wrappers forward **every argument and environment variable unchanged** into the corresponding `.sh` script, then propagate the exit code. They are thin shims over two shared helpers:
+The shell-entrypoint wrappers forward **every argument and environment variable unchanged** into the corresponding `.sh` script, then propagate the exit code. They are thin shims over two shared helpers:
 
 - `scripts/lib/Resolve-Bash.ps1` — locates a usable POSIX bash.
-- `scripts/lib/Invoke-PosixEntrypoint.ps1` — converts paths and executes the script.
+- `scripts/lib/Invoke-PosixEntrypoint.ps1` — converts the script path and executes the script.
+
+`ezy.ps1`/`ezy.bat` are different: the pinned ezy CLI is Python and already contains its Windows-specific branches, so those wrappers invoke `scripts/ezy_runner.py` directly with Python. This keeps Windows project paths native rather than routing them through WSL/MSYS rewrites.
 
 ### Bash resolution order on Windows
 
