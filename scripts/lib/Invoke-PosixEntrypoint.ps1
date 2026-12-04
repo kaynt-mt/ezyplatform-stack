@@ -8,38 +8,6 @@
 
 . (Join-Path $PSScriptRoot 'Resolve-Bash.ps1')
 
-function Test-WindowsPathArgument {
-    param([AllowNull()][string]$Value)
-    if ([string]::IsNullOrWhiteSpace($Value) -or $Value.StartsWith('-')) { return $false }
-    return (
-        $Value -match '^[A-Za-z]:[\\/]' -or
-        $Value -match '^\.{1,2}[\\/]' -or
-        $Value.Contains('\')
-    )
-}
-
-function ConvertTo-PosixArgument {
-    param(
-        [Parameter(Mandatory = $true)][string]$Value,
-        [Parameter(Mandatory = $true)][string]$Kind
-    )
-    if (-not (Test-WindowsPathArgument $Value)) { return $Value }
-    $path = $Value
-    if ($path -notmatch '^[A-Za-z]:[\\/]' -and -not $path.StartsWith('\\') -and -not $path.StartsWith('\')) {
-        $path = Join-Path (Get-Location).Path $path
-    }
-    try {
-        $fullPath = [System.IO.Path]::GetFullPath($path)
-    } catch {
-        return $Value
-    }
-    switch ($Kind) {
-        'wsl' { return ConvertTo-WslPath $fullPath }
-        'cygwin' { return ConvertTo-CygwinPath $fullPath }
-        default { return ConvertTo-MsysPath $fullPath }
-    }
-}
-
 function Invoke-PosixScript {
     <#
     .SYNOPSIS
@@ -57,8 +25,7 @@ function Invoke-PosixScript {
     param(
         [Parameter(Mandatory = $true)][string]$ScriptName,
         [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments,
-        [string]$RepoRoot,
-        [switch]$ConvertWindowsPathArguments
+        [string]$RepoRoot
     )
 
     if (-not $RepoRoot) {
@@ -74,15 +41,12 @@ function Invoke-PosixScript {
     }
 
     $scriptWindows = Join-Path $RepoRoot "scripts\$ScriptName"
-    $forwardedArguments = @($Arguments)
-    if ($ConvertWindowsPathArguments -and $Arguments.Count -gt 0 -and $Arguments[0] -eq 'new') {
-        $forwardedArguments = @($Arguments | ForEach-Object { ConvertTo-PosixArgument $_ $res.Kind })
-    }
+
 
     if ($res.Kind -eq 'wsl') {
         # WSL path conversion; the distro must reach the repo through /mnt/<drive>.
         $scriptPosix = ConvertTo-WslPath $scriptWindows
-        $wslArgs = @('-e', 'bash', $scriptPosix) + $forwardedArguments
+        $wslArgs = @('-e', 'bash', $scriptPosix) + $Arguments
         & wsl.exe @wslArgs
         exit $LASTEXITCODE
     }
@@ -98,7 +62,7 @@ function Invoke-PosixScript {
     # Each argument is single-quoted for bash after escaping embedded single quotes.
     $escape = { param($s) "'" + ($s -replace "'", "'\''") + "'" }
     $bashParts = @(& $escape $scriptPosix)
-    foreach ($a in $forwardedArguments) {
+    foreach ($a in $Arguments) {
         $bashParts += & $escape $a
     }
     $bashCommand = $bashParts -join ' '

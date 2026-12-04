@@ -2,8 +2,8 @@
 REM Windows CMD entry point for the pinned ezy CLI.
 REM
 REM Thin launcher for users who only have cmd.exe. It delegates to the PowerShell
-REM wrapper (scripts\ezy.ps1), which resolves a POSIX bash and forwards into
-REM scripts/ezy. Arguments pass straight through.
+REM wrapper (scripts\ezy.ps1), which invokes the pinned Python CLI directly.
+REM Arguments pass straight through with native Windows paths.
 REM
 REM Usage:
 REM   scripts\ezy.bat --version

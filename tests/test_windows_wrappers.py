@@ -16,20 +16,18 @@ class WindowsWrapperTests(unittest.TestCase):
         self.assertIn("$res.Kind -eq 'cygwin'", invoker)
         self.assertIn("ConvertTo-CygwinPath $scriptWindows", invoker)
 
-    def test_ezy_forwards_windows_style_project_paths_as_posix_paths(self):
+    def test_ezy_wrapper_invokes_python_natively_on_windows(self):
         wrapper = (ROOT / "scripts/ezy.ps1").read_text()
         invoker = (ROOT / "scripts/lib/Invoke-PosixEntrypoint.ps1").read_text()
 
-        self.assertIn("-ConvertWindowsPathArguments", wrapper)
-        self.assertIn("function Test-WindowsPathArgument", invoker)
-        self.assertIn("$Value -match '^\\.{1,2}[\\\\/]'", invoker)
-        self.assertIn("[System.IO.Path]::GetFullPath($path)", invoker)
-        self.assertIn("'wsl' { return ConvertTo-WslPath $fullPath }", invoker)
-        self.assertIn("'cygwin' { return ConvertTo-CygwinPath $fullPath }", invoker)
-        self.assertIn("default { return ConvertTo-MsysPath $fullPath }", invoker)
-        self.assertIn("$wslArgs = @('-e', 'bash', $scriptPosix) + $forwardedArguments", invoker)
-        self.assertIn("$Arguments[0] -eq 'new'", invoker)
-        self.assertIn("-not $path.StartsWith('\\')", invoker)
+        self.assertIn("keeps Windows paths native", wrapper)
+        self.assertIn("Get-Command py", wrapper)
+        self.assertIn("Get-Command $name", wrapper)
+        self.assertIn("'scripts\\ezy_runner.py'", wrapper)
+        self.assertIn("@('-I', $runner, $repoRoot) + @($args)", wrapper)
+        self.assertNotIn("Invoke-PosixScript", wrapper)
+        self.assertNotIn("ConvertTo-PosixArgument", invoker)
+        self.assertNotIn("ConvertWindowsPathArguments", invoker)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 # Windows PowerShell entry point for the pinned ezy CLI (scripts/ezy).
 #
-# Equivalent of ./scripts/ezy for Windows users. It resolves a POSIX bash
-# (Git-Bash preferred, then MSYS2/Cygwin bash on PATH, then WSL) and forwards every
-# argument into scripts/ezy unchanged.
+# The CLI itself is Python and already selects its Windows-specific implementation
+# where one is needed (for example `ezy dev` runs ezydev.ps1). Invoking it directly
+# keeps Windows paths native instead of routing them through WSL/MSYS path rewrites.
 #
 # Usage:
 #   .\scripts\ezy.ps1 --version
@@ -10,7 +10,29 @@
 #
 # On macOS and Linux this file is unnecessary; run ./scripts/ezy directly.
 
-. (Join-Path $PSScriptRoot 'lib\Invoke-PosixEntrypoint.ps1')
-
 $repoRoot = Split-Path $PSScriptRoot -Parent
-Invoke-PosixScript -ScriptName 'ezy' -RepoRoot $repoRoot -Arguments $args -ConvertWindowsPathArguments
+$runner = Join-Path $repoRoot 'scripts\ezy_runner.py'
+
+$pythonExe = $null
+$pythonPrefix = @()
+$py = Get-Command py -ErrorAction SilentlyContinue
+if ($py) {
+    $pythonExe = $py.Source
+    $pythonPrefix = @('-3')
+} else {
+    foreach ($name in @('python', 'python3')) {
+        $candidate = Get-Command $name -ErrorAction SilentlyContinue
+        if ($candidate -and $candidate.Source -notmatch '\\WindowsApps\\python(3)?\.exe$') {
+            $pythonExe = $candidate.Source
+            break
+        }
+    }
+}
+if (-not $pythonExe) {
+    Write-Error 'Python 3 was not found. Install Python 3 or enable the py launcher.'
+    exit 127
+}
+
+$pythonArgs = @($pythonPrefix) + @('-I', $runner, $repoRoot) + @($args)
+& $pythonExe @pythonArgs
+exit $LASTEXITCODE
