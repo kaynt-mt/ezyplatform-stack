@@ -90,7 +90,7 @@ function ConvertTo-FallbackProjectPath {
     }
     if ($Kind -eq 'wsl') { return ConvertTo-WslPath $fullPath }
     if ($Kind -eq 'cygwin') { return ConvertTo-CygwinPath $fullPath }
-    return $Value
+    return ConvertTo-MsysPath $fullPath
 }
 
 $python = Get-PythonInvocation
@@ -107,9 +107,34 @@ if (-not $res.Kind) {
     exit 127
 }
 
+function Test-PosixPythonAvailable {
+    param([Parameter(Mandatory = $true)][hashtable]$Resolution)
+    try {
+        if ($Resolution.Kind -eq 'wsl') {
+            & wsl.exe -e python3 --version > $null 2>&1
+        } else {
+            & $Resolution.BashExe -c 'python3 --version >/dev/null 2>&1' > $null 2>&1
+        }
+        return ($LASTEXITCODE -eq 0)
+    } catch {
+        return $false
+    }
+}
+
+if (-not (Test-PosixPythonAvailable $res) -and $res.Kind -ne 'wsl' -and (Test-WslAvailable)) {
+    $wslResolution = @{ Kind = 'wsl'; BashExe = $null; Reason = $null }
+    if (Test-PosixPythonAvailable $wslResolution) {
+        $res = $wslResolution
+    }
+}
+if (-not (Test-PosixPythonAvailable $res)) {
+    Write-Error 'Python 3 was not found on Windows or in the available POSIX fallback. Install Python 3.'
+    exit 127
+}
+
 $forwardedArguments = @() + $args
 $projectTargetIndex = Get-ProjectTargetIndex $args
-if (($res.Kind -eq 'wsl' -or $res.Kind -eq 'cygwin') -and $projectTargetIndex -ge 0) {
+if ($projectTargetIndex -ge 0) {
     $forwardedArguments[$projectTargetIndex] = ConvertTo-FallbackProjectPath $args[$projectTargetIndex] $res.Kind
 }
 
