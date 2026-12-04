@@ -116,10 +116,13 @@ if (-not $res.Kind) {
 function Test-PosixPythonAvailable {
     param([Parameter(Mandatory = $true)][hashtable]$Resolution)
     try {
+        $versionCheck = "import sys; raise SystemExit(sys.version_info < (3, 11))"
         if ($Resolution.Kind -eq 'wsl') {
-            & wsl.exe -e python3 --version > $null 2>&1
+            & wsl.exe -e python3 -c $versionCheck > $null 2>&1
+            if ($LASTEXITCODE -eq 0) { return $true }
+            & wsl.exe -e python -c $versionCheck > $null 2>&1
         } else {
-            & $Resolution.BashExe -c 'python3 --version >/dev/null 2>&1' > $null 2>&1
+            & $Resolution.BashExe -c 'python3 -c "import sys; raise SystemExit(sys.version_info < (3, 11))" >/dev/null 2>&1 || python -c "import sys; raise SystemExit(sys.version_info < (3, 11))" >/dev/null 2>&1' > $null 2>&1
         }
         return ($LASTEXITCODE -eq 0)
     } catch {

@@ -8,6 +8,8 @@ class WindowsWrapperTests(unittest.TestCase):
     def test_windows_python_invocation_requires_python_311(self):
         wrapper = (ROOT / "scripts/ezy.ps1").read_text()
         self.assertIn('sys.version_info < (3, 11)', wrapper)
+        self.assertIn('& wsl.exe -e python -c $versionCheck', wrapper)
+        self.assertIn('python -c "import sys; raise SystemExit(sys.version_info < (3, 11))"', wrapper)
 
     def test_posix_entrypoints_fall_back_to_python_when_python3_is_absent(self):
         for relative in ("scripts/ezy", "scripts/up.sh", "scripts/parity.sh", "scripts/sync-agent-skills.sh"):
@@ -35,7 +37,6 @@ class WindowsWrapperTests(unittest.TestCase):
         self.assertIn("Get-Command py", wrapper)
         self.assertIn("Get-Command $name", wrapper)
         self.assertIn("function Test-PythonInvocation", wrapper)
-        self.assertIn("--version > $null 2>&1", wrapper)
         self.assertIn("'scripts\\ezy_runner.py'", wrapper)
         self.assertIn("$pythonArgs = $python.Prefix + @('-I', $runner, $repoRoot) + $args", wrapper)
         self.assertIn("@('update', 'upgrade', 'uninstall')", wrapper)
