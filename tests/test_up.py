@@ -22,6 +22,7 @@ class RuntimeVersionTests(unittest.TestCase):
             scripts = root / "scripts"
             scripts.mkdir()
             shutil.copyfile(UP, scripts / "up.sh")
+            (scripts / "up.sh").chmod(0o755)
             for name in ("sync-upstream.py", "docker-image-fallback.py"):
                 (scripts / name).touch()
             docker = root / "docker"
@@ -40,7 +41,8 @@ class RuntimeVersionTests(unittest.TestCase):
             curl.write_text("#!/usr/bin/env bash\necho 200\n")
             for command in (docker, curl):
                 command.chmod(0o755)
-            env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "TEST_RUNTIME_VERSION": version}
+            env = {**os.environ, "TEST_RUNTIME_VERSION": version}
+            command = posixbash.build_bash_invocation(scripts / "up.sh", prepend_path_dirs=[root])
             # Do not capture shell output through pipes on Windows: Git-Bash grandchildren can
             # inherit those pipes after the direct bash process is killed, making subprocess.run
             # wait forever despite its timeout. Files still capture output without that deadlock.
@@ -49,7 +51,7 @@ class RuntimeVersionTests(unittest.TestCase):
             with stdout_path.open("w+", encoding="utf-8") as stdout, stderr_path.open("w+", encoding="utf-8") as stderr:
                 try:
                     completed = subprocess.run(
-                        [BASH, str(scripts / "up.sh")], env=env, stdout=stdout, stderr=stderr, text=True, timeout=10
+                        command, env=env, stdout=stdout, stderr=stderr, text=True, timeout=10
                     )
                     returncode = completed.returncode
                 except subprocess.TimeoutExpired:
@@ -57,7 +59,7 @@ class RuntimeVersionTests(unittest.TestCase):
                 stdout.seek(0)
                 stderr.seek(0)
                 return subprocess.CompletedProcess(
-                    [BASH, str(scripts / "up.sh")], returncode, stdout.read(), stderr.read()
+                    command, returncode, stdout.read(), stderr.read()
                 )
 
     def test_existing_volume_on_older_core_requires_explicit_upgrade(self):
