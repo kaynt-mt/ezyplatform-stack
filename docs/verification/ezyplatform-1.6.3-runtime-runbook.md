@@ -162,6 +162,8 @@ The GraphQL secondary scan only picks up `IRequestController` implementations, a
 
 Treat simple `@Api`-only byte scans as a lead, not proof; inherited interfaces/superclasses can still make a class register.
 
+Open boundary case ❓: ezydelivery's seventh web controller-shaped class, `WebEzyDeliveryDeliveryCallbackController`, does carry `@Controller` and extends ecommerce's `WebDeliveryCallbackController`, yet ezydelivery still contributes zero live web routes. The likely explanation is that subclass scanning does not inherit method-level route annotations in the way needed here, but that is inference. Do not use this edge case to generalize the registration rule until it is traced in ezyhttp scanning code.
+
 ## 7. Theme activation and rendering matrix
 
 ✅ Live verified. Important CLI correction: `deactivate theme` without a module name prints `Module:  not found` and does not deactivate all themes. Deactivate each theme explicitly before activating the next; otherwise multiple themes remain active and route inventories accumulate.
@@ -216,7 +218,7 @@ The older statement “no carrier API integrations” is wrong for the pinned ar
 
 ### task 0.0.1
 
-🫙 Enum vocabulary is now artifact-mapped. `IssueOutputType` includes `POST`, `URL`, `YOUTUBE_VIDEO`, and `TIKTOK_VIDEO`, supporting the interpretation that the module can track content-production work. The task web module declares zero dependencies and exposes zero live web routes in the full-install matrix.
+🫙 Enum vocabulary is now artifact-mapped. `IssueOutputType` includes `POST`, `URL`, `YOUTUBE_VIDEO`, and `TIKTOK_VIDEO`, supporting the interpretation that the module can track content-production work. The task web module declares zero dependencies and exposes zero live web routes in the full-install matrix; because it has no ezyarticle/theme coupling, that zero-route result is intrinsic to the current artifact rather than evidence of a registration defect.
 
 ### meeting 0.0.1
 
