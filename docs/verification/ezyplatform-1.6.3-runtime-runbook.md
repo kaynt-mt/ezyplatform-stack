@@ -74,7 +74,7 @@ Operational rule: treat script/formula editing as privileged code execution, not
 - 139 stopped at rest
 - all 176 were runnable before individual stop operations changed their runnable state
 
-Selected prefix counts:
+Selected prefix counts. These are operational name-prefix counts, not exact per-plugin ownership: a plugin can register appenders under another plugin's domain prefix, so use this table for default-state analysis rather than as a strict plugin census.
 
 | Prefix | Total | Started at rest |
 |---|---:|---:|
@@ -150,7 +150,7 @@ Zero routes is not automatically a defect: some modules are backend, socket, fil
 - `WebApiUserDeliveryOrderCodeController`
 - `WebApiTrackShipmentController`
 
-The GraphQL secondary scan only picks up `IRequestController` implementations, and normal web controller registration requires `@Controller`; therefore these classes instantiate as services but never become web endpoints. This is a plugin packaging/annotation defect or an intentionally unfinished API surface, not a core scan failure.
+The GraphQL secondary scan only picks up `IRequestController` implementations, and normal web controller registration requires `@Controller`; therefore these classes do not satisfy either direct registration contract in their own class artifacts. The zero-route outcome is live-verified ✅, while the deeper mechanism chain (including any superclass/interface behavior) remains 🫙 until traced through ezyhttp scanning code. Treat this as a plugin packaging/annotation defect or an intentionally unfinished API surface, not as proof of a core scan failure.
 
 ### ecommerce callback caveat
 
