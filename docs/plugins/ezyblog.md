@@ -6,6 +6,8 @@ Standalone blog theme rendering EzyArticle posts, pages, and comments.
 - **Verified modules:** `theme`.
 - **Installation:** Passed on core 1.6.1. See the environment and general limitations in the [test report](test-report.md).
 
+> **Core 1.6.3 live correction:** ezyblog controllers inherit the ezyarticle web/API controller surface rather than defining an independent route inventory. With only ezyblog active, `/` returned HTTP 200 and the full sandbox exposed 930 web routes, but the delivered root HTML contained unresolved `${...}` markers such as `${post.slug}` and `${post.title}`; classify those before treating rendering as clean.
+
 ## Module map
 
 | Lane / directory | Declared package | Declared runtime dependencies |

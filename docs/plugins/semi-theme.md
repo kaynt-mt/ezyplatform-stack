@@ -6,6 +6,8 @@ Admin module for interface support; no Web theme.
 - **Verified modules:** `admin-plugin`.
 - **Installation:** **Blocked on core 1.6.1** — the package ships 5 Thymeleaf 3.1.7 incompatible `onclick` expressions in `modules/list.html` (details in the sandbox observations). Do not activate on 1.6.1. See the environment and general limitations in the [test report](test-report.md).
 
+> **Core 1.6.3 confirmation:** core 1.6.3 still ships Thymeleaf 3.1.7, while semi-theme 1.0.2 still contains 5 incompatible `th:attr` onclick expressions; remain blocked. The distributed ZIP entries also carry a leading slash, so installers must strip it when extracting.
+
 ## Module map
 
 | Lane / directory | Declared package | Declared runtime dependencies |

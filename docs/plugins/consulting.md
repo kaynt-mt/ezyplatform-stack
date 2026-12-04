@@ -7,6 +7,8 @@ Consulting-business site package — services showcase, document library, **cons
 
 > **Shape:** consulting is a **composition showcase** — it owns almost no data itself (no plugin tables, zero API routes at runtime on the admin lane) and instead assembles the consulting-firm experience from platform primitives: services are ecommerce products, customers/team are ezycrm/platform users, documents are CMS content, consultation registration flows through the web plugin into the CRM/customer machinery.
 
+> **Core 1.6.3 live/artifact note:** coupling is two-layer controller inheritance: consulting plugin base controllers, consulting theme subclasses, then ezyarticle bases. With only the consulting theme active, `/` returned HTTP 200 and the full sandbox exposed 950 web routes; one unresolved `${emailOrPhone}` marker remained in the delivered root HTML.
+
 ---
 
 ## Feature inventory

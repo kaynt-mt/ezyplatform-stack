@@ -6,6 +6,8 @@ SEO operations: sitemaps, link management, robots directives — configuration-d
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory; carried-forward live probes of `/robots.txt` and sitemap endpoints from the artifact-scan run (1.5.9 observations, unchanged on 1.6.1 per test-report).
 - **Footprint:** smallest plugin in this verification batch — 8 admin API routes, 0 tables; treat it as configuration machinery over the web lane, not a data system.
 
+> **Additional 1.6.3 artifact facts:** settings keys include `ezyseo_exclusive_sitemap_link_types`, `ezyseo_limit_sitemap_link`, `ezyseo_robot_txt_content`, and security-sensitive `ezyseo_link_uri_converter_script`. The script key is a server-side JavaScript execution surface; treat it as privileged configuration and verify sandboxing before exposing it to lower-trust admins.
+
 ## Feature inventory
 
 | Feature | Status | Evidence |

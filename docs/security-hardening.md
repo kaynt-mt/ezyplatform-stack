@@ -16,6 +16,14 @@ what the application itself does once traffic reaches it.
 
 ---
 
+## 0. Round-2 operational hardening additions
+
+- **Encryption keys are mandatory, not optional:** artifact cross-review found no install/boot path that auto-creates `encryption-keys.txt`; only manual key rotation writes it. Every fresh deployment must create a strong random key file or perform rotation before storing secrets. Rotation keeps values it cannot decrypt (`can not decrypt value by old encryption key, keep it`), so rotation is not a repair mechanism for already-misencrypted rows.
+- **Treat admin MCP as root-shell-equivalent network surface:** MCP is graphql-plugin-hosted in both lanes at `/graphql/mcp`. Web MCP has an artifact-level enable switch (`isEnableWebMcpServer`); no equivalent admin enable validator was found. Network-restrict the admin lane and do not expose `/graphql/mcp` broadly. Live probes confirmed authenticated admin sessions can initialize the admin MCP endpoint.
+- **Websocket TLS is configurable but not secure-by-default:** websocket SSL is disabled and keyless in stock settings. It only becomes available after operators provision JKS key material and enable the socket SSL setting. Plaintext websocket and plaintext MQTT may remain available even when TLS is enabled.
+
+---
+
 ## 1. At-rest credential storage — the most important findings
 
 These two are the genuinely damning findings, and both are **platform-level** — you cannot

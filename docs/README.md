@@ -155,6 +155,7 @@ Track B items establish verified truth/mechanism/gaps; Track A items guide an op
 - **[Maintenance playbook](maintenance-playbook.md)** *(Track A, mixed)* — upgrades, migrations, recovery,
   and the default-OFF appender census.
 - **[Verification playbook](verification-playbook.md)** *(Track B)* — how every plugin was verified.
+- **[Core 1.6.3 runtime runbook](verification/ezyplatform-1.6.3-runtime-runbook.md)** *(Track B)* — live full-install evidence for lifecycle semantics, GraphQL/Rhino security, data appenders, plugin route inventory, and theme activation/rendering.
 - **[Open questions](open-questions.md)** *(Track B)* — the registry of what's still unknown.
 - **[Plugin catalog](plugins/README.md)** *(Track B)* — 40 free marketplace plugins on core 1.6.1,
   each with a verified profile: modules, tables, routes, reuse patterns.

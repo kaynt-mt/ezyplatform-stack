@@ -21,6 +21,8 @@ themes should copy its architecture.
 - **Method:** dev-first — freestyle has been the live rendering layer of every web probe in the
   verification program; artifact scan of the installed theme on the dev-site folded in.
 
+> **Core 1.6.3 live note:** with only freestyle active, `/` returned HTTP 200 and the full sandbox exposed 934 web routes, but the delivered root HTML contained unresolved `${...}` markers including `${content}` and `${title}`. These may be intentional client-side template placeholders or true rendering defects; inspect before promising a clean render.
+
 ---
 
 ## 1. How a theme is packaged — the two-jar split

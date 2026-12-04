@@ -5,6 +5,8 @@ Prize-wheel gamification demo — **the ecosystem's reference implementation of 
 - **Marketplace version on core 1.6.1:** `0.0.1` — first-and-only release, unchanged since the 1.5.9 era. · **Verified:** 2026-11-30 on sandbox core 1.6.1 (all five lanes installed).
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); route extraction from runtime registrations; live page/API probes; artifact inspection inside the container (socket lanes cannot run in the sandbox — no socket server process).
 
+> **Packaging note:** `javassist-3.20.0-GA.jar` (2015) ships in both admin and web lib directories. On core 1.6.3 the theme activates and `/` redirects to `/index.html` rather than rendering a normal content home.
+
 ---
 
 ## Feature inventory
