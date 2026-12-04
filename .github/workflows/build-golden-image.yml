@@ -44,6 +44,10 @@ jobs:
             echo "Error: golden image tag must be an explicit immutable version, not 'latest'" >&2
             exit 1
           fi
+          if [[ "$TAG" != "$EZ_VERSION"-base.* ]]; then
+            echo "Error: golden image tag '$TAG' must start with '$EZ_VERSION-base.' for the pinned core" >&2
+            exit 1
+          fi
           OWNER_LOWER="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "image=ghcr.io/${OWNER_LOWER}/ezyplatform-golden:${TAG}" >> "$GITHUB_OUTPUT"

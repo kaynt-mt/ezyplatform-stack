@@ -4,7 +4,7 @@
 
 This runbook covers deploying many isolated, fresh EzyPlatform instances (>15 instances on one or more servers) from **Dokploy UI** using:
 
-1. **One Private Golden Image** (`deploy/golden/`) containing core `1.6.1`, `EzyArticle 1.5.8`, and your fixed base bundle of free and private/paid plugins & themes.
+1. **One Private Golden Image** (`deploy/golden/`) containing core `1.6.3`, `EzyArticle 1.5.8`, and your fixed base bundle of free and private/paid plugins & themes.
 2. **One Dokploy Custom Template** (`deploy/dokploy-template/`) compliant with Dokploy **Isolated Deployments**, memory-tuned per-instance MySQL 8.0, per-runtime JVM heap limits, and dual Traefik HTTPS domains (`8080` Web + `9090` Admin).
 
 The local development workflow (`compose.yaml`, `./scripts/up.sh`, `scripts/`) stays completely untouched.
@@ -19,7 +19,7 @@ Edit `deploy/golden/base-modules.tsv` using 5 tab-separated columns:
 source	name	version	url_or_path	sha256
 ```
 
-- `marketplace`: downloads the pinned release from EzyPlatform Marketplace for the base core version (`url_or_path` = `-`). Refer to `scripts/plugin-versions.tsv` for verified free versions on core `1.6.1` (never activate `semi-theme` on `1.6.1`).
+- `marketplace`: downloads the pinned release from EzyPlatform Marketplace for the base core version (`url_or_path` = `-`). Refer to `scripts/plugin-versions.tsv` for verified free versions on core `1.6.3` (never activate `semi-theme` on `1.6.x`).
 - `local`: installs a private or paid ZIP placed in `deploy/golden/private-modules/<file>.zip`. That folder's `.gitignore` blocks `*.zip` and `*.jar` so private archives are never committed to Git.
 - Always record the 64-character lowercase `sha256` digest so CI rejects corrupted or tampered archives.
 
@@ -31,9 +31,9 @@ Ensure the stack core image exists locally (built via `./scripts/up.sh` or `dock
 docker build \
   --platform linux/amd64 \
   -f deploy/golden/Dockerfile \
-  --build-arg BASE_CORE_IMAGE=ezyplatform-stack/core:1.6.1-1.5.8-4cd08df \
-  --build-arg GOLDEN_VERSION=1.6.1-base.1 \
-  -t ghcr.io/<your-org>/ezyplatform-golden:1.6.1-base.1 \
+  --build-arg BASE_CORE_IMAGE=ezyplatform-stack/core:1.6.3-1.5.8-4cd08df \
+  --build-arg GOLDEN_VERSION=1.6.3-base.1 \
+  -t ghcr.io/<your-org>/ezyplatform-golden:1.6.3-base.1 \
   deploy/golden
 ```
 
@@ -41,7 +41,7 @@ docker build \
 
 1. Make sure the GHCR package `ghcr.io/<your-org>/ezyplatform-golden` visibility is set to **Private**.
 2. If you have private/paid plugin ZIPs, store a `.tar.gz` containing those ZIPs in private storage and set repository secrets `PRIVATE_MODULES_TAR_URL` (and optionally `PRIVATE_MODULES_AUTH_HEADER`).
-3. Run `.github/workflows/build-golden-image.yml` (`workflow_dispatch`) with an immutable version tag like `1.6.1-base.1`, or push a Git tag `golden-1.6.1-base.1`. Never deploy `:latest`.
+3. Run `.github/workflows/build-golden-image.yml` (`workflow_dispatch`) with an immutable version tag like `1.6.3-base.1`, or push a Git tag `golden-1.6.3-base.1`. Never deploy `:latest`.
 
 ---
 
@@ -70,7 +70,7 @@ The template directory (`meta.json`, `docker-compose.yml`, `template.toml`, `log
 
 1. Deploy `deploy/dokploy-template/Dockerfile.static` as a tiny static service inside Dokploy (for example at an internal/private URL reachable by the Dokploy server).
 2. In Dokploy **Templates → Settings / Base URL**, point to that static service URL.
-3. Whenever you update `blueprints/ezyplatform-base/meta.json` (for example bumping `version` to `1.6.1-base.2`), run:
+3. Whenever you update `blueprints/ezyplatform-base/meta.json` (for example bumping `version` to `1.6.3-base.2`), run:
    ```bash
    python3 deploy/dokploy-template/manage-template.py --sync-meta
    python3 deploy/dokploy-template/manage-template.py --check
