@@ -8,8 +8,9 @@ class WindowsWrapperTests(unittest.TestCase):
     def test_windows_python_invocation_requires_python_311(self):
         wrapper = (ROOT / "scripts/ezy.ps1").read_text()
         self.assertIn('sys.version_info < (3, 11)', wrapper)
-        self.assertIn('& wsl.exe -e python -c $versionCheck', wrapper)
-        self.assertIn('python -c "import sys; raise SystemExit(sys.version_info < (3, 11))"', wrapper)
+        self.assertIn('function Test-Python311VersionOutput', wrapper)
+        self.assertIn("foreach ($name in @('python3', 'python'))", wrapper)
+        self.assertIn('Python 3\\.(\\d+)\\.', wrapper)
 
     def test_posix_entrypoints_fall_back_to_python_when_python3_is_absent(self):
         for relative in ("scripts/ezy", "scripts/up.sh", "scripts/parity.sh", "scripts/sync-agent-skills.sh"):

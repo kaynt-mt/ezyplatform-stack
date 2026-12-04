@@ -113,18 +113,29 @@ if (-not $res.Kind) {
     exit 127
 }
 
+function Test-Python311VersionOutput {
+    param([AllowNull()][object]$Output)
+    $text = ($Output | Out-String)
+    if ($text -match 'Python 3\.(\d+)\.') {
+        return ([int]$Matches[1] -ge 11)
+    }
+    return $false
+}
+
 function Test-PosixPythonAvailable {
     param([Parameter(Mandatory = $true)][hashtable]$Resolution)
     try {
-        $versionCheck = "import sys; raise SystemExit(sys.version_info < (3, 11))"
-        if ($Resolution.Kind -eq 'wsl') {
-            & wsl.exe -e python3 -c $versionCheck > $null 2>&1
-            if ($LASTEXITCODE -eq 0) { return $true }
-            & wsl.exe -e python -c $versionCheck > $null 2>&1
-        } else {
-            & $Resolution.BashExe -c 'python3 -c "import sys; raise SystemExit(sys.version_info < (3, 11))" >/dev/null 2>&1 || python -c "import sys; raise SystemExit(sys.version_info < (3, 11))" >/dev/null 2>&1' > $null 2>&1
+        foreach ($name in @('python3', 'python')) {
+            if ($Resolution.Kind -eq 'wsl') {
+                $output = & wsl.exe -e $name --version 2>&1
+            } else {
+                $output = & $Resolution.BashExe -c "$name --version 2>&1"
+            }
+            if ($LASTEXITCODE -eq 0 -and (Test-Python311VersionOutput $output)) {
+                return $true
+            }
         }
-        return ($LASTEXITCODE -eq 0)
+        return $false
     } catch {
         return $false
     }
