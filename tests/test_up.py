@@ -41,9 +41,24 @@ class RuntimeVersionTests(unittest.TestCase):
             for command in (docker, curl):
                 command.chmod(0o755)
             env = {**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "TEST_RUNTIME_VERSION": version}
-            return subprocess.run(
-                [BASH, str(scripts / "up.sh")], env=env, capture_output=True, text=True, timeout=10
-            )
+            # Do not capture shell output through pipes on Windows: Git-Bash grandchildren can
+            # inherit those pipes after the direct bash process is killed, making subprocess.run
+            # wait forever despite its timeout. Files still capture output without that deadlock.
+            stdout_path = root / "stdout.txt"
+            stderr_path = root / "stderr.txt"
+            with stdout_path.open("w+", encoding="utf-8") as stdout, stderr_path.open("w+", encoding="utf-8") as stderr:
+                try:
+                    completed = subprocess.run(
+                        [BASH, str(scripts / "up.sh")], env=env, stdout=stdout, stderr=stderr, text=True, timeout=10
+                    )
+                    returncode = completed.returncode
+                except subprocess.TimeoutExpired:
+                    returncode = 124
+                stdout.seek(0)
+                stderr.seek(0)
+                return subprocess.CompletedProcess(
+                    [BASH, str(scripts / "up.sh")], returncode, stdout.read(), stderr.read()
+                )
 
     def test_existing_volume_on_older_core_requires_explicit_upgrade(self):
         result = self.run_up("1.6.0")
