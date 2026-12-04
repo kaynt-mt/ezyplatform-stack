@@ -20,6 +20,13 @@ def fail(message):
     return 2
 
 
+def normalized_sync_dest(path):
+    normalized = path.rstrip("/") or "/"
+    if normalized in {"/", "~", "$HOME"}:
+        raise ValueError("--dest must be a dedicated subdirectory, never the filesystem root or home directory")
+    return normalized
+
+
 def remote_quote(path):
     if path == "~":
         return '"$HOME"'
@@ -47,7 +54,8 @@ def require_host(args):
     if not args.ssh:
         return False
     install = getattr(args, "install_dir", "")
-    if install and not (install.startswith("/") or install.startswith("~")):
+    install_is_used = args.command in {"check", "build"} or (args.command == "bootstrap-dev" and args.setup)
+    if install_is_used and install and not (install.startswith("/") or install.startswith("~")):
         fail("--install-dir must be absolute or start with ~ so every command resolves it identically")
         return False
     return True
@@ -83,7 +91,8 @@ def push(args):
         return fail("--source must be the root of a git repository; vps-sync pushes committed source only")
     subprocess.run(["git", "-C", str(source), "rev-parse", "--verify", "HEAD"],
                    check=True, stdout=subprocess.DEVNULL)
-    dest = remote_quote(args.dest)
+    normalized_dest = normalized_sync_dest(args.dest)
+    dest = remote_quote(normalized_dest)
     tmp = f"{dest}.vps-sync-new.$$"
     remote = (
         f"rm -rf -- {tmp} && mkdir -p -- {tmp} && tar -xf - -C {tmp} && "
@@ -107,7 +116,8 @@ def build(args):
         rc = push(args)
         if rc:
             return rc
-    dest = remote_quote(args.dest)
+    normalized_dest = normalized_sync_dest(args.dest)
+    dest = remote_quote(normalized_dest)
     install = remote_quote(args.install_dir)
     command = f"cd {dest} && bash ~/ezydev.sh export --dir {install}"
     if args.no_restart:
@@ -144,7 +154,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if not require_host(args):
         return fail("pass --ssh user@vps or set EZY_VPS_HOST")
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ValueError as exc:
+        return fail(str(exc))
 
 
 if __name__ == "__main__":

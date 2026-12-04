@@ -61,7 +61,7 @@ python3 scripts/vps-sync.py build --ssh user@vps \
   --source . --dest ~/builds/my-plugin
 ```
 
-`build` pushes the committed source and runs `bash ~/ezydev.sh export --dir <install>` on the VPS, compiling, deploying and activating server-side. Use `--no-push` to rebuild the existing remote tree and `--no-restart` when appropriate.
+`--dest` must be a dedicated sync-owned checkout directory, not a directory containing server-only settings or manual edits. `build` pushes the committed source and runs `bash ~/ezydev.sh export --dir <install>` on the VPS, compiling, deploying and activating server-side. Use `--no-push` to rebuild the existing remote tree and `--no-restart` when appropriate.
 
 ## Direct-on-VPS operation
 
