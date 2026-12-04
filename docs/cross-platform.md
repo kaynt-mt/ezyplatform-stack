@@ -51,7 +51,7 @@ The shell-entrypoint wrappers forward **every argument and environment variable 
 - `scripts/lib/Resolve-Bash.ps1` — locates a usable POSIX bash.
 - `scripts/lib/Invoke-PosixEntrypoint.ps1` — converts the script path and executes the script.
 
-`ezy.ps1`/`ezy.bat` are different: the pinned ezy CLI is Python and already contains its Windows-specific branches, so those wrappers invoke `scripts/ezy_runner.py` directly with Python. This keeps Windows project paths native rather than routing them through WSL/MSYS rewrites.
+`ezy.ps1`/`ezy.bat` are different: the pinned ezy CLI is Python and already contains its Windows-specific branches, so those wrappers prefer invoking `scripts/ezy_runner.py` directly with Windows Python. This keeps Windows project paths native rather than routing them through WSL/MSYS rewrites. If no working Windows Python exists, they fall back to the POSIX launcher through the shared bash resolver and translate explicit project directories for `new`/`check` in WSL or Cygwin; install Windows Python 3 for full native-path compatibility.
 
 ### Bash resolution order on Windows
 

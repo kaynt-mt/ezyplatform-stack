@@ -18,16 +18,26 @@ class WindowsWrapperTests(unittest.TestCase):
 
     def test_ezy_wrapper_invokes_python_natively_on_windows(self):
         wrapper = (ROOT / "scripts/ezy.ps1").read_text()
-        invoker = (ROOT / "scripts/lib/Invoke-PosixEntrypoint.ps1").read_text()
 
-        self.assertIn("keeps Windows paths native", wrapper)
+        self.assertIn("project paths stay native", wrapper)
         self.assertIn("Get-Command py", wrapper)
         self.assertIn("Get-Command $name", wrapper)
+        self.assertIn("function Test-PythonInvocation", wrapper)
+        self.assertIn("--version > $null 2>&1", wrapper)
         self.assertIn("'scripts\\ezy_runner.py'", wrapper)
-        self.assertIn("$pythonArgs = $pythonPrefix + @('-I', $runner, $repoRoot) + $args", wrapper)
-        self.assertNotIn("Invoke-PosixScript", wrapper)
-        self.assertNotIn("ConvertTo-PosixArgument", invoker)
-        self.assertNotIn("ConvertWindowsPathArguments", invoker)
+        self.assertIn("$pythonArgs = $python.Prefix + @('-I', $runner, $repoRoot) + $args", wrapper)
+        self.assertIn("@('update', 'upgrade', 'uninstall')", wrapper)
+        self.assertIn("this stack pins the CLI", wrapper)
+
+    def test_ezy_wrapper_has_posix_fallback_only_without_windows_python(self):
+        wrapper = (ROOT / "scripts/ezy.ps1").read_text()
+
+        self.assertIn("Invoke-PosixEntrypoint.ps1", wrapper)
+        self.assertIn("$args[0] -in @('new', 'check')", wrapper)
+        self.assertIn("ConvertTo-WslPath $fullPath", wrapper)
+        self.assertIn("ConvertTo-CygwinPath $fullPath", wrapper)
+        self.assertIn("Invoke-PosixScript -ScriptName 'ezy'", wrapper)
+        self.assertLess(wrapper.index("if ($python)"), wrapper.index("Invoke-PosixScript -ScriptName 'ezy'"))
 
 
 if __name__ == "__main__":
