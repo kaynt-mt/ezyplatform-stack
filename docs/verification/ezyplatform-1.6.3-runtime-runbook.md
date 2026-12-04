@@ -314,7 +314,7 @@ Conclusion: the platform can serve TLS websocket transport when operator-provide
 
 ### OQ-99 MCP exposure
 
-🫙/✅ MCP is graphql-plugin-hosted in both lanes at `/graphql/mcp` using JSON-RPC 2.0. Live probes: admin `/graphql/mcp` without a token or with an invalid token returned 401 `{"token":"invalid"}`; an authenticated admin session completed JSON-RPC `initialize` with 200. Web `/graphql/mcp` returned 404 `{"method":"notFound"}` in the default sandbox state, consistent with the artifact-level `isEnableWebMcpServer` kill switch but not yet a proof of the exact setting toggle. Artifact review found no equivalent admin-lane enable validator, so admin MCP may be always-on when graphql is active ❓. Treat admin MCP as a root-shell-equivalent network surface and network-restrict it.
+🫙/✅ MCP is graphql-plugin-hosted in both lanes at `/graphql/mcp` using JSON-RPC 2.0. Live probes: admin `/graphql/mcp` without a token or with an invalid token returned 401 `{"token":"invalid"}`; an authenticated admin session completed JSON-RPC `initialize` with 200; authenticated tool enumeration returned 80 admin tools and 7 web tools. Web `/graphql/mcp` returned 404 `{"method":"notFound"}` in the default sandbox state, consistent with the artifact-level `isEnableWebMcpServer` kill switch but not yet a proof of the exact setting toggle. Artifact review found no equivalent admin-lane enable validator, so admin MCP may be always-on when graphql is active ❓. Treat admin MCP as a root-shell-equivalent network surface and network-restrict it.
 
 ## 13. GraphQL scan/config and template callable surface
 
