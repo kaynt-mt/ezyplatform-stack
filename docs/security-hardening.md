@@ -287,9 +287,12 @@ second line of defense.
 
 ## 7e. The compromise cascade — how the CRITICAL findings chain into total compromise
 
-Artifact-verified 2026-12-03 (worker security deep-dive). The individual findings above are severe
-on their own, but their real danger is that **they chain into a single total-compromise path**.
-Understand the chain before prioritizing:
+Artifact-verified 2026-12-03 (worker security deep-dive; threat-model precision corrected 2026-12-04).
+The individual findings above are severe on their own, but their real danger is that **they chain**.
+**Read this section with the two distinct threat models separated** — conflating them overstates what
+the fallback key buys on one path and understates it on the other:
+
+### Path A — RCE to datasource creds (read-WRITE): game over before the fallback key matters
 
 ```
 authenticated script-authoring (graphql/marketing/accounting — even ONE content-editor account)
@@ -297,29 +300,53 @@ authenticated script-authoring (graphql/marketing/accounting — even ONE conten
         ▼  unsandboxed Rhino (7d): beanContext + getBean + properties in scope
 read any application bean + all config properties (incl. datasource credentials)
         │
-        ▼  direct DB access with the recovered datasource creds
-read the settings table — all "encrypted" secret settings
-        │
-        ▼  hardcoded fallback encryption key (OQ-93) — encryption-keys.txt absent by default
-decrypt: SMTP password, Mailgun/Mailchimp/SES/MS-Graph/Gmail API keys, TOTP secrets,
-webhook bearer tokens, AND the access-token encryption keys themselves
-        │
-        ▼  token-encryption keys recovered (OQ-93 blast radius)
-forge valid access tokens for ANY user/admin → total platform compromise
+        ▼  direct DB access with the recovered datasource creds  == READ **AND WRITE**
+   *** TOTAL COMPROMISE IS ALREADY AVAILABLE HERE ***
 ```
 
-**The cascade means severity is multiplicative, not additive.** Even if you accept the Rhino risk
-as "only trusted operators write scripts," the fallback-key finding (OQ-93) means a single lower-trust
-script-authoring account is a full-takeover primitive. The minimum-cost circuit breakers, in order
-of value:
+Once the attacker holds the **application's own datasource credentials** they have write access, and
+write access alone is game-over **regardless of any encryption key**: insert an access-token row
+directly (any digest for the revocable half), reset a bcrypt password hash, insert a new admin, or
+flip role grants. None of that needs the fallback encryption key or the token-encryption keys. The
+split-token design correctly means *neither the AES key alone nor DB-read alone mints a token* — but
+the cascade hands the attacker DB-**write**, which is the half that does suffice by itself. So on this
+path the fallback key is **not the linchpin**, and presenting token-forge as the culminating step
+misattributes the takeover to the keys.
 
-1. **Create `<ezyhome>/settings/encryption-keys.txt` with a strong random key on every deployment**
-   — this single file breaks the cascade at step 3 (the secrets stay encrypted even if the settings
+### Path B — DB read-only exposure (backup / read-replica / snapshot leak): the fallback key IS the linchpin
+
+```
+leaked database backup / rogue read replica / exfiltrated settings table (READ-ONLY, no write)
+        │
+        ▼  hardcoded fallback encryption key (OQ-93) — encryption-keys.txt absent by default
+decrypt everything "encrypted-at-rest": SMTP password, Mailgun/Mailchimp/SES/MS-Graph/Gmail API keys,
+TOTP secrets, webhook bearer tokens, AND the access-token encryption keys themselves
+        │
+        ▼  plaintext secrets + token-encryption keys recovered
+reuse live third-party credentials immediately; combine token keys with any later write/row to mint tokens
+```
+
+Here the attacker never gets write access, so the only thing standing between ciphertext and total
+compromise **is the encryption key** — and that key is a hardcoded, public-in-bytecode constant
+(`KSYzjcc8nqrBk8jXtW4QaMpr2suBU9vY`) unless `encryption-keys.txt` overrides it. This is the threat
+model where the fallback key does the damage, and it is the more common/realistic exfiltration vector
+(a stolen backup is far easier than achieving Rhino RCE).
+
+**The mitigation is correct and high-value for both paths, but for different reasons.** The
+minimum-cost circuit breaker:
+
+1. **Create `<ezyHome>/settings/encryption-keys.txt` with a strong random key on every deployment**
+   — this single file breaks Path B outright (the secrets stay encrypted even if the settings
    table is read). It is the cheapest, highest-value hardening in the entire platform. Verify it
-   exists; the sandbox does NOT have it.
-2. **Network-restrict the MCP admin endpoint (see 7f)** — it is the remote fetcher-authoring channel.
-3. **Minimize who can author scripts** (7d) — every script-authoring account is a potential entry point.
-4. **Protect DB + backups** (1a/1b) — the cascade reads secrets through the DB.
+   exists; the sandbox does NOT have it. **Note it does nothing for Path A** — once the attacker has
+   write-capable datasource creds, no encryption key helps; Path A is stopped earlier, at the Rhino
+   and script-authoring layer.
+2. **Network-restrict the MCP admin endpoint (see 7f)** — it is the remote fetcher-authoring channel
+   that starts Path A.
+3. **Minimize who can author scripts** (7d) — every script-authoring account is a potential Path A
+   entry point, and this is where Path A is actually stopped.
+4. **Protect DB + backups (1a/1b) — this is the primary defense for Path B.** Backup/snapshot hygiene
+   and least-privilege DB access are what keep the read-only exposure from happening in the first place.
 
 ---
 

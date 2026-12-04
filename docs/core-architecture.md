@@ -60,9 +60,12 @@ dispatch; `EventHandlerManager` priority-sorted `groupingBy(getEventName)`.*
 Access tokens are 128-char hex: the first 64 chars are the AES-encrypted userId
 (fast garbage rejection without a DB hit), the last 64 a random digest (revocable
 because the row must exist). Validation requires the decrypted id to **equal the
-token row's user id** — so neither the AES key alone nor DB access alone can mint
-a valid token. The AES key is a **hot-reloadable setting** rotated without restart
-via the companion-key watcher primitive. *Evidence: `AccessTokens.generateAccessToken/
+token row's user id** — so neither the AES key alone nor DB-*read* access alone can mint
+a valid token. (This holds only assuming independent key/DB custody — which the default
+deployment does NOT provide: the token-encryption keys are themselves encrypted with the
+settings key, and DB-*write* access alone suffices to insert a matching token row. See §4.4
+and security-hardening §7e Path A.) The AES key is a **hot-reloadable setting** rotated
+without restart via the companion-key watcher primitive. *Evidence: `AccessTokens.generateAccessToken/
 extractSourceId`; `DefaultAdminService.getAccessTokenEntityOrThrowByAccessToken`.*
 
 ### 1.4 The appender framework: durable-cursor, master-gated, live-toggle indexers
@@ -129,7 +132,7 @@ Each row is bytecode-verified.
 | **Password hashing** | jBCrypt cost-10, accepts `$2a/$2x/$2y/$2b` variants | Solid, no external dep. Cost not configurable |
 | **Login lockout** | `login_failures` counter + `login_blocked_util` in meta K/V, structured error counters, both lanes | **Exists in core** — but silently disabled unless seed rows present (see §4.2) |
 | **RBAC** | Interceptor-enforced role→feature→URI→method maps, `@EzyFeature`, special-role bypass, plugin escalation events | Real interceptor RBAC, no external authz framework |
-| **Realtime/multi-protocol** | ezyfox-nio: TCP+UDP+WebSocket, dual codec (MsgPack/Jackson), hybrid RSA/AES crypto, compression, heartbeat, reconnect, guest login, rate-limiting, zones/apps/plugins | Full multi-protocol server, **no Netty**. Hosts SMTP/IMAP verifiably |
+| **Realtime/multi-protocol** | ezyfox-nio: TCP+UDP+WebSocket, dual codec (MsgPack/Jackson), hybrid RSA/AES crypto, compression, heartbeat, reconnect, guest login, rate-limiting, zones/apps/plugins | Full multi-protocol server, **no Netty**. The protocol-server abstraction is what lets the *mail-server plugin* host SMTP/IMAP on this lane (a plugin capability, not native core) |
 | **ORM/data** | JPA 2.x on Hibernate, HikariCP, Javassist-runtime-generated repos, derived + `@EzyQuery` queries, offset **and** keyset pagination | Real ORM with codegen repos, no external data framework. Fresh EntityManager per call |
 | **HTTP server** | Embedded Jetty 9.4.58, gzip, Range-capable static streaming, multipart management, management connector | Production-capable embedded server, no external container |
 | **Templating** | Thymeleaf 3.1.7 + layout-dialect, dual engines (file + DB-stored content templates), plugin template-override, i18n, custom `ezy:` dialect | Full server-side rendering, no external template service |
@@ -190,8 +193,10 @@ was never possible.
 `@Controller` (optionally plus `@Api`). Never rely on `@Api` alone.
 *Evidence: `WebGraphQLControllerConfig.config` kill-switch bytecode; ScanRepro
 0-of-18 `@Controller` vs 18-of-18 subtype; per-boot census boots 1-16.*
-**Remediation [UNVERIFIED]:** removing the flag file / setting `graphql.packages_to_scan`
-explicitly should restore the routes — a live sandbox test, deferred pending owner approval.
+**Remediation — RESOLVED 2026-12-03 (OQ-91, VERIFIED-DEV):** removing the kill-switch flag
+file and restarting the web lane restored exactly +92 routes (877→969). The writer was
+identified as the admin graphql settings-save flow (it appends `graphql.packages_to_scan_changed=true`).
+See §6.
 
 ### 4.2 Lockout exists but is silently disabled without seed rows — **OQ-39 SOLVED**
 
@@ -311,8 +316,10 @@ sandbox `ps` showing flat `-cp`.*
    `maxThreads` 16 / `minThreads` 4, HikariCP pool 10 per lane, shared across all
    plugins). Both are configurable: `server.max_threads` in `config.properties`
    (a `@EzyProperty`) and the `datasource.*` pool keys. Tune them together — and
-   never run blocking work on a request thread, because there is no async offload
-   bridge. Measured ceilings in §5b.
+   never run blocking work on a request thread: there is no *automatic* async offload,
+   so a handler runs synchronously on its Jetty worker unless you explicitly use the
+   framework's async execution or your own executor (nothing moves blocking work off
+   the thread for you). Measured ceilings in §5b.
 
 ---
 
@@ -323,6 +330,17 @@ sandbox (single container, 12 CPU/16 GB, web lane `127.0.0.1:18080`). Method: re
 concurrency ramped until the ceiling showed, worst-case (max) latencies reported, not
 just averages. Probe scripts + raw JSON: `D:\ezyplatform-sandbox\core-dive\perf-probe.py`,
 `perf-deep.py`, `perf-results.json`, `perf-deep-results.json`.
+
+> **Measurement-honesty caveats (read before quoting any number here):** these are
+> single-run or few-run measurements with real noise. Run-to-run variance is ±10%+
+> (e.g. c=64 measured 2126 rps in pass 1 vs 1998 rps in the deep pass). JVM warmup
+> contaminates low-concurrency runs (deep-pass c=8 re-test: 1217 warm vs 1495 cold, a
+> 23% spread). At high concurrency the *client* (Python `ThreadPoolExecutor`+urllib on
+> the same 12-CPU box) approaches its own ceiling, so the throughput plateau is jointly
+> consistent with the server worker ceiling *and* client saturation — the two cannot be
+> fully separated with this harness. The directionally-robust conclusions (small pools,
+> latency degrades under overload, no clean scaling past the pool sizes) survive these
+> caveats; the exact numeric knees do not, and are presented as observed-not-proven.
 
 ### Jetty HTTP worker pool — **`maxThreads` default 16, `minThreads` 4** (hard ceiling)
 
@@ -352,33 +370,48 @@ deepens. **No connection errors or timeouts** — Jetty queues rather than refus
 surfaces as *latency*, not as clean rejections. Consequence: size `server.max_threads` for your
 p99 budget, and never assume a healthy-looking 200 means the lane is not saturated.
 
-### HikariCP connection pool — **default 10 connections per lane, no override present**
+### HikariCP connection pool — **no pool-size key shipped; ~10 conns/lane observed (consistent with the HikariCP default of 10, not ceiling-proven)**
 
 *Config ground-truth:* the only datasource config (`settings/setup.properties`) sets
 `datasource.jdbc_url/driver/username/password` and **nothing else** — no pool-size key.
 `EzyJpaDataSourceLoader.newConfig` maps properties onto a `HikariConfig` via `PropertiesMapper`,
-so an unset `maximumPoolSize` falls through to the **HikariCP default of 10**. Confirmed live:
-MySQL `information_schema.PROCESSLIST` shows **20 connections** from the ezyplatform user across
-the whole deployment = **10 per lane × 2 lanes** (admin + web), one shared pool per lane.
+so an unset `maximumPoolSize` falls through to the HikariCP default (10). Observed live: MySQL
+`information_schema.PROCESSLIST` shows **20 connections** from the ezyplatform user across the
+deployment. This is *consistent with* 10 per lane × 2 lanes — but HikariCP opens connections lazily
+on demand, so 20 observed connections only proves the pool *grew* to 10/lane under load, **not** that
+10 is the hard ceiling (it was never stress-tested past it). Treat "~10/lane by default" as the
+best-supported reading, not a proven invariant; one shared pool per lane is likewise the *observed
+sandbox state*, since `sharedDatabaseContextsFactory` can create additional contexts and plugins may
+wire their own datasources.
 
-*Measured behavior* (DB-backed `GET /api/v1/countries`, each request holds a connection):
+*Measured behavior* (DB-backed `GET /api/v1/countries`, each request holds a connection). **Read these
+numbers as noisy, not causal** — run-to-run variance is ±10%+, warmup contaminates low-concurrency runs,
+and crucially the endpoint's concurrency never exceeds ~20 while the Jetty worker pool is 16, so the
+ramp mostly measures *worker-pool* queueing, not a cleanly isolated Hikari ceiling:
 
-| concurrency | throughput | p50 | p99 | reading |
-|---|---|---|---|---|
-| 6 | 1331 rps | 4.1 ms | 10.5 ms | below ceiling |
-| 8 | 1495 rps | 4.9 ms | 13.0 ms | efficient |
-| **10-12** | **1472-1643 rps** | 6.0-6.8 ms | 16-19 ms | **peak — pool fully busy** |
-| 16 | 1378 rps | 10.6 ms | 26.0 ms | throughput *drops*, latency climbs |
-| 20 | 1446 rps | 12.6 ms | 32.3 ms | classic pool starvation |
+| concurrency | throughput | p50 | p99 |
+|---|---|---|---|
+| 6 | 1331 rps | 4.1 ms | 10.5 ms |
+| 8 | 1495 rps | 4.9 ms | 13.0 ms |
+| 10-12 | 1472-1643 rps | 6.0-6.8 ms | 16-19 ms |
+| 16 | 1378 rps | 10.6 ms | 26.0 ms |
+| 20 | 1446 rps | 12.6 ms | 32.3 ms |
+| 32 (separate pass) | 1744 rps | — | — |
 
-The knee is exactly where the pool saturates: throughput peaks around **concurrency ≈ pool size (10-12)**
-and *declines* past it while p50 latency climbs linearly — the signature of requests queueing for a
-connection. Because **one pool is shared by every plugin/repository in the lane** (`sharedDataSource`
+**What the data actually supports:** throughput is roughly flat ~1300-1750 rps across c=6-32 with noise
+exceeding any pool-size effect — note the c=32 pass hit *1744 rps*, the highest DB-backed number,
+well past the supposed knee at 10-12, so there is **no clean saturation knee** in the data. What *is*
+robust: (a) no throughput scaling past concurrency ≈ 10 was observed, and (b) p50 latency climbs
+steadily with concurrency — both consistent with pool-and-thread queueing, but the exact knee could
+not be isolated from the 16-thread HTTP ceiling on this endpoint. The earlier framing of a clean
+"knee exactly at pool size" was curve-fitting to noisy data and is corrected here.
+
+Because **one pool is shared by every plugin/repository in the lane** (`sharedDataSource`
 → single `EntityManagerFactory`), a slow query anywhere starves the whole lane. There is no per-plugin
-isolation. Consequence: (1) the lane's database concurrency ceiling is 10 by default — raise it via a
-`datasource.*` pool property if your workload needs more, but (2) the real defense is keeping queries
-fast, because blocking JDBC on the caller thread means pool exhaustion and thread exhaustion amplify
-each other.
+isolation. Consequence: (1) the lane's database concurrency is limited by the pool (≈10 unless you set a
+`datasource.*` pool property), so raise it if your workload needs more, but (2) the real defense is
+keeping queries fast, because blocking JDBC on the caller thread means pool exhaustion and thread
+exhaustion amplify each other.
 
 ### Socket lane ceilings (bytecode-verified mechanism; behavioral load-test not run this pass)
 
@@ -387,7 +420,11 @@ extension-req 8 worker lanes** (extension runs all plugin business logic synchro
 slow/blocking calls stall *all* business traffic while the control plane stays responsive, the deliberate
 lane-split); per-session packet+request queues are **128-deep**, overflow **dropped with zero accounting**
 unless a `droppedPackets` handler is installed (null by default); single TCP reader thread with a
-`sleep(3)` poll loop (a connection-scale + latency ceiling); TCP max frame 4096 B, ws max frame 2048 B.
+`sleep(3)` poll loop (a connection-scale + latency ceiling). Frame/request-size limits: the *bytecode
+defaults* are `maxRequestSize`/`maxFrameSize` in the low-KB range, but the *deployed sandbox config*
+sets `max-request-size`/`max-frame-size` = **32768** for socket/udp/ws (see §6) — treat the small numbers
+as defaults the config overrides, not the operative limit. (The 4096 figure in some evidence is a decode
+*buffer* size, a different quantity from the frame/request limit — do not conflate them.)
 The browser ws lane (`JettyWebSocketHandler`) runs on the Jetty pool above — so websocket HTTP-upgrade
 throughput is bounded by the same 16-thread ceiling.
 
@@ -398,9 +435,12 @@ throughput is bounded by the same 16-thread ceiling.
    budget: default ceiling ≈ a few thousand lightweight rps *or* a few hundred concurrent DB-backed
    requests before latency degrades. Tune **both** `server.max_threads` and the datasource pool
    together — raising one without the other just moves the bottleneck.
-2. **Never run a slow/blocking operation on an HTTP or extension-lane thread** — there is no
-   offload/async bridge in the framework. Push heavy work to the appender framework or a dedicated
-   executor you own.
+2. **Never run a slow/blocking operation on an HTTP or extension-lane thread expecting the framework
+   to offload it** — there is no *automatic* offload bridge. The socket extension lane verifiably runs
+   business logic synchronously; on the HTTP lane ezyhttp does expose *some* async execution path
+   (async request execution with timeouts, async static-resource streaming), but nothing moves blocking
+   work off the thread *for you* — you must invoke it explicitly. The safe default is to push heavy work
+   to the appender framework or a dedicated executor you own.
 3. **Overload fails soft, not loud** — Jetty queues (latency, not errors), the socket lane drops
    packets silently. Monitor latency percentiles and queue depth yourself; absence of errors is not
    headroom.

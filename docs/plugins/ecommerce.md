@@ -233,14 +233,22 @@ do not trust `@EzyTransactional`. Build your own atomicity/idempotency at the ho
 check-then-act pattern for inventory-critical stock without adding your own locking. Treat gateway webhooks as
 untrusted input and layer your own verification.
 
-### Subscription renewal — data model present, automation unverified ❓
+### Subscription renewal — automation EXISTS but is OFF by default ✅ (OQ-97 SETTLED 2026-12-03)
 
 ezypayment-sdk has `PaymentSubscription`/`PaymentSubscriptionHistory`/`PaymentPlan`/`PaymentAutoRenew` +
-`PaymentSubscriptionService` (CRUD + lookup). **But** the renewal appenders named in OQ-4
-(`AdminProcessPaymentSubscriptionOrderAppender`/`AdminExpiredPaymentSubscriptionAppender`/`AdminRequestPaymentSubscriptionAppender`)
-are **NOT present** in `ezypayment-web-plugin-0.2.5` or the ecommerce jars — the web plugin ships no appender at all.
-Renewal automation is either in the un-examined `ezypayment-admin` jar or genuinely absent in this version → **OQ-97**.
-Do not rely on automatic subscription renewal until settled.
+`PaymentSubscriptionService` (CRUD + lookup). **OQ-97 is settled — the renewal automation is real.** The three
+appenders (`AdminProcessPaymentSubscriptionOrderAppender`/`AdminExpiredPaymentSubscriptionAppender`/
+`AdminRequestPaymentSubscriptionAppender`) live in **`ezypayment-admin-plugin-0.2.5`** (the admin lane — which is why
+they are absent from the web plugin and the ecommerce jars, as an earlier reading of this section correctly noted but
+mis-framed as "automation unverified"). Verified live: `GET /api/v1/settings/data-appenders` lists all three;
+they are **STOPPED by default** (`"started": false`) and must be started on the master node.
+
+Key behavioral facts (bytecode + live): renewal is **request-based, NOT auto-charge** — the appender creates or reuses
+a payment-*request* order; there is no card-on-file or provider charge call. Expiry **stacks** (`max(expiryAt, now)`).
+EXPIRED subscriptions are re-dunned by default (`{ACTIVATED, EXPIRED}`). Reject cancels only when no paid time
+remains. See [ezypayment.md](ezypayment.md) §"Subscription and renewal automation" for the full verified matrix.
+**Builder takeaway:** automatic renewal exists but requires explicitly starting the appenders, and it is a
+payment-*request* flow (the customer must still pay) — not a stored-card auto-debit.
 
 ## Entity model highlights
 

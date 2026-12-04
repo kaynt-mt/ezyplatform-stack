@@ -52,7 +52,7 @@ theme-coupled beans were never created). This is the trap documented in
 | Jar | Classes | Holds |
 |---|---|---|
 | `freestyle-sdk` | 8 | the **shared contracts** other modules compile against: `FreestyleConstants`, `LayoutStyle`, `MenuPosition`, `AdditionalPostSettingsModel`, `FreestylePostService`, `FreestyleSettingService`, `PageFragmentConfig` |
-| `freestyle-theme` | 48 | the **implementation**: 15 controllers, 6 function-event handlers, converters, repos, services, validators, views |
+| `freestyle-theme` | 48 | the **implementation**: 15 controllers, 5 function-event handlers + 1 function-schema fetcher, converters, repos, services, validators, views |
 
 This split is the reuse contract: the **SDK jar is the stable surface** — a plugin or an admin module
 that wants to read freestyle's per-post settings or layout constants depends on the SDK jar, not on the

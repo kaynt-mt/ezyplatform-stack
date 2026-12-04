@@ -133,12 +133,15 @@ inventory sections of the deep-dive docs):
   by status code. (gotcha 14, mechanism root-caused in `docs/plugins/ezyarticle.md`)
 - **`contentType` must be `THYMELEAF`** for `ezy:replace`/`th:*`/`ezyfunctions`/
   `#messages` to render; `HTML` outputs them verbatim. (gotcha 9)
-- **Language switching is cookie-driven** — the `lang` cookie drives runtime
-  i18n resolution; `?lang=`/`?language=` query params are proven ineffective on
-  a stock runtime, despite upstream authoring docs saying otherwise (both
-  citations stand — real sites likely implement a JS param→cookie bridge).
-  **[NEEDS VERIFICATION]** of the exact relationship — but a language switcher
-  must set the cookie. (OQ-65)
+- **Language switching is cookie-only server-side — SETTLED (OQ-88, bytecode-proven).**
+  `WebCookieInterceptor.preHandle` reads ONLY the `lang` cookie (`getCookieValue`), never
+  the query param — there is no `getParameter` call in the method. `?lang=`/`?language=`
+  params have **no server-side effect**; they are cosmetic propagation. The param→cookie
+  bridge is **built-in core JS**, not theme code: every page loads `/js/ezyweb.js` whose
+  `ezyweb.onLanguageSelected(code)` calls `setCookie("lang", code)` (the call that actually
+  switches the language) then redirects preserving `?lang=` in the URL for visibility.
+  Upstream docs saying "`?lang=` selects the language" describe a false-cause correlation.
+  **A language switcher MUST set the cookie** — easiest by reusing `ezyweb.onLanguageSelected`.
 - **Fragment i18n write/read traps** — PUT without `"language"` overwrites the
   default language; GET on fragments ignores `?i18n_lang`. Data-loss-level traps
   for automated publishing. (gotchas 2, 4)
@@ -316,8 +319,9 @@ registered in [open-questions.md](open-questions.md); the most consequential:
 
 - **OQ-80/81/82** — CLI-login PKCE round-trip end-to-end: the agentic-web auth
   foundation is route-verified but never exercised end-to-end.
-- **OQ-65 conflict** — cookie-vs-param language switching: the cookie is the
-  proven stock mechanism; upstream authoring docs claim `?lang=` works.
+- ~~OQ-65/OQ-88 conflict~~ — **SETTLED 2026-12-04 (bytecode):** language resolution is
+  cookie-only server-side; `?lang=` is cosmetic; the bridge is core `/js/ezyweb.js`.
+  See §override layer above + [open-questions.md](open-questions.md) OQ-88.
 - **OQ-73/76** — media-type ceiling (JPEG/PNG only) configurability; whether
   document/asset hosting beyond raster images is ever possible.
 - **Socket JS client API** — `ezyclient` surface never extracted.

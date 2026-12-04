@@ -91,8 +91,12 @@ than *relying on the browser issuance flow's* code hygiene. See OQ-94.
 ### What IS solid — do not re-verify
 
 - **Real RS256 JWT** — `JwtService` derives the RSA public key from the stored private key's CRT params (only one
-  secret persisted, encrypted); `kid` = SHA-256 thumbprint of modulus+exponent; correct base64url with sign-bit
-  zero-byte stripped. Key rotation supported via watched encrypted setting.
+  secret persisted). `kid` = SHA-256 thumbprint of modulus+exponent; correct base64url with sign-bit
+  zero-byte stripped. Key rotation supported via a watched setting. **At-rest encryption correction:** an earlier
+  reading of this section said the persisted key is "encrypted" — superseded by execution evidence in
+  [security-hardening.md](../security-hardening.md) §1a: the `ezy_settings.ezylogin_jwt_private_key` value IS the
+  raw base64 PKCS#8 key and loads directly with `password=None`, so **no decryption layer is applied at rest**
+  (the `data_type=PASSWORD` label is cosmetic).
 - **Minimal correct grant subset** — only `AUTHORIZATION_CODE` + `REFRESH_TOKEN`; no `client_credentials`/`password`/`implicit`. Deliberate and correct.
 - **SSO audit trail** — every token lifecycle event writes an audit row with proxy-aware client IP + truncated user-agent.
 - **Sessions hashed at rest** — `access_token_hash` on `ezylogin_user_sessions`, plus device+geo fingerprinting.
