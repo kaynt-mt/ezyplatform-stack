@@ -2,7 +2,7 @@
 
 Delivery operations — in reality a **cross-border freight-forwarding and consolidation platform**, not a carrier integration: customer delivery-order-code declaration and allocation, barcode-scan warehouse workflows (input/receiving/sensitive/photo-required/rejected), product-package consolidation with cargo-type flags, **shop vehicle fleet management with drivers, renters, border gates and inspection tracking**, collaborator networks with per-customer commission settlement, per-user formula-driven shipping rates, debtor management with QR-payment generation and OA outstanding-balance dunning — the shape of a **Vietnam–China consolidation freight forwarder** (mua hộ / ký gửi) digitized end to end.
 
-- **Marketplace version on core 1.6.1:** `0.7.8` · **Verified:** 2026-11-30 on sandbox (deps ecommerce, accounting, ezyarticle — all active).
+- **Marketplace version on core 1.6.3:** `0.7.9` · **Verified:** 2026-11-30 endpoint/schema inventory on sandbox; artifact and web-registration behavior cross-checked on core 1.6.3 on 2026-12-04 (deps ecommerce, accounting, ezyarticle — all active).
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete endpoint extraction from runtime route registrations; entity model from `information_schema` on the sandbox MySQL; live endpoint probes with admin token.
 
 ---
@@ -45,7 +45,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 | Gap | Status |
 |---|---|
-| Carrier API booking (ViettelPost, GHN, GHTK...) | ❌ — no carrier-integration endpoints; carrier plugins are separate paid marketplace entries. The `Express247DeliveryService` class exists as artifact but no verified live carrier flow. **The plugin IS the carrier** — it digitizes the forwarder's own operations |
+| Carrier API booking | 🫙 ViettelPost integrated in 0.7.9 artifact; GHN/GHTK absent | 0.7.9 ships `ViettelPostDeliveryService`, credential validation/save classes, embedded `/user/LoginVTP`, `/order/createOrder`, `/order/getPriceAllNlp`, status mapping, token-expiry metadata, and `AdminViettelPostDeliveryOrderDataSyncAppender`. Live carrier flow remains unverified because real credentials are required. **The plugin still primarily digitizes the forwarder's own operations** |
 | End-user web routes live | ❌ on sandbox — zero ezydelivery web-lane routes in runtime extraction; web module ships them per artifact, so activation/registration differs — see Known gaps |
 | GPS/real-time vehicle tracking | ❌ — no location telemetry tables or endpoints; tracking means scan events, not GPS |
 | Proof-of-delivery capture | ❓ — media attachments exist on codes/vehicles but no dedicated POD flow verified |
@@ -167,7 +167,7 @@ Extracted from sandbox `information_schema`. **Architectural key: the delivery o
 
 ## Known gaps + open questions
 
-- **Web-lane absence on sandbox:** zero ezydelivery routes in the web extraction, yet the artifact ships 14 web routes (`/track-shipment`, `/shipping-requests` CRUD, `/user/delivery-order-codes`, commission views) — whether this is a dependency-activation ordering issue, an intentional admin-only default, or a registration bug is unresolved. **Verify before promising end-user tracking pages** — already registered as OQ-21.
+- **Web-lane absence root-caused on core 1.6.3:** zero ezydelivery routes register because the six customer-facing API classes in `ezydelivery-web-plugin-0.7.9` carry `@Api` but neither `@Controller` nor `IRequestController`; they instantiate as services but are not eligible for either normal controller registration or the GraphQL secondary scan. Treat end-user tracking/shipping-request APIs as absent until upstream fixes the annotations/interfaces. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §6.
 - End-to-end flow never executed: no scan→allocate→consolidate→load→deliver cycle run on the sandbox (empty tables, no seed data) — state machine vocabularies (`status`/`detailed_status` values, package status flow) unextracted.
 - `external-shipment-tracking-service` setting exists but what implements it (and whether carrier callbacks at `/delivery/callback/{code}` feed ezydelivery or only ecommerce) unverified.
 - Border-gate master data: `from/to_border_gate_id` reference something — but no border-gate tables exist in either plugin's schema; presumably ecommerce or core geography-adjacent entities — unverified where gates are administered.

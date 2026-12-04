@@ -32,7 +32,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | Device shadowing / digital twin state | ❌ no shadow/state-document columns beyond connection status |
 | OTA firmware management | ❌ no firmware/release endpoints (contrast ezyocr's app-releases) |
 | Rules/alerting engine | ❌ nothing in route surface |
-| MQTT broker itself | ❌ — the plugin is an MQTT-*client/bridge* shape (`mqtt` packages + ezyfox client library); no broker embedded. Devices presumably connect to the socket lane which bridges to an external broker, or the socket lane emulates broker semantics — exact topology ❓ |
+| MQTT broker itself | 🫙 embedded broker implementation ships in the socket-plugin artifact | 0.0.4 contains a substantial MQTT broker implementation (server transports including websocket/TLS, packet codecs, subscriptions, wills, CBOR/MsgPack payload codecs). MQTT client classes also exist, so exact deployment topology still needs a socket-lane live probe; do not assume an external broker is mandatory. |
 
 ---
 

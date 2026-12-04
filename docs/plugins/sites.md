@@ -5,6 +5,8 @@ Multi-node/multi-server fleet management — a registry of EzyPlatform server no
 - **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
 - **Method:** dev-first; complete endpoint extraction + schema analysis.
 
+> **Web-module clarification:** `sites-web-plugin-0.0.4` exists but contains zero controllers; it is an empty web shell. Consequently “no web functionality” is functionally correct, but operators may still see a web module installed.
+
 ---
 
 ## Feature inventory

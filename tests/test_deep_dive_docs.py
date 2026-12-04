@@ -1,0 +1,61 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+
+
+class DeepDiveDocsTests(unittest.TestCase):
+    def read(self, relative):
+        return (DOCS / relative).read_text(encoding="utf-8")
+
+    def test_runtime_runbook_is_indexed_and_keeps_evidence_levels(self):
+        index = self.read("README.md")
+        runbook = self.read("verification/ezyplatform-1.6.3-runtime-runbook.md")
+        self.assertIn("verification/ezyplatform-1.6.3-runtime-runbook.md", index)
+        for required in [
+            "✅ live-verified",
+            "🫙 artifact/bytecode verified",
+            "Data appender control plane",
+            "Web plugin route/artifact matrix",
+            "Theme activation and rendering matrix",
+            "Rhino/script execution security posture",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, runbook)
+
+    def test_graphql_regression_correction_is_recorded(self):
+        graphql = self.read("plugins/graphql.md")
+        open_questions = self.read("open-questions.md")
+        self.assertIn("web fetcher execution is functional", graphql)
+        self.assertIn("get_user_unread_notification_count", graphql)
+        row = next(line for line in open_questions.splitlines() if line.startswith("| 100 |"))
+        self.assertIn("ANSWERED 2026-12-04", row)
+        self.assertIn("web fetcher execution works", row)
+
+    def test_cross_reviewed_plugin_corrections_are_recorded(self):
+        expectations = {
+            "plugins/ezydelivery.md": ["`0.7.9`", "ViettelPost", "neither `@Controller` nor `IRequestController`"],
+            "plugins/wordpress.md": ["not** admin-only", "WebWpMediaController", "/wp-content/uploads"],
+            "plugins/ezyiot.md": ["embedded broker implementation", "websocket/TLS"],
+            "plugins/accounting.md": ["automation machinery exists", "accounting_aleadger_entry_*", "Mozilla Rhino"],
+            "plugins/ezyai.md": ["six provider adapters", "McpAIChatToolProvider"],
+            "plugins/meeting.md": ["differently deep", "AdminJitsiDockerManager"],
+        }
+        for relative, needles in expectations.items():
+            text = self.read(relative)
+            for needle in needles:
+                with self.subTest(relative=relative, needle=needle):
+                    self.assertIn(needle, text)
+
+    def test_theme_evidence_is_not_overclaimed_as_clean_rendering(self):
+        runbook = self.read("verification/ezyplatform-1.6.3-runtime-runbook.md")
+        self.assertIn("not clean render passes", runbook)
+        self.assertIn("Deactivate each theme explicitly", runbook)
+        for theme in ["welcome", "freestyle", "consulting", "ezyblog", "lucky-wheel"]:
+            with self.subTest(theme=theme):
+                self.assertIn(theme, runbook)
+
+
+if __name__ == "__main__":
+    unittest.main()

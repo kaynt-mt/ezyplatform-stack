@@ -5,6 +5,8 @@ Markdown → HTML conversion service + editor assets. Tiny single-purpose plugin
 - **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
 - **Method:** dev-first; complete endpoint extraction.
 
+> **Additional 1.6.3 artifact fact:** settings key `markdown_accept_content_types` controls accepted conversion input types. Re-run the prior XSS probe battery on core 1.6.3 before treating the old security results as current.
+
 ---
 
 ## Feature inventory

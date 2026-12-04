@@ -5,6 +5,8 @@ Support content (contact forms, FAQs, recruitment, help posts) — **plus a host
 - **Marketplace version on core 1.6.1:** `0.6.3` · **Verified:** 2026-11-30 on sandbox (deps: ezyarticle — active).
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete endpoint extraction from runtime route registrations; entity model from `information_schema` on the sandbox MySQL.
 
+> **0.6.4 encryption migration:** the 0.6.3→0.6.4 artifact diff is encryption-focused, adding re-encryption support for domain-setting metadata used by core 1.6.3 key rotation. Exact old-version behavior during rotation remains unverified; test rotation before relying on it operationally.
+
 ---
 
 ## ⚠️ Security note — read before installing anywhere

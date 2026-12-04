@@ -5,6 +5,8 @@ The platform's low-code engine: script fetchers, event handlers, outbound webhoo
 - **Version verified:** `0.3.2` (admin+web+socket) on core 1.6.1 — note the stack manifest pins 0.3.1; marketplace serves 0.3.2 (same drift pattern as ecommerce, folded into OQ-012). · **Verified:** 2026-11-30 on sandbox (deps ezyarticle+ecommerce active).
 - **Method:** dev-first with live probes. This deep-dive corrects several integration-surfaces details with runtime evidence.
 
+> **Core 1.6.3 correction (live-verified 2026-12-04):** web fetcher execution is functional on a clean full-install runtime. Use the exact annotated snake_case fetcher names from the SDL, not assumed camelCase names. `userUnreadNotificationCount` returns 404 because it is the wrong name; `get_user_unread_notification_count` resolves, enforces authentication, and returns data with a valid user token. Published `WEB_GRAPHQL_FETCHER_SCRIPT` posts are executable; draft posts are not. Security caution: a sandbox Rhino probe confirmed published fetcher JavaScript can access Java classes and beans (`java.lang.System`, `java.lang.Runtime`, `getBean(...)`), so fetcher publication is privileged code execution. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §§3-4.
+
 ---
 
 ## Feature inventory — runtime-verified

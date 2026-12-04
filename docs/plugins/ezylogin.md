@@ -7,6 +7,8 @@ Authentication and identity — registration, login, **two full OAuth2/OIDC auth
 
 > **Headline:** ezylogin is not a login form plugin — it is a **complete identity provider**. Both the user lane and the admin lane expose full OIDC discovery (`/.well-known/openid-configuration` + `/jwks.json`), authorization-code flow with PAR (pushed authorization requests), introspect/revoke/userinfo/logout, and a consent screen. External applications can federate against an EzyPlatform instance exactly as they would against Keycloak or Auth0.
 
+> **0.4.9 encryption migration:** the 0.4.8→0.4.9 artifact diff is encryption-focused, adding re-encryption support for TOTP/admin/user metadata used by core 1.6.3 key rotation. The prior 0.4.8 OIDC/PKCE bytecode analysis otherwise remains applicable because the rest of the classes are byte-identical. Rotation round-trip behavior remains unverified.
+
 ---
 
 ## Feature inventory

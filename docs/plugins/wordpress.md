@@ -29,7 +29,7 @@ All under `/wordpress/api/v1/`:
 | `PUT /restart-data-migration` | restart (resume-shaped) migration |
 | `PUT /settings` | migration settings |
 
-Admin-only; no web lane. That is the entire surface.
+The migration control plane is admin-only, but the plugin is **not** admin-only overall: `wordpress-web-plugin-0.1.4` ships `WebWpMediaController` for serving migrated media in place. Artifact review found multiple time-grained `/public/media/...` shapes plus a `/wp-content/uploads/...` mirror family; the full-install core-1.6.3 sandbox exposed 10 wordpress web routes. Path-traversal hardening across those file-serving shapes still requires explicit probes.
 
 ## Entity model
 

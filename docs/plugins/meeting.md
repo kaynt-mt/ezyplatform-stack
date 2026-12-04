@@ -165,7 +165,7 @@ Extracted from sandbox `information_schema`:
 - **No end-to-end media session ever verified** — the central caveat. A pilot requires deploying LiveKit (the plugin can install it) or Jitsi and joining a real room.
 - Transcription capture source unknown: segments are stored with machine-shaped confidence/timing, but no capture mechanism verified — ❓ OQ-45.
 - Guest `participant_type` value and guest identity persistence unverified.
-- Which provider (LiveKit vs Jitsi) is the more mature path unverified — both are coded.
+- Provider maturity is **differently deep**, not deep-vs-thin: LiveKit has the fuller SDK surface, while Jitsi includes a substantial Docker-provisioning subsystem across jars (`AdminJitsiDockerManager`, setup controller/validator chain). `RECORDING` exists as an SPI feature flag but is not evidence of an implemented end-to-end recording feature.
 - Settings keys content unverified — batched into OQ-55.
 - No recording support found (❌ absent — confirm before promising it).
 
