@@ -17,7 +17,7 @@ BASH = posixbash.find_posix_bash()
 @posixbash.requires_bash
 class RuntimeVersionTests(unittest.TestCase):
     def run_up(self, version):
-        with tempfile.TemporaryDirectory() as temp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
             root = Path(temp)
             scripts = root / "scripts"
             scripts.mkdir()
