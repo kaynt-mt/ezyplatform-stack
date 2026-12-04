@@ -29,7 +29,13 @@ ezy check                         # validate the default/local environment
 ezy sync status                   # inspect server/local drift
 ezy pull-all --write              # server -> local, when production is ahead
 ezy publish plan                  # local -> server dry run
-EZY_ENV=production ezy publish apply --yes   # explicit production publish
+EZY_ENV=production ezy publish apply --yes   # explicit production publish (macOS/Linux)
+```
+
+Windows PowerShell sets the production environment for one invocation differently:
+
+```powershell
+$env:EZY_ENV='production'; .\scripts\ezy.ps1 publish apply --yes; Remove-Item Env:EZY_ENV
 ```
 
 Different agents can therefore work on the same content repository on Linux, macOS or Windows: pull first, edit locally, commit/push the project repository for collaboration, and publish to production only through the explicit production environment.

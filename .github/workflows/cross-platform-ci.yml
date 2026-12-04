@@ -1,0 +1,33 @@
+name: Cross-platform CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run portable test suite
+        run: python -m unittest discover -s tests -q
+      - name: Sync pinned CLI/runtime source
+        run: python scripts/sync-upstream.py --runtime-only
+      - name: Verify pinned CLI on POSIX
+        if: runner.os != 'Windows'
+        run: ./scripts/ezy --version
+      - name: Verify pinned CLI on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\scripts\ezy.ps1 --version

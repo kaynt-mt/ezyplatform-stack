@@ -67,6 +67,10 @@ The resolver **never** prefers the bare WSL shim ahead of Git-Bash.
 
 The bash scripts are small orchestration layers around tools (`docker compose`, `python3` heredocs, `curl`) that are themselves cross-platform. Keeping one POSIX implementation avoids the drift and double maintenance of a parallel Python or PowerShell port, and it keeps Windows behavior byte-for-byte identical to the macOS/Linux behavior the CI and most developers exercise. The wrappers add only path resolution, not a second implementation.
 
+## Continuous verification
+
+`.github/workflows/cross-platform-ci.yml` runs the portable test suite and pinned CLI smoke test on GitHub-hosted Ubuntu, macOS, and Windows runners. That CI is the authoritative recurring check for OS-specific regressions; the local Devin/Linux environment cannot truthfully emulate macOS or Windows kernel/filesystem behavior.
+
 ## The test suite
 
 Run the suite from the repository root:
@@ -81,8 +85,8 @@ Expected results:
 
 | Environment | Result |
 |---|---|
-| POSIX container (`python:3.14-alpine` + bash + git) | `Ran 119 tests — OK`, no skips; represents Linux |
-| Windows host with Git-Bash | `Ran 119 tests — OK (skipped=11)`; bash-only tests run through Git-Bash |
+| POSIX container (`python:3.14-alpine` + bash + git) | full suite OK, no skips; represents Linux |
+| Windows host with Git-Bash | full suite OK with documented POSIX-only skips; bash-only tests run through Git-Bash |
 | Windows host without any POSIX bash | bash-dependent tests skip; pure-Python tests still pass |
 | macOS | same as Linux (system bash) |
 
