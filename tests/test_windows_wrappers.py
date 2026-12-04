@@ -33,7 +33,11 @@ class WindowsWrapperTests(unittest.TestCase):
         wrapper = (ROOT / "scripts/ezy.ps1").read_text()
 
         self.assertIn("Invoke-PosixEntrypoint.ps1", wrapper)
-        self.assertIn("$args[0] -in @('new', 'check')", wrapper)
+        self.assertIn("function Get-ProjectTargetIndex", wrapper)
+        self.assertIn("$valueOptions = @('--mode', '--admin-url', '--site')", wrapper)
+        self.assertIn("if ($CommandArgs[0] -eq 'check')", wrapper)
+        self.assertIn("ConvertTo-FallbackProjectPath $args[$projectTargetIndex] $res.Kind", wrapper)
+        self.assertIn("Join-Path (Get-Location).Path $path", wrapper)
         self.assertIn("ConvertTo-WslPath $fullPath", wrapper)
         self.assertIn("ConvertTo-CygwinPath $fullPath", wrapper)
         self.assertIn("Invoke-PosixScript -ScriptName 'ezy'", wrapper)

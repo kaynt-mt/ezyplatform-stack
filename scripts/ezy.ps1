@@ -47,14 +47,30 @@ function Get-PythonInvocation {
     return $null
 }
 
-function Test-FallbackProjectPath {
-    param([AllowNull()][string]$Value)
-    if ([string]::IsNullOrWhiteSpace($Value) -or $Value.StartsWith('-')) { return $false }
-    return (
-        $Value -match '^[A-Za-z]:[\\/]' -or
-        $Value -match '^\.{1,2}[\\/]' -or
-        $Value.StartsWith('\')
-    )
+function Get-ProjectTargetIndex {
+    param([Parameter(Mandatory = $true)][string[]]$CommandArgs)
+    if ($CommandArgs.Count -lt 2) { return -1 }
+    if ($CommandArgs[0] -eq 'check') {
+        if ($CommandArgs[1].StartsWith('-')) { return -1 }
+        return 1
+    }
+    if ($CommandArgs[0] -ne 'new') { return -1 }
+
+    $valueOptions = @('--mode', '--admin-url', '--site')
+    $i = 1
+    while ($i -lt $CommandArgs.Count) {
+        $arg = $CommandArgs[$i]
+        if ($valueOptions -contains $arg) {
+            $i += 2
+            continue
+        }
+        if ($arg.StartsWith('-')) {
+            $i += 1
+            continue
+        }
+        return $i
+    }
+    return -1
 }
 
 function ConvertTo-FallbackProjectPath {
@@ -62,8 +78,9 @@ function ConvertTo-FallbackProjectPath {
         [Parameter(Mandatory = $true)][string]$Value,
         [Parameter(Mandatory = $true)][string]$Kind
     )
+    if ($Value.StartsWith('/')) { return $Value }
     $path = $Value
-    if ($path -match '^\.{1,2}[\\/]') {
+    if ($path -notmatch '^[A-Za-z]:[\\/]' -and -not $path.StartsWith('\')) {
         $path = Join-Path (Get-Location).Path $path
     }
     try {
@@ -91,10 +108,9 @@ if (-not $res.Kind) {
 }
 
 $forwardedArguments = @() + $args
-if (($res.Kind -eq 'wsl' -or $res.Kind -eq 'cygwin') -and
-    $args.Count -gt 1 -and $args[0] -in @('new', 'check') -and
-    (Test-FallbackProjectPath $args[1])) {
-    $forwardedArguments[1] = ConvertTo-FallbackProjectPath $args[1] $res.Kind
+$projectTargetIndex = Get-ProjectTargetIndex $args
+if (($res.Kind -eq 'wsl' -or $res.Kind -eq 'cygwin') -and $projectTargetIndex -ge 0) {
+    $forwardedArguments[$projectTargetIndex] = ConvertTo-FallbackProjectPath $args[$projectTargetIndex] $res.Kind
 }
 
 Write-Warning 'Windows Python 3 was not found; falling back to the POSIX ezy launcher. Install Python 3 on Windows for full native-path compatibility.'
