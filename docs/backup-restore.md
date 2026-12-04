@@ -215,13 +215,55 @@ testing surfaced serious traps the official docs do not mention:
   restoring one on a live server silently drops/creates/inserts against the live database. Prefer
   the manual dump procedure for anything you need to control.
 - **Realtime replication is not self-contained.** It requires REPLICATION privileges the app DB user
-  lacks (`RELOAD`, `REPLICATION CLIENT`, `REPLICATION SLAVE`) **plus a separate external backup-server
-  product** not part of the plugin, and it is disabled out-of-box. End-to-end realtime replication is
-  unverified — do not assume it works.
+  lacks (`RELOAD`, `REPLICATION CLIENT`, `REPLICATION SLAVE`) **plus the external `ezyplatform-backup`
+  pull client**, and it is disabled out-of-box. End-to-end realtime replication and point-in-time
+  restore are still unverified on this stack — do not assume they work before rehearsal.
 
-**Bottom line:** for dependable DR use the manual mysqldump + volume-archive procedure above (with
-the Windows-redirection caveat), and treat the data-backup plugin as unproven until the image ships
-a MySQL client and you have validated a restore of its artifacts.
+## Official realtime backup tooling — verified CLI surface, not yet live-verified here
+
+The external backup server counterpart is now published as the free marketplace tool
+`ezyplatform-backup` (not a plugin). It continuously pulls database snapshots, MySQL/MariaDB binlog
+or PostgreSQL WAL change logs, and platform files through the `data-backup` plugin's authenticated
+admin APIs. The 2026-12-04 Linux amd64 binary is a static Go executable; `ezyplatform-backup
+-version` reports `0.0.5` and `--help` confirms these commands:
+
+```bash
+./ezyplatform-backup --url https://admin.example.com \
+  --access-token-file token.txt --output /secure/backup-dir
+./ezyplatform-backup verify --output /secure/backup-dir
+./ezyplatform-backup restore-files --output /secure/backup-dir --to /restore/target \
+  --at "2026-12-04 01:00:00" --time-source downloaded --dry-run
+./ezyplatform-backup purge-files --output /secure/backup-dir --path path/in/ezyplatform --dry-run
+```
+
+Operational facts verified from marketplace release notes plus the signed-download binary help:
+
+- `0.0.5` reduces server load: `--wait-seconds` defaults to 60 and `--snapshot-check-seconds` to 120;
+  the backup format is unchanged.
+- `0.0.4` added `--time-source downloaded` for `restore-files`. Use it when restoring after a suspected
+  compromise: it compares the point-in-time against when the backup machine downloaded each change,
+  not timestamps a hacked server can forge. The default `changed` preserves old behavior.
+- Retention is operator-controlled with `--keep-snapshots`, `--keep-snapshot-days`, and
+  `--keep-snapshot-milestones`; deletion decisions are made by the backup machine, not requested by
+  the server. `purge-files` can permanently remove selected malware-like file versions, but only after
+  stopping the writer for that output.
+- `--node-id` can proxy an otherwise unreachable node through the `sites` plugin. Use least-privilege
+  credentials and store the token outside Git; prefer `--access-token-file` or
+  `EZYPLATFORM_ADMIN_ACCESS_TOKEN` over command-line tokens.
+- This is **CLI/artifact evidence only** in this corpus. A live end-to-end pull, binlog/WAL replay,
+  database restore, and file point-in-time restore rehearsal remains open; do not replace the manual
+  backup layer until that rehearsal passes.
+
+The companion free tool `ezyplatform-scanner` (0.0.1) can scan either a live EzyPlatform home or an
+`ezyplatform-backup` store at a point in time. Its help verifies `--home`, `--backup`, `--at`,
+`--verify-objects`, `--json`, `--host`, custom trusted-market root keys, and signed market scanner
+rules. Exit contract: `0` no change, `1` changed/unverified files, `2` error. Use it after backup and
+before restore when compromise is suspected, but treat it as a second opinion rather than proof of
+cleanliness.
+
+**Bottom line:** keep the manual mysqldump + volume-archive procedure as the dependable baseline.
+Add `ezyplatform-backup` as the realtime/PITR layer only after a sandbox rehearsal proves pull,
+verification, scanner output, and restore. Never let the realtime layer be the only copy.
 
 ## Automating backups
 

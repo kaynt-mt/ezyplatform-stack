@@ -27,7 +27,7 @@ Backup infrastructure — **a realtime backup client-server system**: the platfo
 |---|---|
 | Restore/rollback execution | ❓ no restore endpoints in the inventory — restoration is presumably manual/server-side; restore-time behavior unverified (OQ-42) |
 | Encryption at rest / in transit for backups | ❓ not visible in route surface |
-| The backup server itself | ❌ not part of this plugin — this plugin is the platform-side integration; the server is a separate component (the client/server split in the route names implies an external backup server product) |
+| The backup server/pull client itself | 🫙 external tool identified — not part of this plugin; the free marketplace CLI `ezyplatform-backup` is the pull-based counterpart. CLI surface verified at 0.0.5, live replication/PITR not yet verified here |
 
 ---
 
@@ -86,8 +86,12 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 
 - **⚠ VERIFIED DEFECT (test-report): automatic backup fails out-of-the-box on the standard Docker deployment** — the app container lacks the MySQL/MariaDB CLI (`mysqldump`/`mysql`), so the snapshot tool cannot execute ([test-report.md](test-report.md) data-backup row). "No fatal startup errors" is true but misleading: the failure surfaces at backup-run time, not startup. **Anyone relying on this plugin for database snapshots must install the MySQL client into the app container or use the volume-level backup procedure in [../backup-restore.md](../backup-restore.md) instead.** Restore was not tested for the same reason.
 - ~~Restore execution path~~ — **resolved 2026-12-01, VERIFIED (OQ-42): NO programmatic restore exists at all.** Artifact scan of `data-backup-admin-plugin-0.0.9.jar` shows backup is strictly **one-directional** — every operation is outbound (`createDump`/`createSnapshot`/`uploadSnapshot`/`deleteOldSnapshots` shelling to `mysqldump`/`mariadb-dump`/`pg_dump`/`mysqlbinlog` → GZIP). There is no `restore`/`import`/`writeback` method and no `ProcessBuilder.redirectInput` (stdin-from-file) anywhere in the jar; the `mysql`/`psql` clients are invoked only for account-detection/GRANT, never to pipe a dump back in. Route-inventory confirms zero restore/import routes under `/data-backup/`. **Restoration is entirely a manual/external operation** — use the manual `mysqldump`/`mysql` procedure in [../backup-restore.md](../backup-restore.md). There is no server-side restore mechanism in the plugin; DR planning must not assume one exists.
-- Exact wire protocol between client and backup server (push vs pull, auth mechanism) — ❓ unextracted; route shapes suggest server pulls from client endpoints.
-- Whether MySQL binlog-based continuous replication is involved ("realtime" in the name) vs scheduled dumps — the scheduler settings + snapshot files suggest dump-based with frequent scheduling; unverified.
+- Exact wire protocol between client and `ezyplatform-backup` — partially answered by the CLI surface: the external tool pulls snapshots, change logs, platform files, and change feeds through authenticated admin APIs; the exact payload semantics remain unextracted.
+- MySQL binlog/PostgreSQL WAL continuous replication is explicit in the 0.0.5 CLI help, but live replication and point-in-time database restore remain unverified on this stack (OQ-102).
+
+## External pull client — ezyplatform-backup 0.0.5 (2026-12-04)
+
+🫙 CLI/artifact verified, not yet live-verified end-to-end. The free marketplace tool is a static cross-platform Go binary. Version `0.0.5` reduces server load (`--wait-seconds` default 60, `--snapshot-check-seconds` default 120) and keeps the backup format unchanged. `0.0.4` added `restore-files --time-source downloaded`, which compares the restore point against the backup machine's download time so a hacked server cannot forge older change times. Commands verified in `--help`: continuous pull, `verify`, `restore-files`, and `purge-files`; options include `--node-id` through the sites proxy, `.gitignore`-like file exclusions, `--once`, retention milestones, and database/file skip switches. Use the manual backup layer until a live pull + database replay + file PITR rehearsal passes.
 
 ## Evidence log — 2026-11-30
 
