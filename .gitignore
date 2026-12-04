@@ -3,5 +3,10 @@
 /.agents/skills/
 __pycache__/
 
+# Agent skill directories mirror generated content from .agents/skills/ (which is
+# gitignored); the skills-lock.json manifest is machine-local install state.
+/.claude/skills/
+/skills-lock.json
+
 # Generated QA/audit output (screenshots, reports) — not source.
 /target/

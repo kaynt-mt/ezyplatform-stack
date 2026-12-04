@@ -78,20 +78,45 @@ The theme ships its own controllers — it is not passive HTML. Verified classes
 `FreestylePostController`, `FreestylePostManagementController`, `FreestyleErrorController`. **The theme
 consumes content through its own API layer** rather than the page template pulling everything.
 
-### Function event handlers — the non-obvious extension point (6 verified)
+### Function event handlers — the non-obvious extension point (5 functions + 1 schema fetcher, exact reference verified 2026-12-03)
 This is the part that makes themes *behavioral*, not just presentational. Freestyle registers
-template-callable functions through the platform's **event mechanism**. Verified handler classes:
+template-callable functions through the platform's **event mechanism**. Correction to the earlier
+"6 verified": bytecode inventory shows **exactly 5 `*EzyFunctionEventHandler` classes + 1
+`*EzyFunctionEventSchemaFetcher`** — the 6th was the schema fetcher (OQ-90).
 
-- `WebGetChildrenListBySlugSortByPriorityAscIdAscEzyFunctionEventHandler` — navigation hierarchies
-- `WebGetMostViewPostsByAuthorUserIdEzyFunctionEventHandler` + `...UserUuid...` — most-viewed-by-author
-- `WebGetPostTitleAndChildrenListByMenuNameEzyFunctionEventHandler` — menu-driven navigation
-- `WebRandomSameTermsPostsByPostIdEzyFunctionEventHandler` — related-posts logic (+ its `...SchemaFetcher`)
+Each handler extends `EzyArticleFunctionEventHandler`, whose `getEventName() = "ezy_function_" + getFunctionName()`.
+The string you pass to `ezyfunctions.call('<name>', ...)` is the `getFunctionName()` literal. **Copy-paste reference:**
+
+| function name string | required arg | optional args (default) | returns |
+|---|---|---|---|
+| `get_children_list_by_slug_sort_by_priority_asc_id_asc` | `slug` | `language`(null), `skip`(0), `limit`(0) | child posts of the slug's post, priority asc/id asc |
+| `get_post_title_and_children_by_menu_name` | `menuName` | `language`, `limit`, `limitChildren`, `limitTerm` | navigation hierarchy (titles + children) for the menu |
+| `get_most_view_posts_by_author_user_id` | `userId` (long) | `parentId`, `language`, `limit` | most-viewed posts of author |
+| `get_most_view_posts_by_author_user_uuid` | `uuid` | `parentId`, `language`, `limit` | same, keyed by author uuid |
+| `random_same_terms_posts_by_post_id` | `postId` (long) | `postType`/`postTypes`, `language`, `limit`, `limitTerm` | related-posts list |
+
+Only `random_same_terms_posts_by_post_id` ships a self-describing schema (`...SchemaFetcher`) with copy-paste
+usage examples; for the other four the table above (bytecode-extracted) is the authoritative reference. Args are
+passed as a `Map` — the schema fetcher's documented example form:
+`ezyfunctions.call('random_same_terms_posts_by_post_id', '{postId:' + post.id + ', limit:5, limitTerm:1}')`.
+**[UNVERIFIED]:** the browser-side `ezyfunctions` JS→event-bus bridge mechanism is not in the freestyle/ezyarticle
+jars — freestyle's own templates render navigation server-side via view decorators; these functions are offered
+for owner-authored custom pages/fragments.
+
+**Per-post/page menu assignment (`AdditionalPostSettingsModel`)** — the payload behind
+`PUT /freestyle/api/v1/posts/{id}/settings` and `/pages/{id}/settings` (admin-side, `204`, gated by
+`post_management`/`page_management` feature) is a flat 3-field schema: `menuId` (long), `menuPosition` +
+`menuPositionOnMobile` (enum `TOP/RIGHT/BOTTOM/LEFT`, nullable/empty-string clears). Persisted as ezyarticle
+post meta keys `menu_id`/`menu_position`/`menu_position_on_mobile`. So assigning content into the menu system
+is a plain 3-field PUT — scriptable in bulk with plain HTTP, no DB writes.
 
 **Why this matters for integration:** because these are *event handlers*, a plugin can register its own
 function handlers and augment what any freestyle-based theme can render **without touching the theme**.
 This is the cleanest plugin↔theme integration surface — and it is the same mechanism ezyarticle uses to
 couple itself to an aware theme (the root cause behind the catch-all behavior). If you build a custom
-theme, these handlers are how you expose related-posts / most-viewed / menu logic to templates.
+theme, these handlers are how you expose related-posts / most-viewed / menu logic to templates — extend
+`EzyArticleFunctionEventHandler`, implement `getFunctionName()` + `doHandleEventData(Map)`, optionally ship
+a schema fetcher; registration is automatic under `ezy_function_<yourName>`.
 
 ---
 

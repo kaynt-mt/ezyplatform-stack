@@ -194,6 +194,18 @@ three (`process_payment_subscription_order`, `expired_payment_subscription`,
 > pipeline are proven, but byte-level compatibility with a real provider's payload still needs
 > real credentials (OQ-002 residual).
 
+### Renewal internals — bytecode-verified detail (2026-12-03, OQ-97)
+
+Deep `javap -p -c` of `ezypayment-admin-plugin-0.2.5` (report `core-dive/w-oq97-90/REPORT.md`) confirms
+and sharpens the live-verified behavior above:
+
+- **Renewal period STACKS** — `acceptPaymentOrder` computes new expiry as `PeriodUnit.nextTimeOf(max(expiryAt, now), periodValue)`: if the subscription is still active the new period **adds onto the remaining time**; if it already lapsed the period restarts from now. So early renewal never loses paid time — correct dunning design.
+- **EXPIRED is re-dunned by default** — the request appender's allowed-statuses default is `{ACTIVATED, EXPIRED}` (`EzyPaymentConstants`), so an expired subscription keeps receiving payment requests (up to the 3× / 3-day default) and can still be re-activated by a late payment. Renewal is a grace-period dunning loop, not a hard cut-off.
+- **REJECTED cancels only when no paid time remains** — `rejectPaymentOrder` only sets `CANCELLED` if `expiryAt` is null/past; otherwise it restores the pre-attempt expiry. A rejected renewal doesn't destroy remaining paid time.
+- **The order-reuse logic** (`reuseOrCreatePaymentOrder`) extends an existing still-payable request order (resets it to `WAITING_FOR_PAYMENT`, pushes due/expiry forward) rather than minting duplicates — matches the live-verified idempotency.
+- **Cosmetic copy-paste bug:** the REQUEST_PAYMENT history row's `method_call` string wrongly says `AdminExpiredPaymentSubscriptionAppender` (wrong class name — no behavioral impact).
+- **No auto-charge confirmed at bytecode level** — zero references to stored tokens/mandates/off-session charges in any of the three appenders. True unattended recurring billing is absent in 0.2.5; to build it, the natural seam is replacing/complementing the request appender to charge a stored credential then mark the order PAID (step 2 completes the renewal unchanged).
+
 ## Known gaps + open questions
 
 - **Payment audit-trail gap (found by adversarial red-team, 2026-11-30):** orders flipped to PAID through the webhook pipeline write **zero rows to `ecommerce_payment_histories`** and carry **`payment_service_code=UNKNOWN`** on the order row. So an order can be PAID with no transaction audit trail and no attribution to the payment service that processed it. This was true even for the correctly-configured SEPAY pipeline. Whether this is a simulated-webhook artifact or a genuine platform gap needs a real provider payload to disambiguate — treat order status alone as insufficient evidence of a complete payment trail; verify the history tables.

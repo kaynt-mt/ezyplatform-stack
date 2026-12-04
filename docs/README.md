@@ -65,6 +65,7 @@ Pick a track, then a goal. Docs tagged *mixed* carry a banner naming their prima
 
 | Goal | Guide |
 |---|---|
+| **Build frontend / UI — what to use when** (platform-native vs Modern Web Guidance, per lane, incl. WebMCP) | **[frontend-guidance](frontend-guidance.md)** — the decision document routing what the platform already supports best, when MWG's browser-native craft applies, and the override layer where they conflict |
 | Develop a project + sync local ↔ production | [project-development](project-development.md) |
 | Design/review a UI | [ui-ux-guidelines](ui-ux-guidelines.md) |
 | Understand the content/Java project split | [project-development](project-development.md) |
@@ -103,6 +104,7 @@ Pick a track, then a goal. Docs tagged *mixed* carry a banner naming their prima
 
 | Goal | Guide |
 |---|---|
+| **What the core actually is — design ideas, native capabilities, hard limits** (bytecode-verified) | **[core-architecture.md](core-architecture.md)** — the mechanism layer: DI/events/scheduler/migrations/security/settings/routing/socket/data/concurrency, what runs with zero external dependency, modern-tech mapping, and the silent-failure traps incl. the `@Controller`-vs-`@Api` registration accident and the fallback encryption key |
 | **What integration surfaces already exist — the reuse ladder** | [integration-surfaces.md](integration-surfaces.md) — read before designing ANY custom integration: system-account bearer auth, webhooks, event bridge, script engine, MCP server, per-plugin API inventories |
 | **How themes actually load, activate, and render** (runtime mechanism) | [theme-system.md](theme-system.md) — the failure-and-wiring layer the authoring skills do not document |
 | **Harden a production instance** (at-rest credentials, lockout, CORS, headers, host-control RCE) *(mixed — primary B)* | **[security-hardening.md](security-hardening.md)** — execution-verified application-level findings; **read before exposing any instance** |
