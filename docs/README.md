@@ -57,7 +57,7 @@ Pick a track, then a goal. Docs tagged *mixed* carry a banner naming their prima
 | **Move work between local / dev / staging / production** (promote, replicate config, clone, drift, seed, go-live) | **[environment-sync](environment-sync.md)** — the promotion/replication lifecycle + `settings_sync.py` |
 | Back up / restore an instance | [backup-restore](backup-restore.md) |
 | **Upgrade/migrate/recover + the appender census** *(mixed — primary A)* | [maintenance-playbook.md](maintenance-playbook.md) — incl. the critical finding that **all business automation appenders are OFF by default** |
-| **Develop/operate entirely on a remote VPS** *(mixed — primary A)* | [remote-development.md](remote-development.md) — the agent-operates-from-nowhere model (SSH + HTTPS) |
+| **Develop/operate entirely on a remote VPS** *(mixed — primary A)* | [synchronized-development.md](synchronized-development.md) — canonical multi-OS local↔VPS workflow; [remote-development.md](remote-development.md) — the agent-operates-from-nowhere model (SSH + HTTPS) |
 | Something is broken | [troubleshooting](troubleshooting.md) |
 | Set up the keys/credentials | [credentials-setup](credentials-setup.md) |
 

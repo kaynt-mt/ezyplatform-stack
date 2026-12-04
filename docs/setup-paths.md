@@ -151,6 +151,9 @@ Production is deliberately **not** any of the install paths above. You deploy is
 
 ## P7 — Everything remote on my VPS
 
+For the combined local↔VPS source/content workflow, read [synchronized-development.md](synchronized-development.md) first.
+
+
 **Your path: E — native on the VPS (which makes the VPS both runtime host AND build host in one).** Owner: upstream `ezyplatform-vps` skill, or the verified manual recipe.
 
 A native VPS is the only single machine that is simultaneously a production-capable runtime and a compile-capable build host — a Docker VPS needs a separate native install somewhere for compilation. The verified non-interactive recipe (Debian 13, `docs/remote-development.md` §8):

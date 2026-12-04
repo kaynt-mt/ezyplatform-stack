@@ -325,8 +325,7 @@ loop is *less* disruptive than the Windows one the corpus documents.
 
 ### 2.3 Getting source onto the VPS — scp/rsync/git push/sftp
 
-The corpus has **no existing agent-oriented remote-sync tooling** — verified: nothing in `scripts/`
-or the skills does scp/rsync/git-push-to-VPS. This is a genuine gap. Honest evaluation of the options:
+The repository now provides `scripts/vps-sync.py` for the recommended git-archive-over-SSH transport. It is intentionally narrow: committed source only, server-side build through self-bootstrapping `ezydev.sh`, and identical invocation on Linux/macOS/Windows. Honest evaluation of the generic options:
 
 | Method | Verdict for an agent |
 |---|---|
@@ -350,8 +349,7 @@ Windows-agent findings that change the naive advice:
 The build trigger after sync is a single non-interactive command: `ssh vps 'bash ~/ezydev.sh export
 --dir <native-install>'` — note it is `ezydev.sh` (self-contained), **not** `<stack>/scripts/ezy`;
 the VPS needs no stack checkout. Wiring that one command into a git post-receive hook turns the whole
-loop into a git operation (OQ-69 mechanism proven sound). The corpus still ships no turnkey sync
-tooling, but the recipe is now proven rather than speculative.
+loop into a git operation (OQ-69 mechanism proven sound). Use `scripts/vps-sync.py build` for the turnkey form of this recipe.
 
 ### 2.4 Deploy + activate the built artifact — the pure-REST path (no SSH for the final step)
 
