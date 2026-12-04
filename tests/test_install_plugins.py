@@ -88,6 +88,34 @@ class AddRequestedThemeTests(unittest.TestCase):
         )
 
 
+class InstallVersionRefreshTests(unittest.TestCase):
+    def test_mismatched_installed_version_is_updated_through_cli(self):
+        old = {"admin-plugin": {"version": "0.4.8", "dependencies": "ezyarticle,ezymail"}}
+        new = {"admin-plugin": {"version": "0.4.9", "dependencies": "ezyarticle,ezymail"}}
+        with mock.patch.object(INSTALL_PLUGINS, "modules", side_effect=[old, new]), \
+             mock.patch.object(INSTALL_PLUGINS, "check_release") as check_release, \
+             mock.patch.object(INSTALL_PLUGINS, "run") as run:
+            dependencies = INSTALL_PLUGINS.install(
+                "ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None
+            )
+        self.assertEqual(dependencies, {"ezyarticle", "ezymail"})
+        check_release.assert_called_once_with("ezylogin", "0.4.9")
+        run.assert_called_once()
+        self.assertIn("update-modules admin-plugin ezylogin", run.call_args.kwargs["input"])
+
+    def test_matching_installed_version_does_not_update(self):
+        current = {"admin-plugin": {"version": "0.4.9", "dependencies": "ezyarticle"}}
+        with mock.patch.object(INSTALL_PLUGINS, "modules", return_value=current), \
+             mock.patch.object(INSTALL_PLUGINS, "check_release") as check_release, \
+             mock.patch.object(INSTALL_PLUGINS, "run") as run:
+            dependencies = INSTALL_PLUGINS.install(
+                "ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None
+            )
+        self.assertEqual(dependencies, {"ezyarticle"})
+        check_release.assert_not_called()
+        run.assert_not_called()
+
+
 class InstallClosureTests(unittest.TestCase):
     def install_closure(self, names, dependencies):
         def install(name, release, version, kinds, admin, opener):

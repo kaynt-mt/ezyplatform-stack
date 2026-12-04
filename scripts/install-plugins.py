@@ -225,6 +225,12 @@ def install_from_admin(opener, admin, name, release):
             raise ValueError(f"{name}: expected HTTP 204 from admin installer, got {response.status}")
 
 
+def update_installed_module(name, kinds):
+    commands = [f"update-modules {kind} {name}" for kind in sorted(set(kinds))]
+    run([*CONTAINER, "bash", "cli.sh"], input="\n".join([*commands, "run-update", "exit", ""]),
+        capture_output=True, timeout=600)
+
+
 def install(name, release, version, kinds, admin, opener):
     installed = modules(name)
     if not installed:
@@ -233,6 +239,13 @@ def install(name, release, version, kinds, admin, opener):
         else:
             check_release(name, release)
             run([*CONTAINER, "bash", "cli.sh", f"install {name}"], timeout=600)
+        installed = modules(name)
+    if set(installed) != set(kinds) or any(meta.get("version") != version for meta in installed.values()):
+        if opener is not None:
+            install_from_admin(opener, admin, name, release)
+        else:
+            check_release(name, release)
+            update_installed_module(name, kinds)
         installed = modules(name)
     if set(installed) != set(kinds) or any(meta.get("version") != version for meta in installed.values()):
         found = {kind: meta.get("version") for kind, meta in installed.items()}
