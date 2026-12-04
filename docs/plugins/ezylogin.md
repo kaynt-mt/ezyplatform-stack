@@ -39,7 +39,67 @@ Authentication and identity — registration, login, **two full OAuth2/OIDC auth
 | Token scope granularity model | ❓ scope semantics of user tokens undocumented — OQ-009 residual |
 | Social providers beyond google/facebook/ezyplatform | ❓ settings pages exist for those three; others unknown |
 | Password policy enforcement (strength/expiry) | ❓ unextracted |
-| Account lockout / brute-force protection | ❓ no explicit endpoints; behavior unverified — security-relevant, OQ-39 |
+| Account lockout / brute-force protection | ✅ mechanism exists in core, **disabled by default** — OQ-39 resolved |
+| **Browser-flow PKCE / auth-code hygiene** | ⚠️ **confirmed gap** — see "OIDC internals" below — OQ-94 |
+
+---
+
+## OIDC internals — bytecode-verified security posture (2026-12-03)
+
+Deep `javap -p -c` analysis of `ezylogin-web/admin-plugin-0.4.8` + `ezylogin-sdk-0.4.8`. The headline
+for builders: **ezylogin is two asymmetric security postures in one plugin** — a production-grade CLI
+flow and a browser OIDC flow with meaningful gaps. Full citations in
+`D:\ezyplatform-sandbox\core-dive\w-plugin-eco\REPORT.md`.
+
+### The CLI device flow — exemplary, textbook PKCE ✅
+
+The `/cli/authorize` → browser-approve → `/cli/me/token` path (what the ezy-* skills use) is done
+right, verified in bytecode:
+
+- **S256-only** — `codeChallengeMethod` must be `S256`; `plain` rejected (`CliAuthorizationValidator`).
+- **Strict shapes** — `codeChallenge` must match `^[A-Za-z0-9_-]{43}$`; verifier 43–128 chars per RFC 7636.
+- **Constant-time comparison** — `toCodeChallenge(verifier)` compared with `java.security.MessageDigest.isEqual`.
+- **Single-use** — code read-and-deleted atomically (`removeAuthorizationCode`); second use finds nothing.
+- **2-minute expiry** — `expiredAt = now + 120000`, re-checked at token time.
+- **Hash-at-rest** — only `SHA256(code)` stored (meta row), never the raw code.
+- **Loopback-only redirect** — strict allowlist: scheme `http`, host in `CLI_REDIRECT_URI_HOSTS`, explicit port, no user-info/fragment.
+
+This is the gold-standard reference for how the platform *can* do OAuth correctly.
+
+### The browser OIDC authorization-code flow — confirmed gaps ⚠️
+
+The same care was **not** wired to the browser OIDC lane. Verified in bytecode (`SsoTokenControllerService#createToken`,
+`Oauth20ClientUserTokenValidator#validateUserAuthCode`, `Oauth20UserService#getOrGenerateUserAuthCode`):
+
+1. **No PKCE in the browser flow.** `createToken` validates only `(clientId, code)`. A bytecode-wide search for
+   `code_challenge`/`codeVerifier` hits **only** CLI classes — PKCE exists in the codebase but was never wired to OIDC.
+2. **Authorization codes are persistent, NOT single-use, NOT expiring.** `getOrGenerateUserAuthCode` returns the *same*
+   code if the row exists ("get **or** generate"); nothing deletes it or checks expiry. OAuth2 §4.1.2 requires
+   single-use short-lived codes — **verified absent**. A leaked/intercepted code is directly redeemable.
+3. **Refresh tokens not rotated** — `getOrCreateRefreshToken` reuses the live row; no reuse detection possible.
+4. **PAR does not authenticate the client** — `PushedAuthorizationRequestValidator.validate` checks only client_id
+   existence + registered redirect_uri, **no client_secret validation** (RFC 9126 requires it). Anyone knowing a
+   public client_id can push authorization requests.
+5. **Single-key JWKS** — `wellKnownJwksJsonGet` returns a singleton list, so key rotation hard-invalidates all
+   outstanding id_tokens at once (no overlapping-key rollover).
+
+**Operational consequence:** treat ezylogin browser-flow tokens as **long-lived bearer secrets** and front them with
+short upstream sessions of your own. The OIDC *verification* side (`verifyIdToken`) is genuinely careful — alg-pinning
+to RS256, JWKS re-fetch, kid match, issuer/audience/expiry/nonce checks — so *consuming* ezylogin identity is safer
+than *relying on the browser issuance flow's* code hygiene. See OQ-94.
+
+### What IS solid — do not re-verify
+
+- **Real RS256 JWT** — `JwtService` derives the RSA public key from the stored private key's CRT params (only one
+  secret persisted). `kid` = SHA-256 thumbprint of modulus+exponent; correct base64url with sign-bit
+  zero-byte stripped. Key rotation supported via a watched setting. **At-rest encryption correction:** an earlier
+  reading of this section said the persisted key is "encrypted" — superseded by execution evidence in
+  [security-hardening.md](../security-hardening.md) §1a: the `ezy_settings.ezylogin_jwt_private_key` value IS the
+  raw base64 PKCS#8 key and loads directly with `password=None`, so **no decryption layer is applied at rest**
+  (the `data_type=PASSWORD` label is cosmetic).
+- **Minimal correct grant subset** — only `AUTHORIZATION_CODE` + `REFRESH_TOKEN`; no `client_credentials`/`password`/`implicit`. Deliberate and correct.
+- **SSO audit trail** — every token lifecycle event writes an audit row with proxy-aware client IP + truncated user-agent.
+- **Sessions hashed at rest** — `access_token_hash` on `ezylogin_user_sessions`, plus device+geo fingerprinting.
 
 ---
 

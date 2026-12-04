@@ -177,6 +177,79 @@ Not plugin-prefixed: these register at `/api/v1/…` because graphql's `packages
 
 Core total: 74. Borderline families that may belong to ezypayment or core rather than ecommerce proper (not counted in the 74): `available-payment-services` (1), `payment-plans` (2), `qr-code`/`qr-images` (2), `me/balance` (1). Plus page routes `/checkout/shopping-cart`, `/orders[/{id}]`, `/account/orders[/{id}]`, `/products/{code}/checkout` and per-provider checkout return pages `/checkout/{sepay,pay2s,payfs,paypal}`.
 
+## Order/payment state machine — bytecode-verified internals (2026-12-03)
+
+Deep `javap -p -c` of `ecommerce-web/admin-plugin-1.6.0` + sdk + `ezypayment-sdk/web-plugin-0.2.5`.
+This is the layer a builder most needs to understand before trusting the hot path. Full citations in
+`D:\ezyplatform-sandbox\core-dive\w-plugin-eco\REPORT.md`.
+
+### The lifecycle machinery that IS solid ✅
+
+- **Imperative transitions with guards** — `OrderService.updateOrderStatusToWaitingForConfirm` /
+  `approveOrder` / `rejectOrder` validate-then-mutate with `ForbiddenActionException` guards; every
+  transition writes an `OrderHistory` row tagged with a `method_call: [...]` provenance string (you can
+  reconstruct exactly which code path mutated an order). `approveOrder` only writes history when status
+  actually changed — a light idempotency guard.
+- **Webhook idempotency is genuinely well-built** — `WebPaymentCallbackController` uses a **per-order
+  in-memory lock** (`EzyConcurrentHashMapLockProvider.provideLock(orderId)`, lock→process→unlock→removeLock),
+  an `isPayableOrderStatus` gate, exact-amount match (`verifyPaymentResult` requires `compareTo==0`), and a
+  **`paymentVerifiedCount` + `paymentVerifyCallIp` data-meta forensic marker**. Correct *because the platform
+  is single-node*.
+- **Scan-and-fire appenders as the retry/housekeeping engine** — `AdminExpiredOrderAppender` (flips expired
+  `WAITING_FOR_PAYMENT`/`PAYMENT_ERROR` orders to `EXPIRED` + **transactionally rolls back voucher/affiliate**),
+  `AdminAutoApproveFreeOrderAppender` (zero-cost orders auto-approve). All extend `AdminDataAppender` — a paged
+  `LastUpdatedAtPageToken`-durable scanner. This is the platform's answer to "no message queue": durable,
+  resumable, DB-backed batch workers.
+- **SePay checksum salted by `setting.updatedAt`** — payment URLs self-invalidate when the merchant reconfigures
+  the gateway (subtle anti-tamper). Bank-narration parsing (`PaymentInformationExtractor`, configurable prefix,
+  order→cart→unpaid-order fallback) reconciles unstructured transfer text without a real acquiring API.
+
+### Atomicity — how it is actually achieved (and where it is NOT) ⚠️
+
+`@EzyTransactional` is a **dead annotation** platform-wide (zero references — see core-architecture §4.3). Real
+atomicity is **hand-rolled per-operation** in dedicated `*TransactionalRepository` classes using manual JPA
+`EntityTransaction` (begin/commit/rollback/finally-close). This pattern exists for the money-adjacent operations:
+`VoucherUsage`, `AffiliateTokenUsage`, `UserBalance`, `ShopSellerMonthlyCommission`, `ShopAgencyMember`, `ProductMeta`.
+
+**But the coverage is partial — confirmed gaps (OQ-95):**
+
+1. **Order creation is NOT atomic** — `createOrderAndGetEntity` does `orderRepository.save` →
+   `orderProductRepository.save(iterable)` → `shoppingCartRepository.updateStatus` → `orderHistoryRepository.save`
+   as four independent calls, no surrounding transaction. A mid-way failure leaves a partial order.
+2. **Voucher race: check-then-increment without locking** — `doAddVoucherUsage` reads `usedQuantity`, adds, compares
+   to `voucher.quantity`, writes — no `SELECT…FOR UPDATE`, no optimistic version, no unique constraint. Two concurrent
+   checkouts on the same voucher both pass the gate → **oversell**. Not eliminated by single-node (concurrent web
+   threads still race). Same for `VoucherUserUsage`.
+3. **Stock adjustment is asynchronous** — `AdminProductQuantityChangeFromOrderAppender` adjusts quantities *after the
+   fact* as an appender, so there is a window where stock is overstated and overselling is possible.
+4. **Partial reject possible** — `rejectOrder` rolls back voucher/affiliate transactionally per-repository, but the
+   order update, cart update, recipient update, and history are separate non-transactional calls; the two transactional
+   repos are atomic internally but **not** with each other or with the order save.
+5. **SePay webhook shared secret compared with `String.equals`** — not constant-time (contrasts with the constant-time
+   compare in ezylogin CLI). Low practical risk over network but inconsistent care.
+
+**Builder takeaway:** reuse the hand-rolled `*TransactionalRepository` pattern + the `AdminDataAppender` framework —
+do not trust `@EzyTransactional`. Build your own atomicity/idempotency at the hot path; never copy the voucher
+check-then-act pattern for inventory-critical stock without adding your own locking. Treat gateway webhooks as
+untrusted input and layer your own verification.
+
+### Subscription renewal — automation EXISTS but is OFF by default ✅ (OQ-97 SETTLED 2026-12-03)
+
+ezypayment-sdk has `PaymentSubscription`/`PaymentSubscriptionHistory`/`PaymentPlan`/`PaymentAutoRenew` +
+`PaymentSubscriptionService` (CRUD + lookup). **OQ-97 is settled — the renewal automation is real.** The three
+appenders (`AdminProcessPaymentSubscriptionOrderAppender`/`AdminExpiredPaymentSubscriptionAppender`/
+`AdminRequestPaymentSubscriptionAppender`) live in **`ezypayment-admin-plugin-0.2.5`** (the admin lane — which is why
+they are absent from the web plugin and the ecommerce jars, as an earlier reading of this section correctly noted but
+mis-framed as "automation unverified"). Verified live: `GET /api/v1/settings/data-appenders` lists all three;
+they are **STOPPED by default** (`"started": false`) and must be started on the master node.
+
+Key behavioral facts (bytecode + live): renewal is **request-based, NOT auto-charge** — the appender creates or reuses
+a payment-*request* order; there is no card-on-file or provider charge call. Expiry **stacks** (`max(expiryAt, now)`).
+EXPIRED subscriptions are re-dunned by default (`{ACTIVATED, EXPIRED}`). Reject cancels only when no paid time
+remains. See [ezypayment.md](ezypayment.md) §"Subscription and renewal automation" for the full verified matrix.
+**Builder takeaway:** automatic renewal exists but requires explicitly starting the appenders, and it is a
+payment-*request* flow (the customer must still pay) — not a stored-card auto-debit.
+
 ## Entity model highlights
 
 98 tables — full extraction impractical here; the key clusters (all verified present in `information_schema`):

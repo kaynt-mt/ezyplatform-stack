@@ -7,6 +7,12 @@ repository and wants either (a) a local development stack or (b) production
 multi-instance deployment on Dokploy. It assumes no Devin and no AgentKit —
 both are optional.
 
+> **Setting EzyPlatform up for the first time, or not sure which install path
+> is yours** (docker vs native, local vs VPS, end user vs developer)? Read
+> **[setup-paths.md](setup-paths.md) first** — it routes every persona to the
+> correct path. This page assumes you have already chosen this repository's
+> pinned-core workflow.
+
 Choose your path:
 
 | I want to... | Go to |
