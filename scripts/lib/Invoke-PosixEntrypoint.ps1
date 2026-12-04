@@ -25,7 +25,8 @@ function Invoke-PosixScript {
     param(
         [Parameter(Mandatory = $true)][string]$ScriptName,
         [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments,
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [hashtable]$BashResolution
     )
 
     if (-not $RepoRoot) {
@@ -34,7 +35,7 @@ function Invoke-PosixScript {
     }
     $RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
 
-    $res = Resolve-Bash
+    $res = if ($BashResolution) { $BashResolution } else { Resolve-Bash }
     if (-not $res.Kind) {
         Write-Error $res.Reason
         exit 127

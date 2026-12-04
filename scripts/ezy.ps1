@@ -48,7 +48,11 @@ function Get-PythonInvocation {
 }
 
 function Get-ProjectTargetIndex {
-    param([Parameter(Mandatory = $true)][string[]]$CommandArgs)
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]]$CommandArgs
+    )
     if ($CommandArgs.Count -lt 2) { return -1 }
     if ($CommandArgs[0] -eq 'check') {
         if ($CommandArgs[1].StartsWith('-')) { return -1 }
@@ -60,8 +64,10 @@ function Get-ProjectTargetIndex {
     $i = 1
     while ($i -lt $CommandArgs.Count) {
         $arg = $CommandArgs[$i]
-        if ($valueOptions -contains $arg) {
-            $i += 2
+        $optionName = ($arg -split '=', 2)[0]
+        $matchingValueOptions = @($valueOptions | Where-Object { $_.StartsWith($optionName) })
+        if ($matchingValueOptions.Count -eq 1) {
+            if ($arg.Contains('=')) { $i += 1 } else { $i += 2 }
             continue
         }
         if ($arg.StartsWith('-')) {
@@ -139,4 +145,4 @@ if ($projectTargetIndex -ge 0) {
 }
 
 Write-Warning 'Windows Python 3 was not found; falling back to the POSIX ezy launcher. Install Python 3 on Windows for full native-path compatibility.'
-Invoke-PosixScript -ScriptName 'ezy' -RepoRoot $repoRoot -Arguments $forwardedArguments
+Invoke-PosixScript -ScriptName 'ezy' -RepoRoot $repoRoot -Arguments $forwardedArguments -BashResolution $res

@@ -35,6 +35,8 @@ class WindowsWrapperTests(unittest.TestCase):
         self.assertIn("Invoke-PosixEntrypoint.ps1", wrapper)
         self.assertIn("function Get-ProjectTargetIndex", wrapper)
         self.assertIn("$valueOptions = @('--mode', '--admin-url', '--site')", wrapper)
+        self.assertIn("[AllowEmptyCollection()]", wrapper)
+        self.assertIn("$matchingValueOptions", wrapper)
         self.assertIn("if ($CommandArgs[0] -eq 'check')", wrapper)
         self.assertIn("ConvertTo-FallbackProjectPath $args[$projectTargetIndex] $res.Kind", wrapper)
         self.assertIn("Join-Path (Get-Location).Path $path", wrapper)
@@ -44,6 +46,7 @@ class WindowsWrapperTests(unittest.TestCase):
         self.assertIn("Test-WslAvailable", wrapper)
         self.assertIn("ConvertTo-CygwinPath $fullPath", wrapper)
         self.assertIn("Invoke-PosixScript -ScriptName 'ezy'", wrapper)
+        self.assertIn("-BashResolution $res", wrapper)
         self.assertLess(wrapper.index("if ($python)"), wrapper.index("Invoke-PosixScript -ScriptName 'ezy'"))
 
 
