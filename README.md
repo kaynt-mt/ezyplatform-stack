@@ -1,6 +1,6 @@
 # EzyPlatform Core Stack
 
-A shared foundation for developing multiple EzyPlatform apps, not a landing page app. The stack includes EzyPlatform **1.6.1**, EzyArticle **1.5.8** already active, Java 11 in the container, and MySQL 8.0. The runtime builds from CPPAI's Dockerfile; the ezy CLI, CPPAI agent plugin repository, and Young Monkeys public skill packages are pinned in `upstream.lock.json`.
+A shared foundation for developing multiple EzyPlatform apps, not a landing page app. The stack includes EzyPlatform **1.6.3**, EzyArticle **1.5.8** already active, Java 11 in the container, and MySQL 8.0. The runtime builds from CPPAI's Dockerfile; the ezy CLI, CPPAI agent plugin repository, and Young Monkeys public skill packages are pinned in `upstream.lock.json`.
 
 **Cloning or forking this stack for yourself?** Start with the [Getting started guide](docs/getting-started.md) — it covers what to change for your own accounts and the shortest correct path for both local development and Dokploy deployment. For everything else, the **[documentation index](docs/README.md)** is the map to all guides, the plugin knowledge base, troubleshooting, backup/restore, and development workflows.
 
@@ -38,7 +38,7 @@ On a fresh clone, start the runtime with `up.sh` first, then run the full sync i
 
 On first startup, Web `/` can temporarily return HTTP 404 while Admin is available. Wait for `up.sh` to finish its readiness checks and, if needed, restart EzyPlatform once. After recovery, a fresh core without a custom theme can show a default welcome page; that page does not verify that a plugin has loaded.
 
-**Upgrading from 1.6.0:** Admin compares the running core to the latest marketplace release before opening the manual ZIP picker. Running 1.6.1 restores Upload while 1.6.1 is the latest; the upstream gate is still in place. If the prompt returns after a newer release, use `scripts/ezy-plugin.py upload-apply` for a trusted, compatible ZIP. [EzyPlatform 1.6.1](https://ezyplatform.com/api/v1/platforms/1.6.1/release-notes) upgrades Thymeleaf 3.1.5 → 3.1.7 (`th:data-*` + `this.dataset` replaces string expressions in `on*` attributes); `semi-theme` 1.0.2/1.0.1 is blocked on 1.6.1 because its `modules/list.html` still contains incompatible `onclick` expressions.
+**Upgrading existing volumes:** Compose never replaces the core or modules already stored in an existing runtime volume. Back up first, keep the same Compose project and `.env`, then install the stack-pinned core from Admin → EzyPlatform as described below. [EzyPlatform 1.6.2](https://ezyplatform.com/api/v1/platforms/1.6.2/release-notes) changes Media access/upload behavior and [1.6.3](https://ezyplatform.com/api/v1/platforms/1.6.3/release-notes) exposes submitted upload filenames and hyphenates custom media folders; verify plugins that handle Media after upgrading. The Thymeleaf 3.1.7 incompatibility introduced at 1.6.1 still applies: `semi-theme` 1.0.2/1.0.1 remains blocked because its `modules/list.html` contains incompatible `onclick` expressions.
 
 ### Docker Hub rate limits
 
@@ -65,12 +65,12 @@ docker compose stop   # retain data
 ./scripts/up.sh       # start again
 ```
 
-### Upgrade an existing 1.6.0 volume
+### Upgrade an existing volume
 
 Compose stores the database and runtime in separate volumes. Rebuilding the image does not replace the core or modules in an existing runtime volume. When the two core versions differ, `./scripts/up.sh` prints the mismatch and leaves Admin running so you can upgrade explicitly.
 
 1. Back up both volumes before installing the upgrade. Keep the same Compose project and `.env`. Do not use `docker compose down -v`; it deletes both volumes.
-2. Sign in as a super admin and open [EzyPlatform in Admin](http://127.0.0.1:9090/ezyplatform) (use the port printed by `up.sh`). Choose **Download version 1.6.1**, then **Install version 1.6.1**. Only proceed if Admin offers the version pinned by the stack: this page downloads the latest release, which may change.
+2. Sign in as a super admin and open [EzyPlatform in Admin](http://127.0.0.1:9090/ezyplatform) (use the port printed by `up.sh`). Choose **Download version 1.6.3**, then **Install version 1.6.3**. Only proceed if Admin offers the version pinned by the stack: this page downloads the latest release, which may change.
 3. Wait for the installation and restart to finish, then run `./scripts/up.sh` again. Check your installed plugins and settings before using the upgraded stack. The upstream installer replaces some core configuration files; reapply any local edits to those files against the new defaults from your backup.
 
 Run the stack tooling tests from the repository root:

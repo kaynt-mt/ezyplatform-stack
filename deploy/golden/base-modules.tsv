@@ -17,8 +17,8 @@
 #
 # Minimal base bundle for the first Dokploy golden image: EzyArticle plus the
 # common free plugins. SHA-256 digests were measured from the pinned marketplace
-# downloads on core 1.6.1 and verified reproducible across re-downloads.
+# downloads on core 1.6.3 and verified reproducible across re-downloads.
 marketplace	ezyarticle	1.5.8	-	996b14caf2a3b651887094e467d0b53897ec2be0415c3f80883b188bcc45660b
 marketplace	ezyseo	0.1.2	-	ddcb8a2975efd366e42d08b5bdac13ebc39fa9568fb1c66c2e983f389be325a9
 marketplace	ezymail	0.3.4	-	af8ddaa038da9bafce8941f8bf4f1f5fc1c4727c27b1ea35af3520a86f290e8d
-marketplace	ezysupport	0.6.3	-	c7d40e5b0193ae627271b3b692a2744868fc5466b2f1ea672908193f13638c14
+marketplace	ezysupport	0.6.4	-	7027e47dcd2dfa9a8b064dae1c2e89b14d58fa7cc89c101219284b75e43ba22d

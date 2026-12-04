@@ -6,13 +6,13 @@
 #
 # Example local build (using the stack-pinned core image built by ./scripts/up.sh):
 #   docker build -f deploy/golden/Dockerfile \
-#     --build-arg BASE_CORE_IMAGE=ezyplatform-stack/core:1.6.1-1.5.8-4cd08df \
-#     -t ghcr.io/<org>/ezyplatform-golden:1.6.1-base.1 \
+#     --build-arg BASE_CORE_IMAGE=ezyplatform-stack/core:1.6.3-1.5.8-4cd08df \
+#     -t ghcr.io/<org>/ezyplatform-golden:1.6.3-base.1 \
 #     deploy/golden
 
-ARG BASE_CORE_IMAGE=ezyplatform-stack/core:1.6.1-1.5.8-4cd08df
+ARG BASE_CORE_IMAGE=ezyplatform-stack/core:1.6.3-1.5.8-4cd08df
 ARG PYTHON_BASE_IMAGE=python:3.14-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67
-ARG GOLDEN_VERSION=1.6.1-base.1
+ARG GOLDEN_VERSION=1.6.3-base.1
 
 FROM ${BASE_CORE_IMAGE} AS base
 

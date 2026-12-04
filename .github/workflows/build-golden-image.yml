@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       golden_version:
-        description: "Immutable Golden Image version tag (e.g. 1.6.1-base.1; never use latest)"
+        description: "Immutable Golden Image version tag (e.g. 1.6.3-base.1; never use latest)"
         required: true
-        default: "1.6.1-base.1"
+        default: "1.6.3-base.1"
       push:
         description: "Push image to private GHCR registry"
         type: boolean
@@ -23,9 +23,9 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
     env:
-      EZ_VERSION: "1.6.1"
+      EZ_VERSION: "1.6.3"
       EZYARTICLE_VERSION: "1.5.8"
-      CORE_IMAGE: "ezyplatform-stack/core:1.6.1-1.5.8-4cd08df"
+      CORE_IMAGE: "ezyplatform-stack/core:1.6.3-1.5.8-4cd08df"
       PYTHON_BASE_IMAGE: "python:3.14-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67"
       ECLIPSE_TEMURIN_BASE_IMAGE: "eclipse-temurin:11-jre@sha256:7db5776af2396377c8aae2aa124712da7b72a5b6b014c17d77ae37eb5276f37b"
     steps:

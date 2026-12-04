@@ -126,7 +126,7 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         self.private.mkdir()
         (self.base / "settings").mkdir(parents=True)
         (self.base / "settings" / "platform.properties").write_text(
-            "ezyplatform.version=1.6.1\n", encoding="utf-8"
+            "ezyplatform.version=1.6.3\n", encoding="utf-8"
         )
         (self.base / ".runtime" / "admin").mkdir(parents=True)
         (self.base / ".runtime" / "admin" / "plugins.txt").write_text(

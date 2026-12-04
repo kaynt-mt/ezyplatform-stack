@@ -14,7 +14,7 @@ from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, ProxyHandle
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = "1.6.1"
+CORE = "1.6.3"
 BLOCKED_PLUGINS = frozenset({"semi-theme"})
 MARKET = "https://ezyplatform.com"
 COMPOSE = ["docker", "compose"]

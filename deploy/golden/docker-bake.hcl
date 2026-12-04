@@ -7,7 +7,7 @@
 # directory in CI and for local runs).
 
 variable "EZ_VERSION" {
-  default = "1.6.1"
+  default = "1.6.3"
 }
 
 variable "EZYARTICLE_VERSION" {
@@ -15,7 +15,7 @@ variable "EZYARTICLE_VERSION" {
 }
 
 variable "CORE_IMAGE" {
-  default = "ezyplatform-stack/core:1.6.1-1.5.8-4cd08df"
+  default = "ezyplatform-stack/core:1.6.3-1.5.8-4cd08df"
 }
 
 variable "PYTHON_BASE_IMAGE" {
@@ -27,7 +27,7 @@ variable "ECLIPSE_TEMURIN_BASE_IMAGE" {
 }
 
 variable "GOLDEN_VERSION" {
-  default = "1.6.1-base.1"
+  default = "1.6.3-base.1"
 }
 
 variable "GOLDEN_IMAGE" {
