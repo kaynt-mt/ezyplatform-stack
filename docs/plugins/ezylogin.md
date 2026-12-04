@@ -11,6 +11,10 @@ Authentication and identity — registration, login, **two full OAuth2/OIDC auth
 
 ---
 
+> **Round-2 OAuth correction (artifact cross-review, 2026-12-04):** the CLI lane remains exemplary PKCE, but the browser OIDC lane has zero `code_verifier` usage and its auth-code entity has no expiry column. Browser token issuance validates client secret and redirect URI as well as client ID/code. Refresh tokens are reused rather than rotated, though revocation machinery exists. Whether used browser codes are invalidated by status transition still needs a live exchange-twice probe. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §12.
+
+---
+
 ## Feature inventory
 
 | Feature | Status | Evidence |

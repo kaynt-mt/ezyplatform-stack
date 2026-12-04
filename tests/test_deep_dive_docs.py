@@ -56,6 +56,34 @@ class DeepDiveDocsTests(unittest.TestCase):
             with self.subTest(theme=theme):
                 self.assertIn(theme, runbook)
 
+    def test_round_two_socket_mqtt_tls_and_security_corrections_are_recorded(self):
+        runbook = self.read("verification/ezyplatform-1.6.3-runtime-runbook.md")
+        open_questions = self.read("open-questions.md")
+        hardening = self.read("security-hardening.md")
+        for required in [
+            "mqtt server started at: 0.0.0.0:1883",
+            "QoS0 subscribe/publish round trip",
+            "TLS 1.3 handshake",
+            "operator-provided JKS",
+            "scanning/instantiating the subclass is insufficient",
+            "real manual JPA transactions",
+            "root-shell-equivalent network surface",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, runbook)
+        rows = {
+            93: "ANSWERED-ARTIFACT 2026-12-04",
+            95: "PARTIALLY-REFUTED-ARTIFACT 2026-12-04",
+            98: "PARTIALLY-ANSWERED-LIVE 2026-12-04",
+            99: "PARTIALLY-ANSWERED-ARTIFACT 2026-12-04",
+        }
+        for number, status in rows.items():
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn(status, row)
+        self.assertIn("Encryption keys are mandatory, not optional", hardening)
+        self.assertIn("Treat admin MCP as root-shell-equivalent", hardening)
+
 
 if __name__ == "__main__":
     unittest.main()

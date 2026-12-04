@@ -8,6 +8,10 @@ The commerce core: catalog, shops, orders, checkout, vouchers, warehouses, commi
 
 ---
 
+> **Round-2 transactionality correction (artifact cross-review, 2026-12-04):** ecommerce 1.6.0 does have real manual JPA transactions around voucher/affiliate redemption (`VoucherUsageTransactionalRepository`/`AffiliateTokenUsageTransactionalRepository`, including cancellation compensation), so older flat “no transaction boundary” claims are stale. Remaining exposure is narrower: order/order-item/recipient/history writes still appear individually saved outside one transaction, and no pessimistic-lock evidence was found for voucher oversell prevention. Concurrent-checkout race testing remains open. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §12.
+
+---
+
 ## Feature inventory
 
 Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown

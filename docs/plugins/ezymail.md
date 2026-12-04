@@ -7,6 +7,10 @@ Email delivery infrastructure — **six delivery providers**, template managemen
 
 ---
 
+> **Round-2 durability correction (artifact cross-review, 2026-12-04):** no retry/backoff/bounce machinery was found. `QUEUE_FULL` is a recorded status, not silent dropping; the silent-loss window is restart/crash. Manual admin re-send machinery exists, but there is no automatic startup recovery scan, so stranded `SENDING` rows persist absent operator intervention. High-assurance transactional mail still needs an external durable mailer/queue. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §12.
+
+---
+
 ## Feature inventory
 
 | Feature | Status | Evidence |

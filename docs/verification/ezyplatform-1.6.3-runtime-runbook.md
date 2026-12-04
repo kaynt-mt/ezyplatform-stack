@@ -162,7 +162,7 @@ The GraphQL secondary scan only picks up `IRequestController` implementations, a
 
 Treat simple `@Api`-only byte scans as a lead, not proof; inherited interfaces/superclasses can still make a class register.
 
-Open boundary case ❓: ezydelivery's seventh web controller-shaped class, `WebEzyDeliveryDeliveryCallbackController`, does carry `@Controller` and extends ecommerce's `WebDeliveryCallbackController`, yet ezydelivery still contributes zero live web routes. The likely explanation is that subclass scanning does not inherit method-level route annotations in the way needed here, but that is inference. Do not use this edge case to generalize the registration rule until it is traced in ezyhttp scanning code.
+Boundary experiment ✅/🫙: `WebEzyDeliveryDeliveryCallbackController` carries `@Controller` and extends ecommerce's callback controller, and scan logs show it is instantiated as a singleton. Adding `org.youngmonkeys.ezydelivery.web.controller` to `graphql.packages_to_scan` and restarting the web lane still produced zero ezydelivery routes. Therefore scanning/instantiating the subclass is insufficient: route method annotations do not propagate through cross-plugin subclassing in a way that creates endpoints. The parent ecommerce controller registers because its own declared methods carry route annotations; the ezydelivery subclass declares no annotated route methods. Treat the subclass as dormant/dead extensibility unless upstream redeclares route methods or another registration mechanism is proven.
 
 ## 7. Theme activation and rendering matrix
 
@@ -226,7 +226,7 @@ The older statement “no carrier API integrations” is wrong for the pinned ar
 
 ### ezyiot 0.0.4
 
-🫙 The socket plugin ships a substantial embedded MQTT broker implementation: server transports including websocket/TLS, packet codecs, subscriptions, wills, and CBOR/MsgPack payload codecs. The prior flat statement “no broker embedded” is wrong. Because MQTT client classes also exist, exact deployment topology still needs a socket-lane live probe.
+✅ The embedded MQTT broker is live-verified, not just artifact-present. After correct socket startup, the broker logged `mqtt server started at: 0.0.0.0:1883, ssl: false, zone: iot, plugin: ezyiot`; TCP connect succeeded; anonymous connects were rejected; wrong client/password returned distinct MQTT CONNACK failures; two throwaway activated devices authenticated successfully; and a QoS0 publish/subscribe round trip delivered the exact payload between two clients. The artifact also ships websocket/TLS, subscription, will, and payload-codec machinery, but those deeper behaviors remain 🫙/❓.
 
 ### ezyai 0.2.0
 
@@ -258,22 +258,86 @@ Do **not** claim the exact failure mode of old plugins during key rotation as fa
 
 🫙 These modules are absent from `scripts/plugin-versions.tsv` even though artifacts were analyzed. Do not claim full-marketplace coverage from the current install matrix. Either add supported pins after separate installation testing or document them as intentionally out of scope.
 
-## 10. High-value verification backlog
+## 10. Socket lane and MQTT live verification
+
+✅ Live verified on the isolated sandbox.
+
+Correct startup requirements:
+
+- invoke `socket/start-service.sh` with `bash`, not `sh` — the script uses `BASH_SOURCE` and fails with `Bad substitution` under `sh`;
+- run from `/app/ezyplatform`, because the classpath entries are cwd-relative;
+- pass an expanded classpath containing each `socket/plugins/<name>/lib/*` and `socket/apps/<name>/lib/*` entry. Java does not expand a nested wildcard such as `socket/plugins/*/lib/*` as operators often expect.
+
+The first boot produced repeated `ClassNotFoundException` warnings for `com.tvd12.ezyfoxserver.client.handler.*` during reflection scanning, but those warnings were nonfatal noise: startup later completed and the socket process stayed up. Do not treat those warnings alone as failed startup.
+
+Verified listeners and behavior:
+
+- websocket HTTP connector bound `0.0.0.0:2208`; `/ws` and `/management` contexts started;
+- embedded MQTT broker bound `0.0.0.0:1883` with `ssl:false`, zone `iot`, plugin `ezyiot`;
+- MQTT anonymous connect returned CONNACK return code 4; valid throwaway activated device credentials returned 0; wrong client returned 5 and wrong password returned 4;
+- two independently activated devices completed a QoS0 subscribe/publish round trip with exact payload delivery.
+
+Device administration evidence: device status vocabulary is `ACTIVATED`, `INACTIVATED`, `BLOCKED`; connection status vocabulary is `CONNECTED`, `DISCONNECTED`.
+
+## 11. Websocket TLS probe
+
+✅ Live verified with sandbox-generated self-signed material. The stock settings expose websocket SSL structure (`ssl-port` 2812 plus `ssl-config`), but `websocket.ssl.enable=false` by default and no key material ships in the image. After generating a throwaway JKS, placing it under the socket settings SSL directory, enabling `websocket.ssl.enable=true`, and restarting the socket lane:
+
+- TCP connect to 2812 succeeded;
+- `openssl s_client` completed a TLS 1.3 handshake using the self-signed `CN=localhost` certificate;
+- plaintext websocket 2208 and MQTT 1883 remained available.
+
+Conclusion: the platform can serve TLS websocket transport when operator-provided JKS key material exists, but it is not secure-by-default. Reconnect/resume semantics remain ❓ separate and unverified.
+
+## 12. OQ round-2 security/reliability corrections
+
+### OQ-93 encryption fallback
+
+🫙 Artifact cross-review closes the file-creation subquestion: nothing in the scanned platform/plugin artifacts auto-creates `encryption-keys.txt`; the only write path is admin key rotation. Fresh installs therefore use the public fallback key unless an operator creates the file or rotates keys. Rotation keeps values it cannot decrypt (`can not decrypt value by old encryption key, keep it`), so do not claim silent skipping. Confirmed encrypted blast radius includes access-token encryption keys, TOTP/JWT-related secrets, skill-download tokens, and provider/settings secrets through the settings layer.
+
+### OQ-94 ezylogin browser OAuth asymmetry
+
+🫙 Browser-flow PKCE is absent: `code_verifier` appears in zero ezylogin classes. Browser auth-code storage has no expiry column and browser token issuance validates client secret + redirect URI as well as client ID/code. Refresh tokens are reused rather than rotated, though revocation cascade machinery exists. Whether a used browser code is invalidated by status transition remains ❓ live-testable.
+
+### OQ-95 ecommerce transactionality — important correction
+
+🫙 The flat “no transaction boundary” claim is stale for ecommerce 1.6.0. `VoucherUsageTransactionalRepository` and `AffiliateTokenUsageTransactionalRepository` use real manual JPA transactions with begin/commit/rollback and cancellation compensation, wired into web checkout. Remaining exposure:
+
+- order graph writes (order/items/recipient/history) still appear individually saved outside one transaction, so half-orders remain possible;
+- no pessimistic-lock evidence (`FOR UPDATE`, `LockMode`, `PESSIMISTIC`) exists, so voucher oversell behavior under concurrent checkout remains ❓ live-test required;
+- `@EzyTransactional` remains a dead annotation in scanned artifacts.
+
+### OQ-96 ezymail durability
+
+🫙 No retry/backoff/bounce machinery exists. `QUEUE_FULL` is a recorded failure mode, not silent dropping. Manual admin re-send machinery exists, but no automatic startup recovery scan; stranded `SENDING` rows therefore persist absent operator intervention.
+
+### OQ-99 MCP exposure
+
+🫙/✅ MCP is graphql-plugin-hosted in both lanes at `/graphql/mcp` using JSON-RPC 2.0. Live probes: admin `/graphql/mcp` without a token or with an invalid token returned 401 `{"token":"invalid"}`; an authenticated admin session completed JSON-RPC `initialize` with 200. Web `/graphql/mcp` returned 404 `{"method":"notFound"}` in the default sandbox state, consistent with the artifact-level `isEnableWebMcpServer` kill switch but not yet a proof of the exact setting toggle. Artifact review found no equivalent admin-lane enable validator, so admin MCP may be always-on when graphql is active ❓. Treat admin MCP as a root-shell-equivalent network surface and network-restrict it.
+
+## 13. GraphQL scan/config and template callable surface
+
+🫙/✅ OQ-91 remediation is already live-verified: removing the flag-only graphql config restored exactly 92 routes. OQ-92 is corroborated in graphql 0.3.3: the admin settings-save path writes `graphql.packages_to_scan_changed=true`; if `graphql.packages_to_scan` is missing, this becomes the kill-switch state. Operators editing graphql settings must preserve the full scan list, including its properties-file continuation format.
+
+🫙 Template callable surface: ezyarticle 1.5.8 ships 27 exact `ezyfunctions` handlers; freestyle adds 5 handler names plus schema-fetcher usage. Evidence strongly indicates `ezyfunctions` is a server-render-time Thymeleaf utility, not a browser JavaScript bridge.
+
+
+## 14. High-value verification backlog
 
 Ranked for the next deep-dive round:
 
 1. ✅/❓ Inspect freestyle/ezyblog/consulting unresolved `${...}` markers line-by-line and classify intentional JS template syntax vs true rendering defects.
-2. ❓ Socket-lane startup and MQTT end-to-end probe for ezyiot, including ports, zone configuration, TLS behavior, and a sandbox-only publish/subscribe round trip.
-3. ❓ Wordpress media traversal probes across both `/public/media/...` and `/wp-content/uploads/...` families.
-4. ❓ Accounting formula Rhino probe separate from GraphQL: establish whether formula evaluation has the same Java-interop exposure.
-5. ❓ Start selected accounting/ecommerce appenders and run a controlled order-to-paid flow to verify automatic ledger/quantity rows end-to-end.
-6. ❓ Encryption-key rotation round trip with ezysupport/ezylogin/mail-server present; then characterize old-plugin behavior without claiming it in advance.
-7. ❓ ezyseo `link_uri_converter_script` admin edit path and exploit-containment probe.
-8. ❓ ezyblog/freestyle/consulting route-level rendering matrix beyond `/` (posts, pages, search, comments, consultation flows).
-9. ❓ ezydelivery ViettelPost credential flow with sandbox/test credentials if available.
-10. ❓ Socket-dependent plugins (ezychat, ezygame, lucky-wheel, game-master-server) after the socket lane is started correctly.
+2. ❓ Wordpress media traversal probes across both `/public/media/...` and `/wp-content/uploads/...` families.
+3. ❓ Accounting formula Rhino probe separate from GraphQL: establish whether formula evaluation has the same Java-interop exposure.
+4. ❓ Start selected accounting/ecommerce appenders and run a controlled order-to-paid flow to verify automatic ledger/quantity rows end-to-end.
+5. ❓ Encryption-key rotation round trip with ezysupport/ezylogin/mail-server present; then characterize old-plugin behavior without claiming it in advance.
+6. ❓ ezyseo `link_uri_converter_script` admin edit path and exploit-containment probe.
+7. ❓ ezyblog/freestyle/consulting route-level rendering matrix beyond `/` (posts, pages, search, comments, consultation flows).
+8. ❓ ezydelivery ViettelPost credential flow with sandbox/test credentials if available.
+9. ❓ Socket application behavior after login/reconnect for ezychat, ezygame, lucky-wheel, and game-master-server.
+10. ❓ MCP admin endpoint disablement/privilege probes, browser OAuth-code reuse, and concurrent voucher checkout races.
 
-## 11. Agent operating rules derived from this round
+## 15. Agent operating rules derived from this round
 
 - Never infer absence of automation from empty tables; inspect data appenders and their started/runnable state first.
 - Never treat HTTP 204 lifecycle responses as completion; poll process/health.

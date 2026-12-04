@@ -3,7 +3,7 @@
 Socket-lane monitoring — an `admin`-zone socket plugin exposing module/settings/statistics request handlers over the realtime channel, with its own admin-role/permission model inside the socket lane.
 
 - **Marketplace version on core 1.6.1:** `0.0.3` (socket-plugin lane only) · **Verified:** 2026-11-30 — install confirmed on sandbox (`socket-monitor is already installed` during the group install run); runtime activation unverifiable in dev compose (no socket service). Artifact scan carried forward.
-- **Method:** artifact-first (the only method available — the socket lane does not run in the dev compose setup).
+- **Method:** artifact-first in the original pass. Round-2 correction: the socket lane can run inside the same container, but it is not auto-started by compose; it requires `bash socket/start-service.sh` from `/app/ezyplatform` with explicitly expanded plugin/app lib classpaths. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §10.
 
 ---
 

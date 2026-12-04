@@ -9,6 +9,10 @@ The platform's low-code engine: script fetchers, event handlers, outbound webhoo
 
 ---
 
+> **Round-2 MCP probe (core 1.6.3 sandbox, 2026-12-04):** admin `/graphql/mcp` returns 401 without/with an invalid token and completes JSON-RPC `initialize` with 200 for an authenticated admin session. Web `/graphql/mcp` returned 404 in the default sandbox state, consistent with the artifact-level `isEnableWebMcpServer` kill switch. No equivalent admin-lane enable validator was found in bytecode; treat admin MCP as always-on when graphql is active until proven otherwise and network-restrict it.
+
+---
+
 ## Feature inventory — runtime-verified
 
 ### MCP server ✅
