@@ -13,4 +13,4 @@
 . (Join-Path $PSScriptRoot 'lib\Invoke-PosixEntrypoint.ps1')
 
 $repoRoot = Split-Path $PSScriptRoot -Parent
-Invoke-PosixScript -ScriptName 'ezy' -RepoRoot $repoRoot -Arguments $args
+Invoke-PosixScript -ScriptName 'ezy' -RepoRoot $repoRoot -Arguments $args -ConvertWindowsPathArguments

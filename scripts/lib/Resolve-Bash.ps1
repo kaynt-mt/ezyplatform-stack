@@ -47,6 +47,17 @@ function Get-PathBash {
     return $null
 }
 
+function Get-BashKind {
+    param([Parameter(Mandatory = $true)][string]$BashExe)
+    try {
+        $kind = (& $BashExe -c 'case "$OSTYPE" in cygwin*) printf cygwin;; *) printf msys;; esac' 2>$null | Select-Object -First 1)
+        if ($kind -eq 'cygwin') { return 'cygwin' }
+    } catch {
+        # A non-Cygwin MSYS2 bash uses the same path form as Git-Bash, so keep that default.
+    }
+    return 'msys'
+}
+
 function Test-WslAvailable {
     $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
     if (-not $wsl) { return $false }
@@ -70,7 +81,7 @@ function Resolve-Bash {
     }
     $pathBash = Get-PathBash
     if ($pathBash) {
-        return @{ Kind = 'msys'; BashExe = $pathBash; Reason = $null }
+        return @{ Kind = (Get-BashKind $pathBash); BashExe = $pathBash; Reason = $null }
     }
     if (Test-WslAvailable) {
         return @{ Kind = 'wsl'; BashExe = $null; Reason = $null }
@@ -94,6 +105,22 @@ function ConvertTo-MsysPath {
         $drive = $Matches[1].ToLower()
         $rest = $Matches[2]
         return "/$drive$rest"
+    }
+    return $p
+}
+
+function ConvertTo-CygwinPath {
+    <#
+    .SYNOPSIS
+        Converts a Windows path like D:\ezyplatform-stack into the Cygwin form
+        /cygdrive/d/ezyplatform-stack.
+    #>
+    param([Parameter(Mandatory = $true)][string]$WindowsPath)
+    $p = $WindowsPath -replace '\\', '/'
+    if ($p -match '^([A-Za-z]):(.*)$') {
+        $drive = $Matches[1].ToLower()
+        $rest = $Matches[2]
+        return "/cygdrive/$drive$rest"
     }
     return $p
 }
