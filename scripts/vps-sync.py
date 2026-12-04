@@ -44,7 +44,13 @@ def add_common(parser):
 
 
 def require_host(args):
-    return bool(args.ssh)
+    if not args.ssh:
+        return False
+    install = getattr(args, "install_dir", "")
+    if install and not (install.startswith("/") or install.startswith("~")):
+        fail("--install-dir must be absolute or start with ~ so every command resolves it identically")
+        return False
+    return True
 
 
 def bootstrap_dev(args):
@@ -78,7 +84,11 @@ def push(args):
     subprocess.run(["git", "-C", str(source), "rev-parse", "--verify", "HEAD"],
                    check=True, stdout=subprocess.DEVNULL)
     dest = remote_quote(args.dest)
-    remote = f"mkdir -p -- {dest} && tar -xf - -C {dest}"
+    tmp = f"{dest}.vps-sync-new.$$"
+    remote = (
+        f"rm -rf -- {tmp} && mkdir -p -- {tmp} && tar -xf - -C {tmp} && "
+        f"rm -rf -- {dest} && mv -- {tmp} {dest}"
+    )
     archive = subprocess.Popen(["git", "-C", str(source), "archive", "--format=tar", "HEAD"],
                                stdout=subprocess.PIPE)
     upload = subprocess.Popen(["ssh", args.ssh, remote], stdin=archive.stdout)
