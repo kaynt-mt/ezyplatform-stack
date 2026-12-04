@@ -40,7 +40,7 @@ Everything else is generic. The pinned upstream versions
 
 ## Path A — local development
 
-**Prerequisites:** Git, Bash, curl, Python 3.9+, Docker Engine/Desktop with
+**Prerequisites:** Git, Bash, curl, Python 3.11+, Docker Engine/Desktop with
 Compose v2.17+. On Windows, install Git for Windows (Git-Bash). No Java or
 MySQL needed on the host — they run in containers.
 

@@ -5,12 +5,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WindowsWrapperTests(unittest.TestCase):
+    def test_windows_python_invocation_requires_python_311(self):
+        wrapper = (ROOT / "scripts/ezy.ps1").read_text()
+        self.assertIn('sys.version_info < (3, 11)', wrapper)
+
     def test_posix_entrypoints_fall_back_to_python_when_python3_is_absent(self):
         for relative in ("scripts/ezy", "scripts/up.sh", "scripts/parity.sh", "scripts/sync-agent-skills.sh"):
             script = (ROOT / relative).read_text()
-            self.assertIn("command -v python3", script, relative)
-            self.assertIn("PYTHON=python3", script, relative)
-            self.assertIn("PYTHON=python", script, relative)
+            self.assertIn("for candidate in python3 python", script, relative)
+            self.assertIn("sys.version_info < (3, 11)", script, relative)
+            self.assertIn('PYTHON="$candidate"', script, relative)
             self.assertIn('"$PYTHON"', script, relative)
 
     def test_cygwin_bash_uses_cygdrive_script_path(self):

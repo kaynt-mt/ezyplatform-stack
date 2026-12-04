@@ -26,7 +26,7 @@ function Test-PythonInvocation {
         [string[]]$Prefix = @()
     )
     try {
-        & $Exe @Prefix --version > $null 2>&1
+        & $Exe @Prefix -c "import sys; raise SystemExit(sys.version_info < (3, 11))" > $null 2>&1
         return ($LASTEXITCODE -eq 0)
     } catch {
         return $false
@@ -109,7 +109,7 @@ if ($python) {
 . (Join-Path $PSScriptRoot 'lib\Invoke-PosixEntrypoint.ps1')
 $res = Resolve-Bash
 if (-not $res.Kind) {
-    Write-Error "Python 3 was not found on Windows, and no POSIX bash fallback is available. Install Python 3 or Git for Windows. $($res.Reason)"
+    Write-Error "Python 3.11+ was not found on Windows, and no POSIX bash fallback is available. Install Python 3.11+ or Git for Windows. $($res.Reason)"
     exit 127
 }
 
@@ -134,7 +134,7 @@ if (-not (Test-PosixPythonAvailable $res) -and $res.Kind -ne 'wsl' -and (Test-Ws
     }
 }
 if (-not (Test-PosixPythonAvailable $res)) {
-    Write-Error 'Python 3 was not found on Windows or in the available POSIX fallback. Install Python 3.'
+    Write-Error 'Python 3.11+ was not found on Windows or in the available POSIX fallback. Install Python 3.11+.'
     exit 127
 }
 

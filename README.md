@@ -8,7 +8,7 @@ New team? [Create your own core repository from this template and set up Devin B
 
 ## Start on a development machine or cloud VM
 
-Requires Git, Bash, curl, Python 3.9+, and Docker Engine or Docker Desktop with Docker Compose v2.17+. The Docker runtime does not require Java or MySQL on the host. The EzyPlatform image runs on `linux/amd64`; ARM hosts need amd64 emulation. The first run needs internet access to fetch source, releases, and base images.
+Requires Git, Bash, curl, Python 3.11+, and Docker Engine or Docker Desktop with Docker Compose v2.17+. The Docker runtime does not require Java or MySQL on the host. The EzyPlatform image runs on `linux/amd64`; ARM hosts need amd64 emulation. The first run needs internet access to fetch source, releases, and base images.
 
 **Operating systems — macOS and Linux** run the shell entry points directly:
 

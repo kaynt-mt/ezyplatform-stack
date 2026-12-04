@@ -28,7 +28,7 @@ Run the `.sh` entry points directly. No wrapper is needed or used.
 ./scripts/sync-agent-skills.sh
 ```
 
-A system `bash`, Python 3 (`python3` on macOS/Linux; usually `python` on Windows), and `curl` are expected on `PATH`. macOS ships `bash` 3.2 at `/bin/bash`, which is sufficient for these scripts; a Homebrew bash works too.
+A system `bash`, Python 3.11+ (`python3` on macOS/Linux; usually `python` on Windows), and `curl` are expected on `PATH`. macOS ships `bash` 3.2 at `/bin/bash`, which is sufficient for these scripts; a Homebrew bash works too. The stock Xcode Command Line Tools `python3` can be Python 3.9, which is too old for this repository. Install Python 3.11+ (for example `brew install python@3.12`) and put Homebrew's unversioned bin directory first on `PATH`, commonly `$(brew --prefix python@3.12)/libexec/bin`.
 
 ## Windows
 
@@ -51,7 +51,7 @@ The shell-entrypoint wrappers forward **every argument and environment variable 
 - `scripts/lib/Resolve-Bash.ps1` — locates a usable POSIX bash.
 - `scripts/lib/Invoke-PosixEntrypoint.ps1` — converts the script path and executes the script.
 
-`ezy.ps1`/`ezy.bat` are different: the pinned ezy CLI is Python and already contains its Windows-specific branches, so those wrappers prefer invoking `scripts/ezy_runner.py` directly with Windows Python. This keeps Windows project paths native rather than routing them through WSL/MSYS rewrites. If no working Windows Python exists, they fall back to the POSIX launcher through the shared bash resolver and translate explicit project directories for `new`/`check` in WSL or Cygwin; install Windows Python 3 for full native-path compatibility.
+`ezy.ps1`/`ezy.bat` are different: the pinned ezy CLI is Python and already contains its Windows-specific branches, so those wrappers prefer invoking `scripts/ezy_runner.py` directly with Windows Python. This keeps Windows project paths native rather than routing them through WSL/MSYS rewrites. If no working Windows Python exists, they fall back to the POSIX launcher through the shared bash resolver and translate explicit project directories for `new`/`check` in WSL or Cygwin; install Windows Python 3.11+ for full native-path compatibility.
 
 ### Bash resolution order on Windows
 
@@ -105,7 +105,7 @@ By contrast, genuinely portable bash orchestration **does** run on Windows throu
 
 After cloning on a new machine:
 
-1. Windows: confirm Git-Bash exists, or install Git for Windows, and install Python 3 (the launcher is normally `python`, not `python3`). macOS/Linux: confirm `bash`, `python3`, `curl` are on `PATH`.
+1. Windows: confirm Git-Bash exists, or install Git for Windows, and install Python 3.11+ (the launcher is normally `python`, not `python3`). macOS/Linux: confirm `bash`, `python3`, `curl` are on `PATH`.
 2. Run the smoke entry point. Windows: `.\scripts\sync-agent-skills.ps1`; macOS/Linux: `./scripts/sync-agent-skills.sh`. A clean run prints the pinned commit lines and the skill count.
 3. Run the test suite and confirm it ends in `OK` (with skips only for genuinely absent capabilities).
 4. Start the runtime with `up` and confirm Admin and Web become ready.

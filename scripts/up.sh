@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON=python3
-else
-    PYTHON=python
-fi
+resolve_python() {
+    local candidate
+    for candidate in python3 python; do
+        if command -v "$candidate" >/dev/null 2>&1 && \
+            "$candidate" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+            PYTHON="$candidate"
+            return 0
+        fi
+    done
+    echo 'Python 3.11+ is required; install Python 3.11 or newer and make it available as python3/python.' >&2
+    return 1
+}
+resolve_python
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 "$PYTHON" scripts/sync-upstream.py --runtime-only
