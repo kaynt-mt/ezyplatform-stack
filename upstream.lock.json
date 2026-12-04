@@ -19,7 +19,7 @@
   },
   "agentkit": {
     "cli_version": "3.2.0",
-    "installer_sha256": "3e80e0af96c4e448b0dafe13c57b5dc19fa1d62800ad0d9943657c8682b2dc6c",
+    "installer_sha256": "4dcc621c395efc9dd2ff04c99b05cedc59c6b946d45aec287b2a689179136637",
     "channel": "stable",
     "target": "portable",
     "kits": {

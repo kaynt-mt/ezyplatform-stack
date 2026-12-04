@@ -228,13 +228,15 @@ class GoldenBundleInstallerTests(unittest.TestCase):
         self.assertIn("Unexpected archive path", res_trav.stderr)
 
     def test_empty_manifest_succeeds_cleanly(self):
+        empty_manifest = self.root / "empty-base-modules.tsv"
+        empty_manifest.write_text("# empty base bundle\n", encoding="utf-8")
         result = subprocess.run(
             [
                 "python3",
                 str(INSTALLER_PATH),
                 str(self.base),
                 str(self.overlay),
-                str(GOLDEN_DIR / "base-modules.tsv"),
+                str(empty_manifest),
                 str(self.private),
             ],
             capture_output=True,
