@@ -94,13 +94,13 @@ class InstallVersionRefreshTests(unittest.TestCase):
         new = {"admin-plugin": {"version": "0.4.9", "dependencies": "ezyarticle,ezymail"}}
         with mock.patch.object(INSTALL_PLUGINS, "modules", side_effect=[old, new]), \
              mock.patch.object(INSTALL_PLUGINS, "check_release") as check_release, \
-             mock.patch.object(INSTALL_PLUGINS, "run") as run:
+             mock.patch.object(INSTALL_PLUGINS, "run", side_effect=["", ""]) as run:
             dependencies = INSTALL_PLUGINS.install(
                 "ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None
             )
         self.assertEqual(dependencies, {"ezyarticle", "ezymail"})
         check_release.assert_called_once_with("ezylogin", "0.4.9")
-        run.assert_called_once()
+        self.assertEqual(run.call_count, 2)
         self.assertIn("update-modules admin-plugin ezylogin", run.call_args.kwargs["input"])
 
     def test_matching_installed_version_does_not_update(self):
@@ -114,6 +114,14 @@ class InstallVersionRefreshTests(unittest.TestCase):
         self.assertEqual(dependencies, {"ezyarticle"})
         check_release.assert_not_called()
         run.assert_not_called()
+
+    def test_staged_updates_block_plugin_refresh(self):
+        old = {"admin-plugin": {"version": "0.4.8", "dependencies": ""}}
+        with mock.patch.object(INSTALL_PLUGINS, "modules", return_value=old), \
+             mock.patch.object(INSTALL_PLUGINS, "check_release"), \
+             mock.patch.object(INSTALL_PLUGINS, "run", return_value="upload/modules/admin-plugin/other.jar"):
+            with self.assertRaisesRegex(ValueError, "staged module updates already exist"):
+                INSTALL_PLUGINS.install("ezylogin", "0.4.9", "0.4.9", ["admin-plugin"], "http://admin", None)
 
 
 class InstallClosureTests(unittest.TestCase):

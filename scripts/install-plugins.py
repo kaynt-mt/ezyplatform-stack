@@ -226,6 +226,14 @@ def install_from_admin(opener, admin, name, release):
 
 
 def update_installed_module(name, kinds):
+    staged = run([*CONTAINER, "bash", "-lc",
+                  "if [ -d upload/modules ]; then find upload/modules -type f -print; fi"],
+                 capture_output=True).strip()
+    if staged:
+        raise ValueError(
+            f"{name}: staged module updates already exist; run `cli.sh` command `run-update` "
+            "or clear them before refreshing plugins"
+        )
     commands = [f"update-modules {kind} {name}" for kind in sorted(set(kinds))]
     run([*CONTAINER, "bash", "cli.sh"], input="\n".join([*commands, "run-update", "exit", ""]),
         capture_output=True, timeout=600)
