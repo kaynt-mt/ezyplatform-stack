@@ -23,7 +23,8 @@ jobs:
       - name: Sync pinned CLI/runtime source
         run: python scripts/sync-upstream.py --runtime-only
       - name: Run portable test suite
-        run: python -m unittest discover -s tests -q
+        timeout-minutes: 5
+        run: python -m unittest discover -s tests -v
       - name: Verify pinned CLI on POSIX
         if: runner.os != 'Windows'
         run: ./scripts/ezy --version
