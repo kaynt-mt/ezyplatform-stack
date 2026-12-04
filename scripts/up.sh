@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON=python3
+else
+    PYTHON=python
+fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-python3 scripts/sync-upstream.py --runtime-only
+"$PYTHON" scripts/sync-upstream.py --runtime-only
 docker compose version >/dev/null
 (umask 077; touch .env)
-python3 - <<'PY' >> .env
+"$PYTHON" - <<'PY' >> .env
 import re
 from secrets import token_hex
 keys = ("MYSQL_ROOT_PASSWORD", "MYSQL_PASSWORD")
@@ -32,7 +38,7 @@ apply_image_overrides() {
     done <<< "$overrides"
 }
 
-apply_image_overrides "$(python3 scripts/docker-image-fallback.py)" || true
+apply_image_overrides "$("$PYTHON" scripts/docker-image-fallback.py)" || true
 
 compose_log="$(mktemp)"
 cleanup_compose_log() {
@@ -43,7 +49,7 @@ trap cleanup_compose_log EXIT
 if ! docker compose up -d --build 2>&1 | tee "$compose_log"; then
     if grep -qiE '429|too many requests|toomanyrequests' "$compose_log"; then
         echo 'Docker Hub rate-limited the pull; retrying with mirror.gcr.io at the same digests.' >&2
-        retry_overrides="$(python3 scripts/docker-image-fallback.py --docker-hub-failed)"
+        retry_overrides="$("$PYTHON" scripts/docker-image-fallback.py --docker-hub-failed)"
         if apply_image_overrides "$retry_overrides"; then
             docker compose up -d --build
         else

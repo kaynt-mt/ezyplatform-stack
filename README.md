@@ -77,6 +77,9 @@ Run the stack tooling tests from the repository root:
 
 ```bash
 python3 -m unittest discover -s tests -v
+
+# Windows PowerShell / cmd.exe
+python -m unittest discover -s tests -v
 ```
 
 ## CLI, plugins, and skills for agents

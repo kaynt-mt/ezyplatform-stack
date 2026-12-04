@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if command -v python3 >/dev/null 2>&1; then
+    PYTHON=python3
+else
+    PYTHON=python
+fi
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_CLOUD_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 DEFAULT_LOCAL_DIR="${EZY_PARITY_LOCAL_DIR:-$(dirname -- "$DEFAULT_CLOUD_DIR")/ezy-stack-local}"
@@ -8,7 +14,7 @@ DEFAULT_LOCAL_DIR="${EZY_PARITY_LOCAL_DIR:-$(dirname -- "$DEFAULT_CLOUD_DIR")/ez
 export EZY_PARITY_DEFAULT_CLOUD="$DEFAULT_CLOUD_DIR"
 export EZY_PARITY_DEFAULT_LOCAL="$DEFAULT_LOCAL_DIR"
 
-exec python3 - "$@" <<'PY'
+exec "$PYTHON" - "$@" <<'PY'
 import argparse
 import difflib
 import hashlib

@@ -44,7 +44,7 @@ Different agents can therefore work on the same content repository on Linux, mac
 
 Use `scripts/vps-sync.py` for the missing source-transport step. It uses `git archive` over standard OpenSSH, so it behaves consistently on all three OSes, does not require rsync on Windows, and avoids CRLF corruption. It copies **committed HEAD only**.
 
-One-time VPS build-host bootstrap after the native install exists:
+One-time VPS build-host bootstrap after the native install exists. The examples use `python3`; on Windows use `python` instead:
 
 ```bash
 python3 scripts/vps-sync.py bootstrap-dev --ssh user@vps \
