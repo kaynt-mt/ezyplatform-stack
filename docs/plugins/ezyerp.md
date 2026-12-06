@@ -1,12 +1,88 @@
 # ezyerp
 
-A **contract-lifecycle + PDF digital-signing ERP layer** — Vietnamese-style contract management (partners, contracts, appendices, files, fees) composed on top of ecommerce orders and accounting vouchers, plus a **self-contained PAdES/PDF e-signing subsystem** with its own internal CA, RFC 3161 timestamp authority, public CRL, AES-256-GCM-at-rest key management, multi-signer workflows, OTP/PIN authentication, and a full signing audit trail. It is the first plugin in the free catalog that ships a **complete hand-rolled X.509/CMS/PAdES cryptographic stack** (no BouncyCastle — its own ASN.1 implementation) and the only one whose core value is a non-repudiation signing pipeline.
+A **broad Vietnamese ERP suite**: contract lifecycle + PDF digital signing, organization/HR records, leave, attendance, payroll, social-insurance/personal-income-tax master data, approval workflows, e-invoice/e-filing integration plumbing, and deadline reminders. The original contract-signing core remains architecturally significant: Vietnamese-style contract management composed on ecommerce orders and accounting vouchers, plus a self-contained PAdES/PDF e-signing subsystem with internal CA, RFC 3161 TSA, public CRL, AES-256-GCM-at-rest key management, multi-signer workflows, OTP/PIN authentication, and audit trail. Version `0.0.2` expands the plugin from a contract/signing layer into a much broader back-office ERP surface.
 
-- **Marketplace version on core 1.6.1:** `0.0.1` · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys · tags `billing, contract, e-signature, erp, pdf signing`. First released/updated `2026-12-03` (`latestVersion.updatedAt` 1796202949000). **New — not in the installer manifest** (`scripts/plugin-versions.tsv`); appeared after the 2026-12-02 marketplace re-enumeration (total 64 → 65).
+- **Current marketplace version:** `0.0.2` · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys · updated `2026-12-06` (`latestVersion.updatedAt` 1796531958000) · tags now include `hr, payroll, attendance, e-invoice, workflow` in addition to the original contract/signing/billing tags. The original `0.0.1` release appeared after the 2026-12-02 marketplace re-enumeration (total 64 → 65).
 - **Verified:** 2026-12-03 on the sandbox compose project (admin `127.0.0.1:19090` / web `127.0.0.1:18080`, core 1.6.1, ezyarticle 1.5.8, ecommerce 1.6.0, accounting 0.3.8, ezylogin 0.4.8, ezymail 0.3.4 all installed+active). First deep-dive of this plugin anywhere in the corpus.
 - **Method:** installed via the stack installer (`scripts/install-plugins.py --only ezyerp` after pinning `ezyerp 0.0.1` in the sandbox copy of the manifest — its dependency closure `ecommerce,accounting,ezyarticle,ezylogin,ezymail` is entirely within the manifest); complete route extraction from live `/management/apis` on both lanes; entity model from live `information_schema` + the shipped migration DDL; end-to-end live probes (partner create → contract create → master-key generate → root CA/TSA issuance → public CRL) with real evidence; bytecode analysis (`javap -p -c -constants`) of `ezyerp-{admin,web}-plugin-0.0.1.jar` + `ezyerp-sdk-0.0.1.jar`. Admin token obtained programmatically via `POST /api/v1/login` (never printed).
 - **Declared dependencies** (from `module.properties`, machine-read): admin = `ecommerce,accounting,ezyarticle`; web = `ecommerce,accounting,ezyarticle,ezylogin,ezymail`. Matches the vendor documentation exactly. ezymail/ezylogin are web-only (signing invitation + OTP emails, signer login).
 - **Runtime census:** **89 ezyerp routes on the admin lane** (72 API + 17 views/static) under `/ezyerp/`; **27 on the web lane** (23 API + 4 views/static) under `/api/v1/ezyerp/` + `/ezyerp/`. **14 tables.** Lane totals: admin 3979, web 877 routes. Admin mount prefix `/ezyerp/api/v1/` — **uniform namespace infix, no root-mount mixing** (contrast ezygame OQ-48). Web lane registers cleanly — confirms clean-runtime scanning (OQ-62), no degradation.
+
+
+---
+
+## 0.0.2 update — HR, attendance, payroll, tax, workflow, integrations (2026-12-06)
+
+**Status: DEEP-DIVED_WITH_LIVE_PROBES.** The marketplace page now describes a much larger product than the original `0.0.1` contract/signing plugin. This section is the verified delta over the `0.0.1` deep-dive below.
+
+### Marketplace/artifact delta
+
+- Marketplace metadata: `0.0.2`, updated `2026-12-06`; short description changed to **“Contracts, HR, payroll and e-signing”**; dependencies now include **EzyCRM** in addition to Ecommerce, Accounting, EzyArticle, EzyLogin and EzyMail.
+- `module.properties` machine-read: web = `ecommerce,accounting,ezyarticle,ezylogin,ezymail,ezycrm`; admin = `ecommerce,accounting,ezyarticle,ezycrm`.
+- Artifact growth is large, not a minor patch: SDK `392 → 2311` classes, admin plugin `223 → 1364`, web plugin `129 → 512`; SDK jar `554 KB → 2.82 MB`. Apache POI/OOXML is now bundled for Excel import/export, beside the existing PDFBox signing dependencies.
+- Live installer verification used the normal sandbox installer after pinning `ezyerp 0.0.2`; the dependency closure verified as `ezyerp 0.0.2`, accounting `0.3.8`, ecommerce `1.6.0`, ezyarticle `1.5.8`, ezycrm `0.6.3`, ezylogin `0.4.9`, ezymail `0.3.4`.
+
+### Live runtime census after the 0.0.2 upgrade
+
+- **Admin lane:** `571` ezyerp routes (`484` API-ish + `87` views/static), lane total `4306`.
+- **Web lane:** `29` ezyerp routes (`25` API + `4` views), lane total `988`.
+- **Database:** `86` live `ezyerp_*` tables migrated in the sandbox. The 0.0.1 baseline was 14 tables, so the HR/payroll/attendance/tax/workflow expansion accounts for roughly 72 additional tables.
+- Full extracted route/table evidence is stored outside the repo at `/home/ubuntu/ezy-superapp-loop-artifacts/ezyerp-002/` (`routes-full.txt`, `tables.txt`, `payroll-live-evidence.json`, `live-probes-basic.json`).
+
+### New feature inventory verified in 0.0.2
+
+| Area | Status | Evidence / boundary |
+|---|---|---|
+| Organization/departments | ✅ live-probed | `POST /ezyerp/api/v1/departments/add` created department id `1` as a **platform user group** (`groupType=DEPARTMENT`), not an ezyerp-owned department table. This is an important reuse boundary. Tree/suggest/path/delete routes exist. |
+| Employee records | ✅ live-probed | `POST /employees/add` linked both `ezy_users` buyer id `3` and `ezy_admins` admin id `1` as employees. Employee status enum is `ACTIVE/RESIGNED` (not `ACTIVATED`); `userType` values are `ezy_users`/`ezy_admins`. Employee profile update then accepted VN HR fields: gender, tax residency, tax code, social-insurance number, work region, insurance salary, labor type `OFFICIAL`. |
+| Leave master data | ✅ live-probed seeded data | `/leave-types` returns seeded Vietnamese leave types (`ANNUAL`, `MARRIAGE`, `CHILD_MARRIAGE`, `BEREAVEMENT`, etc.) with paid-by, balance, half-day, attachment and notice fields. Leave policies/balances APIs and `/ezyerp/my-leave` view exist; end-to-end leave request approval was not exercised. |
+| Work shifts/work locations | ✅ live-probed | Created work shift id `2` and work location id `1`. Location supports geo radius, IP ranges, Wi-Fi BSSIDs, QR secret and target assignment. |
+| Attendance web punch | ✅ dev-verified end-to-end | After assigning location target `DEPARTMENT:1` with methods `WEB,QR`, `GET /my-attendance/context` returned the linked admin employee plus available `WEB`/`QR` methods. Multipart `POST /my-attendance/punch` (`method=WEB`, lat/long) returned `200` with attendance-log id `1`, method `WEB`, location id `1`, IP address and timestamp; `GET /my-attendance-logs` returned the same row. Important integration detail: the endpoint accepts **multipart/form-data**, not JSON — a JSON probe correctly returns `415`. |
+| Attendance devices/import | ✅ artifact+routes | `ErpAttendanceMethod` includes `WEB`, `QR`, `DEVICE_ZK_PUSH`, `DEVICE_HIKVISION`, `DEVICE_GENERIC_HTTP`, `MOBILE`, `IMPORT`, `MANUAL`; device protocol SPI exists (`ErpAttendanceDeviceProtocol`) and web lane exposes `/api/v1/ezyerp/attendance-devices/{protocol}/{action}`. ZKTeco PUSH is advertised; real device round-trip not verified. |
+| Payroll legal master data | ✅ live-probed seeded data | `/insurance-rates`, `/wage-references`, `/pit-brackets`, `/pit-settings` return seeded VN payroll legal data: social/health/occupational-accident rates, reference-level and regional minimum wage rows, progressive PIT brackets, personal/dependent deductions and flat-rate settings. Treat as seeded operational data requiring legal review, not as a guarantee of current law. |
+| Payroll calculation | ✅ dev-verified end-to-end | Assigned `BASE_SALARY` `10,000,000₫` to admin employee id `2`, assigned the employee to seeded payroll template `OFFICE`, created payroll `202612`, then `POST /payrolls/1/calculate` returned `204`. Payroll totals became gross `10,000,000₫`, net `8,950,000₫`, employer cost `2,150,000₫`; employee insurance `1,050,000₫`, PIT `0`. |
+| Payslip self-service | ✅ dev-verified | `POST /payrolls/1/approve` returned `204`; `/payrolls/1/items/1/payslip` returned a rendered Vietnamese **“Phiếu lương tháng 12/2026”** HTML document; `/my-payslips` exposed the approved payslip to the employee/admin self-service inbox. |
+| Payroll payment batch | ✅ dev-verified | Created a `CASH` payment batch for `100%` of payroll item id `1`; `POST /payroll-payment-batches/1/confirm` returned `204`. Payroll transitioned `APPROVED → PAID`, total paid `8,950,000₫`, unpaid `0`. |
+| Payroll → accounting voucher composition | ✅ dev-verified | Payment confirmation automatically created `ezyerp_payroll_vouchers` row `SALARY` amount `8,950,000₫` with `voucher_id=1`; DB row `accounting_vouchers id=1` is a real `PAYMENT` voucher, reference `ezyerp_payrolls:1`, amount `8,950,000₫`, for entity `ezyerp_payrolls`, status `ADDED`. This is real cross-plugin composition, not just a stored URL. |
+| Approval workflow engine | ✅ artifact+routes, not end-to-end | Large workflow subsystem: definition groups/scopes/versions, drag-drop form schema + process schema, submit/draft, approval center, approve/reject/transfer/return/revoke, comments/files/events/serial numbering/hand-over. Tables and routes are live; no definitions are seeded, and no full submit→approve round-trip has been verified yet. |
+| Social insurance workflows | ✅ artifact+routes+seeded master data | Change detection, submissions, benefit claims, reconciliation and monthly deadline reminders exist (`ezyerp_insurance_*`); reason codes/rates are seeded. End-to-end insurer-file generation/submission not verified. |
+| Personal-income-tax workflows | ✅ artifact+routes+seeded master data | 05/KK-TNCN declaration, withholding certificates, annual 05/QTT-TNCN finalization and authorization tables/routes exist; seeded tax legal data verified. External filing/submission not verified. |
+| Deadline command center | ✅ routes live | `/upcoming-deadlines` returns `200` empty list before data exists. Deadline types artifact-verified: tax declaration, tax finalization, insurance increase, labor contract. |
+| E-invoice lifecycle | ✅ routes+artifact, external vendor absent | `/e-invoices` routes support issue/reissue/check-result/manual issue/upload file/cancel/download. Entity statuses `PENDING/PROCESSING/ISSUED/FAILED/CANCELLED`. Contract-order linkage is explicit (`contractOrderId`). No real vendor invoice was issued. |
+| E-filing/integration framework | ✅ live-probed configuration catalog | `/integration-services?type=...` exposes service types `E_FILING_PROVIDER`, `E_FILING_SIGNER`, `TAX_CERTIFICATE`, `CONTRACT_SIGNER`, `MESSAGE_CHANNEL`, `BANK_PAYMENT`, `E_INVOICE`, each with configurable/testable rows. Secret values are stored in data meta and encrypted through the platform `SettingService` before saving, then decrypted only for server-side use. |
+| Excel import/export | ✅ artifact dependency + routes | Apache POI/OOXML bundled; payroll input import, payroll sheet export, bank-transfer file export, attendance import and form export routes exist. File contents not yet round-trip verified. |
+
+### Integration boundary — the most important consulting correction
+
+The marketplace copy says external services can be configured for T-VAN/I-VAN, signing, tax certificates, contract signing, messaging, salary payment and e-invoice. That is **architecturally true**, but `0.0.2` does **not** ship concrete production vendor adapters for those services. Live integration catalog evidence:
+
+- `E_FILING_PROVIDER`: `MANUAL` active/default + `SANDBOX` inactive.
+- `E_FILING_SIGNER`: `NONE` active/default + `PKCS12` inactive.
+- `TAX_CERTIFICATE`: `MANUAL` active/default + `SANDBOX` inactive.
+- `CONTRACT_SIGNER`: only `INTERNAL` active/default.
+- `MESSAGE_CHANNEL`: `EMAIL` and `NOTIFICATION` active.
+- `BANK_PAYMENT`: `MANUAL` active/default + `SANDBOX` inactive.
+- `E_INVOICE`: `MANUAL` active/default + `SANDBOX` inactive.
+
+So the correct statement is: **the plugin has extension points and operational manual/sandbox flows, but real T-VAN/I-VAN/e-invoice/bank-provider integrations are build/config onboarding work, not turnkey verified capability.** Do not claim statutory e-invoice or authority filing works end-to-end from the marketplace text alone.
+
+### Employee/self-service lane boundary
+
+The new HR self-service surfaces (`my-leave`, `my-attendance`, `my-attendance-requests`, `my-payslips`, approval center) are registered on the **admin lane** under `/ezyerp/`, not as a general public web portal. The web lane remains mostly signing/guest-signing plus attendance-device ingestion. This means employee access depends on how the organization uses admin accounts/admin UI permissions; do not assume a customer-facing HR portal exists on the web lane.
+
+### 0.0.2 regression check on the PDF ingestion defect
+
+The v0.0.1 PDF-ingestion tension is **still present in v0.0.2**: multipart `POST /ezyerp/api/v1/contract-files/upload` with a real `application/pdf` file still returns `400 {"fileType":"invalid"}` for part names `file`, `media`, and `upload`. Until the actual UI path or a fixed media gate is identified, the entire contract-signing round-trip remains blocked at PDF ingestion (OQ-76/OQ-77).
+
+### Remaining 0.0.2 unknowns
+
+- Full approval workflow round-trip: no seeded definitions; form/process schema creation and submit→approve execution unverified.
+- Attendance-day calculation and payroll attendance linkage: punch ingestion verified, but shift assignment → daily attendance calculation → payroll `WORK_DAYS` input not yet exercised.
+- ZKTeco/Hikvision/generic-device protocol round-trip, QR punch, photo evidence, import-file formats.
+- Excel payroll/attendance import/export content correctness.
+- Social-insurance and tax generated forms, digital signing of filings, and authority submission.
+- Real external T-VAN/I-VAN/e-invoice/bank adapters — currently extension/manual/sandbox only as described above.
+- Production readiness/currentness of seeded VN legal payroll data.
 
 ---
 

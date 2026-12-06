@@ -222,6 +222,9 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Financial reporting lattice (4 time grains × financial/quantity cubes) | accounting | ✅ schema | full-looking | [accounting](plugins/accounting.md) |
 | **Contract lifecycle management** (partners, Vietnamese auto-numbering `NNN/YYYY/HĐxx`, direction, 7 VN contract types, appendices, statuses) | ezyerp | ✅ live-probed | full — create+numbering verified end-to-end in DB | [ezyerp](plugins/ezyerp.md) |
 | **Periodic contract billing composed on ecommerce orders + accounting vouchers** (weekly/monthly/quarterly/yearly, toggleable background tasks) | ezyerp | ✅ artifact+wiring | partial — wiring verified (creates ecommerce orders + accounting vouchers); live billing run not completed (needs billing product + linked user) | [ezyerp](plugins/ezyerp.md) |
+| **HR/payroll/attendance suite** (departments, employees, leave, work shifts, locations, web/QR/device punch, VN insurance/PIT master data, payroll calculation, payslips, payment batches) | ezyerp 0.0.2 | ✅ live-probed | partial-but-real — employee+attendance punch+payroll calculate/approve/pay verified end-to-end in sandbox; attendance→payroll linkage, approval workflows, device/file imports unverified | [ezyerp](plugins/ezyerp.md) |
+| **Payroll payment → accounting voucher composition** | ezyerp 0.0.2 + accounting | ✅ live-probed | full for manual/cash batch path — confirming payment created payroll voucher + real `accounting_vouchers` PAYMENT row | [ezyerp](plugins/ezyerp.md) |
+| **E-invoice/e-filing integration framework** | ezyerp 0.0.2 | ✅ routes+artifact | framework/manual/sandbox only — no production T-VAN/I-VAN/e-invoice/bank vendor adapter ships in 0.0.2 | [ezyerp](plugins/ezyerp.md) |
 | **PDF digital signing — PAdES + RFC 3161 timestamp, internal CA, public CRL, AES-256-GCM filesystem master key, multi-signer workflows, OTP/PIN, guest signing** | ezyerp | ✅ artifact (crypto) + live-verified CA/CRL init | partial — crypto + CA/CRL/master-key verified live; end-to-end signing round-trip + PDF ingestion unverified (OQ-76/77); internal CA is self-signed | [ezyerp](plugins/ezyerp.md) |
 | **Cross-border freight forwarding** (declare-then-match, consolidation warehouses, VN–CN shape) | ezydelivery | ✅ routes+schema | full-looking — barcode-scan warehouse stations | [ezydelivery](plugins/ezydelivery.md) |
 | Fleet management (owner/driver/renter parties, border-gate routes) | ezydelivery | ✅ schema | full-looking — border-gate masterdata ❓ OQ-24 | [ezydelivery](plugins/ezydelivery.md) |
@@ -252,7 +255,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Refunds automation | ❌ absent | bank-transfer refunds are operational/manual per provider reality |
 | Durable event delivery (outbox/retry) | ❌ absent | platform webhooks are fire-and-forget; money-critical flows need own pattern (pilot-verification confirms no dedup in notification service either) |
 | Shipping-carrier API integration | ❌ absent in ecommerce scan | delivery pipeline is internal tracking |
-| E-invoice (hóa đơn điện tử) | ❌ absent | external provider integration needed (MISA etc. — research backlog OQ-35) |
+| Production e-invoice/authority-filing vendor adapter (hóa đơn điện tử/T-VAN/I-VAN) | ❌ absent in ezyerp 0.0.2 artifact | ezyerp now has the integration framework + manual/sandbox providers, but no turnkey production vendor adapter; external provider integration remains build/onboarding work (OQ-35) |
 
 ---
 
