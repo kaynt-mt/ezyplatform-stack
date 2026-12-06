@@ -120,8 +120,8 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Region-based IP rules | ezydefence | ✅ routes | ❓ script-extensible semantics unverified | [ezydefence](plugins/ezydefence.md) |
 | Observed-traffic recording (IP × URI aggregate counters, multi-domain aware) | ezydefence | ✅ schema | partial — pruning/volume behavior unverified | [ezydefence](plugins/ezydefence.md) |
 | **Active service health-checking** (probe URL + ok-condition + interval, shop/user-linkable) | ezydefence | ✅ routes+schema | full-looking — controllable appender | [ezydefence](plugins/ezydefence.md) |
-| **Realtime backup client-fleet** (db snapshots + platform-file replication + S3 + multi-instance server) | data-backup | ✅ routes | full-looking — restore path absent (manual) | [data-backup](plugins/data-backup.md) |
-| Backup DB privilege provisioning (least-privilege backup accounts) | data-backup | ✅ routes | full-looking | [data-backup](plugins/data-backup.md) |
+| **Realtime backup client-fleet** (db snapshots + platform-file replication + S3 + multi-instance server) | data-backup | ✅ live-probed with operational caveat | snapshot+binlog+manual PITR replay verified after exact-version MySQL tooling; restore path still external/manual; container recreation loses ad-hoc tooling so deployment must bake it in | [data-backup](plugins/data-backup.md) |
+| Backup DB privilege provisioning (least-privilege backup accounts) | data-backup | ✅ live-probed | privileges were provisioned successfully in sandbox, but repeatable deployment must automate them together with exact-version client tools | [data-backup](plugins/data-backup.md) |
 | Log browsing/tail/search + Slack forwarding | logs-monitor | ✅ routes | full-looking | [logs-monitor](plugins/logs-monitor.md) |
 | PostgreSQL monitoring dashboard (active queries/connections/tables) | postgresql | ✅ routes | full-looking — read-only | [postgresql](plugins/postgresql.md) |
 | **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ✅ routes+schema | full-looking — **security-critical**, per-lane health | [sites](plugins/sites.md) |
