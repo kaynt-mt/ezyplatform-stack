@@ -71,4 +71,22 @@ The plugin is now verified beyond registry CRUD on the operations-hub sandbox:
 - Validation rejects traversal-shaped paths with `400 {"path":"invalid"}` and invalid server types with `400 {"serverType":"invalid"}`.
 - Heartbeat control is live: stop/start returned `204`; after start, `lastHeartbeatAt` advanced and lane status correctly showed admin/web `RUNNING` with socket `STOPPED` at that moment.
 
-This is **local-node mechanics only**. The sandbox has one node, so remote-node trust, token forwarding across a network boundary, socket-proxy behavior/permissions, failover and true multi-node deployment remain unverified.
+This was initially **local-node mechanics only**. A later true multi-node rehearsal below closes the remote HTTP-proxy part but exposes important heartbeat/socket limits.
+
+## True shared-database multi-node rehearsal — 2026-12-07
+
+A second sandbox node was created by cloning the platform volume, assigning a distinct `settings/server.properties` `server.id`, and connecting it to the **same MySQL database**. This matches the bytecode architecture: `AdminSiteServerHeartbeatAppender` writes only the local node's status into the shared `sites_servers` table, while `AdminSiteServerNodeManager` reads `server.id` and derives host/name/url locally. Sites is therefore a shared-database cluster control plane, not a central active health poller for independent databases.
+
+Verified live:
+
+- The second node self-registered as a distinct row (`node2-multinode-test`, unique UUID, Docker-network host `172.18.0.4`) alongside the original node; both rows' `lastHeartbeatAt` advanced independently.
+- Cross-node HTTP proxying works across the network boundary: node 1 proxied node 2's protected `/api/v1/settings/data-appenders` response and returned byte-identical JSON to a direct node 2 call (same size and SHA-256). Because that endpoint requires authentication, this also proves cross-node Authorization forwarding. `target=WEB` proxying returned the node 2 sitemap XML.
+- Socket proxy is default-deny: with empty rules, a valid request returned `403 {"socketProxy":"forbidden"}`. Timeout validation uses seconds (`1..120`), not milliseconds.
+- After adding an explicit `super_admin` rule for `zone=chat/app=ezychat/command=ping`, the request reached the remote admin and the remote log recorded the proxy attempt, but the socket request still returned `500 {"socket":"unavailable"}`. Positive socket proxying therefore remains unverified; do not claim it works merely because the route and permission model exist.
+
+Important negative/failover boundary:
+
+- After stopping node 2, the registry still showed its admin/web lanes as `RUNNING`; only `lastHeartbeatAt` stopped advancing. A subsequent proxy call returned `500 java.net.SocketTimeoutException`. This proves the central node does **not** actively poll or age out stale nodes; registry status is last self-reported state, not live health.
+- Node 2's `socketStatus` remained `STOPPED` even while its TCP socket port accepted connections, so lane status is not yet trustworthy evidence of actual socket availability.
+
+Net: true multi-node shared-database registration and HTTP proxying are real. Socket proxying and failover/health semantics remain operational concerns requiring further root-cause or upstream hardening.
