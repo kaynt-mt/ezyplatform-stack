@@ -308,3 +308,13 @@ Live DB plus bytecode evidence shows a structural attribution boundary:
 - Web order creation hardcodes `payment_service_code` to `UNKNOWN`.
 - Core order approval (`OrderService.approveOrder`) updates approval/payment status and writes an order history row, but does not infer/backfill a payment service or write `ecommerce_payment_histories`.
 - Consequently PAID orders can remain `UNKNOWN` and `ecommerce_payment_histories` can remain empty. In the operations-hub sandbox this resulted from manual/mock approval bypassing normal payment-service selection; it is not proof that a real selected SePay flow loses its code. It is nevertheless a reconciliation weakness because the order row alone cannot prove which rail paid it.
+
+## Correct payment-service flow verification — 2026-12-07
+
+The payment boundary is now verified with a real order mutation chain:
+
+- Payment services were absent from checkout because the row status was `ACTIVE` while the ecommerce enum/query expects `ACTIVATED`. The supported activation endpoint changed `SEPAY` to `ACTIVATED`, after which `/api/v1/available-payment-services` returned it.
+- `POST /api/v1/orders/create-payment-url` with `paymentServiceCode:SEPAY` creates the order and returns a `text/plain` internal `/checkout/sepay?orderId=...&checksum=...` URL. The order is persisted with `payment_service_code=SEPAY`; older `UNKNOWN` orders were artifacts of bypassing this flow, not proof that correct gateway creation loses provenance.
+- The manual bank-transfer flow is two-stage: correct checksum confirmation moves order status to `WAITING_FOR_CONFIRMATION` while payment status remains `WAITING_FOR_PAYMENT`; staff approval is the step that marks both `PAID`.
+- Wrong checksum on a fresh unpaid order returns `400 {"checksum":"invalid"}` and does not mutate state.
+- `ecommerce_payment_histories` remains empty even in this correct manual SePay flow. The selected rail is durable on the order, but there is no separate payment transaction/history row for audit; treat this as a reconciliation limitation or upstream gap, not as absence of payment-service provenance.
