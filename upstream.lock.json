@@ -2,7 +2,7 @@
   "git": {
     "ezyplatform-cli": "b2331ee417207d76fb3dbe5707d01bb7a7560bfe",
     "ezyplatform-docker": "4cd08df44fc53f27b111d929e784aa674265e785",
-    "agents-plugins": "23b0afeb6daa4b35880bcc61f72359d1b4e8fc68"
+    "agents-plugins": "3ec632b24e3ae2883f5698b2830b1a6e01cb1147"
   },
   "skill_library": {
     "1680": ["ezyplatform-mail-server-check", "850ee9f435e2d3f142a07fb73b889c1dd577eb10da9453441d23f9dc7c405539"],
@@ -18,13 +18,13 @@
     "1626": ["ezyplatform-reset-admin-password", "ed91acafe2611f776205d6755a1546948cb8e3cd2c528cdf3bbcceebbfb63591"]
   },
   "agentkit": {
-    "cli_version": "3.2.0",
-    "installer_sha256": "4dcc621c395efc9dd2ff04c99b05cedc59c6b946d45aec287b2a689179136637",
+    "cli_version": "3.3.2",
+    "installer_sha256": "8df1f0aeeee916eb9702eb44f417fb8f373e4670c6eaa8fbf81b874d0b7b1531",
     "channel": "stable",
     "target": "portable",
     "kits": {
-      "engineer": "3.2.0",
-      "marketing": "3.2.0"
+      "engineer": "3.3.2",
+      "marketing": "3.3.2"
     }
   }
 }

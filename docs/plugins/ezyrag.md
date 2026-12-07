@@ -96,7 +96,7 @@ Architectural significance: embeddings are stored **in the chunk rows** (not onl
 ## Known gaps + open questions
 
 - **No end-to-end ingestion verified:** no document was chunked, embedded, stored, or retrieved. Route inventory only.
-- Which embedding providers are supported out of the box — registry exists, provider catalog ❓ unknown.
+- Embedding provider catalog is extremely narrow in `0.0.7`: live probe `GET /embedding-services/OPENAI/model-names` returned only `["text-embedding-3-small"]`; lowercase `openai`, `GEMINI`, and `EZYAI` all caused upstream `500 NullPointerException` instead of validation. Production-quality ingestion therefore still depends on a real OpenAI-compatible embedding credential and provider error handling is rough.
 - Which vector stores besides `EZYVECTOR` are implemented (artifact scan hints at pluggability; external-store adapters unverified).
 - The chunker/cleaner stage semantics (chunk size, overlap, format support — jsoup ships in ezyai's socket lane, suggesting HTML ingestion somewhere in the stack) — unverified.
 - How retrieval results return to a chat session (synchronous tool call? streaming?) — the socket-zone integration shape is unverified.

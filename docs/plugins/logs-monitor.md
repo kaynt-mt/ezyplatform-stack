@@ -57,3 +57,17 @@ All under `/logs-monitor/api/v1/`:
 3. Artifact scan: admin UI pages `/console`, `/settings`, `/log-folder`; controllers `AdminApiLogFilesController`, `AdminApiLogsController`.
 
 [Back to the plugin index](README.md)
+
+## Runtime query verification — 2026-12-07
+
+The log browser is not merely an inventory endpoint:
+
+- `GET /log-files` listed 9 real admin/web/socket log files with live sizes and modification timestamps.
+- `GET /logs/tail?targetType=ADMIN&maxLines=5` and `targetType=WEB` returned JSON line envelopes with line numbers; `targetType` is mandatory. Missing it causes `500 NullPointerException` instead of validation, while an invalid value correctly returns `400 {"targetType":"invalid"}`.
+- `GET /logs/search?targetType=ADMIN&keyword=ERROR` returned JSON lines, but live self-logging means the query request itself may appear in results.
+- `GET /log-files/content?targetType=ADMIN&fileName=admin-server.log` returned real interceptor/exception log content.
+
+Scroll-back pagination and Slack forwarding were verified in a dedicated pass:
+
+- `GET /logs/before` requires exact parameter name `beforeLineNumber`; guessed `lineNumber` or `lastLineNumber` return empty results without an error. With the correct parameter it walks backward one physical line at a time (even when `maxLines=5`) and returns monotonically decreasing line numbers. Pagination works but is inefficient for deep history and `maxLines` semantics are misleading in practice.
+- Slack forwarding is configurable rather than hard-coded to Slack. The test hook was pointed at a local mock webhook; `POST /slack-logs/test` returned `204` and the mock received two Slack-shaped JSON posts. Warn-only and warn+stack forwarding both work. The emitted text still uses the unconfigured `http://localhost:8080` origin, so alert usefulness depends on site/base-url configuration; production Slack remains credential-dependent.

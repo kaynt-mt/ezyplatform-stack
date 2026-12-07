@@ -187,3 +187,40 @@ Extracted from sandbox `information_schema`. **Architectural key: the delivery o
 8. Old artifact merge: web-plugin route annotations, SPI handler classes (`AccountingUserFormula*EventHandler`, `Express247DeliveryService`), menu keys and template counts merged from `6ed8dd6` artifact extraction.
 
 [Back to the plugin index](README.md)
+
+## Warehouse scan mutation verification — 2026-12-07
+
+A minimal warehouse mutation is now live-verified on the operations-hub sandbox:
+
+- `POST /ezydelivery/api/v1/delivery-order-codes/add-code` with a fresh probe code returned `200 {"status":"SCANNED_AT_INPUT_WAREHOUSE"}`.
+- The same code immediately appeared in `GET /delivery-order-codes`, `/scanned-input-delivery-order-codes`, and `/unknown-customer-delivery-order-codes`, proving scan → delivery-order row persistence → unknown-customer lane placement.
+- A fuller product declaration using guessed `customerCode:"buyer442146"` failed `500 IllegalArgumentException`; customer-code semantics and allocation remain unresolved. This is not yet an end-to-end allocate→consolidate→load→deliver loop, and carrier integration remains credential/upstream-boundary work.
+
+### Product-declaration dependency boundary — 2026-12-07
+
+The earlier `500 IllegalArgumentException` for product declaration is now root-caused from runtime logs: `ThreadLocalRandom.nextInt` fails with `bound must be positive` inside `AdminEzyDeliveryShopWarehouseService.randomInputDeliveryOrderFromWarehouseId`. The service randomly chooses from configured input warehouses; the sandbox has none, so declaration fails before customer-code validation/allocation semantics are exercised. A deep end-to-end declaration test must first create/configure a warehouse through supported admin APIs. Do not interpret the 500 as proof that the customer code was wrong.
+
+### Deep declaration dependency chain — 2026-12-07
+
+The declaration path has a hidden master-data dependency chain, verified by runtime logs and DB state:
+
+1. A country-matched warehouse is required. Warehouse creation itself requires non-null phone/email at DB level even though the initial API error is only a generic persistence failure.
+2. `inputDeliveryOrderCountryId` must be configured explicitly. The settings UI visually shows Vietnam as the first option but does not mark it selected when the actual value is unset.
+3. The shop must be explicitly set as default; merely having shop id `1` is insufficient.
+4. After those dependencies, declaration persists rows as `DECLARED_AT_INPUT_WAREHOUSE`, but still fails later if receiver master data is empty (`randomFakeDeliveryOrderReceiver`).
+
+This exposes a serious upstream partial-write behavior: `POST /delivery-order-codes/add` can return HTTP `500` **after** creating the delivery-order row. Clients must reconcile by order code/id rather than assuming failure means no write.
+
+### Declaration/allocation mutation verification — 2026-12-07
+
+Once the dependency chain is satisfied, the mutation path is real:
+
+- Declaration succeeds with `POST /delivery-order-codes/add` → `200 {"deliveryOrderIds":[4]}` and persists the declared row with customer code, quantity/weight and randomized amount.
+- Allocation requires `deliveryOrderCodes`; passing only `deliveryOrderIds` returns `400 {"deliveryOrderCodes":"required"}` even though the field exists in the request model.
+- Allocation succeeds with `POST /delivery-order-codes/allocate` → `200 {"deliveryOrderId":5}`; the source code moves to `DELIVERED_TO_RECEIVING_WAREHOUSE` and the unknown-customer lane links it to the new output delivery order.
+
+However deep negative-path verification exposed major integrity defects:
+
+- Replaying the exact same allocation returned `200 {"deliveryOrderId":6}` and created another output delivery order — allocation is not idempotent.
+- Allocating with a nonexistent customer code also returned `200 {"deliveryOrderId":7}` and persisted an `UNALLOCATED_AT_WAREHOUSE` row rather than rejecting input.
+- Earlier failures can return `500` after persisting declared rows. Therefore ezydelivery clients must reconcile state by order code/DB and cannot treat HTTP failure or success as a reliable boundary by itself.

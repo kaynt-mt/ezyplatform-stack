@@ -60,3 +60,17 @@ Relationships: collections 1—N segments 1—N points, all by logical id refere
 5. Earlier artifact scan (supplemented): search controller service, entity classes, collection/point/segment admin templates.
 
 [Back to the plugin index](README.md)
+
+## Deep storage/auth boundary verification — 2026-12-07
+
+Live sandbox evidence shows both real storage and operational inconsistency:
+
+- `operations_hub` contains 3 `LIVE` point rows with payloads for operations consulting, customer support setup and workflow automation. Thus point persistence is real, not merely schema support.
+- However `ezyvector_collections.points_count` and the mutable segment `points_count` both remain `0` despite those rows. Collection/segment cardinality rollups are stale or not maintained on this write path.
+- Initial auth probes were misleading: a freshly saved API key still returned `401` immediately, but the **same key later worked without another restart**. The correct operational explanation is settings/cache propagation delay, not a proven cross-lane encryption mismatch. Treat the earlier encrypted-cache hypothesis as superseded.
+- Real vector behavior is now verified: upserting point `10` with vector `[1,0,0]` persisted it, similarity search `[1,0,0]` returned exact matches with score `1.0`, `[0,1,0]` ranked the beta/customer-support point first, and delete with `{"points":[10]}` removed it from search results.
+- Two upstream defects are now precise: including the documented request field `withPayload` (true or false) makes search fail deserialization/validation as `400 {"fields":"invalid"}`, while omitting it still returns payloads; and a wrong-dimension upsert returned `400 {"request":"invalid"}` **but still persisted** the invalid point `11` as `LIVE` — another partial-write defect.
+- Delete requires `{"points":[id]}`; the guessed `{"ids":[id]}` shape correctly fails as `400 {"fields":"invalid"}`.
+- Collection/segment cardinality remains inconsistent: `points_count` stayed `0` despite live point rows.
+
+Conclusion: embedded vector similarity search is real and usable only with careful request-shape workarounds, but the API has material upstream defects: `withPayload` deserialization, partial persistence of invalid vectors, and stale cardinality rollups.

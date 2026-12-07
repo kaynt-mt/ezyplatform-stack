@@ -27,7 +27,7 @@ Backup infrastructure — **a realtime backup client-server system**: the platfo
 |---|---|
 | Restore/rollback execution | ❓ no restore endpoints in the inventory — restoration is presumably manual/server-side; restore-time behavior unverified (OQ-42) |
 | Encryption at rest / in transit for backups | ❓ not visible in route surface |
-| The backup server itself | ❌ not part of this plugin — this plugin is the platform-side integration; the server is a separate component (the client/server split in the route names implies an external backup server product) |
+| The backup server/pull client itself | 🫙 external tool identified — not part of this plugin; the free marketplace CLI `ezyplatform-backup` is the pull-based counterpart. CLI surface verified at 0.0.5, live replication/PITR not yet verified here |
 
 ---
 
@@ -86,8 +86,12 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 
 - **⚠ VERIFIED DEFECT (test-report): automatic backup fails out-of-the-box on the standard Docker deployment** — the app container lacks the MySQL/MariaDB CLI (`mysqldump`/`mysql`), so the snapshot tool cannot execute ([test-report.md](test-report.md) data-backup row). "No fatal startup errors" is true but misleading: the failure surfaces at backup-run time, not startup. **Anyone relying on this plugin for database snapshots must install the MySQL client into the app container or use the volume-level backup procedure in [../backup-restore.md](../backup-restore.md) instead.** Restore was not tested for the same reason.
 - ~~Restore execution path~~ — **resolved 2026-12-01, VERIFIED (OQ-42): NO programmatic restore exists at all.** Artifact scan of `data-backup-admin-plugin-0.0.9.jar` shows backup is strictly **one-directional** — every operation is outbound (`createDump`/`createSnapshot`/`uploadSnapshot`/`deleteOldSnapshots` shelling to `mysqldump`/`mariadb-dump`/`pg_dump`/`mysqlbinlog` → GZIP). There is no `restore`/`import`/`writeback` method and no `ProcessBuilder.redirectInput` (stdin-from-file) anywhere in the jar; the `mysql`/`psql` clients are invoked only for account-detection/GRANT, never to pipe a dump back in. Route-inventory confirms zero restore/import routes under `/data-backup/`. **Restoration is entirely a manual/external operation** — use the manual `mysqldump`/`mysql` procedure in [../backup-restore.md](../backup-restore.md). There is no server-side restore mechanism in the plugin; DR planning must not assume one exists.
-- Exact wire protocol between client and backup server (push vs pull, auth mechanism) — ❓ unextracted; route shapes suggest server pulls from client endpoints.
-- Whether MySQL binlog-based continuous replication is involved ("realtime" in the name) vs scheduled dumps — the scheduler settings + snapshot files suggest dump-based with frequent scheduling; unverified.
+- Exact wire protocol between client and `ezyplatform-backup` — partially answered by the CLI surface: the external tool pulls snapshots, change logs, platform files, and change feeds through authenticated admin APIs; the exact payload semantics remain unextracted.
+- MySQL binlog continuous replication and manual point-in-time database replay were **sandbox-verified on 2026-12-05** after provisioning exact-version Oracle MySQL 8.0.46 client binaries plus `RELOAD`, `REPLICATION CLIENT`, and `REPLICATION SLAVE`: snapshot `20261205072107` restored 354 tables in scratch MySQL and bounded binlog replay recovered a probe row before its DROP. However, the full `ezyplatform-backup` CLI pull/verify/restore-files disaster-recovery loop remains unverified (OQ-102). **2026-12-06 full regression added a durability caveat:** after sandbox container recreation the realtime backup directory had no snapshot files and status again reported missing database tools, proving those client binaries/grants were ephemeral container mutations rather than repeatable image/compose infrastructure. Production or repeatable sandbox operation must bake exact-version tools and privilege provisioning into deployment automation. A deeper 2026-12-06 infra probe sharpened this: the pinned MySQL server image contains `mysql` and `mysqldump` but **not** `mysqlbinlog`, while the EzyPlatform app image has none of these tools. Therefore copying clients from the database image is insufficient; realtime backup requires deliberately packaging exact-version Oracle MySQL client/binlog tooling into the app image or mounted tools directory. Bytecode confirms the plugin shells out to `mysql`/`mysqldump`/`mysqlbinlog` (or MariaDB equivalents), writes a protected defaults file, and requires `RELOAD`, `REPLICATION CLIENT`, `REPLICATION SLAVE`. Platform-file watching still works independently while database backup is degraded.
+
+## External pull client — ezyplatform-backup 0.0.5 (2026-12-04)
+
+✅ CLI live-verified end-to-end for pull/verify/file PITR, with database snapshot+log pull also live-verified after repeatable tool provisioning. The free marketplace tool is a static cross-platform Go binary. Version `0.0.5` reduces server load (`--wait-seconds` default 60, `--snapshot-check-seconds` default 120) and keeps the backup format unchanged. `0.0.4` added `restore-files --time-source downloaded`, which compares the restore point against the backup machine's download time so a hacked server cannot forge older change times. Commands verified in `--help`: continuous pull, `verify`, `restore-files`, and `purge-files`; options include `--node-id` through the sites proxy, `.gitignore`-like file exclusions, `--once`, retention milestones, and database/file skip switches. Database restore is still an external/manual replay operation; the CLI does not write a database back to the server.
 
 ## Evidence log — 2026-11-30
 
@@ -96,3 +100,27 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 3. Plugin installed + activated on sandbox core 1.6.1, no fatal startup errors in logs.
 
 [Back to the plugin index](README.md)
+
+## Official CLI file-pull/PITR verification — 2026-12-07
+
+The external `ezyplatform-backup 0.0.5` CLI is now live-verified for the **file half** of the DR loop on the operations-hub sandbox:
+
+- First `--once` pull completed exit `0` and pulled **3488 platform files/versions** into a local content-addressed store (~130 MB).
+- A disposable probe file was created, changed and deleted inside the sandbox platform home. Incremental pulls captured v1, v2 and deletion as journal entries while retaining old versions.
+- `restore-files --time-source downloaded` restored exactly v1 before the v2 timestamp, exactly v2 before deletion, and zero files after deletion. This is real file point-in-time recovery evidence, not merely CLI-surface evidence.
+- `verify` passed on the clean store (3174 objects, no corruption/missing objects). Corrupting one object in a copy made verification exit `1` and identify exactly that object.
+- In that first run, database pulling remained empty because the stock app image still lacked exact-version MySQL client/binlog tooling; server status showed `database:-` and `logStreaming:false`. This confirmed the packaging gap that the repeatable provisioning below later closed.
+
+Therefore the file half of OQ-102 is settled: pull/verify/PITR works live.
+
+## Repeatable sandbox packaging verification — 2026-12-07
+
+The database half is now also repeatable in the operations-hub sandbox, but only after deliberate infrastructure provisioning; it is still not out-of-the-box in the stock app image:
+
+- Exact Oracle MySQL `8.0.46` `mysql`, `mysqldump`, and `mysqlbinlog` binaries were extracted from checksum-verified official RPMs into a host runtime directory and bind-mounted read-only at `/opt/mysql-client-tools`. Wrapper scripts under `/opt/mysql-client-tools/wrappers` set `LD_LIBRARY_PATH`; Oracle's `mysql` binary also needs a `libncurses.so.6` compatibility symlink because the pinned Ubuntu-based app image ships only the wide ncurses soname.
+- The application database user was granted `RELOAD`, `REPLICATION CLIENT`, and `REPLICATION SLAVE` durably in the MySQL volume.
+- Data-backup settings use `mysqlHome=/opt/mysql-client-tools/wrappers` and a durable storage folder inside the platform volume (`/app/ezyplatform/data/data-backup/realtime-storage`) rather than ephemeral container `/tmp`.
+- After `docker compose up -d --force-recreate ezyplatform`, the exact tools remained available at version `8.0.46`; realtime backup immediately reported `logStreaming:true` and retained snapshot `20261207041151` across recreation. A further API-triggered snapshot `20261207041900` completed with `lastSnapshotError:null`.
+- Official `ezyplatform-backup 0.0.5 --once` then pulled both snapshots and `binlog.000015` into the local store, alongside 3489 platform files. `verify` exited `0` with 3174 objects, zero corruption, and zero missing objects. The pulled snapshot `20261207041151` contains the probe row `deep-full-1796616526` in plaintext SQL, and row-decoded mysqlbinlog output independently shows the same mutation earlier in the binlog.
+
+This means the sandbox now has a reproducible database backup path. The remaining boundary is restore/writeback: the plugin and CLI are still one-directional, so database recovery remains an external `mysql` restore plus bounded binlog replay procedure, not a platform restore button.

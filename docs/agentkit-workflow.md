@@ -2,7 +2,7 @@
 
 > **Track A — how-to / using / operating.** Operational procedure: answers "how do I do X?" For verified mechanism/gap truth, see the Track B docs in the [docs index](README.md#the-two-research-tracks).
 
-This workflow is for the stack owner and the Bots and Devin sessions that work on EzyPlatform. The `ak-*` steps refer to AgentKit **3.2.0** (the `engineer` and `marketing` kits exported for the `portable` target), but the workflow does not require AgentKit.
+This workflow is for the stack owner and the Bots and Devin sessions that work on EzyPlatform. The `ak-*` steps refer to AgentKit **3.3.2** (the `engineer` and `marketing` kits exported for the `portable` target), but the workflow does not require AgentKit.
 
 **Without AgentKit:** Follow [the Ezy-only setup](template-setup.md#2-start-the-core-without-agentkit). Use the EzyPlatform skills and Devin's built-in tools to plan, implement, test, and review. Keep the same approval, evidence, and handoff rules. If you have only one kit, use this fallback for any missing skill.
 
@@ -17,14 +17,14 @@ To use AgentKit through the stack's session-friendly sync entrypoint, supply you
 ./scripts/ak kit list-kits --json
 ```
 
-On a fresh checkout, verify that sync reports both `agentkit/engineer: 3.2.0` and `agentkit/marketing: 3.2.0`. Sync skips unlicensed kits; a successful exit alone does not prove both are present. With both kits installed, expect `167 skills in .agents/skills`:
+On a fresh checkout, verify that sync reports both `agentkit/engineer: 3.3.2` and `agentkit/marketing: 3.3.2`. Sync skips unlicensed kits; a successful exit alone does not prove both are present. With both kits installed, expect `179 skills in .agents/skills`:
 
 | Group | Count | Examples |
 |---|---:|---|
 | Shared AgentKit skills (deduplicated) | 40 | `ak-agentkit`, `ak-brainstorm`, `ak-plan`, `ak-cook`, `ak-debug`, `ak-fix`, `ak-test`, `ak-scout`, `ak-journal`, `ak-worktree` |
 | Engineer-only | 65 | `ak-review-pr`, `ak-code-review`, `ak-security`, `ak-ship`, `ak-scenario`, `ak-databases`, `ak-web-testing`, `ak-devops`, `ak-predict` |
 | Marketing-only | 43 | `ak-play`, `ak-marketing-research`, `ak-competitor`, `ak-brand`, `ak-launch-strategy`, `ak-seo`, `ak-campaign` |
-| EzyPlatform skills | 19 | `ezy-guide`, `ezy-new`, `ezy-sync`, `ezy-develop`, `ezyplatform-develop`, `ezy-i18n`, `ezy-media` |
+| EzyPlatform skills | 31 | `ezy-guide`, `ezy-new`, `ezy-sync`, `ezy-develop`, `ezyplatform-develop`, `ezy-i18n`, `ezy-media` |
 
 The stack's own [plugin build skill](../skills/ezy-build-plugin/SKILL.md) is tracked separately and is not part of that count.
 
@@ -32,10 +32,17 @@ The stack's own [plugin build skill](../skills/ezy-build-plugin/SKILL.md) is tra
 
 ## 2. Adapt the workflow to Devin
 
+AgentKit 3.3.2 operational deltas verified against the signed release changelog and portable kit export (2026-12-04):
+
+- `ak-plan` accepts explicit `--auto`; omitting the mode still auto-detects.
+- Before parallel builds, tests, preflights, or multi-session orchestration on one host, apply the 3.3.x disk-pressure admission rule: check `ak host status --json` where available or the `ak-orchestrate` disk-pressure reference; `hold` queues heavy work, `clean` clears only owned caches first, and `unknown` admits heavy work serially. On Devin, prefer Chief of Staff/Devin Boards over `ak-orchestrate`, but keep the host-pressure rule.
+- `AGENTKIT_HOME` must be absolute. Journal/config resolution now uses `$AGENTKIT_HOME/.env` and `$AGENTKIT_HOME/config.yaml` instead of assuming `~/.agentkit` when the variable is set.
+- The 3.3.0 release hardened scout/privacy/context-firewall command parsing and diagnostics redaction. Treat 3.3.2 as the minimum pinned CLI rather than reinstalling 3.2.0.
+
 - Use `ak-security` when performing a defensive security review; `ak-security-scan` is not a skill in this export.
 - Coordinate multiple sessions through **Chief of Staff and Devin Boards** (or Dynamic Workflows for five or more independent workstreams). Do not use the Claude Code orchestration skills `ak-team` or `ak-orchestrate` for that on Devin. Use `ak-worktree` when isolating branches in one VM.
 - Devin does not provide the Claude Code `kongming` subagent behind `--advice` or the verifier waves behind `--ultra`. Use `ak-brainstorm`, `ak-predict`, or the `red-team` mode of `ak-plan` to challenge a proposal.
-- Plans live under `plans/<timestamp>-<slug>/` (`plan.md` and `phase-NN-<name>.md`); reports and journals go under `plans/reports/` and `plans/journals/`. Do not commit scratch artifacts. For a durable decision, use the `ak-journal` skill or run `./scripts/ak journal create "Decision title"` from the intended project. For small tasks, use `--skip-journal` on the invoking skill where supported.
+- Plans live under `plans/<timestamp>-<slug>/` (`plan.md` and `phase-NN-<name>.md`); reports and journals go under `plans/reports/` and `plans/journals/`. AgentKit 3.3.x uses date-first generated report names such as `plans/reports/{date}-security.md` and `plans/reports/<timestamp>-orchestrate/report.md`; do not use the older type-first names in new instructions. Do not commit scratch artifacts. For a durable decision, use the `ak-journal` skill or run `./scripts/ak journal create "Decision title"` from the intended project. For small tasks, use `--skip-journal` on the invoking skill where supported.
 
 ### Roles
 

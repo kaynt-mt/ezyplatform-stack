@@ -95,3 +95,12 @@ No own tables. Configuration in `ezy_settings`; rendered artifacts (sitemap XML,
 4. **Re-probed live on 1.6.1 (2026-11-30):** `GET /robots.txt` (web lane, no auth) → 200 len 23, content `User-agent: *\nDisallow:`; admin `/ezyseo/api/v1/sitemaps` → 200. The "carried-forward" caveat in the method line is now obsolete — these two probes ARE 1.6.1-runtime-verified.
 
 [Back to the plugin index](README.md)
+
+## Crawler-facing output audit — 2026-12-07
+
+On the operations-hub sandbox, the crawler-facing output is now content-audited rather than merely status-probed:
+
+- `GET /api/v1/sitemaps` returned a valid XML sitemapindex with XSL reference and one `PAGE` child sitemap.
+- `GET /api/v1/sitemaps/PAGE` contained exactly four URLs (`/about`, `/services`, `/home`, `/operations`); after host normalization every URL returned `200` HTML, proving the sitemap reflects published content rather than an empty/stale document.
+- `/robots.txt` is exact plaintext `User-agent: *` / `Disallow:` and `/xsl/sitemap.xsl` is valid XSL bytes despite `application/octet-stream`.
+- `/sitemap.xml` still returns the HTML catch-all and is not a canonical sitemap URL. Generated sitemap URLs use `http://localhost:8080`; production deployments therefore depend on correct site/base-url configuration, not just the ezyseo plugin being active.
