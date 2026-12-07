@@ -100,3 +100,15 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 3. Plugin installed + activated on sandbox core 1.6.1, no fatal startup errors in logs.
 
 [Back to the plugin index](README.md)
+
+## Official CLI file-pull/PITR verification — 2026-12-07
+
+The external `ezyplatform-backup 0.0.5` CLI is now live-verified for the **file half** of the DR loop on the operations-hub sandbox:
+
+- First `--once` pull completed exit `0` and pulled **3488 platform files/versions** into a local content-addressed store (~130 MB).
+- A disposable probe file was created, changed and deleted inside the sandbox platform home. Incremental pulls captured v1, v2 and deletion as journal entries while retaining old versions.
+- `restore-files --time-source downloaded` restored exactly v1 before the v2 timestamp, exactly v2 before deletion, and zero files after deletion. This is real file point-in-time recovery evidence, not merely CLI-surface evidence.
+- `verify` passed on the clean store (3174 objects, no corruption/missing objects). Corrupting one object in a copy made verification exit `1` and identify exactly that object.
+- Database pulling remained empty because the current app image still lacks exact-version MySQL client/binlog tooling; server status showed `database:-` and `logStreaming:false`. This confirms the packaging gap is the blocker for the database half of the official CLI loop.
+
+Therefore OQ-102 is **partially settled**: file pull/verify/PITR works live; DB CLI pull/PITR still depends on repeatable tool/grant provisioning.
