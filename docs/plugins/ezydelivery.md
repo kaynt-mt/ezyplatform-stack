@@ -199,3 +199,14 @@ A minimal warehouse mutation is now live-verified on the operations-hub sandbox:
 ### Product-declaration dependency boundary — 2026-12-07
 
 The earlier `500 IllegalArgumentException` for product declaration is now root-caused from runtime logs: `ThreadLocalRandom.nextInt` fails with `bound must be positive` inside `AdminEzyDeliveryShopWarehouseService.randomInputDeliveryOrderFromWarehouseId`. The service randomly chooses from configured input warehouses; the sandbox has none, so declaration fails before customer-code validation/allocation semantics are exercised. A deep end-to-end declaration test must first create/configure a warehouse through supported admin APIs. Do not interpret the 500 as proof that the customer code was wrong.
+
+### Deep declaration dependency chain — 2026-12-07
+
+The declaration path has a hidden master-data dependency chain, verified by runtime logs and DB state:
+
+1. A country-matched warehouse is required. Warehouse creation itself requires non-null phone/email at DB level even though the initial API error is only a generic persistence failure.
+2. `inputDeliveryOrderCountryId` must be configured explicitly. The settings UI visually shows Vietnam as the first option but does not mark it selected when the actual value is unset.
+3. The shop must be explicitly set as default; merely having shop id `1` is insufficient.
+4. After those dependencies, declaration persists rows as `DECLARED_AT_INPUT_WAREHOUSE`, but still fails later if receiver master data is empty (`randomFakeDeliveryOrderReceiver`).
+
+This exposes a serious upstream partial-write behavior: `POST /delivery-order-codes/add` can return HTTP `500` **after** creating the delivery-order row. Clients must reconcile by order code/id rather than assuming failure means no write.
