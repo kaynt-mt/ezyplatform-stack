@@ -91,7 +91,7 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 
 ## External pull client — ezyplatform-backup 0.0.5 (2026-12-04)
 
-🫙 CLI/artifact verified, not yet live-verified end-to-end. The free marketplace tool is a static cross-platform Go binary. Version `0.0.5` reduces server load (`--wait-seconds` default 60, `--snapshot-check-seconds` default 120) and keeps the backup format unchanged. `0.0.4` added `restore-files --time-source downloaded`, which compares the restore point against the backup machine's download time so a hacked server cannot forge older change times. Commands verified in `--help`: continuous pull, `verify`, `restore-files`, and `purge-files`; options include `--node-id` through the sites proxy, `.gitignore`-like file exclusions, `--once`, retention milestones, and database/file skip switches. Use the manual backup layer until a live pull + database replay + file PITR rehearsal passes.
+✅ CLI live-verified end-to-end for pull/verify/file PITR, with database snapshot+log pull also live-verified after repeatable tool provisioning. The free marketplace tool is a static cross-platform Go binary. Version `0.0.5` reduces server load (`--wait-seconds` default 60, `--snapshot-check-seconds` default 120) and keeps the backup format unchanged. `0.0.4` added `restore-files --time-source downloaded`, which compares the restore point against the backup machine's download time so a hacked server cannot forge older change times. Commands verified in `--help`: continuous pull, `verify`, `restore-files`, and `purge-files`; options include `--node-id` through the sites proxy, `.gitignore`-like file exclusions, `--once`, retention milestones, and database/file skip switches. Database restore is still an external/manual replay operation; the CLI does not write a database back to the server.
 
 ## Evidence log — 2026-11-30
 
@@ -109,6 +109,18 @@ The external `ezyplatform-backup 0.0.5` CLI is now live-verified for the **file 
 - A disposable probe file was created, changed and deleted inside the sandbox platform home. Incremental pulls captured v1, v2 and deletion as journal entries while retaining old versions.
 - `restore-files --time-source downloaded` restored exactly v1 before the v2 timestamp, exactly v2 before deletion, and zero files after deletion. This is real file point-in-time recovery evidence, not merely CLI-surface evidence.
 - `verify` passed on the clean store (3174 objects, no corruption/missing objects). Corrupting one object in a copy made verification exit `1` and identify exactly that object.
-- Database pulling remained empty because the current app image still lacks exact-version MySQL client/binlog tooling; server status showed `database:-` and `logStreaming:false`. This confirms the packaging gap is the blocker for the database half of the official CLI loop.
+- In that first run, database pulling remained empty because the stock app image still lacked exact-version MySQL client/binlog tooling; server status showed `database:-` and `logStreaming:false`. This confirmed the packaging gap that the repeatable provisioning below later closed.
 
-Therefore OQ-102 is **partially settled**: file pull/verify/PITR works live; DB CLI pull/PITR still depends on repeatable tool/grant provisioning.
+Therefore the file half of OQ-102 is settled: pull/verify/PITR works live.
+
+## Repeatable sandbox packaging verification — 2026-12-07
+
+The database half is now also repeatable in the operations-hub sandbox, but only after deliberate infrastructure provisioning; it is still not out-of-the-box in the stock app image:
+
+- Exact Oracle MySQL `8.0.46` `mysql`, `mysqldump`, and `mysqlbinlog` binaries were extracted from checksum-verified official RPMs into a host runtime directory and bind-mounted read-only at `/opt/mysql-client-tools`. Wrapper scripts under `/opt/mysql-client-tools/wrappers` set `LD_LIBRARY_PATH`; Oracle's `mysql` binary also needs a `libncurses.so.6` compatibility symlink because the pinned Ubuntu-based app image ships only the wide ncurses soname.
+- The application database user was granted `RELOAD`, `REPLICATION CLIENT`, and `REPLICATION SLAVE` durably in the MySQL volume.
+- Data-backup settings use `mysqlHome=/opt/mysql-client-tools/wrappers` and a durable storage folder inside the platform volume (`/app/ezyplatform/data/data-backup/realtime-storage`) rather than ephemeral container `/tmp`.
+- After `docker compose up -d --force-recreate ezyplatform`, the exact tools remained available at version `8.0.46`; realtime backup immediately reported `logStreaming:true` and retained snapshot `20261207041151` across recreation. A further API-triggered snapshot `20261207041900` completed with `lastSnapshotError:null`.
+- Official `ezyplatform-backup 0.0.5 --once` then pulled both snapshots and `binlog.000015` into the local store, alongside 3489 platform files. `verify` exited `0` with 3174 objects, zero corruption, and zero missing objects. The pulled snapshot `20261207041151` contains the probe row `deep-full-1796616526` in plaintext SQL, and row-decoded mysqlbinlog output independently shows the same mutation earlier in the binlog.
+
+This means the sandbox now has a reproducible database backup path. The remaining boundary is restore/writeback: the plugin and CLI are still one-directional, so database recovery remains an external `mysql` restore plus bounded binlog replay procedure, not a platform restore button.
