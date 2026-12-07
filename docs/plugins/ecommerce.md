@@ -300,3 +300,11 @@ Relationship style: no FK enforcement (platform standard); soft references by id
 7. Full route enumeration 2026-11-30: all 341 admin API routes extracted and grouped into 47 first-segment families (76+47+37+25+49+23+32+24+18+10 per domain section = 341 ✓); web lane storefront inventory (~74 core ecommerce routes at root-mounted `/api/v1/`) extracted from web-server.log — both in the inventory section above.
 
 [Back to the plugin index](README.md)
+
+## Payment provenance boundary — 2026-12-07
+
+Live DB plus bytecode evidence shows a structural attribution boundary:
+
+- Web order creation hardcodes `payment_service_code` to `UNKNOWN`.
+- Core order approval (`OrderService.approveOrder`) updates approval/payment status and writes an order history row, but does not infer/backfill a payment service or write `ecommerce_payment_histories`.
+- Consequently PAID orders can remain `UNKNOWN` and `ecommerce_payment_histories` can remain empty. In the operations-hub sandbox this resulted from manual/mock approval bypassing normal payment-service selection; it is not proof that a real selected SePay flow loses its code. It is nevertheless a reconciliation weakness because the order row alone cannot prove which rail paid it.
