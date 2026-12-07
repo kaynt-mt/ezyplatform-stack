@@ -210,3 +210,17 @@ The declaration path has a hidden master-data dependency chain, verified by runt
 4. After those dependencies, declaration persists rows as `DECLARED_AT_INPUT_WAREHOUSE`, but still fails later if receiver master data is empty (`randomFakeDeliveryOrderReceiver`).
 
 This exposes a serious upstream partial-write behavior: `POST /delivery-order-codes/add` can return HTTP `500` **after** creating the delivery-order row. Clients must reconcile by order code/id rather than assuming failure means no write.
+
+### Declaration/allocation mutation verification — 2026-12-07
+
+Once the dependency chain is satisfied, the mutation path is real:
+
+- Declaration succeeds with `POST /delivery-order-codes/add` → `200 {"deliveryOrderIds":[4]}` and persists the declared row with customer code, quantity/weight and randomized amount.
+- Allocation requires `deliveryOrderCodes`; passing only `deliveryOrderIds` returns `400 {"deliveryOrderCodes":"required"}` even though the field exists in the request model.
+- Allocation succeeds with `POST /delivery-order-codes/allocate` → `200 {"deliveryOrderId":5}`; the source code moves to `DELIVERED_TO_RECEIVING_WAREHOUSE` and the unknown-customer lane links it to the new output delivery order.
+
+However deep negative-path verification exposed major integrity defects:
+
+- Replaying the exact same allocation returned `200 {"deliveryOrderId":6}` and created another output delivery order — allocation is not idempotent.
+- Allocating with a nonexistent customer code also returned `200 {"deliveryOrderId":7}` and persisted an `UNALLOCATED_AT_WAREHOUSE` row rather than rejecting input.
+- Earlier failures can return `500` after persisting declared rows. Therefore ezydelivery clients must reconcile state by order code/DB and cannot treat HTTP failure or success as a reliable boundary by itself.
