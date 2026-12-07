@@ -16,7 +16,7 @@ The profiles are **not uniform in verification depth**. Three tiers coexist:
 - **Thin route-extraction profiles** — runtime route extraction + schema census, but no exhaustive endpoint enumeration and minimal/no probe evidence (typical for small single-purpose plugins): `ezyai`, `ezyrag`, `ezyvector`, `ezydefence`, `ezyseo`, `sites`, `ezyaccount`, `consulting`, `freestyle`, `logs-monitor`, `socket-monitor`, `markdown`, `postgresql`, `wordpress`. Treat their "✅ routes" markers as route-registration evidence, not behavior verification.
 - **Legacy artifact-scan profiles** — pre-deep-dive documents in a different format (no status markers, no integration surfaces): `ezyblog`, `semi-theme` (the latter intentionally — it is blocked on 1.6.1 and cannot be runtime-verified).
 
-Supporting documents that are not plugin profiles: [coexistence.md](coexistence.md) (author checklist), [test-report.md](test-report.md) (the sandbox reproduction report), [pilot-verification.md](pilot-verification.md) (lifecycle recipe).
+Supporting documents that are not plugin profiles: [coexistence.md](coexistence.md) (author checklist), [test-report.md](test-report.md) (the sandbox reproduction report), [pilot-verification.md](pilot-verification.md) (lifecycle recipe), [../verification/ezyagent-chat-deep-dive.md](../verification/ezyagent-chat-deep-dive.md) (cross-plugin EzyChat+EzyAI agent-chat deep-dive and live verification).
 
 ## Catalog
 
