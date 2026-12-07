@@ -67,4 +67,7 @@ The log browser is not merely an inventory endpoint:
 - `GET /logs/search?targetType=ADMIN&keyword=ERROR` returned JSON lines, but live self-logging means the query request itself may appear in results.
 - `GET /log-files/content?targetType=ADMIN&fileName=admin-server.log` returned real interceptor/exception log content.
 
-Slack forwarding remains external-webhook-dependent. Scroll-back pagination was not proven in the quick probe and should not be claimed without a dedicated pass.
+Scroll-back pagination and Slack forwarding were verified in a dedicated pass:
+
+- `GET /logs/before` requires exact parameter name `beforeLineNumber`; guessed `lineNumber` or `lastLineNumber` return empty results without an error. With the correct parameter it walks backward one physical line at a time (even when `maxLines=5`) and returns monotonically decreasing line numbers. Pagination works but is inefficient for deep history and `maxLines` semantics are misleading in practice.
+- Slack forwarding is configurable rather than hard-coded to Slack. The test hook was pointed at a local mock webhook; `POST /slack-logs/test` returned `204` and the mock received two Slack-shaped JSON posts. Warn-only and warn+stack forwarding both work. The emitted text still uses the unconfigured `http://localhost:8080` origin, so alert usefulness depends on site/base-url configuration; production Slack remains credential-dependent.
