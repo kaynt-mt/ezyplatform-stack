@@ -318,3 +318,9 @@ The payment boundary is now verified with a real order mutation chain:
 - The manual bank-transfer flow is two-stage: correct checksum confirmation moves order status to `WAITING_FOR_CONFIRMATION` while payment status remains `WAITING_FOR_PAYMENT`; staff approval is the step that marks both `PAID`.
 - Wrong checksum on a fresh unpaid order returns `400 {"checksum":"invalid"}` and does not mutate state.
 - `ecommerce_payment_histories` remains empty even in this correct manual SePay flow. The selected rail is durable on the order, but there is no separate payment transaction/history row for audit; treat this as a reconciliation limitation or upstream gap, not as absence of payment-service provenance.
+
+## Checkout invalidation semantics — 2026-12-07
+
+`GET /api/v1/checkout/context` is not just a read-only configuration endpoint. Bytecode and its own description state that checkout entry invalidates any previously unpaid order; the `invalidateUnpaidOrder` request parameter defaults to `true`. Verified live in the sandbox: a fresh unpaid order moved from `WAITING_FOR_PAYMENT` to `INVALIDATED` after this endpoint was called, while its payment status remained `WAITING_FOR_PAYMENT` and the order-history row recorded `invalidateUnpaidOrderByShoppingCartIdIfExists`.
+
+Operational consequence: clients must distinguish order status from payment status. `INVALIDATED + WAITING_FOR_PAYMENT` is a valid state meaning the unpaid order was superseded by checkout re-entry, not that a payment attempt is still actionable. Custom UIs must not collapse these fields into a single badge.
