@@ -60,3 +60,14 @@ Relationships: collections 1—N segments 1—N points, all by logical id refere
 5. Earlier artifact scan (supplemented): search controller service, entity classes, collection/point/segment admin templates.
 
 [Back to the plugin index](README.md)
+
+## Deep storage/auth boundary verification — 2026-12-07
+
+Live sandbox evidence shows both real storage and operational inconsistency:
+
+- `operations_hub` contains 3 `LIVE` point rows with payloads for operations consulting, customer support setup and workflow automation. Thus point persistence is real, not merely schema support.
+- However `ezyvector_collections.points_count` and the mutable segment `points_count` both remain `0` despite those rows. Collection/segment cardinality rollups are stale or not maintained on this write path.
+- Public web operations could not be exercised: collection GET/upsert returned `401 {"apiKey":"invalid"}` even after saving a fresh key through the admin settings API (`204`) and restarting the web lane through the platform endpoint. Search/delete returned `400 fields invalid` before useful verification.
+- Bytecode suggests a cross-lane configuration defect: admin persists the API key as a `PASSWORD` setting while web reads the cached setting value directly for comparison. This is consistent with an encrypted/password-cache mismatch, but the exact core decrypt/cache behavior remains an open verification point.
+
+Conclusion: do not claim vector retrieval quality yet. The current proven boundary is auth/config plus stale cardinality, not search correctness.
