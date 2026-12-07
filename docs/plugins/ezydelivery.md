@@ -195,3 +195,7 @@ A minimal warehouse mutation is now live-verified on the operations-hub sandbox:
 - `POST /ezydelivery/api/v1/delivery-order-codes/add-code` with a fresh probe code returned `200 {"status":"SCANNED_AT_INPUT_WAREHOUSE"}`.
 - The same code immediately appeared in `GET /delivery-order-codes`, `/scanned-input-delivery-order-codes`, and `/unknown-customer-delivery-order-codes`, proving scan → delivery-order row persistence → unknown-customer lane placement.
 - A fuller product declaration using guessed `customerCode:"buyer442146"` failed `500 IllegalArgumentException`; customer-code semantics and allocation remain unresolved. This is not yet an end-to-end allocate→consolidate→load→deliver loop, and carrier integration remains credential/upstream-boundary work.
+
+### Product-declaration dependency boundary — 2026-12-07
+
+The earlier `500 IllegalArgumentException` for product declaration is now root-caused from runtime logs: `ThreadLocalRandom.nextInt` fails with `bound must be positive` inside `AdminEzyDeliveryShopWarehouseService.randomInputDeliveryOrderFromWarehouseId`. The service randomly chooses from configured input warehouses; the sandbox has none, so declaration fails before customer-code validation/allocation semantics are exercised. A deep end-to-end declaration test must first create/configure a warehouse through supported admin APIs. Do not interpret the 500 as proof that the customer code was wrong.
