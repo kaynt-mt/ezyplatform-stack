@@ -57,3 +57,14 @@ All under `/logs-monitor/api/v1/`:
 3. Artifact scan: admin UI pages `/console`, `/settings`, `/log-folder`; controllers `AdminApiLogFilesController`, `AdminApiLogsController`.
 
 [Back to the plugin index](README.md)
+
+## Runtime query verification — 2026-12-07
+
+The log browser is not merely an inventory endpoint:
+
+- `GET /log-files` listed 9 real admin/web/socket log files with live sizes and modification timestamps.
+- `GET /logs/tail?targetType=ADMIN&maxLines=5` and `targetType=WEB` returned JSON line envelopes with line numbers; `targetType` is mandatory. Missing it causes `500 NullPointerException` instead of validation, while an invalid value correctly returns `400 {"targetType":"invalid"}`.
+- `GET /logs/search?targetType=ADMIN&keyword=ERROR` returned JSON lines, but live self-logging means the query request itself may appear in results.
+- `GET /log-files/content?targetType=ADMIN&fileName=admin-server.log` returned real interceptor/exception log content.
+
+Slack forwarding remains external-webhook-dependent. Scroll-back pagination was not proven in the quick probe and should not be claimed without a dedicated pass.
