@@ -187,3 +187,11 @@ Extracted from sandbox `information_schema`. **Architectural key: the delivery o
 8. Old artifact merge: web-plugin route annotations, SPI handler classes (`AccountingUserFormula*EventHandler`, `Express247DeliveryService`), menu keys and template counts merged from `6ed8dd6` artifact extraction.
 
 [Back to the plugin index](README.md)
+
+## Warehouse scan mutation verification — 2026-12-07
+
+A minimal warehouse mutation is now live-verified on the operations-hub sandbox:
+
+- `POST /ezydelivery/api/v1/delivery-order-codes/add-code` with a fresh probe code returned `200 {"status":"SCANNED_AT_INPUT_WAREHOUSE"}`.
+- The same code immediately appeared in `GET /delivery-order-codes`, `/scanned-input-delivery-order-codes`, and `/unknown-customer-delivery-order-codes`, proving scan → delivery-order row persistence → unknown-customer lane placement.
+- A fuller product declaration using guessed `customerCode:"buyer442146"` failed `500 IllegalArgumentException`; customer-code semantics and allocation remain unresolved. This is not yet an end-to-end allocate→consolidate→load→deliver loop, and carrier integration remains credential/upstream-boundary work.

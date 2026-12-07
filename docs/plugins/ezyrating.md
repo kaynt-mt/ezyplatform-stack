@@ -111,3 +111,11 @@ After starting the default-off appenders, the full ingestion→aggregation pipel
 5. **Second pass (pipeline verification):** 13 appenders started via API (204s); ingestion probe `{"addedId":1}`; database verification of the full chain as detailed in the pipeline-verification section; realtime API verified live.
 
 [Back to the plugin index](README.md)
+
+## Deep mutation and attribution verification — 2026-12-07
+
+Live sandbox verification on the operations-hub composition resolved two remaining behavior questions:
+
+- **Product rating mutation:** after preserving the settings form and enabling user/anonymous rating through `PUT /ezyrating/api/v1/settings` → `204`, web `POST /api/v1/user-item-ratings/add` for existing buyer `buyer442146` created rating id `1` on `ecommerce_products/1` (`STAR`, `5.00`, feedback `Deep rating probe`). Public list `GET /api/v1/user-item-ratings` returned the same feedback/product/user. Starting `ezyrating_item_ratings` populated aggregate `ecommerce_products/1/STAR` as total `5.00`, count `1`, average `5.00`; `ezyrating_rating_statistics` produced `ezyrating_statistic_rating=1` for the day.
+- **Commerce journey attribution:** after starting the journey/order appenders, automatic commerce instrumentation materialized sessions for buyer user id `3` with stage path `DIRECT>POST>CART>ORDER>PAID` and outcome `PAID`. `ezyrating_daily_journey_touchpoints` contains `/operations`, `/services`, checkout and order detail nodes; order `#6` shows last-touch revenue `399.0000` and linear revenue `79.8000`. Thus ecommerce browsing/checkout events are already instrumented into first-party attribution; it is not only manual event ingestion.
+- **Verified defect:** an arbitrary anonymous UUID probe returned `500 NullPointerException`. Bytecode shows `getUserIdByUuid()` can return null and is unboxed before anonymous-user fallback, so anonymous rating by arbitrary UUID is not robust. Existing username/email/phone identities work.
