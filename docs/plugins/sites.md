@@ -61,3 +61,14 @@ Relationships: standalone registry — no FK-style links to other plugins; nodes
 3. Zero fatal startup errors.
 
 [Back to the plugin index](README.md)
+
+## Local-node proxy/heartbeat verification — 2026-12-07
+
+The plugin is now verified beyond registry CRUD on the operations-hub sandbox:
+
+- Local-node HTTP proxying works: proxying `/api/v1/settings/data-appenders` through `/sites/api/v1/nodes/{nodeId}/servers/NODE/proxy` returned exact protected admin JSON. Explicit `target=ADMIN` produced identical bytes. Since the target endpoint requires authentication, this also proves Authorization propagation in the local-node path.
+- Cross-lane web proxying works: `target=WEB&path=/api/v1/sitemaps` returned the exact XML sitemap document from the web lane.
+- Validation rejects traversal-shaped paths with `400 {"path":"invalid"}` and invalid server types with `400 {"serverType":"invalid"}`.
+- Heartbeat control is live: stop/start returned `204`; after start, `lastHeartbeatAt` advanced and lane status correctly showed admin/web `RUNNING` with socket `STOPPED` at that moment.
+
+This is **local-node mechanics only**. The sandbox has one node, so remote-node trust, token forwarding across a network boundary, socket-proxy behavior/permissions, failover and true multi-node deployment remain unverified.
