@@ -324,3 +324,13 @@ The payment boundary is now verified with a real order mutation chain:
 `GET /api/v1/checkout/context` is not just a read-only configuration endpoint. Bytecode and its own description state that checkout entry invalidates any previously unpaid order; the `invalidateUnpaidOrder` request parameter defaults to `true`. Verified live in the sandbox: a fresh unpaid order moved from `WAITING_FOR_PAYMENT` to `INVALIDATED` after this endpoint was called, while its payment status remained `WAITING_FOR_PAYMENT` and the order-history row recorded `invalidateUnpaidOrderByShoppingCartIdIfExists`.
 
 Operational consequence: clients must distinguish order status from payment status. `INVALIDATED + WAITING_FOR_PAYMENT` is a valid state meaning the unpaid order was superseded by checkout re-entry, not that a payment attempt is still actionable. Custom UIs must not collapse these fields into a single badge.
+
+## Payment history table boundary — 2026-12-07
+
+`ecommerce_payment_histories` is easy to misread as a gateway transaction audit table, but artifact evidence shows it is a user-balance ledger surface instead:
+
+- `SavePaymentHistoryModel` contains only `userType`, `userId`, `currencyId`, `payAmount`, `remainingBalance`, and `notes`; it has no `orderId`, `paymentServiceCode`, external transaction id, payment status, actor, checksum, or gateway reference.
+- `PaymentHistoryService.addPaymentHistory` exists in the ecommerce SDK and is visibly used by `UserBalanceService` balance-mutation logic (`method_call: updateUserBalanceWhenPurchasing`); web/admin/ezypayment artifacts do not directly write it in the normal order approval flow.
+- Therefore the empty table after correct manual SePay orders is consistent with current design, not proof of a lost payment-history write.
+- The durable audit evidence that does exist is `ecommerce_order_histories`: buyer creation/confirmation rows carry `added_by_user_id`, staff approval rows carry `added_by_admin_id`, and `payment_service_code` remains on the order/history rows.
+- Remaining reconciliation gap: there is no durable bank transaction reference, external transaction id, or checksum stored for manual transfer confirmation. Treat that as a feature/audit gap requiring upstream clarification or an explicit extension, not as a proven defect in the existing manual flow.
