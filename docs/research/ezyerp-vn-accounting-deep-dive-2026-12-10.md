@@ -18,6 +18,9 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **TT99/TT133 B09 is only a quantitative fragment, not the full mandatory narrative financial-statement note** | Definite completeness gap | Even a numerically correct generated B09 is incomplete without separate preparation/review of mandatory business, regime-compliance and accounting-policy disclosures |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| High | **FIFO and specific-identification inventory costing silently fall back to moving average in edge cases** | Definite deviation | Quantities beyond available FIFO layers or untracked quantities under SPECIFIC are valued by average fallback rather than blocking/erroring, so those values are neither FIFO nor giá đích danh |
+| High | **No provisioning engine or original-due-date preservation exists for doubtful receivables** | Definite capability gap | TK229 statutory aging/provision evidence cannot be produced after extensions; provisioning must be computed externally and journalized manually |
+| High | **Manufacturing overhead allocation lacks fixed/variable split, normal capacity, and unallocated-overhead-to-COGS handling** | Definite capability gap | TK154(đ) logic must be computed externally; artifact accepts only a generic overhead amount |
 | High | **Cash-equivalent classification is unsupported/misclassified in both TT99 and TT133 B01** | Definite deviation | Qualifying deposits/investments in detailed `1281`/`1288` are excluded from cash equivalents and instead appear as investments because artifact B01 has no maturity/eligibility split |
 | High | **TT133 B03 direct/indirect templates are legacy-style structural mismatches** | Definite deviation | Investing codes 23–27 are shifted/split incorrectly, indirect operating adjustment and working-capital codes are shifted/omitted versus TT133, so cash-flow output is not filing-ready if B03 is prepared |
 | High | **Direct cash-flow line 22 cannot capture normal fixed-asset disposal proceeds and ignores disposal costs** | Definite deviation | TT99/TT133 B03 direct output can omit or misstate investment-activity cash flow for ordinary fixed-asset disposal entries |
@@ -157,6 +160,21 @@ B03 is encouraged rather than mandatory for going-concern TT133 small/medium ent
 ### 2.7 Prefix-expression mechanics — intentional but close-process-sensitive
 
 Bytecode comparison now confirms that report account matching is literal `startsWith` prefix matching. Both TT99 and TT133 balance-sheet templates use retained-earnings expressions over `421` plus prefixes `5`–`9`. This appears intentional: before final closing, credit-heavy revenue/gain groups and debit-heavy expense/loss groups net into current-period result inside retained earnings; after a complete close those accounts should be zero and only `421` remains. That is not itself a statutory deviation. The risk is operational: because the artifact closing process is non-atomic and report generation does not prove a completed close, a report generated during a partial/failed close can double count or omit profit effects through account `911` and residual income/expense balances. Runtime before/after-close comparison remains required, but the prefix behavior itself is now evidence-backed rather than speculative.
+
+### 2.8 Inventory/fixed-asset/costing statutory lane synthesis
+
+A separate artifact-only lane compared inventory valuation, stock books, fixed assets, prepaid allocation, product costing, and debt/provisioning against TT99 Phụ lục II/III. Its full 45-claim evidence report is in [ezyerp-tt99-inventory-fixedasset-costing-statutory-deep-dive-2026-12-10.md](ezyerp-tt99-inventory-fixedasset-costing-statutory-deep-dive-2026-12-10.md). Parent spot-checks confirmed the two highest-risk bytecode/resource claims before integration: `ErpStockCostLayerBook.issue` adds `remaining × fallback` when layers are exhausted, and the artifact's own inventory guide says SPECIFIC quantities tracked by neither serial nor lot use moving average.
+
+The decisive negative findings are:
+
+- FIFO consumes layers in correct receipt order, but quantities beyond available layers silently fall back to average cost instead of blocking. That fallback is not FIFO or any other authorized valuation method.
+- SPECIFIC correctly prefers serial then lot cost, but untracked quantities silently fall back to moving average. Therefore the method is not pure giá đích danh in mixed/untracked data.
+- retail-price and standard-cost valuation methods are entirely absent.
+- product costing has no fixed/variable overhead split, normal-capacity denominator, or automatic unallocated fixed overhead to COGS mechanism.
+- receivables have no doubtful-debt/provision calculation, no statutory 30/50/70/100% rates, no evidence workflow, and no original contractual due-date history. Because aging reads only the current `due_date`, extensions erase the statutory aging evidence required by TK229.
+- fixed-asset recognition validation is presence/format-only; there is no value-threshold or useful-life recognition control. Depreciation formula correctness remains insufficient evidence because TT99 defers formulas to the depreciation regulation and the artifact subtracts residual value / uses remaining-unit denominators.
+
+Important positive evidence also exists: moving and periodic weighted-average formulas, FIFO layer ordering, stock card/value-summary substance, per-asset fixed-asset tracking/depreciation posting/books, TK242 time-based allocation detail, cost-object dimensions, object-level S37 identity, and detailed debt aging all have meaningful artifact evidence. These positives remain artifact-only, not runtime-verified.
 
 ## 3. VAT comparison
 
