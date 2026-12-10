@@ -1,0 +1,926 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAtUtc": "2026-12-10T18:48:12Z",
+  "scope": "artifact-only cross-check of official ezyarticle 1.5.8/1.5.9 for EzyPlatform 1.6.3, plus platform/jsoup/thymeleaf bytecode and ecommerce 1.6.2 javap contract evidence; no production contact",
+  "classifications": [
+    "CONFIRMED_ARTIFACT_FACT",
+    "ARTIFACT_CONFIRMED_HYPOTHESIS",
+    "POSITIVE_CONTROL",
+    "INSUFFICIENT_EVIDENCE",
+    "REFUTED_CORPUS_EXPECTATION"
+  ],
+  "claims": [
+    {
+      "id": "ART-001",
+      "title": "Marketplace artifact hashes and sizes match parent observation",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "info",
+      "summary": "1.5.8 sha256 996b14caf2a3b651887094e467d0b53897ec2be0415c3f80883b188bcc45660b size 8,535,787; 1.5.9 sha256 cdb3a04cea1b8c261ea4d850b41217359d86779bc9a954f12b6f507f22a56a3a size 8,536,450.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "",
+      "evidence": [
+        "artifact-diff-summary.json",
+        "zip-listing-1.5.8.txt",
+        "zip-listing-1.5.9.txt"
+      ]
+    },
+    {
+      "id": "ART-002",
+      "title": "1.5.8\u21921.5.9 functional diff is only summary exposure in two sdk classes",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "info",
+      "summary": "Admin/web/socket plugin jars change only Maven/version metadata. sdk jar changes Maven metadata plus GetPostByIdEventHandler and GetPostByIdEventSchemaFetcher; direct javap shows the added summary result field. No other behavioral class diff was found.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not attribute security behavior changes to the 1.5.9 patch; it is a narrow additive summary exposure.",
+      "evidence": [
+        "artifact-diff.json",
+        "artifact-diff-summary.json",
+        "javap-version-diff/org.youngmonkeys.ezyarticle.sdk.event.GetPostByIdEventHandler.diff.txt",
+        "javap-version-diff/org.youngmonkeys.ezyarticle.sdk.event.GetPostByIdEventSchemaFetcher.diff.txt"
+      ]
+    },
+    {
+      "id": "ART-003",
+      "title": "Static route inventory is 217 entries / 216 globally unique method+URI",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "info",
+      "summary": "After removing the unannotated superclass duplicate: admin 134 API +34 view, web 29 API +20 view, socket 0. Cross-lane duplicate editorjs URI accounts for 217 entries vs 216 global unique pairs.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "These are artifact declarations, not proof that every web route is live.",
+      "evidence": [
+        "route-inventory.json",
+        "route-inventory.csv",
+        "route-counts.json"
+      ]
+    },
+    {
+      "id": "ART-004",
+      "title": "Web controller registration splits into three framework paths",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Core @Controller scanning directly registers only 5 web API routes plus comment-preview. Most @Api web API classes implement IRequestController but are not @Controller and require an external subtype scan/activation path; 16 view controllers are unannotated reusable bases requiring theme/plugin subclasses.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not report all web artifact-declared routes as intrinsically reachable; separate direct-scan, external subtype-scan, and theme-subclass activation.",
+      "evidence": [
+        "javap-critical/platform-ApplicationContextBuilder.txt",
+        "route-counts.json",
+        "source-excerpts/web-ApiPostController.java",
+        "javap-critical/web-ApiExtractUrlController.txt",
+        "javap-critical/platform-web-WebPackagesToScanProvider.txt"
+      ]
+    },
+    {
+      "id": "ART-005",
+      "title": "POST /api/v1/convert-content is directly registered and lacks auth/feature metadata",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "critical",
+      "summary": "ApiContentController is @Api @Controller(\"/api/v1\") with no @Authenticated/@EzyFeature; it passes caller contentType/content/parameters into translate_templated_content and returns translated content.",
+      "preconditions": "No downstream proxy/filter/interceptor blocks the route; direct artifact scan registers it independent of themes.",
+      "impact": "Unauthenticated caller-controlled server-side template/script evaluation surface.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-ApiContentController.java",
+        "javap-critical/web-ApiContentController.txt",
+        "source-excerpts/sdk-EzyArticleTemplateTranslator.java",
+        "javap-critical/web-ApiContentController.txt"
+      ]
+    },
+    {
+      "id": "ART-006",
+      "title": "JAVASCRIPT decoration executes Rhino with beanContext/getBean/properties exposed",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "critical",
+      "summary": "The registered JavascriptPostDecorator uses exact content type JAVASCRIPT and JavascriptService initializes standard Rhino objects then exposes console, logger, beanContext, getBean, properties, and caller parameters; no sandbox, timeout, ClassShutter, or SecurityController was found in artifact bytecode.",
+      "preconditions": "",
+      "impact": "Server-side script execution and broad application-context access when attacker-controlled JAVASCRIPT reaches decoration.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/platform-JavascriptService.java",
+        "javap-critical/platform-JavascriptService.txt",
+        "javap-critical/sdk-JavascriptPostDecorator.txt",
+        "source-excerpts/sdk-EzyArticleJavascriptToHtmlConverter.java"
+      ]
+    },
+    {
+      "id": "ART-007",
+      "title": "THYMELEAF decoration renders caller template strings through a non-caching StringTemplateResolver engine",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "critical",
+      "summary": "EzyArticleThymeleafToHtmlConverter passes the caller template into ViewContext.renderHtml; ThymeleafViewContext uses StringTemplateResolver HTML mode and includes registered view dialects.",
+      "preconditions": "",
+      "impact": "Server-side Thymeleaf expression evaluation when attacker-controlled THYMELEAF reaches decoration.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/sdk-EzyArticleThymeleafToHtmlConverter.java",
+        "source-excerpts/platform-ThymeleafViewContext.java",
+        "javap-critical/platform-ThymeleafViewContext.txt"
+      ]
+    },
+    {
+      "id": "ART-008",
+      "title": "Thymeleaf/OGNL normal expression context is powerful but exact gadget impact remains unproven",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "severity": "high",
+      "summary": "Bundled Thymeleaf standard expression processors default to NORMAL execution; NORMAL does not restrict variable/external access. ACL blocks many java/infrastructure packages and dangerous members, but artifact evidence does not prove a concrete object-construction/static gadget against application classes.",
+      "preconditions": "Attacker-controlled THYMELEAF template plus a reachable gadget/expression object.",
+      "impact": "At minimum server-side expression evaluation; do not claim a specific Java gadget without runtime/proof.",
+      "correctionForParent": "",
+      "evidence": [
+        "javap-critical/thymeleaf-OGNLVariableExpressionEvaluator.txt",
+        "javap-critical/thymeleaf-ExpressionUtils.txt",
+        "javap-critical/thymeleaf-AbstractStandardExpressionAttributeTagProcessor.txt"
+      ]
+    },
+    {
+      "id": "ART-009",
+      "title": "convert-content does not automatically expose ezyfunctions",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "The convert endpoint passes request parameters only. ezyfunctions is explicitly injected by WebPostViewControllerService for STANDALONE_PAGE + THYMELEAF rendering, not by ApiContentController.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not claim ezy_function_* invocation through convert-content unless caller can influence/reuse a context where ezyfunctions is injected or another event path supplies it.",
+      "evidence": [
+        "source-excerpts/web-ApiContentController.java",
+        "source-excerpts/web-WebPostViewControllerService.java",
+        "javap-critical/web-WebPostViewControllerService.txt"
+      ]
+    },
+    {
+      "id": "ART-010",
+      "title": "ezy_function_get_post_by_id bypasses status/password checks internally",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "WebGetPostByIdEzyFunctionEventHandler calls WebPostControllerService.getPostById; that method retrieves any post by id and decorates full details without type/status/password validation.",
+      "preconditions": "Template/system-event invocation context, e.g. server-rendered THYMELEAF standalone pages where ezyfunctions is present.",
+      "impact": "Draft/private/passworded full-content disclosure through template function invocation if reachable.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-WebGetPostByIdEzyFunctionEventHandler.java",
+        "javap-critical/web-WebGetPostByIdEzyFunctionEventHandler.txt",
+        "source-excerpts/web-WebPostControllerService.java",
+        "javap-critical/web-WebPostControllerService.txt"
+      ]
+    },
+    {
+      "id": "ART-011",
+      "title": "ezy_function_get_post_by_slug default overload has the same internal visibility gap",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "The no-filter ezy function path calls getPostBySlug(slug, language), which decorates without type/status filtering; password validation occurs only in request-aware paths and after retrieval in some controllers.",
+      "preconditions": "Same ezyfunctions/server-template invocation context as ART-010.",
+      "impact": "Potential visibility/password bypass through template function chain.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-WebGetPostBySlugEzyFunctionEventHandler.java",
+        "javap-critical/web-WebGetPostBySlugEzyFunctionEventHandler.txt",
+        "source-excerpts/web-WebPostControllerService.java"
+      ]
+    },
+    {
+      "id": "ART-012",
+      "title": "Comment creation accepts unvalidated contentType and synchronously decorates accepted comments",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "critical",
+      "summary": "SaveCommentRequest carries contentType; WebCommentValidator validates commentType/status/content structure but not contentType. Creation stores it and returns accepted comments through converter decoration in the same request.",
+      "preconditions": "comments enabled; post commentStatus OPEN; authentication or anonymous comments according to settings; external subtype-scan route activation; submitted/default status ACCEPTED for same-request execution.",
+      "impact": "Server-side JAVASCRIPT/THYMELEAF evaluation in the add response; stored execution/XSS thereafter.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-ApiCommentController.java",
+        "javap-critical/web-ApiCommentController.txt",
+        "source-excerpts/web-WebCommentValidator.java",
+        "source-excerpts/sdk-SaveCommentRequest.java",
+        "source-excerpts/web-WebEzyArticleModelToResponseConverter.java"
+      ]
+    },
+    {
+      "id": "ART-013",
+      "title": "Comment exploitability is configuration-calibrated, not default exploitable",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Artifact defaults: comments disabled, must-authenticate true, allowed user statuses DRAFT+ACCEPTED, blank status defaults ACCEPTED, max content length default 300. Runtime confirmation means the tested configuration satisfied these preconditions, not that stock configuration is exploitable.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Always state comments-enabled/auth/route-registration/status preconditions.",
+      "evidence": [
+        "source-excerpts/web-WebCommentValidator.java",
+        "source-excerpts/sdk-SaveCommentRequest.java",
+        "vocabularies-cfr.txt"
+      ]
+    },
+    {
+      "id": "ART-014",
+      "title": "Comment update unconditionally forces owned non-trash comments to ACCEPTED",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Update validates ownership, post password, and content but not current lifecycle status, then updateCommentContentAndStatus(..., ACCEPTED). Creation limit uses commentCount > max, permitting max+1 rather than max.",
+      "preconditions": "User can create/own a non-ACCEPTED comment under the active moderation settings; route activation.",
+      "impact": "Moderation bypass and off-by-one comment cap.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-ApiCommentController.java",
+        "javap-critical/sdk-CommentService.txt",
+        "source-excerpts/web-WebCommentValidator.java"
+      ]
+    },
+    {
+      "id": "ART-015",
+      "title": "Anonymous authorEmail links comments to existing users and exposes their public identity",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "When anonymous commenting is allowed, authorEmail is resolved through userService.getUserIdByEmail; if a user exists, author fields are cleared and response decoration uses that user UUID/displayName/avatar. No verification or ownership proof is required.",
+      "preconditions": "comments enabled and anonymous commenting allowed; attacker knows victim email; route activation.",
+      "impact": "Identity linkage/spoofing: comments can appear as the victim user.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-ApiCommentController.java",
+        "source-excerpts/web-WebEzyArticleModelToResponseConverter.java"
+      ]
+    },
+    {
+      "id": "ART-016",
+      "title": "Comment preview is a management-port/proxy boundary, not ordinary public web proof",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "CommentManagementController is @Controller and implements ManagementController; it fetches any comment id without status validation and its template uses th:utext. ezyhttp hides management URIs on the normal port unless exposed/proxied.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Classify preview exposure as management-port/proxy-exposure conditional; do not call it public-web exposure solely from artifact.",
+      "evidence": [
+        "source-excerpts/web-CommentManagementController.java",
+        "javap-critical/web-CommentManagementController.txt",
+        "javap-critical/platform-BlockingServlet.txt"
+      ]
+    },
+    {
+      "id": "ART-017",
+      "title": "Post/page previews have the same management boundary correction",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "PostManagementController and PageManagementController implement ManagementController; artifact-only evidence does not establish normal-port public exposure.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Apply the management-port/proxy-exposure boundary to all three preview families.",
+      "evidence": [
+        "javap-critical/web-PostManagementController.txt",
+        "javap-critical/web-PageManagementController.txt",
+        "javap-critical/platform-BlockingServlet.txt"
+      ]
+    },
+    {
+      "id": "ART-018",
+      "title": "extract-url redirect SSRF mechanism is artifact-confirmed but conditional",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Ezyarticle validates only the initial URL with syntax/external/public-host checks, then Jsoup followRedirects(true) recursively resolves Location targets without revalidation, same-origin restriction, or downgrade prevention.",
+      "preconditions": "Route active/reachable in the tested lane; attacker-controlled initially valid public HTTP(S) redirector; network egress to target. DNS rebinding/TOCTOU remains unresolved.",
+      "impact": "Conditional server-side fetching of redirect targets; runtime lane already confirms a redirect bypass in authenticated-admin context.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-ApiExtractUrlController.java",
+        "javap-critical/sdk-ExtractUrlControllerService.txt",
+        "javap-critical/platform-DefaultValidator.txt",
+        "javap-critical/jsoup-HttpConnection.txt"
+      ]
+    },
+    {
+      "id": "ART-019",
+      "title": "extract-url web artifact route shape has duplicated /api/v1 and subtype-scan dependency",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "ApiExtractUrlController is @Api-only/IRequestController with getDefaultUri()=\"/api/v1\" and method URI /ezyarticle/api/v1/editorjs/extract-url, yielding /api/v1/ezyarticle/api/v1/editorjs/extract-url under concatenation; core @Controller scan alone does not register it.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not use /ezyarticle/api/v1/editorjs/extract-url as the web artifact-implied route; admin extract-url is separate and conventionally /ezyarticle/api/v1/editorjs/extract-url after admin module prefixing.",
+      "evidence": [
+        "javap-critical/web-ApiExtractUrlController.txt",
+        "route-inventory.json",
+        "javap-critical/platform-ApplicationContextBuilder.txt"
+      ]
+    },
+    {
+      "id": "ART-020",
+      "title": "Editor.js conversion endpoints are directly registered unauthenticated and perform no HTML sanitization",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "ApiEditorJsController exposes two direct POST endpoints. Converter concatenates text/URLs/captions into HTML, returns raw blocks unchanged, and validates links only syntax-wise; javascript: opaque URIs can pass artifact validation.",
+      "preconditions": "Exploit impact requires returned/persisted HTML later rendered by a browser or template sink.",
+      "impact": "Stored/reflected XSS precondition chain, plus unauthenticated conversion resource use.",
+      "correctionForParent": "",
+      "evidence": [
+        "javap-critical/web-ApiEditorJsController.txt",
+        "source-excerpts/sdk-EzyArticleEditorJsJsonToHtmlConverter.java",
+        "javap-critical/sdk-EzyArticleEditorJsJsonToHtmlConverter.txt",
+        "source-excerpts/platform-DefaultValidator.java"
+      ]
+    },
+    {
+      "id": "ART-021",
+      "title": "Question password protection exists but decoration occurs before denial",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "QuestionController first obtains getPublishedQuestionBySlug, which decorates question/answers/replies, then calls validateUserPostPassword. Direct response exposure of passworded QUESTION content is therefore artifact-refuted, but server-side JAVASCRIPT/THYMELEAF may execute before access denial.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Classify exactly as pre-denial execution/response-blocking split, not direct content leak.",
+      "evidence": [
+        "source-excerpts/web-QuestionController.java",
+        "source-excerpts/web-WebQuestionControllerService.java",
+        "javap-critical/web-QuestionController.txt"
+      ]
+    },
+    {
+      "id": "ART-022",
+      "title": "Blog/news/notification passworded posts share pre-denial decoration ordering",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Their controllers retrieve and decorate published post details before controller-level password validation. A passworded post with executable contentType can execute server-side even when the final response is blocked.",
+      "preconditions": "Theme-activated view/API route and executable contentType stored by a privileged/content-authoring path.",
+      "impact": "Pre-denial server-side execution, not automatic public plaintext disclosure.",
+      "correctionForParent": "",
+      "evidence": [
+        "javap-critical/web-WebPostControllerService.txt",
+        "javap-critical/web-WebPostViewControllerService.txt"
+      ]
+    },
+    {
+      "id": "ART-023",
+      "title": "Public post list/detail APIs generally enforce searchable types and visible statuses",
+      "classification": "POSITIVE_CONTROL",
+      "severity": "info",
+      "summary": "ApiPostController list filters postTypes against searchable types and detail by slug uses visible statuses plus password validation before decoration in the types/statuses overload.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not claim ordinary published-post API list/detail paths ignore publication status wholesale; the gaps are specific helper/function/preview/ordering paths.",
+      "evidence": [
+        "source-excerpts/web-ApiPostController.java",
+        "source-excerpts/web-WebPostControllerService.java"
+      ]
+    },
+    {
+      "id": "ART-024",
+      "title": "Public post metadata endpoint ignores post status/password for allowlisted metadata",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "/posts/{postId}/meta/{metaKey} only validates post existence. Non-owner callers can read metadata keys in ezyarticle_post_metadata_can_be_retrieved even for draft/private/passworded posts; owners can read arbitrary metadata. Default allowlist excludes additionalHead/additionalFoot and uri_pattern but includes product/menu/comment/count keys.",
+      "preconditions": "External subtype-scan route activation; attacker knows post id and allowlisted key.",
+      "impact": "Limited metadata privacy exposure.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-ApiPostController.java",
+        "source-excerpts/web-WebPostControllerService.java",
+        "vocabularies-cfr.txt"
+      ]
+    },
+    {
+      "id": "ART-025",
+      "title": "Admin create-product lacks per-post ownership validation",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "POST /posts/{postId}/create-product validates only post existence/language and then emits/creates ecommerce product data with raw post content/contentType. Sibling duplicate/update/delete flows use validateAdminPostId(s).",
+      "preconditions": "Caller is authenticated admin with post_management but not allow-access-all-posts; ecommerce handler present for product creation impact.",
+      "impact": "Cross-author copying of confidential draft/private post title/slug/content into product workflow; executable content propagates downstream.",
+      "correctionForParent": "",
+      "evidence": [
+        "ownership-validation-matrix.json",
+        "source-excerpts/admin-ApiPostController.java",
+        "source-excerpts/sdk-EzyArticleProductService.java",
+        "javap-critical/admin-ApiPostController.txt"
+      ]
+    },
+    {
+      "id": "ART-026",
+      "title": "Systemic cross-author post mutation gaps extend beyond create-product",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "critical",
+      "summary": "Media replace/add/remove/read, schedule create/delete, bulk post-meta delete, and post-user-author add/remove lack per-post ownership validation and services do not visibly compensate. Single-post meta/update/delete and duplicate flows are positive ownership contrasts.",
+      "preconditions": "Caller has post_management but not allow-access-all-posts; effective admin module prefix /ezyarticle.",
+      "impact": "Cross-author tampering with media, schedules, metadata, co-author attribution, and product derivation.",
+      "correctionForParent": "",
+      "evidence": [
+        "ownership-validation-matrix.json",
+        "ownership-validation-matrix.csv",
+        "source-excerpts/admin-ApiPostMediaController.java",
+        "source-excerpts/admin-ApiPostScheduleController.java",
+        "source-excerpts/admin-ApiPostMetaController.java",
+        "source-excerpts/admin-ApiPostUserAuthorController.java",
+        "source-excerpts/sdk-PostMediaService.java",
+        "source-excerpts/sdk-PostScheduleService.java",
+        "source-excerpts/sdk-PostUserAuthorService.java"
+      ]
+    },
+    {
+      "id": "ART-027",
+      "title": "Admin web-uri helper leaks type/slug-derived URI without ownership scoping",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "GET /posts/{postId}/web-uri validates only existence; /post-by-slug/{slug}/web-uri validates only slug existence and delegates. Details endpoints do enforce ownership, so this is a narrow metadata leak, not full-content access.",
+      "preconditions": "",
+      "impact": "Cross-admin draft/private slug/type disclosure.",
+      "correctionForParent": "",
+      "evidence": [
+        "ownership-validation-matrix.json",
+        "source-excerpts/admin-ApiPostController.java"
+      ]
+    },
+    {
+      "id": "ART-028",
+      "title": "Admin title search exposes draft/private/trash cross-author titles and slugs",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "GET /posts/search-by-keyword-in-title has post_management feature but no admin ownership/status predicate. LIKE mode queries post/i18n tables directly; prefix mode joins DataIndex. Admin global search is also unscoped.",
+      "preconditions": "Caller authenticated admin with post_management.",
+      "impact": "Cross-admin enumeration of non-public titles/slugs; runtime lane already confirms exposure.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/admin-ApiPostController.java",
+        "javap-critical/sdk-PostRepository.txt",
+        "javap-critical/admin-AdminEzyArticleAdminSearchControllerService.txt"
+      ]
+    },
+    {
+      "id": "ART-029",
+      "title": "Default-on post title indexer copies all post-history titles without status filtering",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "AdminPostTitleIndexAppender is defaultStarted=true and reads PostHistory rows by id with no status predicate, extracting title keywords into data type ezyarticle_posts. This amplifies but is not the sole/root cause of title-search exposure.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not blame the indexer alone; direct repository title search is independently unscoped.",
+      "evidence": [
+        "source-excerpts/admin-AdminPostTitleIndexAppender.java",
+        "appenders-summary.json",
+        "javap-critical/admin-AdminPersonalizedSharedFeedRefillAppender.txt"
+      ]
+    },
+    {
+      "id": "ART-030",
+      "title": "Custom-link menu-management chain permits javascript: URIs as a stored-XSS precondition",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Custom-link create/update is menu_management-gated and validates URI only with syntax-only DefaultValidator.isValidUrl; CUSTOMIZE menu extraction returns the stored link URI verbatim.",
+      "preconditions": "Caller has menu_management; theme renders the URI into a clickable executable sink without sanitization.",
+      "impact": "Stored browser XSS precondition chain; exploitability is theme-dependent.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/admin-ApiCustomLinkController.java",
+        "source-excerpts/admin-AdminCustomLinkValidator.java",
+        "source-excerpts/sdk-MenuLinkExtractor.java",
+        "javap-critical/admin-AdminCustomLinkValidator.txt"
+      ]
+    },
+    {
+      "id": "ART-031",
+      "title": "Custom-link browser exploitability cannot be confirmed from ezyarticle artifact alone",
+      "classification": "INSUFFICIENT_EVIDENCE",
+      "severity": "medium",
+      "summary": "ezyarticle delegates menu rendering to themes. Artifact proves storage/extraction but not the final HTML sink in the default/live theme.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Runtime/theme evidence is required before calling custom-link XSS confirmed exploitable.",
+      "evidence": [
+        "source-excerpts/sdk-MenuLinkExtractor.java"
+      ]
+    },
+    {
+      "id": "ART-032",
+      "title": "Template Explorer pluginName traversal primitive is bounded; symlink risk deployment-dependent",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "pluginName is concatenated into resourcesPath before normalize and constrained only by final resources root; childPath is normalized/startsWith constrained. Search recursion follows Java File.isDirectory/listFiles symlink semantics. No symlinks were observed inside artifact packages.",
+      "preconditions": "Encoded slash/path matching must deliver crafted pluginName; symlink impact requires deployment-created symlink.",
+      "impact": "Potential cross-plugin resource read within shared resources root; artifact does not prove arbitrary filesystem escape.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/admin-AdminEzyArticlePluginControllerService.java",
+        "javap-critical/admin-AdminEzyArticlePluginControllerService.txt",
+        "javap-critical/platform-PathVariables.txt"
+      ]
+    },
+    {
+      "id": "ART-033",
+      "title": "Page fragment inherited route loses feature metadata due direct-class-only feature lookup",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "PageFragmentController superclass carries @Authenticated and @EzyFeature(page_management); concrete EzyArticlePageFragmentController only @Controller. ControllerProxy traverses superclasses for authentication but reads feature only on the concrete class.",
+      "preconditions": "Depends whether feature enforcement uses missing metadata as allow/deny; artifact proves metadata absence, not exploit impact.",
+      "impact": "Authentication remains inherited, but page_management feature gate may be absent.",
+      "correctionForParent": "",
+      "evidence": [
+        "javap-critical/admin-PageFragmentController.txt",
+        "javap-critical/admin-EzyArticlePageFragmentController.txt",
+        "javap-critical/platform-ControllerProxy.txt"
+      ]
+    },
+    {
+      "id": "ART-034",
+      "title": "Dynamic page URI patterns create runtime GET routes from post metadata",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "WebRegisterPageUriPatternHandlersConfig reads post meta key uri_pattern and registers dynamic GET handlers with authenticatable=true; invalid or duplicate shapes are skipped. Static route totals exclude these.",
+      "preconditions": "Fragment/theme bean dependency chain loads successfully and uri_pattern metadata exists.",
+      "impact": "Route surface is data-driven and can change without redeploy.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-WebRegisterPageUriPatternHandlersConfig.java",
+        "javap-critical/web-WebRegisterPageUriPatternHandlersConfig.txt",
+        "route-counts.json"
+      ]
+    },
+    {
+      "id": "ART-035",
+      "title": "Personalized-feed first anonymous hit is not read-only",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "recordFeedRead inserts a persistent ezyarticle_personalized_feeds row when no row exists for the guest/user id; guest id derives from SHA-256(IP|User-Agent), truncated/masked. Guest cleanup appender is default off.",
+      "preconditions": "Personalized feed API/page route active and attacker can reach it.",
+      "impact": "Persistent table growth/fill cost from varied anonymous identities; first hits fall back to shared feed.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/web-WebPersonalizedFeedControllerService.java",
+        "source-excerpts/sdk-PersonalizedFeedService.java",
+        "source-excerpts/sdk-PersonalizedContentIds.java",
+        "appenders-summary.json"
+      ]
+    },
+    {
+      "id": "ART-036",
+      "title": "Proxy header trust can multiply or target pseudonymous guest feed rows",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "severity": "high",
+      "summary": "Core ServletRequests uses forwarding headers when isWithoutProxy() is false, with no trusted-proxy validation visible; ezyarticle hashes effective IP+UA. Thus behind proxy-like config clients can vary/spoof headers+UA to mint rows and may target victim pseudonymous state if victim effective IP+UA is known. Raw IP is not stored.",
+      "preconditions": "Deployment has isWithoutProxy false / reverse-proxy mode and does not overwrite/sanitize forwarding headers; victim targeting requires exact victim effective IP+UA/header behavior.",
+      "impact": "Conditional abuse/privacy risk; artifact alone does not prove deployed exploit.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/platform-ServletRequests.java",
+        "javap-critical/platform-ServletRequests.txt",
+        "source-excerpts/sdk-PersonalizedContentIds.java"
+      ]
+    },
+    {
+      "id": "ART-037",
+      "title": "Personalized feed starvation is artifact-confirmed; direct privacy leakage is refuted",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "Raw NEW rows are marked SEEN before decoration/filtering, while WebPostPersonalizedContentFetcher re-filters invisible/passworded posts and drops missing content. Invisible rows consume slots causing short/starved pages; they do not directly expose title/summary/content.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Parent/runtime must not report stale personalized rows as direct privacy leakage without additional evidence.",
+      "evidence": [
+        "source-excerpts/web-WebPersonalizedFeedControllerService.java",
+        "source-excerpts/web-WebPostPersonalizedContentFetcher.java",
+        "javap-critical/web-WebPostPersonalizedContentFetcher.txt"
+      ]
+    },
+    {
+      "id": "ART-038",
+      "title": "Shared personalized refill is default-on while guest/invisible cleanup is default-off",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "AdminDataAppender defaultStarted() false; shared feed refill overrides true. Guest cleanup, invisible cleanup, generalized refill, and most other appenders inherit default-off. Scheduler is a single data-operation thread targeting a continuous 1500 ms cycle.",
+      "preconditions": "",
+      "impact": "Operational asymmetry: rows are produced continuously while cleanup/backfill controls are off unless enabled.",
+      "correctionForParent": "",
+      "evidence": [
+        "appenders-summary.json",
+        "appenders-inventory.json",
+        "javap-critical/platform-admin-AdminDataAppender.txt",
+        "source-excerpts/platform-admin-AdminDataOperationScheduler.java"
+      ]
+    },
+    {
+      "id": "ART-039",
+      "title": "Migration runner swallows alter failures but records history",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "critical",
+      "summary": "Admin SQL runner orders non-alter before alter fragments, splits scripts on semicolons, logs/swallows exceptions for files containing alter, and still records migration history.",
+      "preconditions": "",
+      "impact": "Silent schema drift: installation can appear migrated while individual ALTER fragments failed.",
+      "correctionForParent": "",
+      "evidence": [
+        "migration-summary.json",
+        "source-excerpts/platform-admin-AdminSqlScriptsRunner.java",
+        "source-excerpts/platform-admin-AdminJdbcProxy.java",
+        "javap-critical/platform-admin-AdminSqlScriptsRunner.txt",
+        "javap-critical/platform-admin-AdminJdbcProxy.txt"
+      ]
+    },
+    {
+      "id": "ART-040",
+      "title": "Migration ordering creates real schema drift and noisy convergence",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Semantic alter files sort as suffix 0 before _1.._4 and alter_varchar_25_to_50 last. Fresh final schemas still execute all alter fragments; 41 duplicate add-column, 56 duplicate add-index, and 35 modify-existing overlaps were counted. Confirmed drift includes parent_id/display_order type regressions, post_meta key 256\u2192255, and possible term index drops without restoration.",
+      "preconditions": "",
+      "impact": "Fresh-install noise, upgrade schema divergence, missing indexes/type mismatch, and hard-to-rollback operational state.",
+      "correctionForParent": "",
+      "evidence": [
+        "migration-summary.json",
+        "sql-alter-vs-final.json",
+        "sql-inventory-summary.txt",
+        "sql-full/"
+      ]
+    },
+    {
+      "id": "ART-041",
+      "title": "SQL schema has 14 final tables, 39 alter fragments, no cross-plugin ALTER targets, and no observed FK constraints",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "info",
+      "summary": "Final tables cover comments, menus/items, personalized contents/feeds, post histories/media/meta/schedules/terms/posts/i18n, term media/terms. Alter fragments target ezyarticle tables only.",
+      "preconditions": "",
+      "impact": "Logical integrity is service-layer enforced rather than database enforced.",
+      "correctionForParent": "",
+      "evidence": [
+        "migration-summary.json",
+        "sql-inventory-summary.txt",
+        "sql-create-table-names.txt",
+        "sql-alter-targets.txt"
+      ]
+    },
+    {
+      "id": "ART-042",
+      "title": "Post deletion is hard delete plus history tombstone, with orphaned dependent rows",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "PostService.deletePost removes post and post meta, writes a DELETED history row, but does not delete terms/media/schedules/personalized/i18n/history in the same path. Post history preserves content/password; comments are hard-deleted in their own service.",
+      "preconditions": "",
+      "impact": "Retention/privacy and cleanup complexity; rollback is not a simple soft-delete restore.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/sdk-PostService.java",
+        "javap-critical/sdk-PostService.txt"
+      ]
+    },
+    {
+      "id": "ART-043",
+      "title": "ezyarticle_save_post actor-key mismatch is cross-plugin artifact-decisive",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "Ezyarticle handler/schema read and document misspelled byAminId; ecommerce 1.6.2 AdminEcommercePostService sends correctly spelled byAdminId. Therefore acting admin attribution becomes 0 in ecommerce-driven saves unless compensated elsewhere.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "This is not a consistently spelled internal contract; it is a live cross-plugin mismatch.",
+      "evidence": [
+        "event-contract-analysis.json",
+        "source-excerpts/admin-AdminSavePostEventHandler.java",
+        "javap-critical/admin-AdminSavePostEventSchemaFetcher.txt",
+        "javap-critical/ecommerce-AdminEcommercePostService.txt"
+      ]
+    },
+    {
+      "id": "ART-044",
+      "title": "ecommerce invokes fetch_post_by_id but reads nonexistent existed key",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "high",
+      "summary": "ezyarticle fetch_post_by_id returns id/title/summary/content/contentType/type/status and no existed; existed is returned only by check_post_exists_by_id. Ecommerce 1.6.2 reads existed after invoking fetch_post_by_id, so its check is false for existing posts.",
+      "preconditions": "",
+      "impact": "Advanced-edit unnecessarily invokes ezyarticle_save_post; because postId exists it updates rather than duplicates, potentially overwriting independent edits and compounding attribution loss.",
+      "correctionForParent": "",
+      "evidence": [
+        "event-contract-analysis.json",
+        "source-excerpts/sdk-GetPostByIdEventHandler.java",
+        "source-excerpts/sdk-CheckPostExistsByIdEventHandler.java",
+        "javap-critical/ecommerce-EcommercePostService.txt"
+      ]
+    },
+    {
+      "id": "ART-045",
+      "title": "ezyarticle_save_post raw Map casts make event type coercion fragile and failure silent",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "The handler directly casts/unboxing Long values including postId/byAminId/byUserId/product ids. Missing or JSON-numeric/type-mismatched values can throw; AbstractEventHandler catches Exception, logs it, and returns null rather than surfacing failure to caller.",
+      "preconditions": "",
+      "impact": "Integration calls can silently no-op or produce misleading downstream behavior when event payload types differ.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/admin-AdminSavePostEventHandler.java",
+        "source-excerpts/platform-AbstractEventHandler.java",
+        "javap-critical/platform-AbstractEventHandler.txt"
+      ]
+    },
+    {
+      "id": "ART-046",
+      "title": "socket plugin is negative evidence: no routes and requests disallowed",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "info",
+      "summary": "socket PluginEntryLoader scans org.youngmonkeys.ezyarticle but PluginEntry.allowRequest() returns false and config is empty; no socket controllers/routes were found.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not include socket request handlers in exploit surface.",
+      "evidence": [
+        "source-excerpts/socket-PluginEntryLoader.java",
+        "javap-critical/socket-PluginEntryLoader.txt",
+        "route-counts.json"
+      ]
+    },
+    {
+      "id": "ART-047",
+      "title": "Post-authentication route is correctly wired",
+      "classification": "POSITIVE_CONTROL",
+      "severity": "info",
+      "summary": "Web ApiAuthenticationController is @Controller(\"/api/v1\") inheriting /posts/{id}/authenticate, so artifact route /api/v1/posts/{id}/authenticate matches the bundled template.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not report the authentication route/template mismatch; retract that earlier hypothesis.",
+      "evidence": [
+        "javap-critical/web-ApiAuthenticationController.txt",
+        "route-inventory.json"
+      ]
+    },
+    {
+      "id": "ART-048",
+      "title": "Public published-only enforcement is not universally broken",
+      "classification": "POSITIVE_CONTROL",
+      "severity": "info",
+      "summary": "Ordinary post list/detail paths constrain searchable types/visible statuses and central password token validation uses generated encrypted secret, HMAC-SHA256, expiry, constant-time comparison, and current-password binding.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Focus findings on specific helper/function/preview/ordering gaps, not a blanket failure of publication/password enforcement.",
+      "evidence": [
+        "source-excerpts/web-ApiPostController.java",
+        "source-excerpts/web-WebPostControllerService.java",
+        "source-excerpts/sdk-PostPasswordTokenService.java"
+      ]
+    },
+    {
+      "id": "ART-049",
+      "title": "Unknown content types pass through undecorated rather than failing closed",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "TranslateTemplatedContentEventHandler selects decorators by exact content type; blank defaults HTML, unknown values receive no decorators and pass through unchanged. This means contentType is not a validation/vocabulary boundary.",
+      "preconditions": "",
+      "impact": "Unknown attacker/stored types may render raw downstream depending on template escaping.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/sdk-TranslateTemplatedContentEventHandler.java",
+        "javap-critical/sdk-TranslateTemplatedContentEventHandler.txt",
+        "javap-critical/sdk-PostDecoratorManager.txt"
+      ]
+    },
+    {
+      "id": "ART-050",
+      "title": "Post type/status/contentType vocabularies are broad and not consistently request-validated",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "medium",
+      "summary": "PostType has 22 values; PostStatus has DRAFT/PUBLISHED/INTERNAL_PUBLISHED/PRIVATELY_PUBLISHED/ARCHIVED/TRASH. SavePostRequest getters do not enforce vocabulary, and admin add/update paths lack a visible validator call for these fields.",
+      "preconditions": "",
+      "impact": "Data-driven rendering/authorization behavior can be unpredictable; privileged post_management already has high impact, so severity is bounded.",
+      "correctionForParent": "",
+      "evidence": [
+        "vocabularies-cfr.txt",
+        "source-excerpts/admin-ApiPostController.java"
+      ]
+    },
+    {
+      "id": "ART-051",
+      "title": "Slug service supports legacy aliases and encoded slash path-variable expansion",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "low",
+      "summary": "savePostSlug stores old/new slug metadata and lookup searches current slug, slug meta, then URL-decoded slug. ezyhttp path variables are URL-decoded after raw segment matching; encoded slash can become / inside a variable without splitting during match.",
+      "preconditions": "",
+      "impact": "Legacy slug persistence/aliasing; encoded input mostly affects lookup semantics, not proven route confusion exploit.",
+      "correctionForParent": "",
+      "evidence": [
+        "source-excerpts/sdk-PostSlugService.java",
+        "javap-critical/platform-PathVariables.txt"
+      ]
+    },
+    {
+      "id": "ART-052",
+      "title": "Core media serving has status/owner checks but ezyarticle linking does not add authorization",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "low",
+      "summary": "Core public /media/{name} allows only public statuses and account media requires owner; ezyarticle stores media ids/links and the admin post-media endpoints lack post ownership checks.",
+      "preconditions": "",
+      "impact": "Media file exposure is constrained by core status/name knowledge, but cross-author association tampering remains.",
+      "correctionForParent": "",
+      "evidence": [
+        "javap-critical/platform-web-WebApiMediaController.txt",
+        "ownership-validation-matrix.json"
+      ]
+    },
+    {
+      "id": "ART-053",
+      "title": "ezymail/downstream reverse dependency surface is not determinable from ezyarticle artifact alone",
+      "classification": "INSUFFICIENT_EVIDENCE",
+      "severity": "info",
+      "summary": "ezyarticle exposes generic translate_templated_content and content-template metadata/events, but contains no direct ezymail dependency. Ecommerce is the only downstream mismatch independently verified in this lane because its artifact was checked.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not claim ezymail/ezymarketing/ezysupport reverse dependencies without their artifacts/runtime evidence.",
+      "evidence": [
+        "event-contract-analysis.json",
+        "event-handler-inventory.json"
+      ]
+    },
+    {
+      "id": "ART-054",
+      "title": "Q&A user creation reachability is not present in ezyarticle web artifact",
+      "classification": "INSUFFICIENT_EVIDENCE",
+      "severity": "low",
+      "summary": "Question rendering/decorator chain exists, but no public web route for creating QUESTION/ANSWER/REPLY posts was found in ezyarticle itself. Those post types can still be authored through privileged/admin or downstream integrations.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not treat Q&A contentType injection as a self-contained anonymous/public chain without a downstream creation path.",
+      "evidence": [
+        "route-inventory.json",
+        "source-excerpts/web-QuestionController.java"
+      ]
+    },
+    {
+      "id": "ART-055",
+      "title": "Runtime-confirmed critical boundaries are consistent with artifact evidence",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "severity": "info",
+      "summary": "Artifact evidence independently corroborates anonymous convert-content execution, comment contentType execution, redirect bypass mechanism, title-search exposure, stored browser XSS preconditions, authorEmail identity linkage, and migration convergence/noise; runtime results should cite exact configuration/reachability preconditions rather than artifact defaults.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Use runtime lane for actual exploitation status; use this lane for contracts, preconditions, corrections, and artifact-only boundaries.",
+      "evidence": [
+        "javap-critical/",
+        "route-inventory.json",
+        "ownership-validation-matrix.json",
+        "migration-summary.json"
+      ]
+    },
+    {
+      "id": "REF-001",
+      "title": "Refuted: passworded QUESTION details are directly exposed in the response",
+      "classification": "REFUTED_CORPUS_EXPECTATION",
+      "severity": "info",
+      "summary": "QuestionController validates password after decoration; artifact therefore refutes direct response exposure while confirming pre-denial execution ordering.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Report only pre-denial server-side execution unless runtime proves a response leak.",
+      "evidence": [
+        "source-excerpts/web-QuestionController.java",
+        "source-excerpts/web-WebQuestionControllerService.java"
+      ]
+    },
+    {
+      "id": "REF-002",
+      "title": "Refuted: stale invisible personalized rows directly leak title/summary/content",
+      "classification": "REFUTED_CORPUS_EXPECTATION",
+      "severity": "info",
+      "summary": "WebPostPersonalizedContentFetcher re-filters visible statuses/blank password and decorator drops missing content. Artifact-supported impact is starvation/pagination quality, not direct privacy leakage.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not claim stale personalized-feed privacy leakage without a separate unfiltered path.",
+      "evidence": [
+        "source-excerpts/web-WebPostPersonalizedContentFetcher.java",
+        "javap-critical/web-WebPostPersonalizedContentFetcher.txt"
+      ]
+    },
+    {
+      "id": "REF-003",
+      "title": "Refuted: post-authentication template calls a mismatched route",
+      "classification": "REFUTED_CORPUS_EXPECTATION",
+      "severity": "info",
+      "summary": "ApiAuthenticationController itself carries @Controller(\"/api/v1\"), so /api/v1/posts/{id}/authenticate is correctly wired.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Retract the authentication route mismatch; keep only extract-url route-shape duplication.",
+      "evidence": [
+        "javap-critical/web-ApiAuthenticationController.txt",
+        "route-inventory.json"
+      ]
+    },
+    {
+      "id": "REF-004",
+      "title": "Refuted: management previews are ordinary public-web routes by artifact alone",
+      "classification": "REFUTED_CORPUS_EXPECTATION",
+      "severity": "info",
+      "summary": "CommentManagementController/PageManagementController/PostManagementController implement ManagementController; ezyhttp hides management URIs on normal port unless exposed/proxied.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Classify as management-port/proxy-exposure boundary.",
+      "evidence": [
+        "javap-critical/web-CommentManagementController.txt",
+        "javap-critical/web-PageManagementController.txt",
+        "javap-critical/web-PostManagementController.txt",
+        "javap-critical/platform-BlockingServlet.txt"
+      ]
+    },
+    {
+      "id": "REF-005",
+      "title": "Refuted: 1.5.9 contains broad security or migration changes",
+      "classification": "REFUTED_CORPUS_EXPECTATION",
+      "severity": "info",
+      "summary": "Exact nested artifact/class diff plus direct javap shows only Maven metadata and the two sdk summary-related classes changed.",
+      "preconditions": "",
+      "impact": "",
+      "correctionForParent": "Do not use the version bump as a remediation boundary for the critical chains.",
+      "evidence": [
+        "artifact-diff.json",
+        "javap-version-diff/org.youngmonkeys.ezyarticle.sdk.event.GetPostByIdEventHandler.diff.txt",
+        "javap-version-diff/org.youngmonkeys.ezyarticle.sdk.event.GetPostByIdEventSchemaFetcher.diff.txt"
+      ]
+    }
+  ]
+}

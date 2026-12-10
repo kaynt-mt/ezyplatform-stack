@@ -297,6 +297,7 @@ class DeepDiveDocsTests(unittest.TestCase):
         index = self.read("README.md")
         deep_dive = self.read("research/ezyarticle-deep-dive-2026-12-10.md")
         runtime = self.read("research/ezyarticle-1.5.9-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezyarticle-laneA-artifact-crosscheck-2026-12-10.md")
         plugin = self.read("plugins/ezyarticle.md")
         open_questions = self.read("open-questions.md")
         maintenance = self.read("maintenance-playbook.md")
@@ -316,6 +317,9 @@ class DeepDiveDocsTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, deep_dive)
         self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("Registration correction", artifact)
+        self.assertIn("Management-preview correction", artifact)
+        self.assertIn("ownership-validation-matrix.json", artifact)
         self.assertIn("Block or proxy-deny anonymous access to `POST /api/v1/convert-content`", plugin)
         self.assertIn("not merely a templating endpoint", plugin)
         self.assertIn("artifact-negative corrected", plugin)

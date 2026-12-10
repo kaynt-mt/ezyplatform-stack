@@ -1,0 +1,56 @@
+{
+  "scriptCount": 43,
+  "finalTables": [
+    "ezyarticle_comments",
+    "ezyarticle_menus",
+    "ezyarticle_menu_items",
+    "ezyarticle_personalized_contents",
+    "ezyarticle_personalized_feeds",
+    "ezyarticle_post_histories",
+    "ezyarticle_post_medias",
+    "ezyarticle_post_meta",
+    "ezyarticle_post_schedules",
+    "ezyarticle_post_terms",
+    "ezyarticle_posts",
+    "ezyarticle_posts_i18n",
+    "ezyarticle_term_medias",
+    "ezyarticle_terms"
+  ],
+  "alterFragmentCount": 39,
+  "crossPluginAlterTargets": "none observed; all ALTER targets are ezyarticle_* or unparseable local fragments",
+  "foreignKeys": "none observed in final scripts",
+  "runnerBehavior": [
+    "non-alter scripts run before alter scripts; numeric suffix ordering makes semantic alter files suffix 0 lexicographically before _1.._4 and alter_varchar_25_to_50 last",
+    "SQL fragments are split on semicolons",
+    "exceptions in files whose names contain alter are logged/swallowed and the runner still records migration history"
+  ],
+  "operationOverlapCounts": {
+    "('add_column', True)": 41,
+    "('add_index', False)": 10,
+    "('add_index', True)": 56,
+    "('drop_index', False)": 32,
+    "('drop_index', True)": 5,
+    "('modify_column', True)": 35,
+    "('add_column', False)": 3,
+    "('drop_primary', True)": 6,
+    "('change_column', True)": 3
+  },
+  "highConfidenceHazards": [
+    "fresh installs create final schema and then execute all alter fragments, producing duplicate column/index noise whose failures are swallowed but recorded as successful history",
+    "alter_term_index.sql can drop index_term_type/index_status after earlier scripts added or recreated them, with no later restoration observed",
+    "alter_post.sql adds parent_id INT after alter_display_order_type.sql already modified parent_id to BIGINT too early in upgrade ordering, leaving type drift",
+    "alter_tables.sql changes post_terms.display_order to INT after alter_display_order_type.sql correction to BIGINT has already passed",
+    "final post_meta key is varchar(256), while alter_post_meta_key.sql modifies it to varchar(255) with no later correction",
+    "alter_post_schedule.sql reshapes primary keys and contains AUTO_INCREMENT = 1, making large existing-data upgrades operationally risky"
+  ],
+  "evidence": [
+    "sql-inventory-summary.txt",
+    "sql-alter-vs-final.json",
+    "sql-full/",
+    "sql-script-list.txt",
+    "source-excerpts/platform-admin-AdminSqlScriptsRunner.java",
+    "source-excerpts/platform-admin-AdminJdbcProxy.java",
+    "javap-critical/platform-admin-AdminSqlScriptsRunner.txt",
+    "javap-critical/platform-admin-AdminJdbcProxy.txt"
+  ]
+}
