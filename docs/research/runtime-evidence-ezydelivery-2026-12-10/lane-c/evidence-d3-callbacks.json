@@ -1,0 +1,112 @@
+{
+ "fixture": "1\t6\tT123\tREQUEST_SENT",
+ "dcb1_no_hash": [
+  400,
+  {
+   "hash": "required"
+  }
+ ],
+ "dcb2_wrong_hash": [
+  500,
+  null
+ ],
+ "dcb3_correct": [
+  500,
+  null
+ ],
+ "dcb3_do": "1\tREQUEST_SENT\tNULL",
+ "dcb2b_wrong_hash": [
+  500,
+  null
+ ],
+ "dcb3b_correct_delivered": [
+  500,
+  null
+ ],
+ "dcb3b_do": "1\tREQUEST_SENT\tNULL\t2026-12-10 14:15:07",
+ "dcb4_replay": [
+  500,
+  null
+ ],
+ "dcb5_regress_cancel": [
+  500,
+  null
+ ],
+ "dcb5_do": "1\tREQUEST_SENT\tNULL",
+ "dcb6_unknown_status": [
+  500,
+  null
+ ],
+ "dcb6_do": "1\tIN_TRANSIT",
+ "dcb7_wrong_tracking": [
+  500,
+  null
+ ],
+ "meta": "",
+ "r2_wrong_hash": [
+  500,
+  null
+ ],
+ "r2_correct_delivered": [
+  500,
+  null
+ ],
+ "r2_do": "1\tREQUEST_SENT\tNULL",
+ "r2_replay": [
+  500,
+  null
+ ],
+ "r2_regress": [
+  500,
+  null
+ ],
+ "r2_do_after_regress": "1\tREQUEST_SENT\tNULL",
+ "r2_unknown999": [
+  500,
+  null
+ ],
+ "r2_do_after_999": "1\tREQUEST_SENT",
+ "r2_wrong_tracking": [
+  500,
+  null
+ ],
+ "fixture_note": "original GHTK settings insert failed silently on NOT NULL columns; re-inserted with all columns at 14:20 \u2014 earlier 500s were missing-fixture artifacts, not app bugs",
+ "r3_wrong_hash": [
+  400,
+  {
+   "hash": "invalid"
+  }
+ ],
+ "r3_no_hash": [
+  400,
+  {
+   "hash": "required"
+  }
+ ],
+ "r3_correct_delivered": [
+  200,
+  {}
+ ],
+ "r3_do": "1\tDELIVERED\t2026-12-10 14:16:43",
+ "r3_replay": [
+  200,
+  {}
+ ],
+ "r3_regress": [
+  200,
+  {}
+ ],
+ "r3_do_regress": "1\tDELIVERED\t2026-12-10 14:16:43",
+ "r3_unknown999": [
+  200,
+  {}
+ ],
+ "r3_do_999": "1\tDELIVERED",
+ "r3_wrong_tracking": [
+  404,
+  {
+   "deliveryOrder": "notFound"
+  }
+ ],
+ "r3_hist": "ERROR 1054 (42S22) at line 1: Unknown column 'delivery_order_status' in 'field list'"
+}

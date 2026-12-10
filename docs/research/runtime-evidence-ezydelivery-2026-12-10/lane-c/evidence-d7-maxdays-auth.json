@@ -1,0 +1,44 @@
+{
+ "settings_get": [
+  -1,
+  "{'error': 'Expecting value: line 1 column 1 (char 0)'}"
+ ],
+ "maxdays_negative": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "maxDaysToSearchDeliveryOrderCodeByPrefix": -5,
+   "defaultAllocationProductName": "x",
+   "defaultUserShippingRate": 1,
+   "estimatedDeliveryTimeInDays": 3,
+   "inputDeliveryOrderCountryId": 1
+  }
+ ],
+ "maxdays_zero": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "maxDaysToSearchDeliveryOrderCodeByPrefix": 0,
+   "defaultAllocationProductName": "x",
+   "defaultUserShippingRate": 1,
+   "estimatedDeliveryTimeInDays": 3,
+   "inputDeliveryOrderCountryId": 1
+  }
+ ],
+ "maxdays_positive": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "maxDaysToSearchDeliveryOrderCodeByPrefix": 30,
+   "defaultAllocationProductName": "x",
+   "defaultUserShippingRate": 1,
+   "estimatedDeliveryTimeInDays": 3,
+   "inputDeliveryOrderCountryId": 1
+  }
+ ],
+ "setting_rows": "",
+ "anon_list": [
+  401,
+  "{'token': 'invalid'}"
+ ]
+}

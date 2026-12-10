@@ -131,5 +131,34 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("not observed to hot-start within ~70 seconds", maintenance)
 
 
+    def test_ezydelivery_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezydelivery-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ezydelivery.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        self.assertIn("research/ezydelivery-deep-dive-2026-12-10.md", index)
+        for required in [
+            "rewrote the existing row from order id 9 to a fresh order id 10",
+            "zero/unset bypasses the cutoff",
+            "prefix fallback queries delivery orders directly",
+            "existence lookup logs but does not skip",
+            "history duplication/regression evidence is inconclusive",
+            "missing controller eligibility",
+            "shared-secret equality rather than payload signing",
+            "account id `0`",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("unsafe for production-like freight/money use", plugin)
+        for number in [189, 190, 191, 192, 193, 194, 195]:
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        row21 = next(line for line in open_questions.splitlines() if line.startswith("| 21 |"))
+        self.assertIn("missing controller eligibility", row21)
+        self.assertIn("zero/unset bypasses the new stale-prefix cutoff", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

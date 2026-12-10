@@ -38,7 +38,7 @@ How to safely maintain a running EzyPlatform system: upgrade plugins/core, verif
 | ezymarketing (all 18) | campaign/segment/ad indexes, `conversion_events`, mail-open/click incrementers, cost posters | **the entire marketing engine** — no statistics, no conversion recording, campaign counters frozen |
 | ezyrating (all 22) | journey rollups ×8 (incl. mail-click/order attribution), statistics ×6, realtime snapshots, backfills | **the entire analytics platform** — every journey/attribution table stays empty |
 | ezycrm (all 10) | `customer_portrait` + backfill + watcher + statistic, `user_event_from_order`, subscriber + notification | no RFM portrait computation, no commerce-driven customer events, no subscriber notifications |
-| ezydelivery (all 6) | seller commissions, expense-ledger entries ×2, order-code keywords, vehicle index | no commission settlement, no ledger automation |
+| ezydelivery (8 normal data appenders + custom notification handler) | seller commissions, expense-ledger entries, paid-debt processing, order-code keywords, status propagation, vehicle/ViettelPost synchronization; custom new-item notification has separate start semantics | no commission settlement, no ledger/debt automation, no status propagation — and enablement order can move money-adjacent state |
 | ezychat (4) | `chat_reminder`, `online_history`, channel/profile indexes | scheduled reminders never fire, presence analytics empty |
 | ezymail (2) | `gmail_api_access_token_refresh`, `update_mail_recipient` | **Gmail OAuth tokens expire and mail stops sending** — the silent mail-death scenario |
 | ezyoa (3) | user/service indexes, `oa_user_message_notification` | OA message notifications undelivered |
@@ -278,6 +278,22 @@ Before enabling or relying on subscription payments:
 5. Reconcile webhook/payment state operationally: duplicate/replayed callbacks are not controlled by a durable provider-event idempotency key, and a keyed wrong-amount callback can move a real order to PAYMENT_ERROR. Compare ecommerce orders, payment metadata, subscription expiry/history, and provider dashboards before manual correction; use correct-amount retry evidence before treating PAYMENT_ERROR as final.
 6. Before deleting a payment plan, export it and search subscriptions for references. Deletion is a hard delete without a usage guard/history row.
 7. After enabling automation, audit actorless history rows (`by_admin_id=0`, `by_user_id=0`) and incorrect `method_call` provenance before treating histories as audit evidence.
+
+
+---
+
+## 8.3 Ezydelivery 0.7.9 operational emergency checks (2026-12-10)
+
+Before using ezydelivery for real freight or customer debt:
+
+1. **Treat HTTP failure as ambiguous for declaration.** Runtime confirmed declaration can persist a delivery order/order lineage and then return 500. Reconcile by delivery order code/id before retrying; blind retry can rewrite lineage to a fresh order and orphan the original order.
+2. **Configure master data before opening scan/declaration lanes:** default shop, country-matched warehouse, receiver data, currencies and delivery-service settings. Empty warehouse selection caused the runtime-confirmed partial-write 500.
+3. **Set a positive max-days prefix value explicitly.** In 0.7.9 zero/unset bypasses the new stale-prefix cutoff; it does not disable prefix lookup.
+4. **Verify accounting account provisioning before allocation.** Freight debt uses accounting DEBIT entries and Rhino formulas. If CREDIT/DEBIT accounts are missing, allocation can succeed while net customer debt never changes. Audit pending changes against account id `0`.
+5. **Treat carrier callback keys as production secrets.** GHTK/ViettelPost/247Express use shared-secret equality rather than payload signing. Restrict ingress where possible, rotate keys, and audit callback histories. Do not rely on webhook-secret rotation for GHTK because the compared value is the client key.
+6. **Do not enable financial/status appenders blindly.** Paid-debt dedupe is ineffective, status propagation starts from historical token zero, and commission logic depends on current-vs-history order status. Rehearse appenders on a copy and verify exact row effects before production enablement.
+7. **Restrict shipping-request conversion and weight-correction permissions until runtime-verified.** Artifact evidence indicates bogus delivery-method fallback can mark items DELIVERED, zero weight is accepted, and multi-delete cleanup can be incomplete.
+8. **Back up before migration.** Ezydelivery rebuilds primary keys on three tables and adds an index to core `ezy_users`; there are no down migrations.
 
 ## 9. Maintenance-relevant verified facts quick reference
 
