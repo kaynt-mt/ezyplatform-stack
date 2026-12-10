@@ -1,7 +1,6 @@
 # EzyERP 0.0.4 — Runtime Legal-Fixture Rehearsal Report
 
-
-> **Parent integration note.** Lane runtime evidence reviewed before inclusion. Parent corrected the initial legal shorthand to the TT99 Article 28 comparison used in the central statutory report, and reconciled the first-pass allocation failure with the later successful follow-up. Offset creation/partial allocation and hard-delete-without-audit are runtime-confirmed; FX settlement and reverse voucher→GL integration remain unverified.
+> **Parent integration note.** Lane runtime evidence reviewed before inclusion. Parent corrected the initial legal shorthand to the TT99 Article 28 comparison used in the central statutory report, reconciled first-pass allocation/reverse-integration uncertainty with the later successful follow-ups, and treats runtime confirmation as behavior evidence rather than legal certification. Offset creation/partial allocation, hard-delete-without-audit, and absence of reverse voucher→GL integration are runtime-confirmed; FX settlement remains unverified.
 
 **Environment.** Isolated sandbox compose project on the research VM, core 1.6.3, plugins ecommerce 1.6.2 / ezypayment 0.2.6 / accounting 0.3.9 / ezyerp 0.0.4 / ezyarticle 1.5.9 (+ ezycrm 0.6.3, ezylogin 0.4.9, ezymail 0.3.4). Fresh database; TT99 regime initialized via `POST /ezyerp/api/v1/gl-initialization` (seeded 192 accounts, 149 default accounts, **29 closing-transfer accounts**, 62 detail rules, 10 tax rates — runtime evidence that closing-transfer rules ARE pre-seeded, refining the earlier insufficient-evidence item). Admin API under `/ezyerp/api/v1` with bearer auth. All evidence below is runtime DB/API capture; artifact inferences remain labeled ART. No production system touched.
 
@@ -51,7 +50,7 @@ Sequence: configure bank account (required — validates the parent hint) → po
 | F2 GL→voucher integration live; REVOKE_APPROVAL on unpost; accounting ledger not reflecting RECEIPT | runtime-confirmed |
 | F2 reverse integration | insufficient runtime evidence |
 | F3 allocation candidates/remaining tracking, manual-allocation design | runtime-confirmed |
-| F3 actual offset creation / partial settlement | runtime-confirmed in follow-up; FX difference remains insufficient runtime evidence |
+| F3 actual offset creation / FX difference / partial settlement | insufficient runtime evidence (payload schema uncracked in window) |
 | F4 revenue trigger defaults, 3387 runtime behavior | insufficient runtime evidence |
 | leaf-account enforcement | runtime-confirmed |
 | transfer accounts pre-seeded (29) | runtime-confirmed |
@@ -68,6 +67,44 @@ Runtime-confirmed allocation behaviors:
 - **Fully-consumed payments cannot be re-allocated**: a second allocation attempt against the same payment returned `{"payments[0].paymentDocumentId":"invalid"}` — over-allocation protection runtime-confirmed at the candidate level.
 - **Offset deletion is a hard delete with no trace**: `DELETE /gl-document-offsets/1` returned 204; row count went to 0; candidates fully reverted (BR-002 back at 8,000,000, SALE-001 back at 20,000,000). No history/audit rows for allocation create/delete were observed (offsets have no history table) — allocation operations are unaudited, notable given treasury sensitivity.
 - FX-difference settlement (exchange_difference non-zero path) not exercised — requires foreign-currency documents; insufficient runtime evidence.
-- Reverse voucher→GL integration: not exercised (would require manual accounting-voucher creation flow; bounded effort spent on allocation). Insufficient runtime evidence remains.
+- Reverse voucher→GL integration was still unexercised at this point; the second follow-up below resolves it as runtime-confirmed absent.
 
 Attempted-and-rejected shapes (for the record): symmetric paymentType keys both sides; debtDocumentId keys both sides; amounts as strings; debtSide omitted; DEBIT/CREDIT/BOTH variants — all `{"fields":"invalid"}` until the asymmetric shape plus correct side assignment.
+
+## Second follow-up pass — reverse voucher→GL integration: RUNTIME-CONFIRMED ABSENT
+
+Bounded pass per assignment. Fixture: smallest valid manual accounting vouchers created via `POST /accounting/api/v1/avouchers/add` (type RECEIPT, currencyId 6, amounts 3,000,000 / 4,000,000, epoch-millis issueDate) — accepted immediately (`{"addedId":3}`, `{"addedId":4}`), no extra validation friction.
+
+### Setting-enable evidence chain
+
+- `PUT /ezyerp/api/v1/settings` rejects snake_case keys (`UnrecognizedPropertyException ... 65 known properties` — captured in container logs); the correct form is the full camelCase settings object. `glPostManualAvouchers` is a genuine property of `AdminSaveErpSettingsRequest`.
+- After iterating enum values against validator errors (glSalesRevenueTrigger DELIVERY, glRetailCustomerMode SINGLE_PARTNER, inventoryOnlineOrderWarehouseMode DEFAULT_WAREHOUSE, inventorySalesDeductTrigger DELIVERY, glDebtLimitCheck NONE, attendanceLatenessPolicy RECORD_ONLY, glShippingFeeAccountRole SALES_REVENUE_SERVICE), the save succeeded: runtime DB row `ezy_settings.setting_name = 'ezyerp_gl_post_manual_avouchers', setting_value = 'true'` — runtime-confirmed the setting is persistable.
+- Note: `glSalesRevenueTrigger` had to be supplied as DELIVERY (valid values ORDER_APPROVED/DELIVERY/INVOICE_ISSUED/PAYMENT_COMPLETED — runtime-confirmed enum surface).
+
+### Approve/revoke with setting ON — zero GL effect
+
+With the setting enabled, manual voucher 4 was approved then revoked; voucher 3 had been approved/revoked earlier with the setting unset:
+
+| Checkpoint | ezyerp_gl_documents | ezyerp_gl_entries | accounting_ledger_entries | voucher status |
+|---|---|---|---|---|
+| approve voucher 3 (setting off) | 5 | 6 | 0 | APPROVED |
+| revoke voucher 3 (setting off) | 5 | 6 | 0 | REVOKE_APPROVAL |
+| approve voucher 4 (setting ON) | 5 | 6 | 0 | APPROVED |
+| revoke voucher 4 (setting ON) | 5 | 6 | 0 | REVOKE_APPROVAL |
+
+No new rows in `ezyerp_gl_documents`, `ezyerp_gl_entries`, or `accounting_ledger_entries` at any point (pre-existing counts unchanged). Container logs show only the accounting plugin's own `AdminAAccountBalanceChangeFromAVoucherAppender` processing voucher 4 ("convert avoucher 4 - RECEIPT to account balance change without change" — skipped because `changeAccountBalance` was not set); **no EzyERP appender or GL consumer ever fires**.
+
+### Bytecode corroboration — the setting is write-only plumbing
+
+- `glPostManualAvouchers` appears in exactly 4 classes across the entire artifact: `AdminSettingsController` (view), `AdminApiSettingController` (API), `AdminSaveErpSettingsRequest` (the field), `AdminEzyERPSettingService` (persistence). **No consumer class anywhere** — no appender, no service logic, no scheduler reads it.
+- All `AVoucher` references in ezyerp jars are the GL→voucher direction only: `ErpGlDocument.avoucherId` field, `AdminErpGlVoucherService`, source generators for partner payment/payroll — i.e. GL documents creating accounting vouchers. Zero classes implement the reverse direction (manual avoucher → GL document/entries).
+- No category-mapping classes exist either (the messages.properties guide text "posted to the general ledger by their category mapping" has no implementation in the artifact).
+
+### Classifications
+
+| Claim | Classification |
+|---|---|
+| Manual voucher approval creates/updates EzyERP GL artifacts | runtime-refuted (setting off AND on: zero rows, zero consumer log lines) |
+| Manual voucher revoke-approval reverses EzyERP GL artifacts | runtime-refuted (same) |
+| `ezyerp_gl_post_manual_avouchers` has executable effect | runtime-refuted + artifact-corroborated capability gap: setting persists but has no consumer anywhere in the codebase — it is dead write-only plumbing with UI label and guide text |
+| Manual voucher → accounting ledger entries | insufficient runtime evidence for balance-change path only (changeAccountBalance unset in fixture); not GL-relevant |

@@ -1,0 +1,177 @@
+{
+ "add_detail_rule_2281": {
+  "http": 400,
+  "response": {
+   "required": "invalid"
+  }
+ },
+ "add_detail_rule_2281_success": {
+  "http": 200,
+  "body": {
+   "accountId": 57,
+   "detailType": "PARTNER",
+   "status": "ACTIVE",
+   "required": "NO"
+  },
+  "response": {
+   "id": 63,
+   "accountId": 57,
+   "accountName": "\u0110\u1ea7u t\u01b0 g\u00f3p v\u1ed1n v\u00e0o \u0111\u01a1n v\u1ecb kh\u00e1c",
+   "accountCode": "2281",
+   "detailType": "PARTNER",
+   "required": "NO",
+   "creatorType": "ezy_admins",
+   "creatorId": 1,
+   "status": "ACTIVE",
+   "createdAt": 1796890925000,
+   "updatedAt": 1796890925000
+  }
+ },
+ "preview_1388_detailed_after_rule": {
+  "http": 200,
+  "response": {
+   "totalRows": 1,
+   "errorRows": 0,
+   "skippedRows": 0,
+   "errors": {},
+   "mappings": [
+    {
+     "mappingType": "ACCOUNT",
+     "sourceValue": "1388",
+     "sourceName": "",
+     "targetId": 57,
+     "targetCode": "2281",
+     "targetName": "\u0110\u1ea7u t\u01b0 g\u00f3p v\u1ed1n v\u00e0o \u0111\u01a1n v\u1ecb kh\u00e1c",
+     "matchType": "MAPPED"
+    },
+    {
+     "mappingType": "PARTNER",
+     "sourceValue": "1",
+     "sourceName": "",
+     "targetId": 1,
+     "targetCode": "1",
+     "targetName": "Retail",
+     "matchType": "SUGGESTED"
+    }
+   ],
+   "mappingsTruncated": false
+  }
+ },
+ "import_1388_detailed_after_rule": {
+  "http": 200,
+  "response": {
+   "id": 2,
+   "sourceCode": "GENERIC_EXCEL",
+   "dataType": "OPENING_BALANCE",
+   "mediaId": 0,
+   "fileName": "d.xlsx",
+   "totalRows": 1,
+   "successRows": 1,
+   "errorRows": 0,
+   "errors": "",
+   "creatorType": "ezy_admins",
+   "creatorId": 1,
+   "creatorAdmin": {
+    "adminId": 1,
+    "username": "admin",
+    "displayName": null,
+    "name": "admin"
+   },
+   "status": "COMPLETED",
+   "createdAt": 1796890937000,
+   "updatedAt": 1796890937000
+  }
+ },
+ "doc2_add": {
+  "http": 200,
+  "response": {
+   "id": 2,
+   "branchId": 1,
+   "branchCode": "HO",
+   "branchName": "Sandbox Co",
+   "documentType": "SALES",
+   "documentNo": "BH-2026-002",
+   "uri": "gl-sales-vouchers",
+   "documentDate": 1796860800000,
+   "postingDate": 1796860800000,
+   "description": "Sale with VAT tax row",
+   "partnerType": "PARTNER",
+   "partnerId": 1,
+   "partnerName": "Retail",
+   "partnerAddress": "",
+   "partnerTaxCode": "",
+   "contactName": "",
+   "employeeId": 0,
+   "currencyId": 6,
+   "currencyCode": "VND",
+   "exchangeRate": "1",
+   "totalAmountOc": "100000000",
+   "formattedTotalAmountOc": "100,000,000",
+   "formattedTotalAmountOcIncludeSymbol": "100,000,000\u20ab",
+   "totalAmount": "100000000",
+   "formattedTotalAmount": "100,000,000",
+   "formattedTotalAmountIncludeSymbol": "100,000,000\u20ab",
+   "totalTaxAmountOc": "0",
+   "formattedTotalTaxAmountOc": "0",
+   "totalTaxAmount": "0",
+   "totalDiscountAmountOc": "0",
+   "totalDiscountAmount": "0",
+   "bankAccountId": 0,
+   "bankAccountNumber": "",
+   "bankName": "",
+   "paymentMethod": "CREDIT",
+   "paymentTermId": 0,
+   "dueDate": 0,
+   "attachmentCount": 0,
+   "sourceType": "",
+   "sourceId": 0,
+   "sourceKey": null,
+   "sourceVersion": 0,
+   "linkedDocumentId": 0,
+   "counterpartDocumentId": 0,
+   "linkedDocumentType": "",
+   "linkedDocumentNo": "",
+   "linkedDocumentUri": "",
+   "counterpartDocumentNo": "",
+   "counterpartDocumentUri": "",
+   "counterpartDocumentStatus": "",
+   "counterpartBranchCode": "",
+   "counterpartBranchName": "",
+   "avoucherId": 0,
+   "postedByType": "",
+   "postedById": 0,
+   "postedAt": 0,
+   "creatorType": "ezy_admins",
+   "creatorId": 1,
+   "status": "DRAFT",
+   "createdAt": 1796891001000,
+   "updatedAt": 1796891001000
+  }
+ },
+ "doc2_post": {
+  "http": 200
+ },
+ "doc2_id": 2,
+ "einvoice_doc2_issue": {
+  "http": 200,
+  "id": 3
+ },
+ "einvoice_doc2_manual_issue": {
+  "http": 200
+ },
+ "einvoice_doc2_id": 3,
+ "einvoice_doc2_cancel": {
+  "http": 200
+ },
+ "doc2027_id": 3,
+ "add_cit_2027": {
+  "http": 400,
+  "response": {
+   "periodValue": "notStarted"
+  }
+ },
+ "doc2026big_id": 4,
+ "cit2026_recalculate": {
+  "http": 200
+ }
+}

@@ -1,0 +1,5 @@
+id	document_id	invoice_form	invoice_serial	invoice_no	invoice_date	status
+2	5				NULL	ACTIVE
+--- einvoice row post-cancel:
+id	status	form_symbol	serial	invoice_no	lookup_code	gl_document_id	cancelled_at
+4	CANCELLED	1	C26TDD	0000999	LK999	5	2026-12-10 08:30:12
