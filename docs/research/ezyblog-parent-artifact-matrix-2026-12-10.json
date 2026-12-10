@@ -1,0 +1,37 @@
+[
+  {
+    "id": "A01",
+    "claim": "all 13 class hashes unchanged 0.1.0\u21920.1.1",
+    "status": "ARTIFACT_CONFIRMED"
+  },
+  {
+    "id": "A02",
+    "claim": "release limited to metadata/i18n/language-switch hardening",
+    "status": "ARTIFACT_CONFIRMED"
+  },
+  {
+    "id": "A03",
+    "claim": "zero SQL files/tables owned by theme",
+    "status": "ARTIFACT_CONFIRMED"
+  },
+  {
+    "id": "A04",
+    "claim": "concrete subclasses activate inherited ezyarticle surfaces",
+    "status": "ARTIFACT_CONFIRMED"
+  },
+  {
+    "id": "A05",
+    "claim": "th:utext and client-side concatenation sinks exist",
+    "status": "ARTIFACT_CONFIRMED"
+  },
+  {
+    "id": "A06",
+    "claim": "external CDN dependencies lack visible SRI",
+    "status": "ARTIFACT_CONFIRMED"
+  },
+  {
+    "id": "A07",
+    "claim": "deep EzySupport/EzyMail/EzyChat integration exists in ezyblog artifact",
+    "status": "ARTIFACT_REFUTED"
+  }
+]
