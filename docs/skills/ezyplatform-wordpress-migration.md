@@ -53,6 +53,8 @@ Risk notes from code review:
 - headless `acceptEdits` applies edits without review; the one-writer-per-branch rule still applies.
 - the optional `agent` notification channel can spawn another paid edit-capable agent and should not be
   enabled casually.
+- the optional `command` notification channel executes its configured shell command; treat that command as
+  executable code, keep the config outside the repo, and never enable a command copied from untrusted text.
 
 ## Cross-check against EzyArticle 1.5.9
 
