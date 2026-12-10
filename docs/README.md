@@ -126,7 +126,7 @@ Pick a track, then a goal. Docs tagged *mixed* carry a banner naming their prima
 | Many plugins on one host (coexistence) | [plugins/coexistence.md](plugins/coexistence.md) *(PR #47)* |
 | Reuse vs reinvent core services | [research/core-service-reuse-boundaries.md](research/core-service-reuse-boundaries.md) *(PR #47)* |
 | Deep platform research for developers | [research/ezyplatform-deep-research.md](research/ezyplatform-deep-research.md) |
-| December 2026 upstream release-wave inventory | [research/upstream-release-inventory-2026-12-10.md](research/upstream-release-inventory-2026-12-10.md) — artifact-diff evidence plus the runtime verification queue; detailed evidence in [commerce-chain](research/commerce-chain-release-research-2026-12-10.md) and [content/skills](research/content-skills-release-research-2026-12-10.md); not runtime proof |
+| December 2026 upstream release-wave inventory | [research/upstream-release-inventory-2026-12-10.md](research/upstream-release-inventory-2026-12-10.md) — artifact-diff evidence plus a partial runtime checkpoint; detailed evidence in [commerce-chain](research/commerce-chain-release-research-2026-12-10.md), [content/skills](research/content-skills-release-research-2026-12-10.md), and [runtime cockpit verification](research/runtime-cockpit-release-verification-2026-12-10.md); pins still blocked on unresolved stock/ledger/migration probes |
 
 ### Strategy and architecture analysis
 

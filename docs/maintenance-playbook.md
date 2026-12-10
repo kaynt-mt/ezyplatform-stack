@@ -27,7 +27,7 @@ How to safely maintain a running EzyPlatform system: upgrade plugins/core, verif
 
 **ON by default (41):** the enumerated families are all `*_index`/`keywords` appenders (ecommerce×11, ezyarticle×5, ezyplatform×5, task×5, ezysupport×3, ezygame×2 = 31), `ezylogin_renew_admin_access_token` (1), `accounting_financial_report` + `accounting_quantity_report` + `accounting_account_balance_change_from_voucher` (3), `warehouse_product_quantity_from_operation` (1), `data_record_counts` (1), `ezyarticle_personalized_shared_feed_refill` (1) — **these itemize to 38; the remaining 3 are further index/keyword appenders across the same plugins not individually named here**. The exact 41-row list is reproducible live via `GET /api/v1/settings/data-appenders` filtered to `started:true` — treat that endpoint as the authoritative census, not this enumeration. (The 3 ezypayment subscription appenders show started on the sandbox only because they were manually started during verification — on a fresh install they are OFF.)
 
-> **Version caveat — ecommerce 1.6.1+ (🫙 artifact-only, 2026-12-10):** the `warehouse_product_quantity_from_operation` and `ecommerce_product_quantity_change_from_order` bytecode no longer overrides `defaultStarted()` in 1.6.1/1.6.2, while it explicitly returned true in 1.6.0. Until the release-wave runtime rehearsal finishes, treat the paragraph above as the verified **1.6.0-era** census, not proof of 1.6.1+ defaults. Check `GET /api/v1/settings/data-appenders` after any ecommerce upgrade before relying on native stock decrementing.
+> **Version caveat — ecommerce 1.6.1+ (🫙 artifact-only, 2026-12-10):** the `warehouse_product_quantity_from_operation` and `ecommerce_product_quantity_change_from_order` bytecode no longer overrides `defaultStarted()` in 1.6.1/1.6.2, while it explicitly returned true in 1.6.0. The release-wave cockpit rehearsal did not verify these appenders, so treat the paragraph above as the verified **1.6.0-era** census, not proof of 1.6.1+ defaults. Check `GET /api/v1/settings/data-appenders` after any ecommerce upgrade before relying on native stock decrementing.
 
 **OFF by default — business-critical automation that silently does nothing until started:**
 
@@ -127,6 +127,18 @@ For a marketplace plugin (e.g. ezypayment 0.2.5 → newer):
 | Theme cache desync after switching | stale theme active flags in `.runtime` cache | the installer script handles this; manually: clear cache entries for themes without modules |
 | Plugin routes 404 despite "active" | plugin activated but platform not restarted | activation requires restart — `docker compose restart ezyplatform`, wait for both lanes |
 | Mount-prefix confusion | `/api/v1/x` returns HTML error page but everything looks correct | the API actually lives at `/<plugin>/api/v1/x` — dev-verified across ezypayment, ezyoa, ezymarketing, ezymail, ezycrm, task, meeting; check the deep-dive for the correct prefix |
+
+### December 2026 commerce-chain rehearsal notes (runtime-verified)
+
+The 2026-12-10 isolated cockpit rehearsal upgraded `ecommerce 1.6.2`, `ezypayment 0.2.6`, `accounting 0.3.9`, `ezyerp 0.0.4`, and `ezyarticle 1.5.9` together on core 1.6.3. Operational lessons:
+
+- the first combined install failed transiently with `cli.sh` exit 137 on a swapless host, then a targeted `--only ezyerp` retry succeeded; prefer dependency-ordered staged installs or add swap for large commerce-chain upgrades;
+- configure EzyERP GL bank accounts **before** starting order GL appenders: documents created before the bank account existed stayed `DRAFT` and could not be posted (`bankAccountId required`);
+- configure the separate ecommerce bank, shop bank account, and SePay `bankId` before expecting `/checkout/sepay` to render; otherwise buyers see a generic “Not found”;
+- saving SePay settings invalidates checksums for already-open/pending payment pages; create a fresh payment URL (including the required `message` field) before asking the buyer to retry;
+- accounting 0.3.9's voucher→ledger appender may advance while writing zero ledger rows unless accepted entry types are registered; verify actual rows, not just appender progress.
+
+These are operational facts, not approval for wholesale pin adoption: stock appenders/inventory cutover, migration behavior, real SePay webhooks, ERP approval/contract/e-invoice paths, and GL repair remain open. Full evidence: [runtime-cockpit-release-verification-2026-12-10](research/runtime-cockpit-release-verification-2026-12-10.md).
 
 ---
 

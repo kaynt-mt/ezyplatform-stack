@@ -10,11 +10,13 @@ Payment services, plans, and subscriptions — with **verified automatic bank-tr
 
 ---
 
-## December 2026 release delta — `0.2.6` (🫙 artifact-only, not runtime-verified)
+## December 2026 release delta — `0.2.6` (mixed: 🫙 artifact-only + partial ✅ runtime)
 
 Marketplace latest is now `0.2.6`; the verified deep-dive below remains the `0.2.5` baseline. Bytecode and release notes agree on the intended correctness fix: subscription access checks and `/subscriptions/latest` now consider any activated, unexpired subscription rather than allowing a newer expired/pending row to shadow an older active one. Repository/service methods were added for status-filtered lookups, and a composite index `(creator_user_id,status,id)` exists in fresh-install SQL.
 
 Upgrade caution: the index was appended to the existing `alter_tables_indexes.sql` migration file. Under the corpus migration rule (released files run once by filename), upgraded databases may never receive it. This affects performance, not correctness. Runtime verification still needs multi-row subscription fixtures.
+
+Runtime cockpit evidence on 2026-12-10: the existing SePay manual-transfer path still works after `0.2.6` (create payment URL → buyer bank-transferred declaration → admin PAID approval). Two operational requirements/risks were verified: the checkout page returns a generic “Not found” until the ecommerce bank, shop bank account, and SePay `bankId` are configured; and saving SePay settings invalidates checksums for pending payment pages/URLs until a new payment URL is created. The subscription-selection fix remains artifact-only. See [../research/runtime-cockpit-release-verification-2026-12-10.md](../research/runtime-cockpit-release-verification-2026-12-10.md).
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Track B: evidence, mechanism, gap.** Research cycle of 2026-12-10 against `kaynt-mt/ezyplatform-stack` at `main` (`1cbab50`).
 > Scope: ezyarticle 1.5.8 → 1.5.9, the Skill Library items that are newer than the `skill_library` pins in `upstream.lock.json`, and catalog drift of the free non-plugin deliverables.
-> **Evidence class: artifact-only (🫙) throughout.** No sandbox runtime was started in this cycle, so nothing below is marked ✅ dev-verified. The [runtime checklist](#5-runtime-verification-checklist) lists what still needs a live run.
+> **Evidence class: artifact-only (🫙) throughout.** No sandbox runtime was started in this cycle, so nothing below is marked ✅ dev-verified. The later commerce cockpit rehearsal smoke-checked only EzyArticle PAGE/POST rendering; it did not invoke `fetch_post_by_id` or validate the migration workflow. The [runtime checklist](#5-runtime-verification-checklist) lists what still needs a live run.
 
 ---
 

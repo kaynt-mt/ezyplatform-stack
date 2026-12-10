@@ -3,7 +3,7 @@
 Scope: `ecommerce 1.6.0 → 1.6.2` (1.6.1 inspected as the intermediate), `ezypayment 0.2.5 → 0.2.6`, `accounting 0.3.8 → 0.3.9`, `ezyerp 0.0.3 → 0.0.4`.
 Research date: 2026-12-10. Repository context: `kaynt-mt/ezyplatform-stack` at `main` (`1cbab50`). Nothing was committed and no PR was opened.
 
-**Status: DONE_WITH_CONCERNS.** All findings below are **🫙 artifact-only** (static analysis of the official marketplace ZIPs). **No runtime verification of these new versions was performed.** No sandbox compose project was running on the research VM, and no upgrade was rehearsed. Every behavioral statement is an inference from bytecode, SQL, or resources, and the open questions are listed in §7.
+**Status: DONE_WITH_CONCERNS.** All findings below are **🫙 artifact-only** (static analysis of the official marketplace ZIPs). They were written before the runtime rehearsal. Every behavioral statement is an inference from bytecode, SQL, or resources unless separately confirmed in [runtime-cockpit-release-verification-2026-12-10.md](runtime-cockpit-release-verification-2026-12-10.md); the open questions are listed in §7. The rehearsal validated parts of the order/payment/GL path but did not settle stock, ledger-output, migration-semantics, or recovery questions, so it does not by itself satisfy the pin-adoption recommendation below.
 
 Status markers (same as the corpus): ✅ dev-verified · 🫙 artifact-only · ❓ unknown · ⚠️ risk.
 

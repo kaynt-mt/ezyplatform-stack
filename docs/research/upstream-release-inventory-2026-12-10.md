@@ -47,7 +47,27 @@ All three were listed as free/unlocked in the public API at inventory time. Arti
 
 Tooling drift outside the marketplace catalog: the AgentKit installer script at `https://agentkit.best/install.sh` changed even though the pinned stable CLI remains `3.3.2`. The refreshed installer still pins the same stable version and verifies a signed release chain; after updating `agentkit.installer_sha256`, full sync passed with licensed engineer+marketing kits and produced 181 deduplicated skills. Treat this as a reviewed supply-chain pin refresh, not an AgentKit feature upgrade.
 
-## Highest-impact artifact findings awaiting runtime verification
+## Runtime verification checkpoint — commerce chain (2026-12-10)
+
+The focused isolated cockpit rehearsal is complete; full evidence is in [runtime-cockpit-release-verification-2026-12-10.md](runtime-cockpit-release-verification-2026-12-10.md). It upgraded `ecommerce 1.6.1→1.6.2`, `ezypayment 0.2.5→0.2.6`, `accounting 0.3.8→0.3.9`, `ezyerp 0.0.3→0.0.4`, and `ezyarticle 1.5.8→1.5.9` on core 1.6.3.
+
+Runtime-proven there:
+
+- the existing buyer order → SePay manual-transfer → admin PAID approval path still passes after the upgrade; cart currency validation now returns `currencyId: invalid`/`notFound` as predicted by the artifact diff;
+- EzyERP GL initialization seeds a TT133 chart in the sandbox, and a paid order posts as a GL document with GL entries plus an accounting voucher **when a GL bank account is configured before order processing**;
+- EzyArticle cockpit PAGE/POST rendering is unchanged after `1.5.9`;
+- the route inventory grows substantially: 214 `ezyerp/api/v1/gl-*` lines and 18 `accounting/api/v1/ledger*` lines.
+
+Runtime concerns:
+
+- the first combined upgrade exited 137 in `cli.sh`; a targeted `--only ezyerp` retry succeeded, so install order/host memory remain operational risks;
+- GL documents created before a GL bank account exists stay `DRAFT` with `bank_account_id=0`; posting fails `bankAccountId required`, and no repair path was found;
+- accounting's voucher→ledger appender advances and logs conversion but writes zero `accounting_ledger_entries` rows by default;
+- SePay checkout requires separate ecommerce bank/shop-bank/setup, and saving SePay settings invalidates checksums for pending payment pages.
+
+Still not runtime-proven: stock appender defaults and inventory SPI cutover, subscription-selection behavior, `fetch_post_by_id` summary delivery, migration history/index behavior, destructive invoice-table upgrade impact, real SePay webhooks, ERP approval/contract billing/e-invoice paths, and most WordPress migration mechanics. **Commerce plugin pins therefore remain unchanged.**
+
+## Highest-impact artifact findings
 
 The detailed per-plugin class/resource/SQL/bytecode evidence for the commerce chain is in [commerce-chain-release-research-2026-12-10.md](commerce-chain-release-research-2026-12-10.md). This file is the prioritized cross-release summary.
 
@@ -134,14 +154,16 @@ Artifact/bytecode evidence:
 
 Interpretation (artifact-only): this is a narrow additive integration improvement for event consumers. Runtime verification only needs a post with distinct summary/content fetched through `fetch_post_by_id`.
 
-## Prioritization for the continuing research loop
+## Next research loop after the runtime checkpoint
 
-1. **Commerce/ERP runtime regression (highest):** install/upgrade `ecommerce 1.6.2`, `ezypayment 0.2.6`, `accounting 0.3.9`, and `ezyerp 0.0.4` together in the isolated sandbox; verify migrations, app boot, checkout/order/payment state, ledger/voucher creation, and cockpit rendering.
-2. **Upgrade-safety question:** determine whether upgrading accounting `0.3.8` → `0.3.9` actually executes `alter_drop_invoice_tables.sql`, whether data is migrated first, and whether the old invoice feature was reachable in `0.3.8`.
-3. **Content/event smoke:** verify `fetch_post_by_id` returns the new summary without breaking existing consumers.
-4. **Skill adoption follow-through:** `1699` and `1700` are pinned/vendored with documented overrides, while `1705` is catalog-only pending maintainer policy (OQ-125). Runtime-validate the WordPress migration workflow before treating it as an operating procedure.
-5. **Non-module tooling:** keep `ezyplatform-backup 0.0.5` live pull/PITR rehearsal and `ezyplatform-app 0.0.2` as separate operational tracks; do not block commerce-chain verification on them.
+1. **Commerce stock/order correctness (highest):** verify ecommerce 1.6.1+ stock appender defaults, upgrade-state preservation, order expiry/restock behavior, external inventory SPI handoff, and EzyERP opening-stock cutover before considering ecommerce/ezyerp pin adoption.
+2. **Accounting ledger/data safety:** identify the accepted-entry-type registration mechanism that currently leaves voucher→ledger output empty; test the invoice-table DROP migration and EzyPayment index migration on realistic upgraded data.
+3. **Payment/provider hardening:** test multi-row subscription selection, real SePay webhook confirmation, and operational recovery after settings edits invalidate pending checksums.
+4. **ERP depth:** probe approval definitions, contract billing, e-invoice, GL repair/regeneration for pre-bank-account DRAFT documents, statutory catalog correctness, and duplicate-prevention in the reverse voucher→GL appender.
+5. **Content/event smoke:** verify `fetch_post_by_id` returns the new summary without breaking existing consumers.
+6. **Skill adoption follow-through:** `1699` and `1700` are pinned/vendored with documented overrides, while `1705` is catalog-only pending maintainer policy (OQ-125). Runtime-validate the WordPress migration workflow before treating it as an operating procedure.
+7. **Non-module tooling:** keep `ezyplatform-backup 0.0.5` live pull/PITR rehearsal and `ezyplatform-app 0.0.2` as separate operational tracks; do not block commerce-chain follow-up on them.
 
 ## Evidence caveat
 
-All findings in the per-release section are 🫙 artifact/bytecode verified only. They justify prioritization and test design, not runtime behavior claims. Do not update plugin feature matrices, reuse guidance, or plugin pins as verified until the sandbox evidence lands; where artifact analysis is sufficient for a static fact (class existence, SQL text, dependency metadata), cite it explicitly as artifact evidence. Skill pins are different: they pin exact packages by SHA-256 and were updated only after package-level verification, not because the workflows are runtime-proven.
+Findings in the per-release section remain 🫙 artifact/bytecode evidence unless the runtime checkpoint above explicitly confirms them. The checkpoint validates parts of the order/payment/GL path but does not justify wholesale plugin pin adoption because stock, ledger output, migration semantics, and several recovery paths remain unresolved. Where artifact analysis is sufficient for a static fact (class existence, SQL text, dependency metadata), cite it explicitly as artifact evidence. Skill pins are different: they pin exact packages by SHA-256 and were updated only after package-level verification, not because the workflows are runtime-proven.

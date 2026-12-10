@@ -8,9 +8,9 @@ The platform's **content operating system** — not a blog plugin. Posts with ro
 
 ---
 
-## December 2026 release delta — `1.5.9` (🫙 artifact-only, not runtime-verified)
+## December 2026 release delta — `1.5.9` (mixed: 🫙 artifact-only + rendering smoke ✅)
 
-Marketplace latest is now `1.5.9`; the verified deep-dive below remains the `1.5.8` baseline. The artifact diff is intentionally narrow: `fetch_post_by_id` now includes `summary` in its result/schema, so integrations can read title+summary+content together. No migration file, template, static resource, route-bearing class, or other ezyarticle class changed. This should be schema-neutral and low-risk, but a sandbox upgrade smoke test is still required before pin adoption.
+Marketplace latest is now `1.5.9`; the verified deep-dive below remains the `1.5.8` baseline. The artifact diff is intentionally narrow: `fetch_post_by_id` now includes `summary` in its result/schema, so integrations can read title+summary+content together. No migration file, template, static resource, route-bearing class, or other ezyarticle class changed. This should be schema-neutral and low-risk. The 2026-12-10 cockpit rehearsal verified existing PAGE/POST rendering still passes after upgrading to `1.5.9`, but it did not invoke `fetch_post_by_id`, so the new `summary` delivery and socket reachability remain unverified. See [../research/runtime-cockpit-release-verification-2026-12-10.md](../research/runtime-cockpit-release-verification-2026-12-10.md).
 
 ---
 

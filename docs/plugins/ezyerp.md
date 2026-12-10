@@ -11,7 +11,7 @@ A **broad Vietnamese ERP suite** in current Marketplace version `0.0.3`: contrac
 
 ---
 
-## 0.0.4 update — general ledger + inventory costing (🫙 artifact-only, 2026-12-10)
+## 0.0.4 update — general ledger + inventory costing (mixed artifact/runtime evidence, 2026-12-10)
 
 Marketplace latest is now `0.0.4`; the verified live deep-dive below remains the `0.0.3` baseline. `0.0.4` is a major accounting release, not a patch:
 
@@ -21,7 +21,9 @@ Marketplace latest is now `0.0.4`; the verified live deep-dive below remains the
 - implements ecommerce's new external-inventory SPI only after opening stock is imported, so stock authority can switch from ecommerce-native counters to EzyERP at cutover;
 - posts GL cash/bank documents into accounting vouchers and has a reverse manual-voucher-to-GL appender; duplicate prevention is unresolved.
 
-Upgrade guidance until runtime verification completes: do not install `0.0.4` piecemeal. Rehearse `ecommerce ≥1.6.1 + accounting 0.3.9 + ezyerp 0.0.4` together in the isolated sandbox, after backing up accounting invoice tables. See [../research/upstream-release-inventory-2026-12-10.md](../research/upstream-release-inventory-2026-12-10.md).
+Runtime cockpit evidence on 2026-12-10: a TT133 GL initialization succeeded in the sandbox, and a paid ecommerce order became a POSTED GL bank receipt with two GL entries plus an approved accounting voucher **when a GL bank account existed before order processing**. Operational hazards are significant: the first combined upgrade exited 137 before a targeted retry succeeded; documents created before the GL bank account exists stay DRAFT with no repair path found; inventory SPI/stock cutover, approval definitions, contract billing, e-invoice, statutory correctness, and reverse voucher→GL double-count prevention remain unverified.
+
+Upgrade guidance: do not install `0.0.4` piecemeal. Rehearse `ecommerce ≥1.6.1 + accounting 0.3.9 + ezyerp 0.0.4` together in the isolated sandbox, after backing up accounting invoice tables, configure GL bank accounts before starting order GL appenders, and consider staged `--only` installs on low-memory/swapless hosts. See [../research/upstream-release-inventory-2026-12-10.md](../research/upstream-release-inventory-2026-12-10.md) and [../research/runtime-cockpit-release-verification-2026-12-10.md](../research/runtime-cockpit-release-verification-2026-12-10.md).
 
 ---
 
