@@ -39,7 +39,7 @@ Arithmetic check: of the 38 installable entries, 16 are unchanged on 1.6.1 and 2
 | accounting | 0.3.8 | A, W | Passed (1.5.9; unchanged on 1.6.1) | Admin `/accounting/overview` and `/accounting/accounts` → 200. No entries posted or vouchers exported. |
 | consulting | 0.1.7 | A, W, T | Passed (1.5.9; ZIP inspected on 1.6.1) | Admin `/consulting/customers` → user list; Web `/api/v1/documents` → 200; the Consulting theme rendered `/services` and `/documents`. |
 | data-backup | 0.0.9 | A | Passed (1.5.9; unchanged on 1.6.1) | Admin `/data-backup/backup-clients` → 200. Automatic backup failed because the app container lacked the MySQL/MariaDB CLI; restore was not tested. |
-| ecommerce | 1.5.9 | A, W, S | Passed; activated cleanly on 1.6.1 | Admin `/ecommerce/orders` and `/ecommerce/products` → 200 (1.5.9 checks). Freestyle does not provide the Web `/products` page. No real order or payment placed. |
+| ecommerce | 1.6.0 | A, W, S | Passed; activated cleanly on 1.6.1; **re-verified 2026-12-10** | Admin `/ecommerce/orders` and `/ecommerce/products` → 200 (re-probed 2026-12-10 on the 1.6.1 sandbox), 98 `ecommerce_*` tables present, 141 migration scripts recorded in `ezy_run_script_histories`, zero ecommerce errors in `admin-server.log` (only the known unrelated `data-backup` WARN). Freestyle does not provide the Web `/products` page. No real order or payment placed. |
 | ezyaccount | 0.2.4 | A, W | Passed; activated cleanly on 1.6.1 | Admin `/ezyaccount/settings` → 200; unauthenticated Web `/ezyaccount/api/v1/account` → 401 (1.5.9 checks). |
 | ezyai | 0.2.0 | A, W, S | Passed (1.5.9; ZIP inspected on 1.6.1) | Admin `/ezyai/ai-chat-services` and Web `/ezyai/skill-library` → 200. No AI provider called. |
 | ezyarticle | 1.5.8 | A, W, S | **Runtime-verified on 1.6.1** | On the isolated 1.6.1 sandbox, a post created through `POST /ezyarticle/api/v1/posts/add` was published and rendered on Web over HTTP 200, including `/posts/qa-smoke-ezyblog-post` under the `ezyblog` theme, with zero Thymeleaf 3.1.7 errors. Bundled in the core stack. |
@@ -104,6 +104,27 @@ Each entry below returned HTTP 403 for the unauthenticated ZIP request targeting
 | tournament | 0.0.8 | A, W, T | Not installed (403) |
 | viettel-post-sandbox | 0.0.6 | A, W | Not installed (403) |
 | zalo-sandbox | 0.1.2 | A, W | Not installed (403) |
+
+## Pin drift — the recurring issue-48 failure mode
+
+The installer can only download the marketplace **latest** release, so the moment the marketplace publishes a newer version of a pinned plugin, `scripts/plugin-versions.tsv` is no longer installable: `check_release` fails with `marketplace release changed`. This first bit on 2026-11-30 (ecommerce 1.5.9 → 1.6.0, tracked in [#48](https://github.com/kaynt-mt/ezyplatform-stack/issues/48)), and the same drift recurs because the marketplace keeps moving.
+
+**2026-12-10 re-scan** (`scripts/scan-pin-drift.py`, HEAD-only probes against `platformVersion=1.6.3`; read-only, nothing installed): of the 39 manifest entries, **4 pins drifted behind the marketplace latest** —
+
+| Plugin | Pin | Marketplace latest |
+|---|---|---|
+| ezyarticle | 1.5.8 | **1.5.9** |
+| ecommerce | 1.6.0 | **1.6.2** |
+| ezypayment | 0.2.5 | **0.2.6** |
+| accounting | 0.3.8 | **0.3.9** |
+
+The remaining 35 entries serve the pinned version as latest; `semi-theme` is blocked. These four form the commerce core dependency chain (`ezyarticle` is a root node; `ezypayment`/`accounting` depend on `ecommerce`), so they should be re-tested and bumped **together** — bumping only some of them leaves the others uninstallable. None of the newer ZIPs have been tested yet; the pinned versions remain the tested ones. Run `python3 scripts/scan-pin-drift.py` to re-check drift at any time; the improved `check_release` error message now prints this same how-to-proceed guidance when a pin drifts.
+
+**How to proceed when a pin drifts** (the procedure the improved error message prints):
+
+1. Re-test the newer ZIP per this report on the sandbox.
+2. If it passes, bump the pin in `scripts/plugin-versions.tsv` and update the version notes in `docs/plugins/<name>.md` and `docs/plugins/README.md`.
+3. If it fails, keep the pin and record the regression in the deep-dive and [open-questions.md](../open-questions.md).
 
 ## Dependency order notes
 

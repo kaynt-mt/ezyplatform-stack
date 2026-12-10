@@ -215,7 +215,16 @@ def check_release(name, version):
     with urlopen(Request(url, method="HEAD"), timeout=30) as response:
         filename = response.headers.get_filename()
         if response.headers.get_content_type() != "application/zip" or filename != f"{name}-{version}.zip":
-            raise ValueError(f"{name}: marketplace release changed; expected {name}-{version}.zip, got {filename!r}")
+            raise ValueError(
+                f"{name}: marketplace release changed; expected {name}-{version}.zip, got {filename!r}\n"
+                f"The marketplace only serves the latest release and it has moved ahead of the pinned version.\n"
+                f"How to proceed:\n"
+                f"  1. Re-test {filename or 'the newer release'} per docs/plugins/test-report.md on the sandbox.\n"
+                f"  2. If it passes, bump the pin in scripts/plugin-versions.tsv to the new version and update the\n"
+                f"     version notes in docs/plugins/{name}.md and docs/plugins/README.md.\n"
+                f"  3. If it fails, keep the pin and report the regression in the deep-dive and open-questions.\n"
+                f"See https://github.com/kaynt-mt/ezyplatform-stack/issues/48 for the original occurrence."
+            )
 
 
 def install_from_admin(opener, admin, name, release):
