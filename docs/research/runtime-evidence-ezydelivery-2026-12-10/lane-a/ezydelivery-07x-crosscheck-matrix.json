@@ -1,0 +1,187 @@
+{
+ "title": "ezydelivery 0.7.8→0.7.9 cross-check matrix",
+ "date": "2026-12-10",
+ "artifact_sha256": {
+  "0.7.8": "053dac26a097619fe048c1fa6d230cae6a72435ee8dea48734eda38be1cdd1b0",
+  "0.7.9": "a7ee3b95ef548c76875a5abd6c18ef58407f3a57342c9861018c6fd37dcc3c2a"
+ },
+ "verdict_counts": {
+  "CONFIRM": 12,
+  "INSUFFICIENT": 6
+ },
+ "rows": [
+  {
+   "id": "D1",
+   "claim": "0.7.9 delta is small: maxDays prefix-search cutoff + ClockProxy, SQL identical",
+   "evidence": "changed classes exactly 11 non-META (3 sdk/7 admin/1 web); all 13 SQL scripts byte-identical; new constant SETTING_KEY_MAX_DAYS_TO_SEARCH_DELIVERY_ORDER_CODE_BY_PREFIX; cutoff nowDateTime().minusDays(maxDays) + createdAt.isBefore(cutoff) rejection in getDeliveryOrderByOrderCodeOrPrefix",
+   "citation": "byte diff; EzyDeliveryDeliveryOrderService both versions",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "D2",
+   "claim": "0.7.8→0.7.9 migration truly empty",
+   "evidence": "zero SQL content changes; no new scripts",
+   "citation": "cmp all 13 scripts",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "D3",
+   "claim": "prefix lookup stale-collision semantics",
+   "evidence": "0.7.8: no time bound — newest prefix match returned forever; 0.7.9: bounded by maxDays setting",
+   "citation": "service bytecode both versions",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "0.7.8 unbounded staleness confirmed; 0.7.9 fix is real but see D4"
+  },
+  {
+   "id": "D4",
+   "claim": "default value of maxDays setting",
+   "evidence": "getter uses SettingService.getIntValue(key) single-arg, no fallback visible",
+   "citation": "EzyDeliverySettingService.getMaxDaysToSearchDeliveryOrderCodeByPrefix",
+   "classification": "artifact-inferred",
+   "verdict": "INSUFFICIENT",
+   "confidence": "medium",
+   "corrected_wording": "if unset key returns 0, cutoff=now rejects all prefix matches — silent feature disablement on upgrade until configured; depends on core semantics"
+  },
+  {
+   "id": "D5",
+   "claim": "customer web API absence",
+   "evidence": "all 6 customer API controller classes are plain public class — zero @Controller annotation in constant pool, no IRequestController; method annotations never take effect; only live surface is callback controller extending ecommerce WebDeliveryCallbackController",
+   "citation": "javap class declarations + constant pools",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "REFINE: dead unwired code rather than absent code — classes fully implemented but never mounted"
+  },
+  {
+   "id": "D6",
+   "claim": "GHTK callback verification",
+   "evidence": "hash param String.equals vs configured client key; no HMAC/nonce/timestamp; partner_id correlation; missing key throws IllegalStateException",
+   "citation": "GhtkDeliveryService.verifyDeliveryCallbackParameters",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "static bearer-equivalent; key holder can forge arbitrary order mutations; replay trivial"
+  },
+  {
+   "id": "D7",
+   "claim": "ViettelPost callback verification",
+   "evidence": "Token compared vs client key — same static bearer pattern",
+   "citation": "ViettelPostDeliveryService.verifyDeliveryCallbackParameters",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "D8",
+   "claim": "SPX callback verification",
+   "evidence": "check-sign HmacSHA256 + app-id/timestamp/random-num + secret key",
+   "citation": "SpxDeliveryService",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "strongest carrier — real keyed signature; canonicalization/replay-window detail untraced"
+  },
+  {
+   "id": "D9",
+   "claim": "247Express callback verification",
+   "evidence": "2 client-key/equals hits in verify path",
+   "citation": "Express247DeliveryService",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "REFINE: initial scan suggesting no verification was wrong — static bearer comparison present, no HMAC"
+  },
+  {
+   "id": "D10",
+   "claim": "webhook idempotency/duplicate-callback effects",
+   "evidence": "not traced within budget",
+   "citation": "-",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "D11",
+   "claim": "schema: destructive DDL/constraints",
+   "evidence": "zero DROP TABLE; zero FK; exactly one UNIQUE in scripts.sql; cross-plugin ALTER TABLE ezy_users ADD INDEX",
+   "citation": "scripts.sql + alter scripts",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "ezydelivery mutates the CORE user table — schema-ownership boundary violation"
+  },
+  {
+   "id": "D12",
+   "claim": "shipping request state machine",
+   "evidence": "statuses exactly CREATED/PROCESSED",
+   "citation": "UserShippingRequestStatus",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "two-state machine — no failure/rejection vocabulary"
+  },
+  {
+   "id": "D13",
+   "claim": "money integration: direct accounting ledger writes",
+   "evidence": "appenders construct accounting.entity.ALedgerEntry rows directly: setAmount/setCurrencyId/setEntryType/setFromSourceType/setToEntityType per product-package weight",
+   "citation": "AdminExpenseALedgerEntryFromDeliveryOrderAppender",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "shipping-expense ledger pipeline is real and direct into accounting tables; no idempotency constraint consistent with accounting lane"
+  },
+  {
+   "id": "D14",
+   "claim": "automation appenders default-off",
+   "evidence": "9 appenders enumerated; none overrides defaultStarted — all inherit core FALSE",
+   "citation": "appender bytecode scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "fresh installs: no commission/ledger/debt/keyword-indexing/status-propagation/ViettelPost-sync — keyword indexing off means prefix lookup NEVER matches until enabled"
+  },
+  {
+   "id": "D15",
+   "claim": "allocation defects runtime-verified 2026-12-07",
+   "evidence": "artifact evidence consistent — no contradiction; duplicate-allocation guards not re-traced",
+   "citation": "appender partial analysis",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-",
+   "corrected_wording": "no contradiction, no independent confirmation within budget"
+  },
+  {
+   "id": "D16",
+   "claim": "vehicle/fleet state machines, hard deletes, actor attribution",
+   "evidence": "entities enumerated (ShopVehicle+History+ProductPackage+statuses); details untraced",
+   "citation": "-",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "D17",
+   "claim": "rounding/currency conversion of shipping amounts",
+   "evidence": "untraced within budget",
+   "citation": "-",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "D18",
+   "claim": "QR/template trust surface",
+   "evidence": "zxing 3.5.3 bundled server-side both modules; boundary untraced",
+   "citation": "lib inventory",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  }
+ ]
+}

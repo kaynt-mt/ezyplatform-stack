@@ -1,0 +1,27 @@
+{
+ "dup_add": [
+  500,
+  "{'error': 'java.lang.IllegalArgumentException'}",
+  {
+   "quantity": 1,
+   "weightInKg": 1.5,
+   "deliveryOrderCode": "TESTCODE001",
+   "productName": "probe widget"
+  }
+ ],
+ "rows_after_dup": "1\tOC6\tDELIVERED\t6\n2\tTESTCODE001\tDECLARED_AT_INPUT_WAREHOUSE\t10",
+ "order9": "ERROR 1054 (42S22) at line 1: Unknown column 'customer_user_id' in 'field list'",
+ "allocate_nonexist": [
+  404,
+  "{'error': '404'}",
+  {
+   "customerId": 99999
+  }
+ ],
+ "allocate_empty": [
+  404,
+  "{'error': '404'}",
+  {}
+ ],
+ "rows_final": "1\tOC6\tDELIVERED\t6\n2\tTESTCODE001\tDECLARED_AT_INPUT_WAREHOUSE\t10"
+}
