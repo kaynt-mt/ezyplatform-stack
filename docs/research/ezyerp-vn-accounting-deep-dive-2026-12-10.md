@@ -34,6 +34,8 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Critical | **No TT99 opening-balance conversion/migration workflow or statutory reconciliation evidence was found** | Definite capability gap | Existing TT200/TT133 ledgers cannot be evidenced as correctly converted under TT99 Article 29; opening balances can silently misstate the first TT99 year |
 | Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Definite deviation | 2026 payroll can over-withhold payments from 2m to below 5m unless corrected |
 | High | **Compulsory-insurance salary floor is not enforced** | Definite deviation | Employer-decided salary regimes can calculate BHXH/BHYT on a base below the statutory reference-level floor |
+| High | **Dependent deduction evidence is manual-only and duplicate claims across employees are not prevented** | Definite capability gap | Both parents or multiple taxpayers can claim the same dependent undetected; registration dossier/deadline/statutory relationship conditions are not evidenced |
+| High | **Short-term 10% withholding is tested on monthly aggregate payroll rather than each payment instance** | Definite deviation | Multiple sub-5m payments in one month can be over-withheld; per-instance legal treatment cannot be reproduced from the payroll calculation |
 | High | **Payroll insurance eligibility is driven by configurable labor-type labels, not actual contract duration/status or participation state** | Definite capability gap | Contracts legally subject to insurance can be skipped; non-subject arrangements can be charged, depending on configuration |
 | High | **The 14-day unpaid rule is hard-applied to every insurance type without statutory exceptions/options** | Definite capability gap; partly correct only for unemployment insurance | Social-insurance agreement and first-month sickness cases cannot be represented correctly |
 | High | **No production e-invoice or government e-filing connector ships in the free artifact** | Artifact fact | EzyERP is an integration framework plus manual/sandbox providers, not turnkey statutory submission |
@@ -235,6 +237,8 @@ Artifact scan found `isBranchDeclaration=true` on VAT forms, but no implementati
 
 ## 4. PIT/payroll comparison
 
+A parent-corrected lane report with claim-level evidence is in [ezyerp-payroll-pit-insurance-statutory-deep-dive-2026-12-10.md](ezyerp-payroll-pit-insurance-statutory-deep-dive-2026-12-10.md). Parent review caught and corrected one major lane error: statutory payroll reference data **is** seeded at startup, contrary to the lane's initial central assertion; the corrected copy records the seeding evidence and keeps only claims consistent with parent spot-checks.
+
 ### 4.1 Confirmed exact matches
 
 The artifact seeds the 2026 progressive monthly table exactly as Luật Thuế TNCN 109/2025/QH15 Article 9:
@@ -261,7 +265,7 @@ Artifact seeds only:
 - `FLAT_RATE_SHORT_TERM_THRESHOLD = 2,000,000₫`
 - effective from `2009-01-01`, with no 2026 replacement row.
 
-Nghị định 253/2026 Article 50 requires withholding at 10% when each payment to a resident without a labor contract or with a labor contract under 3 months is **5,000,000₫/lần or more**; below 5m withholding applies only when requested by the individual. The artifact's `>=` operator direction is correct, but the seeded threshold is wrong for 2026. This is a definite legal-parameter deviation.
+Nghị định 253/2026 Article 50 requires withholding at 10% when each payment to a resident without a labor contract or with a labor contract under 3 months is **5,000,000₫/lần or more**; below 5m withholding applies when requested by the individual. The artifact's `>=` operator direction is correct, but the seeded threshold is wrong for 2026. More importantly, bytecode compares the threshold against the employee's aggregated monthly taxable income rather than each payment instance. A worker paid twice in a month at 3m per payment (6m total) is below the statutory 5m/lần trigger for each payment, yet artifact payroll can withhold because the monthly aggregate exceeds the threshold. This is both a definite legal-parameter deviation and a definite computation-unit deviation. The artifact also has no flag/evidence for an individual's voluntary request to withhold below 5m.
 
 ### 4.3 Structural payroll-tax gaps
 
@@ -271,7 +275,7 @@ Nghị định 253 also requires net-of-tax income conversion to gross taxable i
 
 The law's 10% withholding rule depends on actual contract presence/duration. EzyERP defaults `OFFICIAL` to progressive and every other labor type (`PROBATION`, `SEASONAL`, `COLLABORATOR`, `INTERN`) to flat-short-term, configurable through settings. The calculator receives only residency/labor-type-derived calculator selection; it does not inspect actual labor-contract duration. This is a compliance-dangerous simplification even though settings can be edited.
 
-The same rule is denominated **per payment** (`/lần`). Artifact payroll calculates on aggregated period taxable income, not a collection of individual payment events. If an entity pays a short-term worker multiple times in a period, or splits one compensation into several payments, the artifact cannot faithfully decide the statutory per-payment threshold from payroll totals alone. This is a structural capability gap in addition to the wrong seeded threshold.
+Because the legal trigger is denominated **per payment** (`/lần`) while artifact payroll sees only period aggregates, this is not merely a configuration concern: even after correcting the seeded 2m threshold to 5m, multi-payment months cannot be calculated faithfully without external per-payment review.
 
 Artifact residency is binary `RESIDENT`/`NON_RESIDENT`. It has no visible representation of a foreign individual becoming resident part-way through a year or leaving before year-end. Nghị định 253 Article 48 has special personal-deduction month rules for those cases; treat them as unsupported edge cases rather than assumed correct.
 
