@@ -295,6 +295,21 @@ Before using ezydelivery for real freight or customer debt:
 7. **Restrict shipping-request conversion and weight-correction permissions until runtime-verified.** Artifact evidence indicates bogus delivery-method fallback can mark items DELIVERED, zero weight is accepted, and multi-delete cleanup can be incomplete.
 8. **Back up before migration.** Ezydelivery rebuilds primary keys on three tables and adds an index to core `ezy_users`; there are no down migrations.
 
+## 8.4 EzyCRM 0.6.3 operational emergency checks (2026-12-10)
+
+Before using ezycrm for real customer data, subscriber intake or event operations:
+
+1. **Treat `ezycrm_customer_histories` as credential-bearing.** Runtime/artifact evidence confirms password hashes and activation keys are copied into customer-history rows even though the curated admin history response omits them. Restrict SQL, backup, replica and export access accordingly; do not treat CRM history as ordinary analytics data.
+2. **Never use customer PUT as a patch API.** Runtime confirmed `{}` returns 204 while null-wiping fields. Writers must send complete desired customer state or use a controlled intermediate projection.
+3. **Validate pipeline vocabularies externally.** `type`, `customerStatus`, `leadStage` and `lifecycleStage` accept arbitrary strings; enforce allowed values in upstream forms/integrations until plugin validation exists.
+4. **Do not enable appenders wholesale.** All 10 concrete operational appenders are off by default for a reason: subscriber assignment can mass-mark non-deleted users as subscribers, keyword indexing replicates PII, and order-event processing full-backfills historical order data. Enable only after a written per-appender rollout decision.
+5. **Treat subscriber intake as identity/role creation, not consent proof.** The endpoint accepts only email and creates archived users plus subscriber roles. Store independent consent evidence if the business needs it.
+6. **Rehearse migrations before upgrade.** Some scripts drop columns/indexes and the customer-data value-size script was edited in place across versions; fresh and upgraded installs can diverge. Backup and compare schema/data on a copy.
+7. **Do not rely on web event/check-in flows.** Web event/participant/check-in controllers are artifact-dead on stock installs. Rehearse admin event creation separately because runtime observed a persistence `ConstraintViolation` for a minimally valid event payload.
+8. **Audit keyword indexes and exports as personal data.** Customer indexing can copy phone/email/tax/company/invoice fields into search indexes; retention/deletion must include derived indexes, not only CRM tables.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

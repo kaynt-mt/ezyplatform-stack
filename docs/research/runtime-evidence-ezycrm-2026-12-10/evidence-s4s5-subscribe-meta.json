@@ -1,0 +1,43 @@
+{
+ "s4_empty": [
+  400,
+  "{'email': 'required'}",
+  {}
+ ],
+ "s4_junk": [
+  400,
+  "{'email': 'invalid'}",
+  {
+   "email": "notanemail"
+  }
+ ],
+ "s4_valid": [
+  204,
+  "None",
+  {
+   "email": "sub9@example.com"
+  }
+ ],
+ "s4_dup": [
+  204,
+  "None",
+  {
+   "email": "sub9@example.com"
+  }
+ ],
+ "s4_tables": "ezymail_unsubscribed_emails\nezypayment_payment_subscription_histories\nezypayment_payment_subscriptions",
+ "s4_note": "gate re-disabled after probes",
+ "s5_inc_anon_exact": [
+  500,
+  "None",
+  {
+   "value": 1
+  }
+ ],
+ "s4_ezymail_unsub": "",
+ "s4_data_check": "",
+ "s4_user_rows": "6\t2932bf3ece06895f59e913795dadf0b8\tsub9@example.com\tARCHIVED\tp3wbrbchymqoyoi6",
+ "s4_role_rows": "ERROR 1146 (42S02) at line 1: Table 'ezyplatform.ezy_roles' doesn't exist",
+ "s4_user_count": "1",
+ "s4_roles_ezy_user_roles": "2\t3\t6\t2026-12-10 14:38:58"
+}

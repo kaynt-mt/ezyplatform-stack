@@ -1,0 +1,26 @@
+{
+ "s1_before": "5\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tprobe-note-1",
+ "s1_upd_exact_keys": [
+  204,
+  "None",
+  {
+   "type": "BOGUS_TYPE",
+   "leadStage": "BOGUS_LEAD",
+   "lifecycleStage": "BOGUS_LIFE",
+   "customerStatus": "BOGUS_STATUS",
+   "taxCode": "TAX2",
+   "companyName": "ACME2",
+   "notes": "s1probe"
+  }
+ ],
+ "s1_after_main": "5\tBOGUS_TYPE\tBOGUS_STATUS\tBOGUS_LEAD\tBOGUS_LIFE\tTAX2\tACME2\ts1probe",
+ "s1_hist": "6\tSAVE_CUSTOMER\tBOGUS_TYPE\tBOGUS_STATUS\tBOGUS_LEAD\tBOGUS_LIFE\tTAX2\tACME2\t1\t0\n5\tSAVE_CUSTOMER\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\t1\t0",
+ "s3_pre_wipe": "WIPE-TEST\tWIPE99",
+ "s3_empty_put": [
+  204,
+  "None",
+  {}
+ ],
+ "s3_post_wipe": "NULL\tNULL",
+ "s7_c01": "8\tSAVE_CUSTOMER\t5\t60\tNULL\t1\t0\n7\tSAVE_CUSTOMER\t5\t60\tNULL\t1\t0\n6\tSAVE_CUSTOMER\t5\t60\tNULL\t1\t0"
+}

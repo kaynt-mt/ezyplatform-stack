@@ -1,0 +1,53 @@
+{
+ "meta": {
+  "type": "correction-delta",
+  "plugin": "ezycrm",
+  "version": "0.6.3",
+  "date": "2026-12-10",
+  "note": "corrects C03/C05/C08/C09 wording per parent supplement; exact keys used; exact payloads in evidence"
+ },
+ "corrections": [
+  {
+   "id": "C03-CORRECTED",
+   "verdict": "RUNTIME-CONFIRMED (upgraded severity)",
+   "severity": "high",
+   "detail": "With exact keys type/leadStage/lifecycleStage/customerStatus: ALL bogus values (BOGUS_TYPE/BOGUS_LEAD/BOGUS_LIFE/BOGUS_STATUS) returned 204 and persisted verbatim into BOTH the main ezycrm_customers row AND the history snapshot. No vocabulary validation exists at all. Earlier partial-persistence reading was an artifact of wrong JSON keys being silently ignored (ignoreUnknown=true), exactly as parent diagnosed. Payload: {\"type\":\"BOGUS_TYPE\",\"leadStage\":\"BOGUS_LEAD\",\"lifecycleStage\":\"BOGUS_LIFE\",\"customerStatus\":\"BOGUS_STATUS\",\"taxCode\":\"TAX2\",\"companyName\":\"ACME2\",\"notes\":\"s1probe\"} \u2014 SQL after: customer_type=BOGUS_TYPE,customer_status=BOGUS_STATUS,lead_stage=BOGUS_LEAD,lifecycle_stage=BOGUS_LIFE."
+  },
+  {
+   "id": "C02-CONFIRMED-EXACT",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "high",
+   "detail": "Wipe evidence with exact columns: wrote notes=WIPE-TEST,tax_code=WIPE99 (verified present), then PUT {} \u2192 204, SQL after: notes=NULL,tax_code=NULL. Full-overwrite destructive semantics confirmed beyond doubt."
+  },
+  {
+   "id": "C05-CORRECTED",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "medium",
+   "detail": "With ezycrm_allow_customer_subscribe=true: empty \u2192 400 email required, junk \u2192 400 invalid (positive validation), valid \u2192 204, duplicate \u2192 204 idempotent (no error, still 1 user row). Subscriber creation materializes a USER row: random uuid username, random display name, status ARCHIVED, plus ezy_user_roles row (role_id 3). No subscriber table exists \u2014 subscribers are role-tagged archived users. Gate re-disabled after probes. Note: subscriber users are created in ARCHIVED status."
+  },
+  {
+   "id": "C06-CORRECTED",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "low",
+   "detail": "Exact route POST /api/v1/ezycrm/customer/meta/{key}/increase anonymous \u2192 bare 500 (not 401/403). Error boundary defect confirmed on exact route; earlier 404 was PUT-vs-POST method shape."
+  },
+  {
+   "id": "C08-PARTIAL",
+   "verdict": "INCONCLUSIVE",
+   "severity": "unknown",
+   "detail": "Events require title/code/status/4 dates (epoch millis format \u2014 ISO and datetime strings rejected 400)/originalPrice. With valid-shape epoch payload validation passed but persistence 500 ConstraintViolation (unresolved missing fields, no partial write). Bogus eventType/groupType acceptance could NOT be exercised because no valid baseline event/group was achievable in budget. Positive: strict required-field validation; negative: empty body \u2192 bare 500 NPE stands."
+  },
+  {
+   "id": "C09-CORRECTED",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "medium",
+   "detail": "Appender count corrected per parent: 10 operational concrete appenders (9 direct + 1 indirect order-history), AdminAbstractCustomerHistoryAppender abstract. All off by default (no settings keys post-install)."
+  },
+  {
+   "id": "C01-EVIDENCE-ADDED",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "critical",
+   "detail": "Decisive rows captured (values redacted): ids 6-8 SAVE_CUSTOMER user_id 5 LENGTH(password)=60 every row, activation_key NULL for user 5 (user 3 earlier rows had len 64). Actor columns captured: by_admin_id=1 for admin saves."
+  }
+ ]
+}
