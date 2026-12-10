@@ -154,9 +154,9 @@ Because investing/financing lines are common to direct and indirect presentation
 
 B03 is encouraged rather than mandatory for going-concern TT133 small/medium enterprises, but if it is prepared it must not use the artifact output as statutory TT133 output. This is separate from the even worse formula-level disposal defect above.
 
-### 2.7 Prefix-expression concern
+### 2.7 Prefix-expression mechanics — intentional but close-process-sensitive
 
-Both TT99 and TT133 balance-sheet templates use broad prefix expressions, including retained-earnings expressions over `421` plus prefixes `5`–`9`. Because expression evaluation uses prefix matching, unclosed revenue/expense/income-tax balances may fold into retained earnings. This might be intentional pre-close presentation, but it is unsafe if misunderstood. Runtime before/after-close comparison remains required.
+Bytecode comparison now confirms that report account matching is literal `startsWith` prefix matching. Both TT99 and TT133 balance-sheet templates use retained-earnings expressions over `421` plus prefixes `5`–`9`. This appears intentional: before final closing, credit-heavy revenue/gain groups and debit-heavy expense/loss groups net into current-period result inside retained earnings; after a complete close those accounts should be zero and only `421` remains. That is not itself a statutory deviation. The risk is operational: because the artifact closing process is non-atomic and report generation does not prove a completed close, a report generated during a partial/failed close can double count or omit profit effects through account `911` and residual income/expense balances. Runtime before/after-close comparison remains required, but the prefix behavior itself is now evidence-backed rather than speculative.
 
 ## 3. VAT comparison
 
