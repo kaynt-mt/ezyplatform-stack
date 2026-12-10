@@ -18,6 +18,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **TT99/TT133 B09 is only a quantitative fragment, not the full mandatory narrative financial-statement note** | Definite completeness gap | Even a numerically correct generated B09 is incomplete without separate preparation/review of mandatory business, regime-compliance and accounting-policy disclosures |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| High | **Both TT99/TT133 B02 line 23 loan-interest formulas are underinclusive** | Definite deviation | Interest expense posted directly against cash/bank/loan accounts rather than accrued through 335 is omitted, so generated income statements can materially understate `Chi phí lãi vay` |
 | High | **TT133 lacks F01-DNN for tax submission and conditional small-enterprise report variants** | Definite completeness gap | A TT133 small/medium enterprise cannot produce the complete tax-authority report set from the artifact alone; non-going-concern and micro-enterprise cases need external/manual forms |
 | High | **No quarterly provisional-CIT calculation, four-quarter 80% tracker, or branch/dependent-unit allocation workflow was found** | Definite capability gap | Operators must calculate and monitor quarterly CIT exposure manually; the ERP cannot warn before late-payment interest accrues |
 | High | **No Nghị định 174 reduced-VAT Mẫu 01 appendix generation was found** | Definite capability gap when 8%/reduced-rate items exist | A business selling reduced-rate goods/services in 2025–2026 cannot evidence the required Mẫu 01 appendix from the artifact's VAT workflow and must prepare it externally |
@@ -132,7 +133,13 @@ Official TT133 Article 71 distinguishes the annual report package more precisely
 
 The artifact TT133 regime declares only `B01`, `B02`, `B03_DIRECT`, `B03_INDIRECT`, and `B09`. No `F01-DNN`, `B01-DNNKLT`, `B09-DNNKLT`, `B01-DNSN`, `B02-DNSN`, or `B09-DNSN` report template was found. Therefore the positive B01/B02 inventory alignment above does **not** mean a complete statutory TT133 filing package. In particular, a small/medium enterprise filing with the tax authority still needs F01-DNN externally, and conditional non-going-concern/micro variants are unsupported.
 
-### 2.5 Prefix-expression concern
+### 2.5 B02 loan-interest detail is a definite formula deviation
+
+Official TT133 guidance says B02 code `23 — Chi phí lãi vay` must be based on detailed loan-interest expense data in account `635` for the reporting period. TT99 uses the same substance: the line is an analytical detail of borrowing costs included in financial expense, not only amounts accrued through account `335`.
+
+Both artifact TT99 and TT133 `b02.json` define code `23` as `DEBIT_MOVEMENT` on `635` with `contraAccounts: [335]`. That captures only entries whose opposite account is `335`. Loan interest posted directly against cash/bank (`111`/`112`), loan principal/interest accounts, partner settlement accounts, or other valid opposite accounts is omitted even though it is still loan-interest expense in `635`. Unless the enterprise imposes a strict accounting rule that every interest expense must always pass through `335`, generated B02 line 23 can materially understate statutory reporting detail. This is a definite formula deviation for ordinary posting patterns and remains uncorrected even where the rest of the TT133 B02 inventory is aligned.
+
+### 2.6 Prefix-expression concern
 
 Both TT99 and TT133 balance-sheet templates use broad prefix expressions, including retained-earnings expressions over `421` plus prefixes `5`–`9`. Because expression evaluation uses prefix matching, unclosed revenue/expense/income-tax balances may fold into retained earnings. This might be intentional pre-close presentation, but it is unsafe if misunderstood. Runtime before/after-close comparison remains required.
 
