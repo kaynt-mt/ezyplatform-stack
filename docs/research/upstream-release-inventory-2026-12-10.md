@@ -47,6 +47,14 @@ All three were listed as free/unlocked in the public API at inventory time. Arti
 
 Tooling drift outside the marketplace catalog: the AgentKit installer script at `https://agentkit.best/install.sh` changed even though the pinned stable CLI remains `3.3.2`. The refreshed installer still pins the same stable version and verifies a signed release chain; after updating `agentkit.installer_sha256`, full sync passed with licensed engineer+marketing kits and produced 181 deduplicated skills. Treat this as a reviewed supply-chain pin refresh, not an AgentKit feature upgrade.
 
+## Free-plugin lane deep-dives integrated
+
+Three artifact-level lane reports now cover 42 of the free marketplace entries assigned by lane; EzyERP is covered separately in the statutory deep-dive. These are deep inventories and risk hypotheses, not runtime verification:
+
+- [Lane A commerce/business](free-plugin-lane-a-commerce-business-2026-12-10.md): host command/process control in ezysupport/meeting, server-side JavaScript in accounting/ezymarketing, anonymous payment/webhook/tracking boundaries, privacy exports, destructive migrations.
+- [Lane B platform/infrastructure](free-plugin-lane-b-platform-infrastructure-2026-12-10.md): encryption-key-rotation coverage gaps, destructive migrations, personal-data accumulation without retention machinery, PostgreSQL converter correction, public mail-server exposure.
+- [Lane C content/AI/vertical](free-plugin-lane-c-content-ai-vertical-2026-12-10.md): ezyarticle redirect-follow metadata fetching, stored-XSS chain hypotheses, AI/RAG third-party data egress, credential custody gaps, destructive migrations.
+
 ## Runtime verification checkpoint — commerce chain (2026-12-10)
 
 The focused isolated cockpit rehearsal is complete; full evidence is in [runtime-cockpit-release-verification-2026-12-10.md](runtime-cockpit-release-verification-2026-12-10.md). It upgraded `ecommerce 1.6.1→1.6.2`, `ezypayment 0.2.5→0.2.6`, `accounting 0.3.8→0.3.9`, `ezyerp 0.0.3→0.0.4`, and `ezyarticle 1.5.8→1.5.9` on core 1.6.3.
