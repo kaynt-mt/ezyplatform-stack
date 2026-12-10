@@ -1,0 +1,157 @@
+import {useMemo} from 'react'
+import {diffModel, formatValue, isChanged} from '@githubnext/projections-sdk/kit'
+import {CardGrid, ContentView, EmptyDomain, EntityCard, Field, Fields, Group, Identifier, RelationshipItem, RelationshipList, ValueChange} from '@githubnext/projections-sdk/kit/react'
+import type {DiffRelationship} from '@githubnext/projections-sdk/kit'
+import type {RendererProps} from '@githubnext/projections-sdk/kit/react'
+import type {SubjectIconName} from '@githubnext/projections-sdk/renderer'
+
+/**
+ * The subject icon for each kind, so the eye lands on what kind of thing changed before reading the text: one of the
+ * SDK's subjects (`subjectIconNames`: `route`, `command`, `package`, `table`, `schema`, `event`, `job`, `host` for a
+ * service, and the rest), named for what your kinds are, such as `{endpoint: 'route', table: 'table'}`. Icons go in two
+ * places only: before a group's title (`Group` `icon`, as here, where a group holds one kind) or before a card's kind
+ * word (`EntityCard` `kind` and `icon`, when a group's cards are of several kinds). Never in rows, values, chips or
+ * statuses, and never in place of the word. Leave a kind out when no subject fits.
+ */
+export const kindIcons: Record<string, SubjectIconName> = {
+  foundation: 'package',
+  shared: 'package',
+  consumer: 'package',
+  standalone: 'package',
+}
+
+/**
+ * Architecture layers in dependency order — foundation plugins others build on
+ * first, standalone last. The default alphabetical sort would bury the base.
+ */
+export const layerOrder = ['foundation', 'shared', 'consumer', 'standalone']
+
+export function sortLayers(keys: string[]): string[] {
+  return [...keys].sort((a, b) => {
+    const ia = layerOrder.indexOf(a)
+    const ib = layerOrder.indexOf(b)
+    if (ia === -1 && ib === -1) return a < b ? -1 : a > b ? 1 : 0
+    if (ia === -1) return 1
+    if (ib === -1) return -1
+    return ia - ib
+  })
+}
+
+/**
+ * Diff mode, the view a comparison opens in: one static picture of the union
+ * of both revisions, with every change marked where it is. Build this first;
+ * `view.tsx` adds side by side and animated from the same cards.
+ *
+ * - `diffModel(model)` gives every entity of either revision once (`entity`
+ *   is After's version, or Before's for a removed one; `fields` lists what
+ *   changed) and every relationship (one rewired between other entities is two
+ *   parts: its old one removed, its new one added).
+ * - `EntityCard` and `RelationshipItem` with `mark={change}` fill and edge
+ *   the item in its change's hue (the kit's `changeMark`), strike a removed
+ *   one's name through, and say the change in words too (the card's footer,
+ *   `changeText` for assistive technology), never by color alone, in space
+ *   that is always reserved.
+ * - Marks follow `props.emphasis(row)`, so the host's highlighting off draws
+ *   the union plain.
+ * - The host's summary bar counts each kind and its changes along the bottom
+ *   (see `nouns` and `facts` in view.tsx's `options`), so the view draws no summary line.
+ */
+export function DiffView(props: RendererProps) {
+  const {model, selectedId, onSelect} = props
+  const diff = useMemo(() => diffModel(model), [model])
+
+  const groups = useMemo(() => {
+    const byKind = new Map<string, typeof diff.entities>()
+    for (const item of diff.entities) byKind.set(item.entity.kind, [...(byKind.get(item.entity.kind) ?? []), item])
+    return sortLayers([...byKind.keys()]).map(kind => [kind, byKind.get(kind)!] as [string, typeof diff.entities])
+  }, [diff])
+  // Each card lists its outgoing relationships, from either revision.
+  const outgoing = useMemo(() => {
+    const links = new Map<string, DiffRelationship[]>()
+    for (const part of diff.relationships) links.set(part.from, [...(links.get(part.from) ?? []), part])
+    return links
+  }, [diff])
+
+  if (!diff.entities.length) return <EmptyDomain>Neither revision has entities.</EmptyDomain>
+  return (
+    <ContentView>
+      {groups.map(([kind, items]) => (
+        <Group key={kind} title={kind} titleFont="code" icon={kindIcons[kind]}>
+          <CardGrid>
+            {items.map(item => {
+              const emphasis = isChanged(item.row) ? props.emphasis(item.row) : 0
+              // The entity's own label, apart from its `data` fields, which may have a field named `label` too.
+              const label = item.fields.find(field => field.source === 'entity' && field.key === 'label')
+              const changed = new Map(item.fields.filter(field => field.source === 'data').map(field => [field.key, field]))
+              // The drawn version's fields, and any field only the other version had. pinDrift is surfaced by
+              // the card tone, not repeated as a field row, so drop it here.
+              const keys = [...new Set([...Object.keys(item.entity.data ?? {}), ...changed.keys()])]
+                .filter(key => key !== 'pinDrift' && key !== 'version' && key !== 'dependsOn')
+                .sort()
+              const links = outgoing.get(item.id) ?? []
+              const drifted = item.entity.data?.pinDrift === 'drifted'
+              return (
+                <EntityCard
+                  key={item.id}
+                  id={item.id}
+                  label={
+                    label ? (
+                      <ValueChange layout="inline" before={formatValue(label.before)} after={formatValue(label.after)} />
+                    ) : (
+                      item.entity.label
+                    )
+                  }
+                  subtitle={`v${formatValue(item.entity.data?.version ?? '')}${drifted ? ' — pin drifted' : ''}`}
+                  subtitleFont="code"
+                  selected={selectedId === item.id}
+                  onSelect={onSelect}
+                  change={item.row}
+                  emphasis={emphasis}
+                  mark={item.change}
+                >
+                  {links.length > 0 && (
+                    <RelationshipList>
+                      {links.map(part => (
+                        <RelationshipItem
+                          key={part.key}
+                          id={part.id}
+                          selected={selectedId === part.id}
+                          onSelect={onSelect}
+                          mark={part.change}
+                          emphasis={isChanged(part.row) ? props.emphasis(part.row) : 0}
+                          {...(part.change !== 'unchanged' ? {changeText: part.change} : {})}
+                        >
+                          <Identifier>{part.relationship.kind}</Identifier> → {diff.entity(part.to)?.entity.label ?? part.to}
+                        </RelationshipItem>
+                      ))}
+                    </RelationshipList>
+                  )}
+                  {keys.length > 0 && (
+                    <Fields>
+                      {keys.map(key => {
+                        const field = changed.get(key)
+                        return (
+                          <Field key={key} name={key}>
+                            {field ? (
+                              <ValueChange
+                                variant="text"
+                                before={field.before === undefined ? undefined : formatValue(field.before)}
+                                after={field.after === undefined ? undefined : formatValue(field.after)}
+                              />
+                            ) : (
+                              formatValue(item.entity.data?.[key])
+                            )}
+                          </Field>
+                        )
+                      })}
+                    </Fields>
+                  )}
+                </EntityCard>
+              )
+            })}
+          </CardGrid>
+        </Group>
+      ))}
+    </ContentView>
+  )
+}

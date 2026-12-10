@@ -1,0 +1,21 @@
+{
+  "id": "plugin-dependencies",
+  "title": "Plugin dependencies",
+  "extractor": {
+    "sources": [
+      ".github/projections/plugin-dependencies/extract.py"
+    ],
+    "access": "files",
+    "command": [
+      "python3",
+      ".github/projections/plugin-dependencies/extract.py"
+    ]
+  },
+  "renderer": {
+    "sources": [
+      ".github/projections/plugin-dependencies/renderer/src",
+      ".github/projections/plugin-dependencies/renderer/package.json"
+    ],
+    "bundle": ".github/projections/plugin-dependencies/renderer/dist"
+  }
+}
