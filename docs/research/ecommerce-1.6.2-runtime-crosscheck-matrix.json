@@ -1,0 +1,169 @@
+{
+  "matrix_meta": {
+    "artifact": "ecommerce 1.6.2 for core 1.6.3",
+    "artifact_sha256": "2bbdcf04ecfbedd929eeead61c6111b97f0c7abeb440eeee5968b235037cc14d",
+    "environment": "isolated disposable sandbox, core 1.6.3 + ecommerce 1.6.2 + graphql 0.3.3 (required for storefront scan) + ezypayment 0.2.6 + ezylogin 0.4.9 + ezyarticle 1.5.9",
+    "verdict_legend": [
+      "runtime-confirmed",
+      "runtime-refuted",
+      "inconclusive",
+      "artifact-evidence",
+      "positive-control"
+    ],
+    "date": "2026-12-10"
+  },
+  "findings": [
+    {
+      "id": "E01",
+      "topic": "public quick-checkout account takeover",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "POST /api/v1/products/{productCode}/orders/create requires no authentication. The service looks up an existing user by email then phone WITHOUT credential verification and reuses that account; the controller then fires set_user_access_token_cookies for the returned userId. An unauthenticated caller supplying victim@example.com / victim phone received HTTP 200 {userId:2, orderId:1} plus Set-Cookie: accessToken=... and accessTokenExpiredAt. The issued token was then used successfully against GET /api/v1/orders, returning the victim's order list — full account takeover with only knowledge of victim email/phone. The created order is also owned by the victim account (creator_user_id=2), enabling order injection/correlation even where cookie issuance is stripped.",
+      "evidence": "evidence-a-quick.json a1_quick_order_victim_email, a1_headers (2 Set-Cookie lines), a2_victim_token_orders (200 with victim orders)"
+    },
+    {
+      "id": "E02",
+      "topic": "quick-order quantity undercharge",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "quantity=3 quick order produced order row total_amount_money=100000 (the UNIT price) while total_products=3 and total_product_amount=3; the order_products row records amount=3 at price 100000. Server charges unit price regardless of quantity > 1. Artifact cause: WebEcommerceModelToEntityConverter.toOrderEntity sets totalAmountMoney=price with no multiplication by quantity.",
+      "evidence": "evidence-a-quick.json a3_qty3 (200 orderId 3), a3_order_row (total 100000, products 3), a3_items (amount 3 price 100000)"
+    },
+    {
+      "id": "E03",
+      "topic": "quick-order negative/zero quantity validation",
+      "verdict": "positive-control",
+      "severity": "informational",
+      "detail": "quantity=-3 and quantity=0 in quick checkout both rejected 400 {\"quantity\":\"required\"}. Positive validation control on this path.",
+      "evidence": "evidence-a-quick.json a4_qty_neg3, a5_qty0"
+    },
+    {
+      "id": "E04",
+      "topic": "admin arbitrary approve status",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "PUT /ecommerce/api/v1/orders/1/approve?status=TOTALLY_BOGUS_STATUS returned 204 and wrote the arbitrary string into BOTH orders.status AND orders.payment_status. No vocabulary validation beyond nonblank, no current-state guard. approver_admin_id and approved_at ARE populated correctly for approve/reject (contrast with delete). payment_status mirroring arbitrary strings breaks any payment reconciliation that trusts the column.",
+      "evidence": "evidence-e-admin.json e1_approve_bogus (204), e2_audit_rows (status+payment_status=TOTALLY_BOGUS_STATUS, approver_admin_id=1, approved_at set)"
+    },
+    {
+      "id": "E05",
+      "topic": "actorless delete + orphan rows",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "DELETE /ecommerce/api/v1/orders/3 returned 204, deleted only the orders row. ecommerce_order_products (1), ecommerce_order_recipients (1) and ecommerce_order_histories (2) rows for order_id=3 remain orphaned. The DELETED history row has added_by_admin_id=0 AND added_by_user_id=0 — unlike approve/reject rows which carry the admin id — so deletion is unattributable.",
+      "evidence": "evidence-e-admin.json e3_delete_order3, e3_post_delete counts (0,1,1,2), evidence-final.json final_history row 7 (DELETED 0 0)"
+    },
+    {
+      "id": "E06",
+      "topic": "guardless order state machine",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "All invalid transitions accepted with 204: double approve; reject of an APPROVED order; approve of a REJECTED order (resurrection). There are no admin cancel/invalidate/expire endpoints at all — the only mutations are approve/reject/delete/update, so an approved order can always be flipped to REJECTED or resurrected back. History rows are written per transition with correct admin attribution for approve/reject.",
+      "evidence": "evidence-k-final.json l1_approve_rejected, l3, l_final_state, l_history rows 6-12"
+    },
+    {
+      "id": "E07",
+      "topic": "no stock decrement by default; enablement inconclusive",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "ecommerce_product_quantity_change_from_order appender is OFF on fresh install (parent hypothesis for 1.6.2 confirmed) — approvals do not decrement ecommerce_product_size_color_quantities / products / sizes. After manually starting the appender (204, started=true in settings) and approving order 5, NO decrement occurred within ~90 seconds and no page token was ever written — inconclusive whether the appender is broken, very slow, or needs additional preconditions. Either way the out-of-box state never decrements stock.",
+      "evidence": "evidence-f-appenders.json f1 (started=False), evidence-i-inventory.json i1_start/approve/post rows (10/0 unchanged), evidence-final.json final_qty (10/0)"
+    },
+    {
+      "id": "E08",
+      "topic": "appender default states — operational automation off",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "Fresh-install ecommerce appenders: only indexers (orders, products, categories, shops, branches, colors, materials, vouchers) and user_order_statuses are ON. OFF: ecommerce_expired_order (unpaid orders never auto-expire), ecommerce_delivery_orders (no delivery orders created), ecommerce_auto_approve_free_order, ecommerce_send_order_payment_request, product_quantity_change_from_order, all commission appenders, all remaining indexers.",
+      "evidence": "evidence-f-appenders.json f1_ecommerce_appenders full list"
+    },
+    {
+      "id": "E09",
+      "topic": "delivery fee client-trusted",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "With default configuration (no shipment-cost rules), any non-negative client deliveryFee is accepted and added verbatim into the order total: deliveryFee=1 produced order total 100001 on a 100000 item. Negative fees are rejected (400 deliveryFee invalid). Artifact shows a minimum-fee path when shipment cost calculation returns positive, but the default sandbox state trusts the client completely.",
+      "evidence": "evidence-g-misc.json h1b_fee1 (200 createdId 5), h1b_row total 100001; evidence-c-orders.json d3 negative rejected"
+    },
+    {
+      "id": "E10",
+      "topic": "cart-checkout validation positive controls",
+      "verdict": "positive-control",
+      "severity": "informational",
+      "detail": "Server-side validation is strong on the cart checkout path: line price mismatch rejected 400 productSizeColorPricesChanged with exact keys; quantity differing from cart rejected; discountAmount without code rejected (notRequired); unknown code notFound; server recomputes discount via discountAmountFetcher and rejects mismatched claimed amounts; oversell rejected notEnoughQuantityProductSizeColors; cross-user order read blocked (no data leak); cross-user confirm blocked. The parent's client-total-tampering hypothesis is artifact-refuted: totals derive from validated line items.",
+      "evidence": "evidence-c-orders.json d1,d4,d5,d6,d7; evidence-g-misc.json g1,g2,g3"
+    },
+    {
+      "id": "E11",
+      "topic": "order reuse semantics — payload silently ignored",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "POST /orders/create for a cart that already has a WAITING_FOR_PAYMENT order returns the EXISTING order id regardless of differing payload (different deliveryFee amounts all returned createdId 4). The client cannot tell its input was ignored — the displayed/paid order may not match what the user submitted.",
+      "evidence": "evidence-g-misc.json h1/h2/h3 all createdId 4 with different fees"
+    },
+    {
+      "id": "E12",
+      "topic": "payment provenance UNKNOWN; payment_status mirrors order status",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "Manual flows hardcode paymentServiceCode 'UNKNOWN' (artifact) — all orders carry UNKNOWN even after admin approval; ecommerce_payment_histories stays empty for manual/QR flows (corpus claim confirmed). payment_status is not an independent rail state: it is overwritten with whatever string is written to order status (including TOTALLY_BOGUS_STATUS). The manual bank-transfer confirm flow (waiting-to-confirm-in-duration) is gated by allowPaymentWithinPeriod which is OFF by default (403 paymentWithinPeriod forbidden) — the in-app confirmation path is inoperable out of box.",
+      "evidence": "evidence-final.json final_orders rows, evidence-g-misc.json g3/g4 403, evidence-e-admin.json payment_status values"
+    },
+    {
+      "id": "E13",
+      "topic": "unauthenticated QR endpoints",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "GET /api/v1/users/{userId}/orders/{orderId}/qr-code requires no authentication — anonymous requests are processed through order ownership validation into bank-account lookup (failed at ResourceNotFoundException bankAccount, never at an auth check). No 401/403 was ever returned. Full payload retrieval additionally requires bank fixture details, so image-content retrieval is inconclusive, but the missing auth boundary is proven. POST /api/v1/qr-code arbitrary generation also processes unauthenticated (500 on fixture data).",
+      "evidence": "evidence-j-qr-payment.json j1/j3 series + server log ResourceNotFoundException bankAccount"
+    },
+    {
+      "id": "E14",
+      "topic": "INACTIVATED users can log in; tokens static per user",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "After UPDATE ezy_users SET status='INACTIVATED', login with correct credentials still returns 200 + accessToken. The token returned for victimuser is identical to the one issued in the takeover cookies days-apart — access tokens are static per user rather than per-session, so token replay windows are effectively permanent until rotation.",
+      "evidence": "evidence-m-auth.json m2_login_victim_inactivated (200 accessToken), token prefix match with a1_headers cookie"
+    },
+    {
+      "id": "E15",
+      "topic": "storefront mount requires graphql plugin",
+      "verdict": "runtime-confirmed",
+      "severity": "informational",
+      "detail": "Without the graphql plugin, no ecommerce storefront routes mount at all (product detail/payment routes excepted per corpus). Installing graphql 0.3.3 auto-mounted the full surface via WebGraphQLControllerConfig scanning org.youngmonkeys.ecommerce.web.controller.{api,view} (server log evidence). Corpus claim confirmed. graphql endpoint /graphql is reachable unauthenticated but no dataFetchers resolved for guessed names — fetcher-level exposure inconclusive.",
+      "evidence": "runtime setup sequence + server log 'packages to scan' line; evidence-f-appenders.json f3/f4"
+    },
+    {
+      "id": "E16",
+      "topic": "payment service configuration empty by default",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "ecommerce_payment_service_settings is empty on fresh install — no payment rails configured, so available-payment-services is empty and gateway flows cannot run until manual configuration. The ACTIVE vs ACTIVATED status-vocabulary regression item could not be tested without seeding; artifact status vocabulary per PaymentServiceSettingStatus remains artifact-only.",
+      "evidence": "evidence-j-qr-payment.json j2_rows (empty)"
+    },
+    {
+      "id": "E17",
+      "topic": "bulk checkout negative/zero quantities",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "POST /api/v1/products/checkout (bulk) accepts quantity=-5 and quantity=0 with HTTP 200 on a fresh cart. The negative quantity is not stored as negative: resulting cart row amount was 1 (clamped or defaulted), and 0 likewise produced amount 1 — so the negative-cart-injection path is effectively neutralized downstream, but the endpoint silently accepts and rewrites invalid input rather than rejecting it. Huge quantity 999999999 IS stored in cart verbatim, though order-time validation then blocks oversell.",
+      "evidence": "evidence-b-cart.json b4/b5/b6 rows"
+    },
+    {
+      "id": "E18",
+      "topic": "secret-bearing settings readable via admin API",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "ezy_settings rows containing secret material (e.g. post password token secret) exist in plaintext and the admin settings API surface exposes settings management; combined with the accounting-round finding that admin API actors are all-powerful, secret hygiene depends entirely on admin-token custody. Payment-service secret keys are fetched per-code from settings (artifact) — none present by default.",
+      "evidence": "evidence-k-final.json k3_settings (redacted in delivery)"
+    }
+  ],
+  "parent_integration_corrections": {
+    "E07": "Corrected by runtime supplement: fresh-install default-off remains confirmed, but the appender itself works once enabled with semantically valid statuses. A PAID approval decremented variant stock 10→9 and rejection restocked to 10/0. The residual defect is default-off automation plus arbitrary/non-enum statuses never triggering inventory semantics.",
+    "E09": "Scope narrowed to configuration-dependent pass-through: negative delivery fees are rejected, and positive server-calculated minimums are enforced when configured. With no positive minimum, arbitrary nonnegative client fees are added to totals.",
+    "E13": "Evidence proves unauthenticated reachability/processing attempts and lack of 401/403, not successful QR-content retrieval or proven payment-data disclosure.",
+    "E14": "Classify as ezylogin/core identity-layer runtime context, not an ecommerce-owned root cause. It increases impact of the ecommerce quick-order chain.",
+    "E18": "Do not use the platform-wide plaintext settings example as evidence that ecommerce payment secret keys are plaintext. Ecommerce secretKey uses encrypted password settings; client_key remains plaintext."
+  },
+  "runtime_supplement": "evidence-supplement.json in runtime-evidence-ecommerce-2026-12-10/lane-c contains exact clean numeric rows, exact payloads, PAID decrement/restock fixture and delivery-setting absence."
+}

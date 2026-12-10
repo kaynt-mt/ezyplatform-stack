@@ -1,0 +1,108 @@
+{
+ "orders_numeric": "1\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\tNULL\tUNKNOWN\tTOTALLY_BOGUS_STATUS\tTOTALLY_BOGUS_STATUS\n2\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\tNULL\tUNKNOWN\tAPPROVED\tAPPROVED\n4\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\tNULL\tUNKNOWN\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\n5\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100001.000000\tNULL\tUNKNOWN\tREJECTED\tREJECTED",
+ "order_products_numeric": "1\t1\t1\t1\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\tNULL\n2\t2\t1\t1\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\tNULL\n3\t3\t1\t1\t1\t3\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\tNULL\n4\t4\t1\t1\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\t000000000000000000000000000000000000000000000000000000000000000000000000000000.000000\n5\t5\t1\t1\t1\t1\t000000000000000000000000000000000000000000000000000000000000000000000000100000.000000\t000000000000000000000000000000000000000000000000000000000000000000000000000000.000000",
+ "qty_appender_started": "ecommerce_product_quantity_change_from_order_appender_page_token\t12\necommerce_product_quantity_change_from_order_appender_started\ttrue",
+ "qty_appender_tokens": "ecommerce_product_quantity_change_from_order_appender_started\ttrue\necommerce_product_quantity_change_from_order_appender_page_token\t12",
+ "order5_history": "9\t5\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\t0\t2\t2026-12-10 13:41:28\n10\t5\tAPPROVED\tAPPROVED\t1\t0\t2026-12-10 13:41:38\n12\t5\tREJECTED\tREJECTED\t1\t0\t2026-12-10 13:43:35",
+ "qty_rows": "1\t1\t1\t1\t10\t0",
+ "product_row": "1\t100\t0\tPUBLISHED",
+ "qty_appender_api_state": [
+  {
+   "name": "ecommerce_product_quantity_change_from_order",
+   "started": true,
+   "runnable": true
+  }
+ ],
+ "delivery_settings": "",
+ "shipment_cost_rows": "",
+ "product_histories": "0",
+ "order2_history": "2\tWAITING_FOR_PAYMENT\t0\t2026-12-10 13:37:26\n6\tAPPROVED\t1\t2026-12-10 13:39:45\n8\tREJECTED\t1\t2026-12-10 13:40:18\n11\tAPPROVED\t1\t2026-12-10 13:43:34",
+ "all_qty_tables": "1\t10\t0",
+ "payloads": {
+  "quick_order_victim_A1": {
+   "method": "POST",
+   "path": "/api/v1/products/PSHIRT/orders/create?currencyId=6",
+   "body": {
+    "fullName": "Victim User",
+    "email": "victim@example.com",
+    "phone": "0900000001",
+    "address": "1 Test St",
+    "province": "HCMC",
+    "quantity": 1,
+    "productSizeName": "M",
+    "productColorName": "RED"
+   },
+   "note": "unauthenticated; victim fixture user id 2 created earlier with same email/phone"
+  },
+  "quick_order_qty3_A3": {
+   "method": "POST",
+   "path": "/api/v1/products/PSHIRT/orders/create?currencyId=6",
+   "body": {
+    "fullName": "Victim User",
+    "email": "qty3@example.com",
+    "phone": "0900000003",
+    "address": "1 Test St",
+    "province": "HCMC",
+    "quantity": 3,
+    "productSizeName": "M",
+    "productColorName": "RED"
+   }
+  },
+  "delivery_fee_H1b": {
+   "method": "POST",
+   "path": "/api/v1/orders/create",
+   "auth": "victim user bearer token",
+   "body": {
+    "fromShoppingCartId": 2,
+    "currencyId": 6,
+    "products": [
+     {
+      "productId": 1,
+      "productSizeId": 1,
+      "productColorId": 1,
+      "productMaterialId": 0,
+      "amount": 1,
+      "price": 100000
+     }
+    ],
+    "deliveryFee": 1
+   }
+  },
+  "admin_approve_bogus_E1": {
+   "method": "PUT",
+   "path": "/ecommerce/api/v1/orders/1/approve?status=TOTALLY_BOGUS_STATUS",
+   "auth": "admin bearer token",
+   "body": null
+  },
+  "admin_approve_valid_E2": {
+   "method": "PUT",
+   "path": "/ecommerce/api/v1/orders/2/approve?status=APPROVED",
+   "auth": "admin bearer token",
+   "body": null
+  },
+  "admin_delete_E3": {
+   "method": "DELETE",
+   "path": "/ecommerce/api/v1/orders/3",
+   "auth": "admin bearer token",
+   "body": null
+  },
+  "fixture_product": "product PSHIRT id1 size id1 'M' color id1 'RED' price row currency 6 (VND) price 100000 quantity row remaining 10 \u2014 seeded via SQL",
+  "fixture_voucher": "SAVE10 discount_amount 10000 currency 6 status ACTIVATED \u2014 seeded via SQL (availability validation rejected usage for undetermined fixture reason; server recomputation control artifact-confirmed)"
+ },
+ "paid_approve_test": {
+  "approve_call": "PUT /ecommerce/api/v1/orders/4/approve?status=PAID -> 204",
+  "post23": "9\t1",
+  "token": "13",
+  "order4_hist": "4\tWAITING_FOR_PAYMENT\t2026-12-10 13:38:55\n13\tPAID\t2026-12-10 13:47:10"
+ },
+ "restock_test": {
+  "reject_call": 204,
+  "post_qty": "10\t0",
+  "order4_hist": "4\tWAITING_FOR_PAYMENT\t2026-12-10 13:38:55\n13\tPAID\t2026-12-10 13:47:10\n14\tREJECTED\t2026-12-10 13:47:41"
+ },
+ "denorm_rows": {
+  "product": "1\t100\t0",
+  "size": "1\t100\t0",
+  "color": "1\t100\t0"
+ }
+}

@@ -1,0 +1,25 @@
+S4 defaultStarted regression:
+- core AdminDataAppender.defaultStarted: getstatic Boolean.FALSE; booleanValue; ireturn
+- 1.6.0 AdminProductQuantityChangeFromOrderAppender.defaultStarted: iconst_1 ireturn — ABSENT in 1.6.1/1.6.2
+- 1.6.2 overrides-true list: AdminOrderIndexAppender, AdminProductCategoryIndexAppender, AdminProductIndexAppender, AdminShopAgencyIndexAppender, AdminShopBranchIndexAppender, AdminShopIndexAppender, AdminShopProductColorIndexAppender, AdminShopProductMaterialIndexAppender, AdminUserOrderStatusAppender, AdminVoucherIndexAppender (index+status only)
+
+S9 quick-order undercharge:
+WebProductOrderService.createProductOrder:
+  152: ProductPriceModel.getPrice() -> astore 18
+  165: WebCreateProductOrderModel.getQuantity()
+  170: toOrderEntity(J, J, BigInteger, BigDecimal=aload 18)
+WebEcommerceModelToEntityConverter.toOrderEntity:
+  25: setTotalProducts(aload 5 = quantity)
+  32: setTotalProductAmount(aload 5)
+  39: DecimalPrices.formatEntityPrice(aload 6 = unit price) -> setTotalAmountMoney
+  NO multiply anywhere in class; no setTotalAmountMoney in OrderService/web services; no recalculat* anywhere
+
+S8 account correlation chain:
+WebEcommerceUserService.createCheckoutUser: getEmail/getPhone -> WebUserService.getUserByEmail/getUserByPhone -> UserModel.getId (no credential check); fallback AddUserModel registerFrom=CHECKOUT
+WebApiProductOrderController: ldc set_user_access_token_cookies + userId emission in create-order flow
+Consumer: ezylogin 0.4.9 WebSetUserAccessTokenCookiesEventHandler -> WebUserService.getOrCreateAccessTokenByUserId + WebAccessTokenControllerService.setWebAndSocketAccessTokenToResponse — NOT in core ezyplatform-web jar
+
+S1: OrderValidator zero refs to getTotalAmountMoney/getTotalProductAmount/getTotalProducts; converter astore direct
+S2: approveOrder 0 athrow; status used only for PAID/COD branching
+S3: deleteOrderById: toDeletedOrderHistory(order, json) no actor params; delete(orderId) only; no child cleanup
+S5: WebCheckoutValidator: cart quantity vs ProductModel.getAmount x2; no getAvailableQuantityMap

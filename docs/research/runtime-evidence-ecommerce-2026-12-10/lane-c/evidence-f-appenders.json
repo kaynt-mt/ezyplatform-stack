@@ -1,0 +1,177 @@
+{
+ "f1_ecommerce_appenders": [
+  {
+   "name": "ecommerce_administrative_units_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_affiliate_shop_seller_monthly_commissions",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_auto_approve_free_order",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_countries_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_customer_shop_seller_monthly_commissions",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_delivery_orders",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_delivery_orders_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_delivery_service_settings_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_districts_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_expired_order",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_last_delivery_order_history_id",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_orders_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_payment_service_settings_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_product_categories_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_product_category_link",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_product_link",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_product_quantity_change_from_order",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_product_tag_link",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_products_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_provinces_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_seller_commission_notification",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_send_order_payment_request",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_shop_agencies_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_shop_branches_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_shop_product_colors_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_shop_product_materials_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_shop_sellers_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_shops_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_user_order_statuses",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_voucher_shop_seller_monthly_commissions",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_vouchers_index",
+   "started": true,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_wards_index",
+   "started": false,
+   "runnable": true
+  }
+ ],
+ "f2_payment_services": "ERROR 1054 (42S22) at line 1: Unknown column 'code' in 'field list'",
+ "f3_graphql_root": [
+  404,
+  "None"
+ ],
+ "f3b_graphql_prefixed": [
+  404,
+  "None"
+ ],
+ "f4_graphql_introspect": [
+  404,
+  "{'dataFetcher': 'notFound'}"
+ ]
+}

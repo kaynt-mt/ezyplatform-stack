@@ -1,0 +1,149 @@
+Compiled from "WebEcommerceUserService.java"
+public class org.youngmonkeys.ecommerce.web.service.WebEcommerceUserService extends org.youngmonkeys.ecommerce.service.EcommerceUserService {
+  private final org.youngmonkeys.ezyplatform.web.event.WebEventHandlerManager eventHandlerManager;
+
+  private final org.youngmonkeys.ezyplatform.web.service.WebUserService userService;
+
+  public org.youngmonkeys.ecommerce.web.service.WebEcommerceUserService(org.youngmonkeys.ezyplatform.web.event.WebEventHandlerManager, org.youngmonkeys.ezyplatform.web.service.WebUserService);
+    Code:
+       0: aload_0
+       1: aload_2
+       2: invokespecial #3                  // Method org/youngmonkeys/ecommerce/service/EcommerceUserService."<init>":(Lorg/youngmonkeys/ezyplatform/service/UserService;)V
+       5: aload_0
+       6: aload_1
+       7: putfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/web/event/WebEventHandlerManager;
+      10: aload_0
+      11: aload_2
+      12: putfield      #5                  // Field userService:Lorg/youngmonkeys/ezyplatform/web/service/WebUserService;
+      15: return
+
+  public long createCheckoutUser(org.youngmonkeys.ecommerce.web.model.WebCreateProductOrderModel);
+    Code:
+       0: aload_1
+       1: invokevirtual #6                  // Method org/youngmonkeys/ecommerce/web/model/WebCreateProductOrderModel.getEmail:()Ljava/lang/String;
+       4: astore_2
+       5: aload_1
+       6: invokevirtual #7                  // Method org/youngmonkeys/ecommerce/web/model/WebCreateProductOrderModel.getPhone:()Ljava/lang/String;
+       9: astore_3
+      10: aload_0
+      11: getfield      #5                  // Field userService:Lorg/youngmonkeys/ezyplatform/web/service/WebUserService;
+      14: aload_2
+      15: invokevirtual #8                  // Method org/youngmonkeys/ezyplatform/web/service/WebUserService.getUserByEmail:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/model/UserModel;
+      18: astore        4
+      20: aload         4
+      22: ifnonnull     35
+      25: aload_0
+      26: getfield      #5                  // Field userService:Lorg/youngmonkeys/ezyplatform/web/service/WebUserService;
+      29: aload_3
+      30: invokevirtual #9                  // Method org/youngmonkeys/ezyplatform/web/service/WebUserService.getUserByPhone:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/model/UserModel;
+      33: astore        4
+      35: aload         4
+      37: ifnull        50
+      40: aload         4
+      42: invokevirtual #10                 // Method org/youngmonkeys/ezyplatform/model/UserModel.getId:()J
+      45: lstore        5
+      47: goto          132
+      50: aload_0
+      51: getfield      #5                  // Field userService:Lorg/youngmonkeys/ezyplatform/web/service/WebUserService;
+      54: invokestatic  #11                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel.builder:()Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder;
+      57: ldc           #12                 // String CHECKOUT
+      59: invokevirtual #13                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder.registerFrom:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder;
+      62: aload_1
+      63: invokevirtual #14                 // Method org/youngmonkeys/ecommerce/web/model/WebCreateProductOrderModel.getFullName:()Ljava/lang/String;
+      66: invokevirtual #15                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder.displayName:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder;
+      69: getstatic     #16                 // Field org/youngmonkeys/ezyplatform/entity/UserStatus.ACTIVATED:Lorg/youngmonkeys/ezyplatform/entity/UserStatus;
+      72: invokevirtual #17                 // Method org/youngmonkeys/ezyplatform/entity/UserStatus.toString:()Ljava/lang/String;
+      75: invokevirtual #18                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder.status:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder;
+      78: aload_2
+      79: invokevirtual #19                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder.email:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder;
+      82: aload_3
+      83: invokevirtual #20                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder.phone:(Ljava/lang/String;)Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder;
+      86: invokevirtual #21                 // Method org/youngmonkeys/ezyplatform/web/model/AddUserModel$AddUserModelBuilder.build:()Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel;
+      89: invokevirtual #22                 // Method org/youngmonkeys/ezyplatform/web/service/WebUserService.addUser:(Lorg/youngmonkeys/ezyplatform/web/model/AddUserModel;)Lorg/youngmonkeys/ezyplatform/model/UserAccessTokenModel;
+      92: invokevirtual #23                 // Method org/youngmonkeys/ezyplatform/model/UserAccessTokenModel.getUserId:()J
+      95: lstore        5
+      97: aload_0
+      98: getfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/web/event/WebEventHandlerManager;
+     101: ldc           #24                 // String SET_USER_ADDRESS
+     103: invokestatic  #25                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.mapBuilder:()Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+     106: ldc           #26                 // String userId
+     108: lload         5
+     110: invokestatic  #27                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+     113: invokevirtual #28                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+     116: ldc           #29                 // String address
+     118: aload_1
+     119: invokevirtual #30                 // Method org/youngmonkeys/ecommerce/web/model/WebCreateProductOrderModel.getFullAddress:()Ljava/lang/String;
+     122: invokevirtual #28                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+     125: invokevirtual #31                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.toMap:()Ljava/util/Map;
+     128: invokevirtual #32                 // Method org/youngmonkeys/ezyplatform/web/event/WebEventHandlerManager.handleEvent:(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+     131: pop
+     132: lload         5
+     134: lreturn
+
+  public long getUserIdByUserIdOrUuid(java.lang.Long, java.lang.String);
+    Code:
+       0: aload_2
+       1: invokestatic  #33                 // Method com/tvd12/ezyfox/io/EzyStrings.isBlank:(Ljava/lang/String;)Z
+       4: ifeq          11
+       7: aconst_null
+       8: goto          19
+      11: aload_0
+      12: getfield      #5                  // Field userService:Lorg/youngmonkeys/ezyplatform/web/service/WebUserService;
+      15: aload_2
+      16: invokevirtual #34                 // Method org/youngmonkeys/ezyplatform/web/service/WebUserService.getUserIdByUuid:(Ljava/lang/String;)Ljava/lang/Long;
+      19: astore_3
+      20: aload_3
+      21: ifnonnull     26
+      24: aload_1
+      25: astore_3
+      26: aload_3
+      27: ifnull        37
+      30: aload_3
+      31: invokevirtual #35                 // Method java/lang/Long.longValue:()J
+      34: goto          38
+      37: lconst_0
+      38: lreturn
+
+  public long getUserIdByUserIdOrUuidOrThrow(java.lang.Long, java.lang.String);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_2
+       3: invokevirtual #36                 // Method getUserIdByUserIdOrUuid:(Ljava/lang/Long;Ljava/lang/String;)J
+       6: lstore_3
+       7: lload_3
+       8: lconst_0
+       9: lcmp
+      10: ifgt          23
+      13: new           #37                 // class org/youngmonkeys/ezyplatform/exception/ResourceNotFoundException
+      16: dup
+      17: ldc           #38                 // String user
+      19: invokespecial #39                 // Method org/youngmonkeys/ezyplatform/exception/ResourceNotFoundException."<init>":(Ljava/lang/String;)V
+      22: athrow
+      23: lload_3
+      24: lreturn
+
+  public long createAnonymousUserIfNeedOrThrow(java.lang.Long);
+    Code:
+       0: aload_1
+       1: astore_2
+       2: aload_2
+       3: ifnonnull     22
+       6: aload_0
+       7: getfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/web/event/WebEventHandlerManager;
+      10: ldc           #40                 // String create_anonymous_users
+      12: getstatic     #41                 // Field org/youngmonkeys/ezyplatform/constant/CommonConstants.NULL_OBJECT:Ljava/lang/Object;
+      15: invokevirtual #32                 // Method org/youngmonkeys/ezyplatform/web/event/WebEventHandlerManager.handleEvent:(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+      18: checkcast     #42                 // class java/lang/Long
+      21: astore_2
+      22: aload_2
+      23: ifnonnull     36
+      26: new           #43                 // class java/lang/IllegalStateException
+      29: dup
+      30: ldc           #44                 // String can not create anonymous user, maybe you haven\'t installed ezylogin plugin yet
+      32: invokespecial #45                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+      35: athrow
+      36: aload_2
+      37: invokevirtual #35                 // Method java/lang/Long.longValue:()J
+      40: lreturn
+}

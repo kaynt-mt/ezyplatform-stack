@@ -1,0 +1,10 @@
+{
+ "m1_login_inactivated": [
+  200,
+  "{'accessToken': '[redacted-token]', 'a"
+ ],
+ "m2_login_victim_inactivated": [
+  200,
+  "{'accessToken': '[redacted-token]', 'a"
+ ]
+}

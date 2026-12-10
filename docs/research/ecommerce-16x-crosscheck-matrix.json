@@ -1,0 +1,308 @@
+{
+  "title": "ecommerce 1.6.x cross-check matrix",
+  "date": "2026-12-10",
+  "artifact_sha256": {
+    "1.6.0": "944e93e20a03687f0b69078c8309b93a1c83c5a9223876474913121a3adedd0c",
+    "1.6.1": "a68ff9d4e6b40041484e8f28502af1d5e3b2cd724aa15267b975c8b11a08b85f",
+    "1.6.2": "2bbdcf04ecfbedd929eeead61c6111b97f0c7abeb440eeee5968b235037cc14d"
+  },
+  "verdict_counts": {
+    "CONFIRM": 21,
+    "REFINE": 4,
+    "INSUFFICIENT": 3
+  },
+  "rows": [
+    {
+      "id": "E1",
+      "claim": "SQL migration hazard: alter_warehouse_product.sql drops size_colors/import/export history tables with no backfill",
+      "evidence": "verbatim SQL: DROP TABLE IF EXISTS x3, no INSERT SELECT anywhere in file; parent alter adds size/color/material columns DEFAULT 0",
+      "citation": "alter_warehouse_product.sql",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E2",
+      "claim": "all 141 SQL scripts byte-identical across 1.6.0/1.6.1/1.6.2",
+      "evidence": "cmp -s on every file pair, zero differing",
+      "citation": "diff-summary.txt",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E3",
+      "claim": "filename-keyed runner means same-filename schema edits silently skip existing installs",
+      "evidence": "mechanism runtime-proven in accounting lane (ezy_run_script_histories); same platform mechanism applies",
+      "citation": "accounting lane rehearsal U1",
+      "classification": "runtime-confirmed mechanism",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E4",
+      "claim": "order placement writes are not one transaction",
+      "evidence": "createOrderAndGetEntity: OrderRepository.save then OrderProductRepository.save(iterable) then ShoppingCartRepository.updateShoppingCartStatus then OrderHistoryRepository.save — no wrapping transactional repo",
+      "citation": "OrderService.createOrderAndGetEntity bytecode",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E5",
+      "claim": "voucher redemption has no pessimistic locking — oversell race",
+      "evidence": "doAddVoucherUsage: SELECT VoucherUsage, getUsedQuantity, vouchersExhausted check, setUsedQuantity — no LockMode/FOR UPDATE anywhere in class",
+      "citation": "VoucherUsageTransactionalRepository bytecode",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E6",
+      "claim": "stock decrement is asynchronous via order-history appender; restock on DELETED/EXPIRED/INVALIDATED/REJECTED",
+      "evidence": "appender consumes OrderHistory rows; CANCELLED_ORDER_STATUSES set exact; atomic updateToChangeProductAmountAndSoldAmount SQL increments",
+      "citation": "AdminProductQuantityChangeFromOrderAppender",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E7",
+      "claim": "no synchronous stock reservation at checkout — oversell window",
+      "evidence": "WebCheckoutValidator checks notEnough/notPurchasable but no decrement; decrement only in history appender",
+      "citation": "WebCheckoutValidator vs appender split",
+      "classification": "inference from artifact",
+      "verdict": "CONFIRM",
+      "confidence": "medium-high"
+    },
+    {
+      "id": "E8",
+      "claim": "InventoryManager is event-driven external handoff (1.6.1 addition)",
+      "evidence": "three events exact: ecommerce_fetch_inventory_manager/ecommerce_fetch_available_quantities/ecommerce_adjust_product_quantities; 10s manager cache; isExternalInventoryManaged",
+      "citation": "InventoryManager bytecode",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E9",
+      "claim": "payment-service client_key stored plaintext, no secret protection",
+      "evidence": "ecommerce_payment_service_settings DDL: client_key varchar(300), no encryption/vault/separate secret column",
+      "citation": "scripts.sql",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E10",
+      "claim": "order detail access unauthenticated",
+      "evidence": "annotation-level unauthenticated but capability-guarded: getUserOrderByUserIdOrUuidAndOrderId requires session user or orderUserUuid token",
+      "citation": "WebOrderController.ordersIdGet",
+      "classification": "exact artifact evidence",
+      "verdict": "REFINE",
+      "corrected_wording": "not a naive IDOR — guest order access is bearer-token (UUID) based; risk is token leakage/non-expiry, not enumeration",
+      "confidence": "high"
+    },
+    {
+      "id": "E11",
+      "claim": "corpus pin-drift note: pinned 1.6.0 'no longer installable'",
+      "evidence": "marketplace serves versioned downloads — all three versions fetchable today",
+      "citation": "versioned URLs verified 200/206",
+      "classification": "runtime-confirmed",
+      "verdict": "REFINE",
+      "corrected_wording": "pinned versions remain installable via versioned URL; only the CLI 'latest' indirection drifts",
+      "confidence": "high"
+    },
+    {
+      "id": "E12",
+      "claim": "corpus round-2 transactionality correction",
+      "evidence": "both parts bytecode-verified in 1.6.2: voucher/affiliate transactional cancellation real; order writes non-atomic",
+      "citation": "OrderService + VoucherUsageTransactionalRepository",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E13",
+      "claim": "callback endpoints unauthenticated by design; verification is downstream duty",
+      "evidence": "GET/POST /verify/{paymentServiceCode} and /callback/{deliveryServiceCode} no auth annotation",
+      "citation": "route inventory extraction",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E14",
+      "claim": "price/rounding arithmetic correctness in checkout",
+      "evidence": "money is decimal-as-string; exact rounding modes untraced",
+      "citation": "-",
+      "classification": "unresolved",
+      "verdict": "INSUFFICIENT",
+      "confidence": "-"
+    },
+    {
+      "id": "E15",
+      "claim": "no post-expiry/approval race reconciliation",
+      "evidence": "no reconciliation pass visible in appender inventory",
+      "citation": "appender analysis",
+      "classification": "inference",
+      "verdict": "INSUFFICIENT",
+      "corrected_wording": "medium confidence inference — not exhaustively traced",
+      "confidence": "medium"
+    },
+    {
+      "id": "E16",
+      "claim": "1.6.0→1.6.1 is inventory release, 1.6.1→1.6.2 is notification/content-template release; no feature excision",
+      "evidence": "byte-level class diff: additions/changed lists exact; zero removed classes both hops",
+      "citation": "diff-report.json",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E17",
+      "claim": "socket plugin carries no commerce logic",
+      "evidence": "single class in all versions",
+      "citation": "socket jar inventory",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "E18",
+      "claim": "payment history is write-only (no update/cancel semantics)",
+      "evidence": "PaymentHistoryService exposes only addPaymentHistory",
+      "citation": "PaymentHistoryService",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "correction semantics must live in order status transitions/new rows, not history mutation",
+      "confidence": "high"
+    },
+    {
+      "id": "S1",
+      "claim": "OrderValidator validates line prices/quantities but never recomputes/equality-checks totalAmountMoney/totalProducts/totalProductAmount; converter uses client totalAmountMoney directly",
+      "evidence": "grep of OrderValidator bytecode: zero references to getTotalAmountMoney/getTotalProductAmount/getTotalProducts; compareTo x9/getPrice x2 present (line-level validation); converter: SaveOrderRequest.getTotalAmountMoney -> astore direct into model, no arithmetic",
+      "citation": "OrderValidator; EcommerceRequestToModelConverter.toModel(SaveOrderRequest)",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "client controls order totals — a tampered client can place orders with arbitrary totalAmountMoney; line items validated but totals never reconciled",
+      "confidence": "high"
+    },
+    {
+      "id": "S2",
+      "claim": "admin approve endpoint validates only nonblank status; approveOrder has no current-state guard",
+      "evidence": "approveOrder(4-arg) bytecode: reads getStatus only to branch PAID/COD recipient-type logic (OrderStatus.PAID.equalsValue), zero athrow instructions in entire method — any state approvable incl. REJECTED/DELETED/already-PAID",
+      "citation": "OrderService.approveOrder(long,long,long,String)",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "confidence": "high"
+    },
+    {
+      "id": "S3",
+      "claim": "admin delete order writes DELETED history before delete but actor ids are 0; child rows orphan",
+      "evidence": "deleteOrderById bytecode: only param is orderId — toDeletedOrderHistory(order, json) receives no adminId/userId (no actor params anywhere); after history save, OrderRepository.delete removes only the order row; no OrderProduct/OrderRecipient cleanup anywhere in method; schema has no FK constraints",
+      "citation": "OrderService.deleteOrderById; EcommerceEntityToEntityConverter.toDeletedOrderHistory",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "actor attribution structurally impossible (no actor params in the whole call chain); child rows orphan-confirmed",
+      "confidence": "high"
+    },
+    {
+      "id": "S4",
+      "claim": "1.6.1 removed explicit defaultStarted=true from product-quantity and warehouse-operation appenders",
+      "evidence": "1.6.0 AdminProductQuantityChangeFromOrderAppender.defaultStarted: iconst_1 ireturn; absent in 1.6.2 both appenders; core AdminDataAppender.defaultStarted base returns Boolean.FALSE; in 1.6.2 ONLY index appenders + AdminUserOrderStatusAppender override true; quantity/expired-order/warehouse appenders do NOT",
+      "citation": "core 0.0.2 AdminDataAppender bytecode; appender diff 1.6.0 vs 1.6.2",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "REGRESSION: fresh 1.6.1+ installs start with stock decrement/restock, expiry sweep and warehouse sync appenders STOPPED unless operator enables them in admin settings — inventory never moves by default; setting is per-appender persisted admin setting so upgraded sites that had it enabled keep it",
+      "confidence": "high"
+    },
+    {
+      "id": "S5",
+      "claim": "cart add/update validation uses product.amount rather than variant/external quantities",
+      "evidence": "WebCheckoutValidator bytecode: AddShoppingCartProductRequest.getQuantity/UpdateShoppingCartProductRequest.getQuantity compared against ProductModel.getAmount (x2); no getAvailableQuantityMap in web/checkout path — variant-aware inventory validation exists only in sdk OrderValidator",
+      "citation": "web/.../WebCheckoutValidator",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "cart-level validation is product-total-amount based (variant-blind); order-level validation is inventory-aware — inconsistent two-tier validation",
+      "confidence": "high"
+    },
+    {
+      "id": "S6",
+      "claim": "external inventory null available-quantity map skips quantity validation",
+      "evidence": "OrderValidator: invokespecial getAvailableQuantityMap then ifnull 444 — null map jumps past the whole quantity-check block; coordinator nuance verified consistent: EzyERP returns null deliberately when inventoryAllowNegativeStock=true (intended unlimited semantics)",
+      "citation": "OrderValidator.getAvailableQuantityMap ifnull-skip",
+      "classification": "exact artifact evidence",
+      "verdict": "REFINE",
+      "corrected_wording": "not automatically a bug: deliberate negative-stock-allowed semantics; residual risk is fail-open on accidental provider failure/timeout (validation silently disabled with no distinguishable signal)",
+      "confidence": "high"
+    },
+    {
+      "id": "S7",
+      "claim": "1.6.1 ProductService external-inventory adjustment passes full amount rather than delta — set-vs-delta ambiguity",
+      "evidence": "ProductService.addProduct/updateProduct invoke private adjustProductQuantity(JJJBigIntegerString) passing product amount into InventoryManager.adjustProductQuantity; coordinator-verified EzyERP consumer treats quantity as absolute desired and converts to stock-take delta internally",
+      "citation": "ProductService.adjustProductQuantity; InventoryManager.adjustProductQuantity",
+      "classification": "exact artifact evidence",
+      "verdict": "REFINE",
+      "corrected_wording": "not a delta bug in practice: EzyERP interprets as absolute; but contract naming ('adjust' + 'quantity') is ambiguous — any future consumer implementing delta semantics corrupts stock; integration fragility, flag for SPI documentation",
+      "confidence": "medium-high"
+    },
+    {
+      "id": "S8",
+      "claim": "quick-order endpoint createCheckoutUser reuses existing account by email/phone without credential verification, then emits set_user_access_token_cookies for that userId",
+      "evidence": "WebEcommerceUserService.createCheckoutUser bytecode: getEmail/getPhone -> WebUserService.getUserByEmail/getUserByPhone -> uses UserModel.getId of any match (no password/credential check anywhere); only creates anonymous user (registerFrom=CHECKOUT) when no match; WebApiProductOrderController emits set_user_access_token_cookies with userId in the create-order flow; consumer VERIFIED: ezylogin 0.4.9 WebSetUserAccessTokenCookiesEventHandler reads userId, calls WebUserService.getOrCreateAccessTokenByUserId + setWebAndSocketAccessTokenToResponse — real session cookies for arbitrary userId; consumer NOT in core ezyplatform-web jar",
+      "citation": "WebEcommerceUserService.createCheckoutUser; WebApiProductOrderController; ezylogin WebSetUserAccessTokenCookiesEventHandler",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "artifact-CONFIRMED account-correlation chain: unauthenticated attacker knowing victim email/phone can place a quick order and receive victim's full session cookies — REQUIRES ezylogin installed (event consumer lives there); runtime exploitation NOT tested (no runtime claim); absent ezylogin the event is a no-op but order injection into victim account history still occurs",
+      "confidence": "high for artifact chain; runtime exploitation unverified"
+    },
+    {
+      "id": "S9",
+      "claim": "quick orders with quantity>1 are undercharged: toOrderEntity sets totalAmountMoney=unit price with no multiplication by quantity",
+      "evidence": "WebProductOrderService.createProductOrder passes ProductPriceModel.getPrice() (unit price) + getQuantity() to toOrderEntity; converter bytecode: setTotalProducts(quantity) then setTotalAmountMoney(formatEntityPrice(price)) — aload 6 raw unit price, zero multiply instructions in entire class; no setTotalAmountMoney anywhere in OrderService or web services afterward; no recalculat* methods exist anywhere in sdk/web/admin",
+      "citation": "WebProductOrderService.createProductOrder; WebEcommerceModelToEntityConverter.toOrderEntity(long,long,BigInteger,BigDecimal)",
+      "classification": "exact artifact evidence",
+      "verdict": "CONFIRM",
+      "corrected_wording": "CONFIRMED critical financial defect in quick-order path only: order total = one unit price regardless of quantity; checkout-cart path unaffected (uses client totals per S1 — different defect); no later recalculation exists anywhere",
+      "confidence": "high"
+    },
+    {
+      "id": "S10",
+      "claim": "affiliate/voucher quota OR condition defect",
+      "evidence": "voucher validation ladder extracted (two-tier global+per-user quota checks with nested ifgt/ifle branches) but exact OR-vs-AND boolean composition not definitively resolvable from jump targets within time budget; no affiliate-specific quota logic located",
+      "citation": "VoucherUsageTransactionalRepository.doAddVoucherUsage partial",
+      "classification": "unresolved",
+      "verdict": "INSUFFICIENT",
+      "corrected_wording": "quota validation exists and is two-tiered; exact boolean composition and the alleged OR defect unverified — needs focused decompilation",
+      "confidence": "-"
+    }
+  ],
+  "parent_integration_corrections": {
+    "S1": {
+      "lane_verdict": "CONFIRM",
+      "parent_verdict": "RETRACT",
+      "reason": "SaveOrderRequest has no client total fields; it computes totals from line quantities/prices. OrderValidator exact-validates line prices against database prices and quantities against cart rows. Direct totalAmountMoney tampering is artifact-refuted for normal 1.6.2 cart checkout."
+    },
+    "E9": {
+      "lane_verdict": "CONFIRM",
+      "parent_verdict": "REFINE",
+      "reason": "client_key is plaintext, but secretKey uses platform password-setting encrypted storage and is masked in admin responses. The defect is mixed custody/plaintext client config, not absence of secret protection."
+    },
+    "E18": {
+      "lane_verdict": "CONFIRM",
+      "parent_verdict": "REFINE",
+      "reason": "PaymentHistoryService is write-only, but normal payment callback flow does not call it; only the user-balance purchase helper was found as an internal caller. Do not treat payment history as the callback ledger."
+    },
+    "S4": {
+      "lane_verdict": "CONFIRM",
+      "parent_verdict": "CONFIRM_WITH_SCOPE_CORRECTION",
+      "reason": "Only product-quantity and warehouse-operation appenders lost explicit true overrides in 1.6.1. AdminExpiredOrderAppender lacked the override in 1.6.0 too, so expiry default-off is inherited rather than a 1.6.1 regression."
+    },
+    "S10": {
+      "lane_verdict": "INSUFFICIENT",
+      "parent_verdict": "CONFIRM",
+      "reason": "Parent exact source reading resolves the affiliate boolean composition: limited-token usage passes when either global or per-user quota remains within limit. Voucher logic is closer to correct; the OR defect is affiliate-specific."
+    }
+  }
+}
