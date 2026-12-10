@@ -267,6 +267,18 @@ Runtime evidence in [research/ecommerce-deep-dive-2026-12-10.md](research/ecomme
 
 ---
 
+## 8.2 Ezypayment 0.2.6 operational emergency checks (2026-12-10)
+
+Before enabling or relying on subscription payments:
+
+1. Start all three appenders explicitly and verify actual processing evidence, not only `started=true`: `ezypayment_process_payment_subscription_order`, `ezypayment_expired_payment_subscription`, `ezypayment_request_payment_subscription`. Fresh installs leave them off; in the 2026-12-10 sandbox the flags were not observed to hot-start within ~70 seconds, while restart caused execution. Do not assume a fresh install activates paid subscriptions.
+2. Verify payment-service secrets are nonblank, unique per provider, rotated, and not exposed in browser/client configuration. Ecommerce activation does not enforce secret readiness. The simple whitespace-only blank-secret fail-open probe was runtime-refuted, but blank secrets still provide no meaningful authentication and are unsupported.
+3. Treat bank checkout pages as weak integrity surfaces until upstream fixes them: restrict access where possible, monitor cross-user order-id access, and never manually approve solely because a buyer presents QR/payment-page evidence.
+4. After any 0.2.5→0.2.6 upgrade, manually verify `index_creator_user_id_status_id` exists on `ezypayment_payment_subscriptions`; the same-filename migration can silently skip it.
+5. Reconcile webhook/payment state operationally: duplicate/replayed callbacks are not controlled by a durable provider-event idempotency key, and a keyed wrong-amount callback can move a real order to PAYMENT_ERROR. Compare ecommerce orders, payment metadata, subscription expiry/history, and provider dashboards before manual correction; use correct-amount retry evidence before treating PAYMENT_ERROR as final.
+6. Before deleting a payment plan, export it and search subscriptions for references. Deletion is a hard delete without a usage guard/history row.
+7. After enabling automation, audit actorless history rows (`by_admin_id=0`, `by_user_id=0`) and incorrect `method_call` provenance before treating histories as audit evidence.
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

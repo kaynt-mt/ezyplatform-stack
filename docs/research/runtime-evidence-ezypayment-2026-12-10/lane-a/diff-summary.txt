@@ -1,0 +1,5 @@
+changed non-META classes 0.2.5→0.2.6 (complete list):
+sdk: repo/PaymentSubscriptionRepository.class service/PaymentSubscriptionService.class
+web: controller/service/WebPaymentSubscriptionControllerService.class validator/WebPaymentRequiredValidator.class
+added/removed: none — class counts identical (83 sdk/84 admin/67 web both versions)
+sql: alter_tables_indexes.sql DIFFERS (added index_creator_user_id_status_id); scripts.sql DIFFERS (same index in CREATE); alter_tables_1.sql identical

@@ -1,0 +1,170 @@
+{
+ "title": "ezypayment 0.2.5→0.2.6 cross-check matrix",
+ "date": "2026-12-10",
+ "artifact_sha256": {
+  "0.2.5": "96c46c4e3529727a80de291942161c9eaca6f6b7d37d22db127a8c1a086f5cd6",
+  "0.2.6": "4911680ccb07f4a233c711d86cf498c6142027d896a0fd53a0ad75661e32c3ea"
+ },
+ "verdict_counts": {
+  "CONFIRM": 10,
+  "REFINE": 1,
+  "INSUFFICIENT": 5
+ },
+ "rows": [
+  {
+   "id": "P1",
+   "claim": "0.2.6 fixes active-subscription lookup bug",
+   "evidence": "0.2.5 validatePaymentRequired: getLatestPaymentSubscriptionByCreatorUserId + isActiveSubscription on single latest row; 0.2.6: new getActivePaymentSubscription(userId) backed by new findByCreatorUserIdAndStatusOrderByIdDesc — queries by status directly",
+   "citation": "WebPaymentRequiredValidator both versions; PaymentSubscriptionRepository",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "bug: only latest subscription examined — users with expired latest + active older subscription wrongly hit 402",
+   "confidence": "high"
+  },
+  {
+   "id": "P2",
+   "claim": "new index addition in 0.2.6",
+   "evidence": "alter_tables_indexes.sql gained ADD INDEX index_creator_user_id_status_id(creator_user_id,status,id); scripts.sql same index in CREATE TABLE",
+   "citation": "alter_tables_indexes.sql diff",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "HAZARD: same-filename migration edit — filename-keyed runner means 0.2.5-upgraded installs NEVER receive the index; functional fix works but unindexed on upgrades",
+   "confidence": "high"
+  },
+  {
+   "id": "P3",
+   "claim": "release delta shape",
+   "evidence": "class counts identical 83/84/67 both versions; changed non-META classes exactly 4: PaymentSubscriptionRepository, PaymentSubscriptionService, WebPaymentSubscriptionControllerService, WebPaymentRequiredValidator; nothing added/removed",
+   "citation": "byte diff",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "P4",
+   "claim": "webhook payload signature verification for SePay/Pay2s",
+   "evidence": "both verify paths: Authorization header equals-comparison (Apikey/Bearer + apiKey) then unauthenticated extraction; zero payload checksum/HMAC in verify path; blank apiKey degrades to literal 'Apikey '/'Bearer ' comparison",
+   "citation": "SepayPaymentService.verifyPaymentRequestParameters; Pay2sPaymentService.verifyPaymentRequestParameters",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "trust boundary is solely API-key header secrecy; weak/blank/misconfigured keys allow arbitrary payment-confirmation injection with attacker-chosen user/order correlation",
+   "confidence": "high"
+  },
+  {
+   "id": "P5",
+   "claim": "SePay checksum salt corpus claim",
+   "evidence": "checksum SHA256(orderId+amount+clientKey+updatedAt) exists only in payment-URL creation, not verification",
+   "citation": "Pay2s createPaymentUrl",
+   "classification": "exact artifact evidence",
+   "verdict": "REFINE",
+   "corrected_wording": "no checksum salt in verification at all; salt-like updatedAt protects URL generation only",
+   "confidence": "high"
+  },
+  {
+   "id": "P6",
+   "claim": "PayPal verification strength",
+   "evidence": "server-to-server shape: oauth2 token + GET /v2/checkout/orders/{id} + capture — order state verified against PayPal API",
+   "citation": "PaypalPaymentService constants",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "structurally strongest provider — verification does not trust callback payload",
+   "confidence": "high"
+  },
+  {
+   "id": "P7",
+   "claim": "PayFs HMAC verification",
+   "evidence": "HmacSHA256/Mac/MessageDigest present in class",
+   "citation": "PayFsPaymentService",
+   "classification": "exact artifact evidence",
+   "verdict": "INSUFFICIENT",
+   "corrected_wording": "real keyed HMAC exists but exact payload coverage/comparison untraced in budget",
+   "confidence": "medium"
+  },
+  {
+   "id": "P8",
+   "claim": "subscription automation default-off corpus claim",
+   "evidence": "all three appenders (Expired/RequestPayment/ProcessOrder) lack defaultStarted overrides → inherit core FALSE",
+   "citation": "appender bytecode vs core AdminDataAppender",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "sharpened: even PAID ecommerce subscription orders sit unprocessed by default — expiry never sweeps, dunning never issues, activation never happens until operator enables each appender",
+   "confidence": "high"
+  },
+  {
+   "id": "P9",
+   "claim": "webhook idempotency/replay protection",
+   "evidence": "no nonce/timestamp/dedupe visible in verify paths",
+   "citation": "verify path analysis",
+   "classification": "unresolved",
+   "verdict": "INSUFFICIENT",
+   "corrected_wording": "no replay protection found in verify; downstream order-state dedupe untraced in budget",
+   "confidence": "-"
+  },
+  {
+   "id": "P10",
+   "claim": "schema integrity",
+   "evidence": "zero FOREIGN KEY, zero UNIQUE constraints in scripts.sql; 4 tables + indexes; purely additive migrations both versions",
+   "citation": "scripts.sql",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "integrity entirely application-level; user/plan deletes orphan subscriptions",
+   "confidence": "high"
+  },
+  {
+   "id": "P11",
+   "claim": "subscription vocabularies",
+   "evidence": "statuses WAITING_FOR_PAYMENT/ACTIVATED/INACTIVATED/CANCELLED/EXPIRED; actions CREATE/UPDATE/REQUEST_PAYMENT/RENEW/REJECT/CANCEL/EXPIRE; plans DRAFT/PUBLISHED/ARCHIVED; RECURRING/LIFETIME; PaymentAutoRenew entity",
+   "citation": "entity enums",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "P12",
+   "claim": "mount prefixes corpus claim",
+   "evidence": "/api/v1/sepay /api/v1/pay2s /api/v1/payfs /api/v1/paypal webhooks + /api/v1/ezypayment CRUD",
+   "citation": "web controller strings",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "P13",
+   "claim": "renewal state machine idempotency/race safety",
+   "evidence": "order-processing appender reuses existing subscription rows ('found existed subscription'); exact renewal-approval/idempotency interleaving untraced",
+   "citation": "AdminProcessPaymentSubscriptionOrderAppender partial",
+   "classification": "unresolved",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "P14",
+   "claim": "plan/subscription CRUD validation and actor attribution",
+   "evidence": "not traced within budget",
+   "citation": "-",
+   "classification": "unresolved",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "P15",
+   "claim": "webhook controller auth annotation state",
+   "evidence": "constant-pool scan found no DoNotAuthentication strings but scan method inconclusive for annotation presence",
+   "citation": "javap -v scan",
+   "classification": "unresolved",
+   "verdict": "INSUFFICIENT",
+   "corrected_wording": "webhooks unauthenticated-by-design is consistent with ecommerce-lane findings but not independently proven here",
+   "confidence": "medium"
+  },
+  {
+   "id": "P16",
+   "claim": "integration boundary: ezypayment implements ecommerce PaymentService SPI",
+   "evidence": "SepayPaymentService implements org.youngmonkeys.ecommerce.service.PaymentService; consumes orders via checkpoint appender",
+   "citation": "class declarations",
+   "classification": "exact artifact evidence",
+   "verdict": "CONFIRM",
+   "corrected_wording": "ezypayment guarantees URL generation + provider verification + lifecycle automation-when-enabled; accounting/GL reflection remains downstream duty",
+   "confidence": "high"
+  }
+ ]
+}

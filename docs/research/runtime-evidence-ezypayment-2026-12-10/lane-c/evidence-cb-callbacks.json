@@ -1,0 +1,136 @@
+{
+ "fixture": {
+  "fixture_order": {
+   "id": 6,
+   "cart": 3
+  }
+ },
+ "cb1_no_auth": [
+  404,
+  null
+ ],
+ "cb2_wrong_key": [
+  404,
+  null
+ ],
+ "cb3_correct": [
+  404,
+  null
+ ],
+ "cb3_order6": "6\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\tNULL",
+ "cb1b_no_auth": [
+  400,
+  {
+   "code": "invalid",
+   "apiKey": "incorrect"
+  }
+ ],
+ "cb2b_wrong_key": [
+  400,
+  {
+   "code": "invalid",
+   "apiKey": "incorrect"
+  }
+ ],
+ "cb3b_correct": [
+  400,
+  {
+   "code": "invalid"
+  }
+ ],
+ "cb3b_order6": "6\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\tNULL\t0\t0",
+ "cb_code_variant_success": [
+  "YMSUser2Order6",
+  200,
+  {
+   "success": true
+  }
+ ],
+ "cb3c_order6_after_success": "6\tPAID\tPAID\t2026-12-10 13:55:48\t0\t0",
+ "cb3c_hist": "16\tPAID\tPAID\t0\t0\n15\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\t0\t2",
+ "cb3c_meta": "14\tecommerce_orders\t6\tcode\t\t0\tYMSUser2Order6\n16\tecommerce_orders\t6\tpaymentVerifiedCount\t1\t1\tNULL\n17\tecommerce_orders\t6\tpaymentVerifyCallIp\tunknown\t0\tNULL\n15\tecommerce_orders\t6\ttransferAmount\t\t0\t100000\n13\tecommerce_orders\t6\tuser_agent\t\t0\tPython-urllib/3.10\n11\tecommerce_orders\t6\tuser_requested_domain\t127.0.0.1:18080\t0\tNULL\n12\tecommerce_orders\t6\tuser_requested_ip\tunknown\t0\tNULL",
+ "cb4_replay": [
+  200,
+  {
+   "success": true
+  }
+ ],
+ "cb4_order6": "6\tPAID\tPAID",
+ "cb4_verified_count": "paymentVerifiedCount\t2",
+ "cb5_wrong_amount": [
+  400,
+  {
+   "amount": "invalid"
+  }
+ ],
+ "cb5_order": "7\tPAYMENT_ERROR\tPAYMENT_ERROR",
+ "cb5_hist": "18\tPAYMENT_ERROR\tPAYMENT_ERROR\t0\t0\n17\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\t0\t2",
+ "cb6_empty_secret": [
+  400,
+  {
+   "apiKey": "incorrect"
+  },
+  "order",
+  8
+ ],
+ "cb6_order": "8\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\tNULL",
+ "cb6b_no_header_empty_secret": [
+  400,
+  {
+   "apiKey": "incorrect"
+  }
+ ],
+ "cb7_unknown_order": [
+  500,
+  null
+ ],
+ "cb8_bad_amount_str": [
+  400,
+  {
+   "transferAmount": "invalid"
+  }
+ ],
+ "cb9_no_code": [
+  400,
+  {
+   "code": "required"
+  }
+ ],
+ "cb9b_code_none": [
+  400,
+  {
+   "code": "required"
+  }
+ ],
+ "order8_after_negatives": "8\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT",
+ "cb_PAY2S": [
+  400,
+  {
+   "apiKey": "incorrect",
+   "transactions": "required"
+  }
+ ],
+ "cb_PAYFS": [
+  500,
+  null
+ ],
+ "cb_PAYPAL": [
+  400,
+  {
+   "amount": "required",
+   "orderId": "required",
+   "paypalOrderId": "required",
+   "currencyId": "required"
+  }
+ ],
+ "cb_VNPAY": [
+  500,
+  null
+ ],
+ "cb_BOGUS": [
+  404,
+  {
+   "paymentService": "notFound"
+  }
+ ]
+}

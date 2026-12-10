@@ -1,0 +1,34 @@
+{
+ "bt1_no_checksum": [
+  400,
+  {
+   "checksum": "invalid"
+  }
+ ],
+ "bt2_wrong_checksum": [
+  400,
+  {
+   "checksum": "invalid"
+  }
+ ],
+ "bt4_non_owner": [
+  500,
+  null
+ ],
+ "bt5_anon": [
+  500,
+  null
+ ],
+ "order8_final": "8\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT",
+ "bt3b_epoch_ms": [
+  1796910903000,
+  400,
+  {
+   "checksum": "invalid"
+  }
+ ],
+ "order8_after": "8\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT",
+ "order8_post": "8\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT",
+ "order8_post2": "8\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT",
+ "order8_post3": "8\tWAITING_FOR_CONFIRMATION\tWAITING_FOR_PAYMENT"
+}

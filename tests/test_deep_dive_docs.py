@@ -104,5 +104,32 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("configured delivery-fee enforcement", row)
 
 
+    def test_ezypayment_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezypayment-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ezypayment.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        self.assertIn("research/ezypayment-deep-dive-2026-12-10.md", index)
+        for required in [
+            "keyed wrong-amount SePay callback",
+            "TOMUser2Order8",
+            "CUser2Order8",
+            "simple whitespace-only exploit hypothesis was runtime-refuted",
+            "payment_request_order_id` remained 0",
+            "fully explained by the order no longer being WAITING_FOR_PAYMENT",
+            "not a proven invariant",
+            "Payment provenance gap",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("Memo prefix is decorative", plugin)
+        row181 = next(line for line in open_questions.splitlines() if line.startswith("| 181 |"))
+        self.assertIn("PARTIALLY-REFUTED-RUNTIME", row181)
+        row182 = next(line for line in open_questions.splitlines() if line.startswith("| 182 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME", row182)
+        self.assertIn("not observed to hot-start within ~70 seconds", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()
