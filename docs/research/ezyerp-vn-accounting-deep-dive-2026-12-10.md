@@ -17,6 +17,9 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 |---|---|---|---|
 | Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| High | **No quarterly provisional-CIT calculation, four-quarter 80% tracker, or branch/dependent-unit allocation workflow was found** | Definite capability gap | Operators must calculate and monitor quarterly CIT exposure manually; the ERP cannot warn before late-payment interest accrues |
+| High | **Tax “XML exporters” are generic XML serializers (`<Form>/<Header>/<Rows>`), not evidence of tax-authority schema-compatible filings** | Definite capability gap | Generated XML cannot be treated as uploadable statutory XML until validated against the authority schema; no production filing connector exists |
+| High | **PIT tax-period/deadline rules are not seeded; a default install can calculate no PIT filing deadline** | Definite configuration gap | Operators must configure correct monthly/quarterly period and deadline rules before using the tax workflow |
 | Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Definite deviation | 2026 payroll can over-withhold payments from 2m to below 5m unless corrected |
 | High | **Compulsory-insurance salary floor is not enforced** | Definite deviation | Employer-decided salary regimes can calculate BHXH/BHYT on a base below the statutory reference-level floor |
 | High | **Payroll insurance eligibility is driven by configurable labor-type labels, not actual contract duration/status or participation state** | Definite capability gap | Contracts legally subject to insurance can be skipped; non-subject arrangements can be charged, depending on configuration |
@@ -128,6 +131,12 @@ Limitations:
 - generated XML has not been validated against the current tax-authority schema or submission acceptance rules;
 - no production filing provider is present.
 
+### 3.3 Provincial/branch allocation workflow is not evidenced
+
+Consolidated Thông tư 80/2021/TT-BTC (Văn bản hợp nhất 14/VBHN-BTC, including amendments through Thông tư 94/2025/TT-BTC) requires specific allocation declarations/appendices in cases such as production facilities in other provinces. For production facilities it uses 2% of pre-VAT revenue for goods subject to 10% VAT and 1% for goods subject to 5% VAT, capped/reallocated when the total exceeds VAT payable at headquarters, and requires appendix `01-6/GTGT` for centralized declarations. Other specified cases use `01-2/GTGT`, `01-3/GTGT`, or transaction form `05/GTGT`.
+
+Artifact scan found `isBranchDeclaration=true` on VAT forms, but no implementation or exporter strings for `01-2/GTGT`, `01-3/GTGT`, `01-6/GTGT`, or `05/GTGT` in the scanned admin classes/resources. Branch master data exists for internal GL organization, but that is not evidence of statutory tax allocation. Treat multi-province/dependent-unit VAT allocation as unsupported or at least unproven, not compliant.
+
 ## 4. PIT/payroll comparison
 
 ### 4.1 Confirmed exact matches
@@ -211,11 +220,29 @@ Luật Thuế TNDN 67/2025 Article 10 sets:
 
 Nghị định 320 Article 11 defines that basis as total sales/service revenue excluding revenue reductions, financial-activity revenue, and other income on the prior year's finalization appendix, with annualization/special rules for short prior periods and restrictions for certain linked/subsidiary entities.
 
+Before even reaching annual finalization, Nghị định 91/2022/NĐ-CP amending Nghị định 126/2020 Article 8 requires ordinary enterprises to self-determine quarterly provisional CIT; total provisional CIT for four quarters must not be lower than 80% of annual finalized CIT, with late-payment interest exposure on underpayment. The same legal framework requires allocated provisional CIT for provincial locations with dependent units, business locations, or transferred real estate where applicable.
+
+Artifact scan found only annual `03/TNDN` finalization (`AdminErpGlCitFinalizationTaxForm`) with period type `YEAR`. No quarterly provisional-CIT form/calculation, payment tracker, four-quarter 80% threshold monitor, or dependent-unit/provincial allocation implementation was found in the scanned classes/resources. Treat quarterly CIT compliance as an external/manual obligation even if EzyERP annual finalization is used as a draft.
+
 Artifact logic hardcodes the same 3b/50b thresholds and 15%/17%/20% rates from year 2026. However bytecode computes `totalRevenue` as current GL revenue + financial income + other income for the form's current period, then passes that value and the current `fromDate` year into `getTaxRate`. For ordinary established entities this is the wrong legal basis. It also does not visibly model the short-period/new-entity/linked-entity exceptions.
 
 Other statutory adjustment fields are placeholders: tax-exempt income, non-deductible expenses, loss carry-forward and several adjustment/payment indicators are emitted as zero. Generated `03/TNDN` is therefore at best a draft estimate for a very simple entity and is not filing-ready.
 
-## 7. E-invoice and e-filing reality boundary
+## 7. Tax-period and deadline comparison
+
+Luật Quản lý thuế 38/2019/QH14 Article 44 requires:
+
+- monthly filing no later than the 20th of the following month;
+- quarterly filing no later than the last day of the first month of the following quarter;
+- annual finalization no later than the last day of the third month after calendar/financial year end.
+
+Article 55 says tax-payment deadlines generally follow filing deadlines, while quarterly provisional CIT is due no later than day 30 of the first month after the quarter. Nghị định 91/2022/NĐ-CP adds that a deadline falling on a non-working day moves to the next working day.
+
+Artifact VAT deduction/direct forms hardcode offset one month, day 20 for monthly periods and end-of-month for quarterly periods; CIT finalization hardcodes offset three months/end-of-month. Their deadline calculations use the period end date, so these hardcoded values align with Article 44 for calendar periods. Artifact `toWorkingDate` rolls weekend/holiday deadlines forward, matching the next-working-day principle. These are positive exact matches at mechanism level.
+
+The operational gap is default data: the migration creates `ezyerp_tax_period_settings` and `ezyerp_tax_deadline_rules` but ships no seed rows, and the scanned default-data services only cover payroll/insurance data. For the PIT declaration workflow, `calculateDeadline` returns null when no effective rule exists. A default installation therefore cannot determine the statutory PIT period/deadline until an operator manually configures correct rules. This is not itself a wrong legal value, but it is a high-risk incomplete default because missing deadlines are legally significant.
+
+## 8. E-invoice and e-filing reality boundary
 
 The artifact contains integration SPI, persistence, signing support, manual/sandbox providers, XML/Excel exporters, and lifecycle state machines.
 
@@ -226,11 +253,13 @@ Class inventory shows only these e-invoice providers in the free artifact:
 
 No production Vietnamese e-invoice vendor connector is present in the free artifact. Similarly, e-filing includes manual/sandbox providers plus `NONE`/PKCS12 signers; no production government-gateway implementation is included.
 
-Implication: EzyERP can orchestrate documents and integrations, but production statutory issuance/submission requires either manual external handling or a separate connector not evidenced in this artifact.
+There is an additional exporter limitation. Bytecode shows all tax XML exporters inherit a generic `AdminErpXmlFormExporter` that emits `<Form>` with attributes `code`, `version`, `periodMonth`, `periodType`, `period`, then generic `<Header>`, `<Rows>`, `<Row>`, `<Table>` structures derived from internal key names. That is useful as an internal interchange/debug format, but it is not evidence of tax-authority XML schema conformance for `01/GTGT`, `04/GTGT`, `03/TNDN`, `05/KK-TNCN`, or `05/QTT-TNCN`. Do not upload these files as statutory filings unless separately validated and accepted by the tax authority/e-filing provider.
 
-## 8. GL posting integrity and audit controls
+Implication: EzyERP can orchestrate documents and integrations, but production statutory issuance/submission requires either manual external handling or a separate connector not evidenced in this artifact. Even manual use of generated XML is unproven because the XML structure is generic, not a verified authority schema.
 
-### 8.1 Positive controls verified in bytecode
+## 9. GL posting integrity and audit controls
+
+### 9.1 Positive controls verified in bytecode
 
 - Posting executes in a transaction.
 - Main/counterpart documents are locked and must be DRAFT when posting together.
@@ -244,13 +273,13 @@ Implication: EzyERP can orchestrate documents and integrations, but production s
 - POSTED documents cannot be deleted or directly updated as drafts.
 - Negative-cash/debt-limit checks are cumulative but warning-only.
 
-### 8.2 Unpost/audit-trail concern
+### 9.2 Unpost/audit-trail concern
 
 Unposting reverses period balances, deletes entry rows for the document, resets the document to DRAFT, clears posted-by/posted-at, and writes only a shallow history row. Original lines can later be edited or the document deleted/recreated; the history row does not snapshot full posted line content. This is not equivalent to immutable reversal vouchers.
 
 This does not prove illegality by itself: acceptability depends on whether books are finalized/printed/submitted, surrounding logs, and entity controls. It does mean the artifact must not be presented as inherently audit-safe.
 
-### 8.3 GL→accounting-voucher integration is loss-prone
+### 9.3 GL→accounting-voucher integration is loss-prone
 
 After GL posting commits, the posting service fires `ErpGlDocumentPostedEvent`; handler exceptions are caught and logged as warnings. A posted receipt/payment can therefore remain POSTED even when the accounting-voucher side effect fails.
 
@@ -258,7 +287,7 @@ The voucher handler uses only the GL document's stored `avoucherId` to find an e
 
 The settings/UI include `ezyerp_gl_post_manual_avouchers`, but no executable reference to `isGlPostManualAvouchers` exists outside settings controllers/service and no manual-voucher GL source generator/appender exists in the artifact inventory. Treat manual-voucher reverse posting as absent until runtime-proven.
 
-## 9. Source generation and closing robustness
+## 10. Source generation and closing robustness
 
 Commerce-to-GL generation is sophisticated: deterministic source keys/versions, striped locks, recursive regeneration, role-based account resolution, separate sales/receipt/refund/return documents, tax rows, invoice metadata, and skipping unchanged POSTED sources.
 
@@ -272,7 +301,7 @@ Operational atomicity is weak:
 
 Period closing includes inventory costing, depreciation, allocation, FX revaluation, VAT deduction, P&L transfer, year-end transfer, head-office profit transfer and lock. The lock step has no built-in prerequisite validator and can run before earlier steps complete.
 
-## 10. Required operational position
+## 11. Required operational position
 
 Until runtime and expert review say otherwise:
 
@@ -287,7 +316,7 @@ Until runtime and expert review say otherwise:
 9. Reconcile GL receipt/payment documents to accounting vouchers after posting/regeneration.
 10. Maintain an independent legal-parameter change log because default seeding is install-time-only.
 
-## 11. Immediate verification backlog
+## 12. Immediate verification backlog
 
 1. Runtime fixture: payments at 1.999m, 2m, 4.999m, 5m for vãng lai; verify threshold after manual correction.
 2. Runtime fixture: employee insurance salary below/at/above reference level and unemployment cap by region.
