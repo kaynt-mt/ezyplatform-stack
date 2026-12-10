@@ -597,6 +597,41 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not rely on project membership for authorization", maintenance)
         self.assertIn("Rehearse carry-over before relying on it", maintenance)
 
+    def test_ezyoa_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyoa-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezyoa-0.4.4-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezyoa-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezyoa.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezyoa-deep-dive-2026-12-10.md", index)
+        for required in [
+            "e5ed1a37e263454e11c1954b0336f8e15177cc919848297d955eb806f5e2feaf",
+            "No enum constant org.youngmonkeys.ezyplatform.constant.SocketUserType.ezyoa_oa_users",
+            "400 {\"request\":\"invalid\"}",
+            "ecommerce_payment_confirmation_notification",
+            "payment_confirmation",
+            "java.lang.System.getProperty('java.version')",
+            "x<img src=x onerror=alert(1)>",
+            "userId 999999",
+            "treat lookup as case-sensitive",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("not a reliable customer-communication or privacy-compliant notification layer", plugin)
+        self.assertIn("external customer-communication trust and privacy boundary", integration)
+        for number in range(298, 303):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Configure a nonblank webhook secret", maintenance)
+        self.assertIn("Do not rely on automatic follow-up responses", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()

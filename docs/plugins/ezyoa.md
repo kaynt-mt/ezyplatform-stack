@@ -2,11 +2,27 @@
 
 Official Account (OA) messaging — **verified first-class Zalo OA support including ZNS-style templated notifications**, plus Messenger and Telegram Bot.
 
-- **Marketplace version on core 1.6.1:** `0.4.3` (admin-plugin + web-plugin).
-- **Verification date:** 2026-11-30 · **Environment:** sandbox compose project, core 1.6.1, dependencies ezysupport 0.6.3 + ezychat 0.3.9 + ezyarticle 1.5.8 (declared in module.properties, verified installed+activated).
+- **Marketplace/deep-dive version on core 1.6.1:** `0.4.4` (admin-plugin + web-plugin; earlier operational evidence below was 0.4.3).
+- **Verification date:** 2026-11-30 initial pass; **deep-dive correction:** 2026-12-10 · **Environment:** sandbox compose project, core 1.6.1, dependencies ezysupport + ezychat + ezyarticle.
 - **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); bytecode analysis for provider internals.
 
 > **Headline answer (OQ-004/OQ-005):** ezyoa is **not** an abstract or Facebook-shaped OA layer — it is a genuine Zalo OA integration. The `handlingService` options are exactly `MESSENGER`, `TELEGRAM_BOT`, `ZALO`, `ZALO_SANDBOX`. The Zalo implementation calls the real Zalo Open API v3.0/v4 endpoints and ships ZNS templated-notification senders. The "6-8 dev-weeks Zalo integration" estimates in the use-case docs are obsolete: the work is OA setup + credentials + template approval, i.e. configuration and provider onboarding, not greenfield development.
+
+
+## 2026-12-10 deep-dive verdict
+
+**ezyoa is not a reliable customer-communication or privacy-compliant notification layer as-is.** The provider integration is real and broad, but runtime evidence now shows a core inbound-conversation defect, configuration-dependent webhook authentication, server-side script execution, weak reference/enum validation, stored active markup in the cloned-service admin list, and phone-number egress without a built-in suppression/consent layer. Full evidence: [../research/ezyoa-deep-dive-2026-12-10.md](../research/ezyoa-deep-dive-2026-12-10.md).
+
+Most important corrections to the initial 2026-11-30 pass:
+
+- **Follow-up inbound OA text messages can fail before persistence.** The scenario metadata query reads raw ezychat sender type `ezyoa_oa_users` into enum `SocketUserType`; runtime logs show `No enum constant ...SocketUserType.ezyoa_oa_users`, the follow-up webhook returned `400 {"request":"invalid"}`, and no second row was saved.
+- **Telegram webhook authentication is only as strong as the configured webhook secret.** Blank secret means default verification success; runtime forged webhook wrote channel/message/raw-payload rows even though the fake provider send failed. Wrong configured secret is correctly rejected.
+- **The exact payment integration is now verified:** event `ecommerce_payment_confirmation_notification`, content template type `LETTER`, template name `payment_confirmation`, default OA service, linked-OA-user resolution, ezyarticle template translation (including server-side active types when configured), and exception-only logging.
+- **Service-code lookup should be treated as case-sensitive for cloned services.** The old broad “case-insensitive” statement is not supported by exact clone storage/settings lookup and remains unresolved at runtime.
+- **Phone-based ZNS is powerful but privacy-sensitive:** notification sending can use the platform user's phone number without linked OA id, and no built-in consent/suppression/quiet-hour/retry ledger exists.
+- **Positive controls remain real:** authenticated admin APIs, validation for several malformed inputs, encrypted provider secrets with masked stock UI output, and transactional OA-channel creation.
+
+Release delta: 0.4.3→0.4.4 changes only two SDK classes (`EzyOAModelToModelConverter`, `OAUserMessageService`) to thread media owner type/id into ezychat media/resource creation. No SQL/template/admin/web class diff exists. Runtime inventory is exactly five plugin tables, zero foreign keys, eight migration scripts, 26 admin API routes, 10 explicit admin view routes, and three anonymous web routes.
 
 ---
 
@@ -99,7 +115,7 @@ Dev tools: `POST .../send-fake-webhook-text-message` / `send-fake-webhook-scenar
 
 ### Events
 
-🫙 artifact evidence: listener classes exist for Zalo webhook events (follow/unfollow/message/group). The integration-surfaces scan noted `AdminSendOaMessageEventHandler` + payment-confirmation-notification handlers in the admin plugin — meaning **inbound business events can trigger OA notifications** (the exact wiring — which events — needs one more artifact pass; registered as part of OQ-005 follow-up).
+✅ artifact-verified 2026-12-10: listener classes exist for Zalo webhook events (follow/unfollow/message/group). `AdminPaymentConfirmationNotificationEventHandler` consumes exactly `ecommerce_payment_confirmation_notification`, reads content template type `LETTER` name `payment_confirmation`, uses the configured default OA service, resolves the internal `userId` to a linked OA user, routes through ezyarticle template translation, so active content types execute if configured, and catches/logs provider-send exceptions. This means business events can trigger OA notifications, but delivery failure is not a durable retry queue.
 
 ### Composable behaviors
 
@@ -113,7 +129,7 @@ Dev tools: `POST .../send-fake-webhook-text-message` / `send-fake-webhook-scenar
 
 This is the developer-consumption contract, from the mirrored official docs (`official/ezyoa/12-...md`, `13-...md`) — artifact-official, not yet dev-verified end-to-end (needs a configured OA service).
 
-**Entry points:** `AdminOAServiceManager` (admin plugin runtime) / `WebOAServiceManager` (web runtime), both extending `OAServiceManager` with `getOAServiceByCode(String serviceCode)` → `org.youngmonkeys.ezyoa.service.OAService`. Service-code lookup is **case-insensitive**; services can be **cloned configurations** on top of another handling service (multiple Zalo OAs on one implementation). Returns `null` when no implementation/config exists — callers must null-check. Consumer plugins depend on `ezyoa-sdk` + `ezyoa-{admin,web}-plugin` jars via system-scope references into `${ezyplatform.home}/{admin,web}/plugins/ezyoa/lib/`.
+**Entry points:** `AdminOAServiceManager` (admin plugin runtime) / `WebOAServiceManager` (web runtime), both extending `OAServiceManager` with `getOAServiceByCode(String serviceCode)` → `org.youngmonkeys.ezyoa.service.OAService`. Service-code lookup must currently be treated as **case-sensitive for cloned services** (2026-12-10 correction: exact clone storage/settings lookup contradict the broader official wording; mixed-case runtime behavior remains unresolved); services can be **cloned configurations** on top of another handling service (multiple Zalo OAs on one implementation). Returns `null` when no implementation/config exists — callers must null-check. Consumer plugins depend on `ezyoa-sdk` + `ezyoa-{admin,web}-plugin` jars via system-scope references into `${ezyplatform.home}/{admin,web}/plugins/ezyoa/lib/`.
 
 **The two-ID-spaces trap (documented officially):**
 
@@ -143,15 +159,17 @@ Passing `String.valueOf(userId)` as a `recipientId` is an explicit documented an
 
 **Error-handling contract:** direct `OAService` calls throw exceptions to the caller (no aggregation, unlike the event-handler path). Callers own logging/retry/business-error translation. Official guidance: never leak raw OA responses or exceptions through public APIs (they may contain technical or sensitive data).
 
-**Dev-verification status of this surface:** ❓ not yet exercised on the sandbox (requires a configured OA service; ZALO_SANDBOX mode is the cheapest path — candidate for a future verification pass).
+**Dev-verification status of this surface:** ❓ partially exercised only with fake provider fixtures in 2026-12-10. The server-side resolution and validation defects above are runtime-verified, but real provider delivery, EXTENSION transport, rate limits, correct-signature happy paths, and mixed-case cloned-service lookup remain unverified.
 
 ## Known gaps + open questions
 
 - End-to-end Zalo verification requires a real Zalo OA + approved app (external dependency — OQ-34 research backlog covers pricing/limits). What is verified here: the integration is genuinely Zalo-shaped, complete, and configuration-driven.
 - **Programmatic surface (OAService manager) end-to-end resolution chain** — templated-message user→OA-account resolution and EXTENSION transport fallback unverified on sandbox (see the programmatic-surface section; cheapest path: configure a ZALO_SANDBOX service and call `sendTemplatedMessage` for the seeded test user). Registered here as a named gap; fold into the next sandbox verification pass.
-- Exact event-wiring of payment-confirmation notifications (which event names, which handler registration) — one more artifact pass needed; low risk either way since both ends exist.
-- Messenger/Telegram implementation depth unverified.
-- Zalo rate-limit/retry behavior unknown — no evidence in either direction.
+- Follow-up inbound-message enum crash needs upstream repair before relying on auto-response/conversation storage.
+- Webhook replay/dedupe unresolved; no scanned path checks `external_message_id`, but runtime replay is interrupted by the enum defect.
+- Real-provider delivery, rate limiting, retry, PKCE/Messenger OAuth, correct-signature happy paths, and provider webhook freshness protection are unverified.
+- Migration runner ordering/fresh-install behavior for legacy alter scripts remains unresolved.
+- Zalo/Messenger/Telegram provider-depth evidence is artifact-only; no real provider account was used.
 
 ## Evidence log — 2026-11-30
 
