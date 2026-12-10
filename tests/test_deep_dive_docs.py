@@ -253,5 +253,46 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("All 18 ezymarketing background processors are default-off", maintenance)
 
 
+    def test_ezymail_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezymail-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ezymail.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezymail-deep-dive-2026-12-10.md", index)
+        for required in [
+            "30 admin API routes + 12 admin view routes + 5 web API routes + 1 web view route",
+            "JAVASCRIPT` benign arithmetic executes",
+            "correctly wrapped benign OGNL static calls execute",
+            "Sensitive user properties are template-accessible by canary-only proof",
+            "render once using the first recipient",
+            "Templated multi-recipient sends have no per-person mode",
+            "accepted entries are not persisted until dequeued",
+            "(unsubscribed_email, for_template_id)",
+            "does provide synchronized `changeEncryptionKey(newKey,reEncrypt,reEncryptors)`",
+            "do not treat cross-user attachment exposure as proven",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("unsafe for production-like mail use", plugin)
+        self.assertIn("server-side code-execution-equivalent", plugin)
+        self.assertIn("Templated multi-recipient sends have no per-person mode", plugin)
+        self.assertIn("recipient entity ids/types are metadata-only", integration)
+        self.assertIn("compose/template permissions are code-execution-equivalent", integration)
+        row16 = next(line for line in open_questions.splitlines() if line.startswith("| 16 |"))
+        self.assertIn("ANSWERED-RUNTIME 2026-12-10", row16)
+        row33 = next(line for line in open_questions.splitlines() if line.startswith("| 33 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME 2026-12-10", row33)
+        row96 = next(line for line in open_questions.splitlines() if line.startswith("| 96 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME 2026-12-10", row96)
+        for number in range(227, 240):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat `mail_compose` and `mail_template_management` as server-code-execution-equivalent", maintenance)
+        self.assertIn("Always send explicit `attachmentMediaIds` in API compose", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -343,6 +343,24 @@ Before enabling campaigns, dynamic segments, workflow scripts or ads:
 
 ---
 
+## 8.7 Ezymail 0.3.4 operational emergency checks (2026-12-10)
+
+Before using ezymail for real transactional or marketing mail:
+
+1. **Treat `mail_compose` and `mail_template_management` as server-code-execution-equivalent.** Runtime confirmed `JAVASCRIPT` arithmetic execution and THYMELEAF OGNL static execution. Restrict both features to fully trusted operators; do not delegate them to ordinary support staff.
+2. **Audit templates/content for sensitive user-property reads.** Runtime canary evidence proves `user.password` and `user.activationKey` properties are template-accessible for real recipients. Because rendering happens once from the first recipient, shared bulk content or the broad mail log can expose that user's material. Search templates and mail content for `user.password`, `user.activationKey` and suspicious static OGNL/JavaScript before production.
+3. **Always send explicit `attachmentMediaIds` in API compose.** Use `[]` for no attachments; omitted/null causes a 500 NPE. Invalid media ids are silently dropped, so reconcile attachments after send if they matter.
+4. **Do not treat `SENT` as delivery.** Use a durable external provider and monitor `SEND_ERROR`, `SENDING` and `QUEUE_FULL`. Rows stranded in `SENDING` are not resendable through the normal endpoint; controlled `SEND_ERROR`/`QUEUE_FULL` rows are. Resend is duplicate-capable and rewrites timestamps.
+5. **Do not use grouped templated mail for consent-sensitive email.** It shares one contentId, exposes recipients, skips suppression and cannot unsubscribe correctly. Use one recipient per send when suppression/privacy/tracking accuracy matters.
+6. **Do not treat unsubscribe as global marketing consent.** Suppression is exact `(email,templateId)`, templateId-0 behavior is inconsistent, cc/bcc are never filtered, and copied/changed template ids bypass suppression. Keep an independent consent registry if compliance matters.
+7. **Treat click/open analytics as untrusted behavioral data.** Public links are unexpired bearer capabilities; blank/unknown ids still redirect, real ids can forge click rows, scanners can create false opens, and clicked URLs are stored verbatim including query tokens. Do not click-track sensitive tokenized URLs.
+8. **Restrict media attachment operations.** Ezymail does not visibly enforce media ownership/visibility when resolving attachment ids. Audit media permissions and do not allow untrusted composers to enumerate ids.
+9. **Protect provider settings as credential-bearing.** PASSWORD storage/masking is reversible and endpoint-dependent. Rotate credentials if endpoint control is delegated or compromised; create strong platform encryption keys before saving provider secrets; do not expose the one-time Gmail refresh-token callback page.
+10. **Enable/verify `ezymail_update_mail_recipient` deliberately if per-user mail history matters.** It is default-off and skips legacy rows whose recipient count defaulted to zero. `gmail_api_access_token_refresh` is also default-off, so Gmail OAuth mail can silently expire unless deliberately managed.
+11. **Back up before older-version upgrades.** Fresh install converges despite noisy tolerated migration errors, but older-schema upgrades are unverified and participant/unsubscribe dirty data can violate uniqueness/single-row assumptions.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).
