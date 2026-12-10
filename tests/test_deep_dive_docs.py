@@ -371,6 +371,47 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Block non-http(s) menu links", maintenance)
         self.assertIn("Do not enable anonymous comments without sanitization/moderation", maintenance)
 
+    def test_ezyseo_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyseo-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezyseo-0.1.2-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezyseo-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezyseo.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezyseo-deep-dive-2026-12-10.md", index)
+        for required in [
+            "zero class bytecode",
+            "through `AdminJavascriptService.execute`",
+            "?seo=43` in public sitemap `<loc>` values",
+            "dummy link (`POST`, `/posts/test`, `ecommerce_posts`, source id `1`)",
+            "replacement-style",
+            "nested `<loc>` markup",
+            "confirmed privileged filesystem-write primitive",
+            "stale extinct-type files remain public",
+            "regenerates every hour after a 3-second delay",
+            "not independent cross-checks",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("server-side-code-execution-equivalent through the converter", plugin)
+        self.assertIn("Ezyseo turns shared link/settings data into crawler-facing public files", integration)
+        for number in range(261, 267):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                if number == 261:
+                    self.assertIn("ANSWERED-RUNTIME 2026-12-10", row)
+                elif number == 265:
+                    self.assertIn("PARTIALLY-ANSWERED-RUNTIME 2026-12-10", row)
+                else:
+                    self.assertIn("OPEN", row)
+        self.assertIn("Treat `seo_management` as server-code-execution-equivalent with filesystem-write impact", maintenance)
+        self.assertIn("Never submit sparse settings bodies", maintenance)
+        self.assertIn("Block public sitemap traversal immediately", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()

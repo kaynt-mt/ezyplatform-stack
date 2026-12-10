@@ -1,0 +1,110 @@
+[
+  {
+    "id": "A01",
+    "claim": "0.1.0 to 0.1.1 is a compatibility refactor",
+    "status": "CONFIRMED",
+    "evidence": "only AdminLinkDecorator class hash changed; ecommerce entity-fetcher type replaced by core AdminEntityFetcherManager"
+  },
+  {
+    "id": "A02",
+    "claim": "0.1.1 to 0.1.2 contains behavior-bearing bytecode changes",
+    "status": "REFUTED",
+    "evidence": "class hash diff empty across 51 entries; changes are metadata/messages/template/info.properties"
+  },
+  {
+    "id": "A03",
+    "claim": "plugin owns SQL migrations/tables",
+    "status": "NEGATIVE",
+    "evidence": "zero SQL files and no ezyseo schema classes"
+  },
+  {
+    "id": "A04",
+    "claim": "admin API surface",
+    "status": "CONFIRMED",
+    "evidence": "8 exact authenticated seo_management routes: 4 links + 1 settings + 3 sitemaps"
+  },
+  {
+    "id": "A05",
+    "claim": "web crawler surface",
+    "status": "CONFIRMED",
+    "evidence": "GET /robots.txt and GET /api/v1/sitemaps[/linkType]; no visible auth annotations"
+  },
+  {
+    "id": "A06",
+    "claim": "URI converter script has no plugin consumer",
+    "status": "REFUTED",
+    "evidence": "AdminEzySeoLinkConverter invokes AdminJavascriptService.execute(script,{link:linkModel}) per link"
+  },
+  {
+    "id": "A07",
+    "claim": "script null/Undefined handling",
+    "status": "CONFIRMED",
+    "evidence": "bytecode returns original linkUri for null/Undefined, otherwise result.toString()"
+  },
+  {
+    "id": "A08",
+    "claim": "settings validation is comprehensive link simulation",
+    "status": "REFUTED",
+    "evidence": "validator executes script once on one fixed dummy LinkModel POST /posts/test ecommerce_posts/1"
+  },
+  {
+    "id": "A09",
+    "claim": "settings PUT merge semantics",
+    "status": "REFUTED",
+    "evidence": "controller writes all four request fields directly; omitted fields become defaults"
+  },
+  {
+    "id": "A10",
+    "claim": "sitemap scheduler default posture",
+    "status": "CONFIRMED",
+    "evidence": "scheduleAtFixRate(runnable,3,3600,SECONDS); no plugin disable setting observed"
+  },
+  {
+    "id": "A11",
+    "claim": "sitemap write atomicity/failure propagation",
+    "status": "REFUTED",
+    "evidence": "Files.write has no atomic option and IOException is caught/logged only"
+  },
+  {
+    "id": "A12",
+    "claim": "stale sitemap cleanup exists",
+    "status": "REFUTED",
+    "evidence": "writer writes index/current types only and has no delete pass"
+  },
+  {
+    "id": "A13",
+    "claim": "XML escaping exists",
+    "status": "REFUTED",
+    "evidence": "serializers concatenate linkUri/imageUrl/linkType into StringBuilder XML"
+  },
+  {
+    "id": "A14",
+    "claim": "link validation",
+    "status": "CONFIRMED",
+    "evidence": "URI required/max500/global duplicate; saveLinkType required/max25; description max12000; positive image id must exist"
+  },
+  {
+    "id": "A15",
+    "claim": "path normalization/allowlist exists",
+    "status": "REFUTED",
+    "evidence": "Paths.get(uploadFolder,sitemaps,fileName) with no normalize/check; filename is sitemap-%s.xml"
+  },
+  {
+    "id": "A17",
+    "claim": "nested linkType can self-create traversal directory primitive",
+    "status": "CONFIRMED",
+    "evidence": "core EzyFileUtil createFileIfNotExists calls parentFile.mkdirs before createNewFile; parent runtime confirmed x/y creates upload/sitemaps/sitemap-x and then x/../../seo-escape writes upload/seo-escape.xml"
+  },
+  {
+    "id": "A18",
+    "claim": "web sitemap getter sanitizes encoded traversal linkType",
+    "status": "REFUTED",
+    "evidence": "same unchecked filename construction is used for exact/upper/lowercase lookup; parent runtime confirmed encoded traversal returns app-tree XML files when the lexical intermediate directory exists"
+  },
+  {
+    "id": "A16",
+    "claim": "independent artifact lane completed",
+    "status": "NOT_COMPLETED_QUOTA",
+    "evidence": "artifact lane suspended before findings"
+  }
+]
