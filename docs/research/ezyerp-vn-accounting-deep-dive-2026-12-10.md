@@ -334,7 +334,15 @@ Implication: EzyERP can orchestrate documents and integrations, but production s
 - POSTED documents cannot be deleted or directly updated as drafts.
 - Negative-cash/debt-limit checks are cumulative but warning-only.
 
-### 9.2 Accounting-voucher mandatory content — conditional positive evidence
+### 9.2 Accounting-book forms — conditional positive inventory, not automatic statutory conformity
+
+TT99 Article 12 is important precisely because it prevents an overclaim. The Appendix III book forms are reference forms. An enterprise may design or modify book forms to fit its operations if the modified forms still comply with Luật Kế toán, reflect assets/capital fully, promptly, truthfully, transparently and in a checkable/controllable/reconcilable way, and if the enterprise issues internal accounting rules or equivalent documents explaining the modification. Only an enterprise that does not customize forms must apply Appendix III as-is.
+
+Artifact evidence is meaningful at inventory level. It provides a journal with general, cash-receipt, cash-payment, purchase and sales journal types; account ledger; trial balance; object balances; stock card/value summary; fixed-asset book; debt aging/reconciliation; cost-allocation book; cash count; bank statement; internal reconciliation; and journal export. These surfaces are simplified operational grids rather than pixel-exact Appendix III paper forms. For example the journal grid uses posting/document dates, document number, description, account/corresponding account/object and debit/credit columns, but not every reference-form column such as the ledger-posting mark and journal line order.
+
+Therefore do **not** classify the artifact's simplified book forms as automatically illegal. The correct classification is conditional: they can be part of a lawful customized electronic-book system only if the enterprise formally documents the customized forms and demonstrates completeness/auditability/reconciliation. Absent that internal-rule evidence, they are not proof of TT99 book-form conformity.
+
+### 9.3 Accounting-voucher mandatory content — conditional positive evidence
 
 Luật Kế toán 88/2015 Article 16 requires every accounting voucher to contain: voucher name/number; creation date; issuer name/address; receiver name/address; economic content; quantity/unit price/amount in figures; total collection/payment amount in figures and words; and signatures/full names of the preparer, approver and related persons. Article 17 requires electronic vouchers to contain the Article 16 content and to preserve confidentiality/data integrity in use and storage. Article 18 repeats that every economic transaction must be documented once, clearly, fully, promptly and accurately.
 
@@ -349,7 +357,7 @@ The compliance boundary remains operational, not automatic:
 
 Positive but limited control: deterministic `source_key` plus `source_version` supports “only once for each source transaction” for generated documents, but manual users can still create duplicate vouchers because uniqueness is per branch/type/document number rather than a semantic transaction fingerprint.
 
-### 9.3 Unpost/audit-trail concern
+### 9.4 Unpost/audit-trail concern
 
 Unposting reverses period balances, deletes entry rows for the document, resets the document to DRAFT, clears posted-by/posted-at, and writes only a shallow history row. Original lines can later be edited or the document deleted/recreated; the history row does not snapshot full posted line content. This is not equivalent to immutable reversal vouchers.
 
@@ -357,7 +365,7 @@ TT99 Article 28 requires accounting software to ensure related processing is acc
 
 Article 28 also requires the system to be able to warn or prevent intentional alteration of recorded information. The artifact has useful validation/locking controls, but the unpost/edit/delete path weakens that requirement unless external controls close it.
 
-### 9.4 GL→accounting-voucher integration is loss-prone
+### 9.5 GL→accounting-voucher integration is loss-prone
 
 After GL posting commits, the posting service fires `ErpGlDocumentPostedEvent`; handler exceptions are caught and logged as warnings. A posted receipt/payment can therefore remain POSTED even when the accounting-voucher side effect fails.
 
