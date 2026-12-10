@@ -1,0 +1,58 @@
+{
+ "tt99_init": {
+  "request": {
+   "regime": "TT99",
+   "fiscalYearStartMonth": 1,
+   "startDate": 1767225600000,
+   "baseCurrencyId": 6,
+   "headOfficeCode": "HO",
+   "headOfficeName": "Sandbox Co",
+   "headOfficeTaxCode": "0100000001",
+   "headOfficeAddress": "Hanoi",
+   "retailCustomerName": "Retail"
+  },
+  "http": 200,
+  "response": {
+   "regime": "TT99",
+   "addedAccounts": 192,
+   "addedDetailRules": 62,
+   "addedDefaultAccounts": 149,
+   "addedTransferAccounts": 29,
+   "addedTaxRates": 10,
+   "addedRoles": 7,
+   "headOfficeBranchId": 1,
+   "retailCustomerPartnerId": 1
+  }
+ },
+ "tt133_after_tt99_attempt": {
+  "request": {
+   "regime": "TT99",
+   "fiscalYearStartMonth": 1,
+   "startDate": 1767225600000,
+   "baseCurrencyId": 6,
+   "headOfficeCode": "HO",
+   "headOfficeName": "Sandbox Co",
+   "headOfficeTaxCode": "0100000001",
+   "headOfficeAddress": "Hanoi",
+   "retailCustomerName": "Retail"
+  },
+  "http": 400,
+  "response": {
+   "regime": "locked"
+  }
+ },
+ "tt99_rerun": {
+  "http": 200,
+  "response": {
+   "regime": "TT99",
+   "addedAccounts": 0,
+   "addedDetailRules": 0,
+   "addedDefaultAccounts": 0,
+   "addedTransferAccounts": 0,
+   "addedTaxRates": 0,
+   "addedRoles": 0,
+   "headOfficeBranchId": 1,
+   "retailCustomerPartnerId": 1
+  }
+ }
+}
