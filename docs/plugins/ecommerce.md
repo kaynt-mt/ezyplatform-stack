@@ -2,8 +2,8 @@
 
 The commerce core: catalog, shops, orders, checkout, vouchers, warehouses, commissions, affiliates, invoices — and the payment SPI that ezypayment builds on.
 
-- **Version verified:** `1.6.0` (admin-plugin + web-plugin + socket-plugin) on core 1.6.1 — this is the marketplace latest and the version the stack manifest now pins (moved up from 1.5.9). This deep-dive documents 1.6.0 behavior.
-- **Verification date:** 2026-11-30 · **Environment:** sandbox compose project.
+- **Version verified:** `1.6.0` (admin-plugin + web-plugin + socket-plugin) on core 1.6.1 — the version the stack manifest pins (moved up from 1.5.9). This deep-dive documents 1.6.0 behavior. **Drift note 2026-12-10:** the marketplace now serves `1.6.2` as latest, so the pinned 1.6.0 is no longer installable through the CLI `latest` download — the issue-48 drift recurring. Pinned 1.6.0 remains the tested version; see [test-report.md](test-report.md) §pin-drift.
+- **Verification date:** 2026-11-30, **re-verified 2026-12-10** (routes re-probed on the 1.6.1 sandbox) · **Environment:** sandbox compose project.
 - **Method:** dev-first; route inventory from runtime logs, entity extraction from `information_schema`, selective bytecode analysis.
 
 ---
@@ -298,6 +298,14 @@ Relationship style: no FK enforcement (platform standard); soft references by id
 5. `OrderStatus` enum + `PaymentService` SPI extracted from ecommerce-sdk-1.6.0.jar constant pools.
 6. QR library presence confirmed in web plugin lib (`core-3.5.3.jar`, `javase-3.5.3.jar` — ZXing).
 7. Full route enumeration 2026-11-30: all 341 admin API routes extracted and grouped into 47 first-segment families (76+47+37+25+49+23+32+24+18+10 per domain section = 341 ✓); web lane storefront inventory (~74 core ecommerce routes at root-mounted `/api/v1/`) extracted from web-server.log — both in the inventory section above.
+
+## Evidence log — 2026-12-10 (re-verification + drift scan)
+
+1. Re-probed the pinned 1.6.0 install on the 1.6.1 sandbox: `GET /ecommerce/orders` and `GET /ecommerce/products` (bearer token) → both **200**; `GET /api/v1/admins/me` → 200; Web `/` → 200.
+2. Schema census on the sandbox: **98** `ecommerce_*` tables in `information_schema`; **141** ecommerce migration scripts recorded in `ezy_run_script_histories`.
+3. Log review: zero ecommerce ERROR entries in `admin-server.log` after restart — only the known unrelated `data-backup` realtime-snapshot WARN (the container lacks the MySQL client, pre-existing and not ecommerce-related).
+4. **Drift scan** (`scripts/scan-pin-drift.py`, HEAD-only): the marketplace now serves **ecommerce-1.6.2.zip** as latest, so the pinned 1.6.0 fails `check_release` today — the issue-48 drift recurring. ezyarticle/ezypayment/accounting drifted in the same scan (see [test-report.md](test-report.md) §pin-drift). The newer 1.6.2 ZIP is untested; the pin was deliberately **not** bumped, per the documented how-to-proceed procedure.
+5. Improved `check_release` in `scripts/install-plugins.py` to print the how-to-proceed guidance when a pin drifts (verified: message renders correctly against the live 1.6.2 drift).
 
 [Back to the plugin index](README.md)
 
