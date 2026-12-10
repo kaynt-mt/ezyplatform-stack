@@ -2,7 +2,7 @@
 
 **Status: DONE_WITH_CONCERNS — artifact + original legal-text comparison only; no statutory conclusion and no live payroll/tax/closing rehearsal yet.**
 
-Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin bytecode, SQL/resources, and direct comparison against original or consolidated official texts: TT99/2025/TT-BTC, TT133/2016/TT-BTC (scanned official PDF with OCR), Luật Thuế TNCN 109/2025/QH15, Nghị quyết 110/2025/UBTVQH15, Nghị định 253/2026/NĐ-CP, Luật Thuế TNDN 67/2025/QH15, Nghị định 320/2025/NĐ-CP, Luật BHXH 41/2024/QH15, Nghị định 158/2025/NĐ-CP, Luật Việc làm 74/2025/QH15, Luật BHYT sửa đổi 51/2024/QH15, Nghị định 188/2025/NĐ-CP, Nghị định 293/2025/NĐ-CP, Nghị định 161/2026/NĐ-CP, Văn bản hợp nhất Luật Thuế GTGT 93/VBHN-VPQH, and Nghị quyết 204/2025/QH15. This is an engineering and operational sensitivity review, **not legal advice and not accountant sign-off**.
+Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin bytecode, SQL/resources, and direct comparison against original or consolidated official texts: TT99/2025/TT-BTC, TT133/2016/TT-BTC (scanned official PDF with OCR), Luật Thuế TNCN 109/2025/QH15, Nghị quyết 110/2025/UBTVQH15, Nghị định 253/2026/NĐ-CP, Luật Thuế TNDN 67/2025/QH15, Nghị định 320/2025/NĐ-CP, Luật BHXH 41/2024/QH15, Nghị định 158/2025/NĐ-CP, Luật Việc làm 74/2025/QH15, Luật BHYT sửa đổi 51/2024/QH15, Nghị định 188/2025/NĐ-CP, Nghị định 44/2017/NĐ-CP, Nghị định 293/2025/NĐ-CP, Nghị định 161/2026/NĐ-CP, Văn bản hợp nhất Luật Thuế GTGT 93/VBHN-VPQH, and Nghị quyết 204/2025/QH15. This is an engineering and operational sensitivity review, **not legal advice and not accountant sign-off**.
 
 ## Evidence discipline
 
@@ -15,7 +15,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 
 | Severity | Finding | Classification | Operational consequence |
 |---|---|---|---|
-| Critical | **The artifact's TT99 B01/B02 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
+| Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
 | Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Definite deviation | 2026 payroll can over-withhold payments from 2m to below 5m unless corrected |
 | High | **Compulsory-insurance salary floor is not enforced** | Definite deviation | Employer-decided salary regimes can calculate BHXH/BHYT on a base below the statutory reference-level floor |
@@ -79,7 +79,7 @@ This does **not** certify TT133 reporting: formulas/account-prefix mappings, the
 
 ### 2.2 TT99 definite mismatch
 
-The artifact ships five templates per regime: B01, B02, B03 direct, B03 indirect, B09. The artifact TT99 B01/B02 templates closely follow legacy TT200-style structures.
+The artifact ships five templates per regime: B01, B02, B03 direct, B03 indirect, B09. The artifact TT99 B01/B02/B03 templates closely follow legacy TT200-style structures.
 
 Examples directly compared with official TT99 B01-DN:
 
@@ -95,6 +95,8 @@ Examples directly compared with official TT99 B01-DN:
 | Long-term investment/liability/equity structure | substantially revised in TT99 | artifact retains multiple legacy codes/names |
 
 Official TT99 B02 adds line `21 Lãi/lỗ của hoạt động bán, thanh lý bất động sản đầu tư`. The artifact omits that line and instead assigns code `21` to financial income, shifting the meaning of `21`–`23` versus the official template. Its formula for code `30` also omits the new real-estate-investment-disposal component. EPS lines `70`/`71` are absent from the artifact template; those are only applicable to joint-stock companies, so absence alone is not automatically wrong for every entity, but their omission must be deliberate rather than accidental.
+
+TT99 B03 is also not verbatim. Exact examples: artifact cash-flow lines `21`/`22` still include `BĐSĐT` while official TT99 uses `TSCĐ và các tài sản dài hạn khác`; indirect line `05` omits the official `tài chính` component; line `12` says legacy `chi phí trả trước` instead of `chi phí chờ phân bổ`; borrowing-cost wording remains legacy `lãi vay` where TT99 uses `chi phí đi vay`. The B03 mismatch is less structurally dramatic than B01/B02 but still means the artifact is not an exact TT99 template.
 
 Conclusion: **do not use artifact TT99 financial statements as statutory TT99 statements**. This is not a cosmetic naming issue; the structure, line meanings, formulas, totals, and statutory code assignments differ from TT99. These templates may still be useful as legacy/internal management reporting, but not as evidence of statutory compliance.
 
@@ -162,6 +164,10 @@ Nghị định 253 also requires net-of-tax income conversion to gross taxable i
 
 The law's 10% withholding rule depends on actual contract presence/duration. EzyERP defaults `OFFICIAL` to progressive and every other labor type (`PROBATION`, `SEASONAL`, `COLLABORATOR`, `INTERN`) to flat-short-term, configurable through settings. The calculator receives only residency/labor-type-derived calculator selection; it does not inspect actual labor-contract duration. This is a compliance-dangerous simplification even though settings can be edited.
 
+The same rule is denominated **per payment** (`/lần`). Artifact payroll calculates on aggregated period taxable income, not a collection of individual payment events. If an entity pays a short-term worker multiple times in a period, or splits one compensation into several payments, the artifact cannot faithfully decide the statutory per-payment threshold from payroll totals alone. This is a structural capability gap in addition to the wrong seeded threshold.
+
+Artifact residency is binary `RESIDENT`/`NON_RESIDENT`. It has no visible representation of a foreign individual becoming resident part-way through a year or leaving before year-end. Nghị định 253 Article 48 has special personal-deduction month rules for those cases; treat them as unsupported edge cases rather than assumed correct.
+
 ## 5. Insurance comparison
 
 ### 5.1 Confirmed rate/base alignment
@@ -172,6 +178,7 @@ Direct comparison results:
 - employer social insurance 3% sickness/maternity + 14% retirement/survivor = 17% matches Article 34;
 - health total 4.5%, split two-thirds employer (3%) and one-third employee (1.5%), matches Nghị định 188/2025 Article 6 for ordinary employees;
 - unemployment 1% employee + 1% employer matches Luật Việc làm 74/2025 Article 33;
+- employer occupational-accident insurance 0.5% matches Nghị định 44/2017/NĐ-CP Article 3;
 - unemployment cap 20× regional monthly minimum wage matches Luật Việc làm Article 34;
 - social-insurance maximum contribution salary 20× reference level matches Luật BHXH Article 31;
 - artifact regional minimum wages 5.31m/4.73m/4.14m/3.70m effective `2026-01-01` exactly match Nghị định 293/2025. **The earlier report claim that the artifact used `2026-07-01` for these wages was wrong and is withdrawn**;
@@ -271,7 +278,7 @@ Until runtime and expert review say otherwise:
 
 1. Treat all generated tax declarations and financial statements as drafts, never filing-ready output.
 2. Correct the 2026 vãng lai threshold to `5,000,000₫/lần` before payroll; do **not** change regional-wage dates — artifact and Nghị định 293 both use `2026-01-01`.
-3. Do not use artifact TT99 B01/B02 output as statutory TT99 financial statements.
+3. Do not use artifact TT99 B01/B02/B03 output as statutory TT99 financial statements.
 4. Do not use generated CIT rate/tax without an accountant validating prior-year revenue, entity exceptions, and adjustment fields.
 5. Validate payroll insurance salary floors externally and configure contract/participation eligibility deliberately.
 6. Do not claim built-in production e-invoice/e-filing compliance; identify the external provider/process first.
