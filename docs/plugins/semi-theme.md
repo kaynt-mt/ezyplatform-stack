@@ -61,5 +61,11 @@ Carried forward from the 1.5.9 sandbox run (not re-run on 1.6.1): Admin `/semi-t
 ## Integration notes
 
 Compare the Marketplace name, ZIP version, and actual module type. An Admin page titled “Unknown” does not prove that a theme rendered.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+The core-1.6.3 artifact still contains the same Thymeleaf 3.1.x-incompatible `th:attr="onclick=|...|"` expressions in the modules list template. The earlier static/runtime incompatibility conclusion therefore still applies: **do not activate semi-theme on core 1.6.x** unless a fixed upstream artifact appears; activation can break the admin modules page. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#14-semi-theme).
+
 
 [Back to the plugin index](README.md)

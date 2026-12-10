@@ -55,6 +55,12 @@ All under `/logs-monitor/api/v1/`:
 1. Complete route extraction: 9 admin API routes (listed in full above).
 2. Zero own tables in schema census.
 3. Artifact scan: admin UI pages `/console`, `/settings`, `/log-folder`; controllers `AdminApiLogFilesController`, `AdminApiLogsController`.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+The 0.0.5 artifact confirms the existing runtime findings and clarifies lane coverage: the Slack-compatible Logback appender is installed not only in admin but also through the web/socket modules, so socket-lane WARN/ERROR content can egress to the configured webhook. A scheduled log-file deletion worker exists, making retention misconfiguration irreversible. Exact retention defaults, flood/rate limiting, and deletion behavior remain unverified. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#3-logs-monitor).
+
 
 [Back to the plugin index](README.md)
 

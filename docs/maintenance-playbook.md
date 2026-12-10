@@ -148,6 +148,7 @@ Do not treat EzyERP 0.0.4 statutory output as filing-ready by default. Before an
 - have a Vietnamese accountant review generated VAT/CIT declarations; the CIT form appears to use current-period rather than prior-period revenue for rate selection and emits important adjustment fields as zero;
 - confirm the real external e-invoice/e-filing provider and process first — the free artifact ships only manual/sandbox providers, so statutory production submission is not turnkey evidence;
 - restrict GL unpost permission until the entity decides whether delete-and-redraft is acceptable or reversal vouchers are required; keep independent audit logs/backups;
+- reconcile GL receipt/payment documents against accounting vouchers after posting/regeneration; the side effect is warning-only after commit, has no visible retry/outbox or uniqueness guard, and manual-voucher reverse posting is not artifact-proven;
 - execute period-close steps in order, preview and reconcile POSTED document/entry counts after each step, and lock the period only after all prerequisite closing steps complete;
 - maintain an external legal-parameter change log because seeded rates/brackets/wages are inserted only when tables are empty and are not automatically migrated on upgrade.
 

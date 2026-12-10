@@ -315,5 +315,11 @@ residual in OQ-100.
 7. `POST /graphql` web → `404 {"dataFetcher":"notFound"}`.
 8. graphql.properties extracted from both lanes (contents above).
 9. Complete route extraction 2026-11-30: 45 admin API routes (deduped method+path) under `/graphql/api/v1/`; web lane registrations root-mounted (`/graphql`, `/graphql/mcp`, `/graphql/schema`, `/api/v1/graphql/schema.graphql` + swagger assets); 11 management API routes under `/management/api/v1/` registered on the web container — all enumerated in the inventory section above.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (bytecode diff)
+
+`graphql 0.3.3` is bytecode-proven to be a near-repackaging of 0.3.2: zero class additions/removals and exactly one meaningful class change, `AdminGraphQLWebhookReEncryptor`. Prior 0.3.1/0.3.2 runtime findings therefore carry forward to 0.3.3. The important operational delta is key rotation: webhook bearer tokens are encrypted at rest and must participate in the platform re-encryption pass; rotating keys without running it can make outbound webhook credentials unreadable. Webhook dispatch end-to-end remains unverified. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#8-graphql).
+
 
 [Back to the plugin index](README.md)

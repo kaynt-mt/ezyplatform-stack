@@ -228,5 +228,11 @@ templating/tracking/queueing on top, not durability. → OQ-96.
 4. **Empty-provider probe:** `POST /send` with full basic payload, no provider configured → `400`, mail log stays empty — fails noisy, never silently. `PUT .../sandbox/set-as-default` → 204 (sandbox provider activatable without credentials).
 5. **Payload contract deep-probe:** validator bytecode (`AdminMailValidator`) names exactly `mailFrom, mailFromName, mailTo, mailTitle, mailContent, parameters`. Missing any → 400 (empty body). Adding `contentType:"HTML"` passes validation but → **500 NPE at `MailAttachmentService.getMailAttachments(MailAttachmentService.java:49)`** — reproducible on both `/send` and `/save`, with and without explicit `attachments:[]`. Mail log remains empty throughout (no partial writes).
 6. **Embedded skills discovered** in-plugin: `resources/skill-library/ezymail_compose_email.md` + `ezymail_create_mail_template.md` — documents content types `TEXT/HTML/MARKDOWN/THYMELEAF`, variable syntax `${var}`/`{{var}}` flat-only, render-once semantics, `sendToAllUsers`/`sendToEachPerson` flags.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+The 0.3.4 artifact confirms seven delivery-provider families (SMTP, Gmail API, Mailgun, Mandrill/Mailchimp, Microsoft Graph, AWS SES, sandbox) and the existing runtime/bytecode findings. Two upgrade/compliance cautions are sharper now: the unique mail-participant key migration can fail on dirty legacy duplicates, and no `*ReEncryptor` implementation is visible for provider credentials — SMTP passwords, Gmail refresh tokens, AWS keys and provider secrets may be plaintext or non-rotatable depending on core settings encryption. Click/read tracking is personal behavioral data with no consent or retention machinery in the plugin. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#10-ezymail).
+
 
 [Back to the plugin index](README.md)

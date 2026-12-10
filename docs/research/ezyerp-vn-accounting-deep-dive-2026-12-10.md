@@ -22,6 +22,8 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, its embedded SDK/a
 | High | **Unposting deletes ledger entry rows and returns the document to editable DRAFT** | Artifact bytecode | This is not an immutable reversal-voucher pattern; audit-trail adequacy requires Vietnamese accountant/legal review |
 | High | **Closing/source regeneration is not atomic and logs some generation failures as warnings** | Artifact bytecode | A failed close/regeneration can leave released/recreated/DRAFT partial states; runtime chaos testing required |
 | High | **Period lock does not technically enforce completion of earlier closing steps** | Artifact bytecode | Operators can lock too early, then be unable to post missing closing documents without unlocking |
+| High | **GL→accounting-voucher side effects are warning-only after-commit events with no visible retry/outbox or uniqueness guard** | Artifact bytecode + accounting DDL | POSTED GL and accounting vouchers can silently diverge; retries/regeneration can duplicate vouchers |
+| Medium | **The manual-voucher→GL setting appears unimplemented in the artifact** | Artifact bytecode/class inventory | Manual accounting vouchers can diverge from GL despite UI text implying automatic reverse posting |
 | Medium | **TT99 chart embedded in the artifact is not a verbatim match to the official chart** | Artifact + official TT99 text | Two official leaf accounts are missing, ten implementation detail accounts are extra, and several names differ; expert review required |
 | Medium | **TT133 chart matches the secondary transcription exactly in ordered account codes, but not OCR-verified against the official scan** | Artifact + secondary transcription | Strong but incomplete evidence; retain as open question |
 | Medium | **Financial-report templates use broad prefix matching, including `421` plus prefixes `5`–`9` for retained earnings rows** | Artifact resources + bytecode | May be intentional unclosed-P&L folding, but statutory presentation needs accountant validation |
@@ -167,6 +169,14 @@ Negative-cash detection uses opening balances plus aggregate period balances for
 - multi-currency correctness depends on document currency and original-currency balances.
 
 Debt-limit checks aggregate object balances across all periods. That is cumulative, but future-period posted activity can contaminate evaluation of a backdated document. Both controls are useful warnings, not complete chronological controls.
+
+### 5.4 Accounting-voucher integration is loss-prone, not an outbox
+
+After the GL posting transaction commits, the posting service fires `ErpGlDocumentPostedEvent`; the ERP event service catches each after-event handler exception and logs it as a warning. A posted receipt/payment document can therefore remain POSTED even when its accounting-voucher side effect fails.
+
+The voucher handler uses only the GL document's stored `avoucherId` to find an existing voucher. Accounting's `accounting_vouchers` table has ordinary indexes but no uniqueness constraint on reference number or source entity. If voucher creation succeeds but linking `avoucherId` fails, there is no visible retry/outbox; if the event is later re-fired or the document is regenerated before the link is repaired, duplicate vouchers are possible. Conversely, if creation itself fails, the GL posting has no automatic compensating action.
+
+The settings/UI include `ezyerp_gl_post_manual_avouchers` with text saying manually created accounting vouchers are posted to GL by category mapping. Artifact evidence does **not** support that behavior yet: no executable reference to `isGlPostManualAvouchers` exists outside settings controllers/service, no manual-voucher GL source generator/appender exists in the ERP class inventory, and category-account mappings are consumed by fixed-asset/prepaid/tool/cost-allocation generators rather than accounting-voucher events. Treat reverse manual-voucher posting as absent until runtime-proven; this also invalidates any assumption that manual accounting entries and ERP GL cannot diverge.
 
 ## 6. Source generation and closing robustness
 
