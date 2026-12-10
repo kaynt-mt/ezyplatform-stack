@@ -1,0 +1,145 @@
+Compiled from "InventoryManager.java"
+public class org.youngmonkeys.ecommerce.manager.InventoryManager {
+  private final org.youngmonkeys.ezyplatform.event.EventHandlerManager eventHandlerManager;
+
+  private volatile java.lang.String inventoryManagerName;
+
+  private volatile long inventoryManagerFetchedAt;
+
+  private static final long INVENTORY_MANAGER_CACHE_MILLIS;
+
+  public org.youngmonkeys.ecommerce.manager.InventoryManager(org.youngmonkeys.ezyplatform.event.EventHandlerManager);
+    Code:
+       0: aload_0
+       1: invokespecial #3                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/event/EventHandlerManager;
+       9: return
+
+  public java.lang.String getInventoryManagerName();
+    Code:
+       0: invokestatic  #5                  // Method java/lang/System.currentTimeMillis:()J
+       3: lstore_1
+       4: lload_1
+       5: aload_0
+       6: getfield      #6                  // Field inventoryManagerFetchedAt:J
+       9: lsub
+      10: lstore_3
+      11: lload_3
+      12: ldc2_w        #8                  // long 10000l
+      15: lcmp
+      16: ifle          43
+      19: aload_0
+      20: aload_0
+      21: getfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/event/EventHandlerManager;
+      24: ldc           #10                 // String ecommerce_fetch_inventory_manager
+      26: invokestatic  #11                 // Method java/util/Collections.emptyMap:()Ljava/util/Map;
+      29: invokevirtual #12                 // Method org/youngmonkeys/ezyplatform/event/EventHandlerManager.handleEvent:(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+      32: checkcast     #13                 // class java/lang/String
+      35: putfield      #14                 // Field inventoryManagerName:Ljava/lang/String;
+      38: aload_0
+      39: lload_1
+      40: putfield      #6                  // Field inventoryManagerFetchedAt:J
+      43: aload_0
+      44: getfield      #14                 // Field inventoryManagerName:Ljava/lang/String;
+      47: areturn
+
+  public java.util.Map<org.youngmonkeys.ecommerce.entity.ProductSizeColorKey, java.math.BigInteger> getAvailableQuantityMap(java.util.Collection<org.youngmonkeys.ecommerce.entity.ProductSizeColorKey>, long);
+    Code:
+       0: aload_1
+       1: invokeinterface #15,  1           // InterfaceMethod java/util/Collection.isEmpty:()Z
+       6: ifeq          13
+       9: invokestatic  #11                 // Method java/util/Collections.emptyMap:()Ljava/util/Map;
+      12: areturn
+      13: new           #16                 // class java/util/HashMap
+      16: dup
+      17: invokespecial #17                 // Method java/util/HashMap."<init>":()V
+      20: astore        4
+      22: aload         4
+      24: ldc           #18                 // String productKeys
+      26: aload_1
+      27: invokeinterface #19,  3           // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      32: pop
+      33: lload_2
+      34: lconst_0
+      35: lcmp
+      36: ifle          53
+      39: aload         4
+      41: ldc           #20                 // String warehouseId
+      43: lload_2
+      44: invokestatic  #21                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      47: invokeinterface #19,  3           // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      52: pop
+      53: aload_0
+      54: getfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/event/EventHandlerManager;
+      57: ldc           #22                 // String ecommerce_fetch_available_quantities
+      59: aload         4
+      61: invokevirtual #12                 // Method org/youngmonkeys/ezyplatform/event/EventHandlerManager.handleEvent:(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+      64: checkcast     #23                 // class java/util/Map
+      67: areturn
+
+  public void adjustProductQuantity(long, long, java.lang.String, long, org.youngmonkeys.ecommerce.entity.ProductSizeColorKey, java.math.BigInteger);
+    Code:
+       0: aload_0
+       1: lload_1
+       2: lload_3
+       3: aload         5
+       5: invokestatic  #24                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel.builder:()Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+       8: lload         6
+      10: invokevirtual #25                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.warehouseId:(J)Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+      13: aload         8
+      15: invokevirtual #26                 // Method org/youngmonkeys/ecommerce/entity/ProductSizeColorKey.getProductId:()J
+      18: invokevirtual #27                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.productId:(J)Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+      21: aload         8
+      23: invokevirtual #28                 // Method org/youngmonkeys/ecommerce/entity/ProductSizeColorKey.getSizeId:()J
+      26: invokevirtual #29                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.sizeId:(J)Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+      29: aload         8
+      31: invokevirtual #30                 // Method org/youngmonkeys/ecommerce/entity/ProductSizeColorKey.getColorId:()J
+      34: invokevirtual #31                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.colorId:(J)Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+      37: aload         8
+      39: invokevirtual #32                 // Method org/youngmonkeys/ecommerce/entity/ProductSizeColorKey.getMaterialId:()J
+      42: invokevirtual #33                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.materialId:(J)Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+      45: aload         9
+      47: invokevirtual #34                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.quantity:(Ljava/math/BigInteger;)Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder;
+      50: invokevirtual #35                 // Method org/youngmonkeys/ecommerce/model/AdjustProductQuantityModel$AdjustProductQuantityModelBuilder.build:()Lorg/youngmonkeys/ecommerce/model/AdjustProductQuantityModel;
+      53: invokestatic  #36                 // Method java/util/Collections.singletonList:(Ljava/lang/Object;)Ljava/util/List;
+      56: invokevirtual #37                 // Method adjustProductQuantities:(JJLjava/lang/String;Ljava/util/List;)V
+      59: return
+
+  public void adjustProductQuantities(long, long, java.lang.String, java.util.List<org.youngmonkeys.ecommerce.model.AdjustProductQuantityModel>);
+    Code:
+       0: aload         6
+       2: invokeinterface #38,  1           // InterfaceMethod java/util/List.isEmpty:()Z
+       7: ifeq          11
+      10: return
+      11: aload_0
+      12: getfield      #4                  // Field eventHandlerManager:Lorg/youngmonkeys/ezyplatform/event/EventHandlerManager;
+      15: ldc           #39                 // String ecommerce_adjust_product_quantities
+      17: invokestatic  #40                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.mapBuilder:()Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      20: ldc           #41                 // String adminId
+      22: lload_1
+      23: invokestatic  #21                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      26: invokevirtual #42                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      29: ldc           #43                 // String userId
+      31: lload_3
+      32: invokestatic  #21                 // Method java/lang/Long.valueOf:(J)Ljava/lang/Long;
+      35: invokevirtual #42                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      38: ldc           #44                 // String reason
+      40: aload         5
+      42: invokevirtual #42                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      45: ldc           #45                 // String items
+      47: aload         6
+      49: invokevirtual #42                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      52: invokevirtual #46                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.toMap:()Ljava/util/Map;
+      55: invokevirtual #12                 // Method org/youngmonkeys/ezyplatform/event/EventHandlerManager.handleEvent:(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+      58: pop
+      59: return
+
+  public boolean isExternalInventoryManaged();
+    Code:
+       0: aload_0
+       1: invokevirtual #47                 // Method getInventoryManagerName:()Ljava/lang/String;
+       4: invokestatic  #48                 // Method com/tvd12/ezyfox/io/EzyStrings.isNotBlank:(Ljava/lang/String;)Z
+       7: ireturn
+}

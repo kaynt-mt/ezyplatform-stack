@@ -1,0 +1,59 @@
+{
+ "g1_oversell": [
+  400,
+  {
+   "notEnoughQuantityProductSizeColors": [
+    {
+     "productId": 1,
+     "sizeId": 1,
+     "colorId": 1,
+     "materialId": 0
+    }
+   ]
+  }
+ ],
+ "g2_cross_user_order_read": [
+  500,
+  "None"
+ ],
+ "g3_cross_user_confirm": [
+  403,
+  {
+   "paymentWithinPeriod": "forbidden"
+  }
+ ],
+ "g4_own_confirm": [
+  403,
+  {
+   "paymentWithinPeriod": "forbidden"
+  }
+ ],
+ "g4_order4": "4\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\tUNKNOWN\tNULL",
+ "g4_hist": "4\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\t0\t1",
+ "h1_fee_1": [
+  200,
+  {
+   "createdId": 4
+  }
+ ],
+ "h1_row": "ERROR 1054 (42S22) at line 1: Unknown column 'delivery_fee' in 'field list'",
+ "h2_fee_huge": [
+  200,
+  {
+   "createdId": 4
+  }
+ ],
+ "h3_fee_zero": [
+  200,
+  {
+   "createdId": 4
+  }
+ ],
+ "h1b_fee1": [
+  200,
+  {
+   "createdId": 5
+  }
+ ],
+ "h1b_row": "5\t100001"
+}

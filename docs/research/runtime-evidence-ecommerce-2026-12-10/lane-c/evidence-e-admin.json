@@ -1,0 +1,35 @@
+{
+ "e1_approve_bogus": [
+  204,
+  null
+ ],
+ "e2_approve_valid": [
+  204,
+  null
+ ],
+ "e2_audit_rows": "1\tTOTALLY_BOGUS_STATUS\t1\t0\t2026-12-10 13:39:45\tTOTALLY_BOGUS_STATUS\tUNKNOWN\n2\tAPPROVED\t1\t0\t2026-12-10 13:39:45\tAPPROVED\tUNKNOWN",
+ "e2_history_rows": "ERROR 1054 (42S22) at line 1: Unknown column 'creator_admin_id' in 'field list'",
+ "e3_delete_order3": [
+  204,
+  null
+ ],
+ "e3_post_delete": "0\t1\t1\t2",
+ "e3_delete_history": "ERROR 1054 (42S22) at line 1: Unknown column 'creator_admin_id' in 'field list'",
+ "e_history_all": "1\t1\tWAITING_FOR_PAYMENT\tNULL\t0\t2\n2\t2\tWAITING_FOR_PAYMENT\tNULL\t0\t2\n3\t3\tWAITING_FOR_PAYMENT\tNULL\t0\t3\n4\t4\tWAITING_FOR_PAYMENT\tWAITING_FOR_PAYMENT\t0\t1\n5\t1\tTOTALLY_BOGUS_STATUS\tTOTALLY_BOGUS_STATUS\t1\t0\n6\t2\tAPPROVED\tAPPROVED\t1\t0\n7\t3\tDELETED\tNULL\t0\t0",
+ "e4_double_approve": [
+  204,
+  null
+ ],
+ "e4_cancel_approved": [
+  404,
+  {
+   "error": "404"
+  }
+ ],
+ "e4_reject_after_cancel": [
+  204,
+  null
+ ],
+ "e4_final": "2\tREJECTED\tREJECTED",
+ "e4_quantities": "1\t10\t0"
+}
