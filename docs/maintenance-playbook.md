@@ -140,6 +140,19 @@ The 2026-12-10 isolated cockpit rehearsal upgraded `ecommerce 1.6.2`, `ezypaymen
 
 These are operational facts, not approval for wholesale pin adoption: stock appenders/inventory cutover, migration behavior, real SePay webhooks, ERP approval/contract/e-invoice paths, and GL repair remain open. Full evidence: [runtime-cockpit-release-verification-2026-12-10](research/runtime-cockpit-release-verification-2026-12-10.md).
 
+### EzyERP Vietnamese statutory-operation guardrails (artifact-derived, 2026-12-10)
+
+Do not treat EzyERP 0.0.4 statutory output as filing-ready by default. Before any real payroll, tax, or accounting use:
+
+- manually review legal master data every legal-effective-date boundary; in particular correct the 2026 vãng lai PIT threshold to `5,000,000₫/lần` and the 2026 regional minimum-wage effective date to `2026-01-01` until the vendor ships a migration;
+- have a Vietnamese accountant review generated VAT/CIT declarations; the CIT form appears to use current-period rather than prior-period revenue for rate selection and emits important adjustment fields as zero;
+- confirm the real external e-invoice/e-filing provider and process first — the free artifact ships only manual/sandbox providers, so statutory production submission is not turnkey evidence;
+- restrict GL unpost permission until the entity decides whether delete-and-redraft is acceptable or reversal vouchers are required; keep independent audit logs/backups;
+- execute period-close steps in order, preview and reconcile POSTED document/entry counts after each step, and lock the period only after all prerequisite closing steps complete;
+- maintain an external legal-parameter change log because seeded rates/brackets/wages are inserted only when tables are empty and are not automatically migrated on upgrade.
+
+Detailed evidence: [ezyerp-vn-accounting-deep-dive-2026-12-10](research/ezyerp-vn-accounting-deep-dive-2026-12-10.md).
+
 ---
 
 ## 4. Core version upgrade procedure
