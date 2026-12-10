@@ -18,6 +18,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **TT99/TT133 B09 is only a quantitative fragment, not the full mandatory narrative financial-statement note** | Definite completeness gap | Even a numerically correct generated B09 is incomplete without separate preparation/review of mandatory business, regime-compliance and accounting-policy disclosures |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| High | **TT133 lacks F01-DNN for tax submission and conditional small-enterprise report variants** | Definite completeness gap | A TT133 small/medium enterprise cannot produce the complete tax-authority report set from the artifact alone; non-going-concern and micro-enterprise cases need external/manual forms |
 | High | **No quarterly provisional-CIT calculation, four-quarter 80% tracker, or branch/dependent-unit allocation workflow was found** | Definite capability gap | Operators must calculate and monitor quarterly CIT exposure manually; the ERP cannot warn before late-payment interest accrues |
 | High | **No Nghị định 174 reduced-VAT Mẫu 01 appendix generation was found** | Definite capability gap when 8%/reduced-rate items exist | A business selling reduced-rate goods/services in 2025–2026 cannot evidence the required Mẫu 01 appendix from the artifact's VAT workflow and must prepare it externally |
 | High | **Tax “XML exporters” are generic XML serializers (`<Form>/<Header>/<Rows>`), not evidence of tax-authority schema-compatible filings** | Definite capability gap | Generated XML cannot be treated as uploadable statutory XML until validated against the authority schema; no production filing connector exists |
@@ -120,7 +121,18 @@ Official TT99 B09-DN is a complete narrative financial-statement note. Its openi
 
 The artifact TT99 `b09.json` is explicitly named `Bản thuyết minh báo cáo tài chính - phần số liệu` and contains only quantitative sections 1–11 (cash, receivables, inventory, fixed assets, deferred costs/construction, borrowings, payables/taxes, equity, revenue, expenses, other income). The TT133 artifact `b09.json` is likewise a numerical fragment. TT133 section 2.5 explicitly says the note is an inseparable part of the financial statements, must include narrative/analytical explanation of the other statements, basis of preparation, selected accounting policies and additional information needed for fair presentation. No artifact workflow was found for authoring/rendering the mandatory narrative sections or the many non-numeric disclosure tables required by B09-DN/B09-DNN. Even if some quantitative rows are useful, the artifact therefore cannot produce a complete statutory note by itself. This is a definite completeness gap in addition to the TT99 B01/B02/B03 structural mismatch.
 
-### 2.4 Prefix-expression concern
+### 2.4 TT133 filing package and conditional variants are incomplete
+
+Official TT133 Article 71 distinguishes the annual report package more precisely than the artifact template list:
+
+- a going-concern small/medium enterprise must prepare B01a-DNN (or optionally B01b-DNN), B02-DNN and B09-DNN; B03-DNN is encouraged but not mandatory;
+- financial statements sent to the tax authority must additionally include **F01-DNN — Bảng cân đối tài khoản**;
+- enterprises not meeting the going-concern assumption use the separate B01-DNNKLT/B09-DNNKLT package;
+- micro-enterprises use the separate B01-DNSN/B02-DNSN/B09-DNSN package.
+
+The artifact TT133 regime declares only `B01`, `B02`, `B03_DIRECT`, `B03_INDIRECT`, and `B09`. No `F01-DNN`, `B01-DNNKLT`, `B09-DNNKLT`, `B01-DNSN`, `B02-DNSN`, or `B09-DNSN` report template was found. Therefore the positive B01/B02 inventory alignment above does **not** mean a complete statutory TT133 filing package. In particular, a small/medium enterprise filing with the tax authority still needs F01-DNN externally, and conditional non-going-concern/micro variants are unsupported.
+
+### 2.5 Prefix-expression concern
 
 Both TT99 and TT133 balance-sheet templates use broad prefix expressions, including retained-earnings expressions over `421` plus prefixes `5`–`9`. Because expression evaluation uses prefix matching, unclosed revenue/expense/income-tax balances may fold into retained earnings. This might be intentional pre-close presentation, but it is unsafe if misunderstood. Runtime before/after-close comparison remains required.
 
