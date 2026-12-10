@@ -412,6 +412,23 @@ Before granting `seo_management` or relying on generated SEO files:
 
 ---
 
+## 8.11 Ezyrating 0.4.6 operational emergency checks (2026-12-10)
+
+Before enabling public ratings/action capture or importing reviews:
+
+1. **Treat rating feedback as stored-XSS-capable.** Runtime proved accepted feedback becomes a published ezyarticle HTML `RATING_FEEDBACK` post and executes through public `.html()` rendering. Disable public feedback rendering or sanitize/patch upstream before production exposure.
+2. **Keep anonymous ratings off unless abuse is explicitly accepted.** Runtime proved unauthenticated victim email/phone claims attach ratings to existing users when anonymous mode is enabled; unknown UUIDs produce 500 NPE.
+3. **Do not trust rating facts.** Runtime accepted a nonexistent item id, bogus rating type and point 999; no purchase/ownership verification exists. Moderate or reconcile before using ratings in ranking, SEO or merchant decisions.
+4. **Rate-limit action ingestion at the edge.** Plugin cooldown is bypassed immediately by changing mutable tuple fields such as `itemName`; anonymous ingestion accepts arbitrary analytics facts.
+5. **Audit CORS/cookie posture before embedding `embed.js`.** Sandbox CORS reflected arbitrary origins with credentials and accepted cross-origin ingestion; credentialed impact depends on deployment cookie/proxy settings.
+6. **Never sparse-PUT ezyrating settings.** Runtime one-field PUT returned 500 but still reset unrelated booleans and numeric fields before failing on null array settings. Always submit the complete preserved form and verify afterward.
+7. **Treat rating admin/import roles as active-content roles.** Admin validation is weaker than public validation; the Excel preview concatenates spreadsheet values into `.html()` and import is sequential/nontransactional.
+8. **Start appenders as an intentional pipeline set.** All 22 are default-off. Journey orders depend on the upstream journey-action watermark; downstream-only enablement can silently stale attribution.
+9. **Monitor aggregation cursors and anomalies, not just appender started flags.** Batch mutation is nontransactional and failures may replay partial effects.
+10. **Plan retention/erasure explicitly.** Active visitors have bounded cleanup only while processing runs; raw action/session/journey/rating rows have no general pruning path observed.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

@@ -45,7 +45,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [ezyocr](ezyocr.md) | `0.0.3` | admin-plugin | OCR workflows and recognition configuration |
 | [ezypayment](ezypayment.md) | `0.2.5` | admin-plugin, web-plugin | Payment services, plans, and subscriptions |
 | [ezyrag](ezyrag.md) | `0.0.7` | admin-plugin, web-plugin, socket-plugin | RAG administration and integration with the AI layer |
-| [ezyrating](ezyrating.md) | `0.4.6` | admin-plugin, web-plugin | User reviews, items, and customer journeys |
+| [ezyrating](ezyrating.md) | `0.4.6` | admin-plugin, web-plugin | Ratings/reviews plus first-party behavior analytics, customer journeys, and attribution |
 | [ezyseo](ezyseo.md) | `0.1.2` | admin-plugin, web-plugin | Sitemaps, links, and robots directives |
 | [ezysupport](ezysupport.md) | `0.6.4` | admin-plugin, web-plugin | Contact forms, FAQs, recruitment, and support content |
 | [ezyvector](ezyvector.md) | `0.0.5` | admin-plugin, web-plugin | Vector collections and data management |
