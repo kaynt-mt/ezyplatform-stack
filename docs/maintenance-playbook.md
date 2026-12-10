@@ -520,3 +520,19 @@ Before relying on ezyoa for real customer conversations or payment/order notific
 7. **Back up all five `ezyoa_*` tables plus linked ezychat channels/messages/resources/media/data-meta rows.** There are no foreign keys, so deletion/upgrade/partial failure can orphan cross-plugin state.
 8. **Rehearse upgrades from the exact installed version.** `scripts.sql` is final-shape while alter scripts target legacy states; do not assume the migration chain is idempotent.
 9. **Treat OA message appenders as default-off backlog-skipping automation.** First activation starts from the latest message id rather than backfilling older conversations.
+
+
+## Meeting operational controls (added 2026-12-10)
+
+Before relying on meeting for confidential or moderated sessions:
+
+1. **Never sparse-PUT meeting settings.** `{}` returns 204 while resetting admin/user creation and guest-access booleans false; always send the complete intended state.
+2. **Treat LiveKit/Jitsi setup endpoints as host-control-plane operations.** LiveKit provisioning downloads/runs host binaries and Jitsi setup produces secrets-bearing sudo scripts; use change control, checksum/version review, and separate infrastructure secrets.
+3. **Do not treat kick/ban as complete removal.** Kick is immediately rejoinable; ban blocks meeting rejoin but runtime proves the banned participant can still post through the retained ezychat channel. Remove/reconcile ezychat membership externally until upstream fixes the split.
+4. **Do not assume media tokens are revoked.** Default join-token TTL is six hours and no revocation store exists; shorten TTL and rehearse direct token reuse against a disposable real provider before sensitive use.
+5. **Reconcile participants after provider errors.** Dead-provider joins can return 500 while the participant row remains JOINED, corrupting capacity/admission state.
+6. **Rate-limit guest registration outside the plugin.** Registration creates persistent anonymous platform users before passcode validation.
+7. **Do not rely on physical-room policy fields.** PASSCODE/guest/lobby/transcription/provider values are not inherited by meetings created with `roomId`; configure each meeting explicitly and reconcile orphan `room_id` rows after room deletion.
+8. **Treat notes/transcripts/chat as raw active content at rest.** Stock templates escape inspected fields, but exports/custom UIs must preserve output encoding and must not inject raw values as HTML.
+9. **Back up all eight `meeting_*` tables plus linked ezychat channels/members/messages and PASSWORD provider settings.** There are no foreign keys, and provider secrets are outside `meeting_provider_settings`.
+10. **Do not promise recording, breakout rooms, CMS-backed meeting content, or built-in speech-to-text in 0.0.1.** Recording is absent; breakout/content-post fields are dead surface; transcription is external/manual REST ingestion only.
