@@ -1,0 +1,116 @@
+[
+  {
+    "id": "R01",
+    "claim": "anonymous action ingestion accepted",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "POST /ezyrating/api/v1/user-item-actions/add returned 200 addedId 1"
+  },
+  {
+    "id": "R02",
+    "claim": "same action cooldown",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "immediate repeat 403 request tooMany; after configured view window 200 addedId 2"
+  },
+  {
+    "id": "R03",
+    "claim": "cooldown prevents high-volume forged analytics",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "two immediate requests differing only itemName returned 200 addedId 25 and 26"
+  },
+  {
+    "id": "R04",
+    "claim": "itemUri syntax validation",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "malformed value stored verbatim"
+  },
+  {
+    "id": "R05",
+    "claim": "default accepted parameter/cookie capture",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "_ttp discountCode fbclid gclid utm_source stored; unaccepted probe values absent"
+  },
+  {
+    "id": "R06",
+    "claim": "anonymous rating disabled control",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "403 rateItems notAllowed"
+  },
+  {
+    "id": "R07",
+    "claim": "rating item existence validation",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "itemId 99999999 returned 200 addedId 6 and appeared in public list"
+  },
+  {
+    "id": "R08",
+    "claim": "ratingType vocabulary enforcement",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "BOGUS returned 200 and reached aggregates"
+  },
+  {
+    "id": "R09",
+    "claim": "point upper bound",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "point 999 accepted and STAR total_point 999.00"
+  },
+  {
+    "id": "R10",
+    "claim": "negative point validation",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "400 point invalid"
+  },
+  {
+    "id": "R11",
+    "claim": "literal script feedback rejection",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "400 feedback invalid"
+  },
+  {
+    "id": "R12",
+    "claim": "feedback output is safe HTML",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "img/onerror canary executed in public DOM after becoming published HTML RATING_FEEDBACK post"
+  },
+  {
+    "id": "R13",
+    "claim": "anonymous identity claim attribution",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "existing victim email/phone claims returned 200 and rows assigned from_user_id 1 when anonymous rating enabled"
+  },
+  {
+    "id": "R14",
+    "claim": "unknown uuid robustness",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "500 NullPointerException"
+  },
+  {
+    "id": "R15",
+    "claim": "authenticated-only endpoints fail cleanly without auth",
+    "status": "UNRESOLVED",
+    "evidence": "bare 500 NPE in cockpit lacking normal user-auth infrastructure; exact layer unresolved"
+  },
+  {
+    "id": "R16",
+    "claim": "all appenders default off",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "initial appender census all 22 ezyrating entries started=false"
+  },
+  {
+    "id": "R17",
+    "claim": "sparse settings PUT is safe",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "500 response yet partial mutations persisted: booleans reset false, interval/feedback length zero; full restore 204"
+  },
+  {
+    "id": "R18",
+    "claim": "cross-origin ingestion under sandbox CORS",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "Origin https://attacker.example preflight reflected origin credentials true; POST returned 200 addedId 23"
+  },
+  {
+    "id": "R19",
+    "claim": "runtime cleanup state",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "seven manually started appenders stopped with 204 and corresponding started settings false"
+  }
+]

@@ -1,121 +1,91 @@
 # ezyrating
 
-User reviews/ratings plus a full customer-journey analytics layer — despite the name, closer to an embedded behavior-analytics platform than a rating plugin.
+User reviews/ratings plus a first-party behavioral analytics, customer-journey and revenue-attribution pipeline — despite the name, closer to an embedded analytics platform than a rating plugin.
 
-- **Marketplace version on core 1.6.1:** `0.4.6` (admin+web lanes) · **Verified:** 2026-11-30 on sandbox (deps ezyarticle, ecommerce, ezymail).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory plus table verification; no behavior events were generated or analyzed. Earlier artifact scan (401 top-level admin-lane classes — the largest admin-lane class count among group-4 plugins) folded in where marked.
+- **Marketplace version on core 1.6.3:** `0.4.6` (admin+web lanes) · **Deep dive:** [../research/ezyrating-deep-dive-2026-12-10.md](../research/ezyrating-deep-dive-2026-12-10.md)
+- **Trust posture:** **unsafe for production-like public analytics/review use without compensating controls**. Defaults are fail-closed for ratings and all automation appenders are default-off, but enabling the feature exposes serious integrity, privacy and stored-XSS boundaries.
+- **Method correction:** the 2026-12-10 pass is parent-only artifact+runtime evidence because independent lanes were quota-blocked. Do not treat it as independently cross-checked.
+
+## Deep-dive verdict
+
+| Area | Verified verdict |
+|---|---|
+| Release 0.4.6 | Narrow template/dependency release: zero class-bytecode diff from 0.4.5; `stars.html` moves `inputType` into a data attribute. Not a security hardening release |
+| Surface | **48 admin method+URI routes**, **10 web method+URI routes**, **23 tables / 258 columns**; older “35 admin routes” count was incomplete |
+| Ratings | Runtime accepted nonexistent item id `99999999`, bogus `ratingType=BOGUS`, and `point=999`; those values can pollute aggregates. No purchase/ownership verification exists |
+| Feedback | Runtime-confirmed stored DOM XSS: benign `img/onerror` feedback became a published ezyarticle HTML `RATING_FEEDBACK` post and executed when public rendering inserted it through `.html()` |
+| Anonymous identity | With anonymous rating enabled, unauthenticated victim email/phone claims attached ratings to the existing victim user. This is officially documented identity resolution, but its security impact is now proven. Unknown UUID causes 500 NPE |
+| Action ingestion | Anonymous-capable and weakly validated. Cooldown exists but immediate variants differing only `itemName` bypass it; malformed `itemUri` is stored verbatim |
+| Settings | Sparse `PUT /settings` is destructive and nontransactional: runtime one-field PUT returned 500 yet reset other booleans/numbers before null array fields threw |
+| Excel import | Browser-side SheetJS fan-out, not server import. Sequential per-row POSTs, no transaction/idempotency/rollback, active-HTML preview sink in admin |
+| Aggregation | Powerful but nontransactional batch pipeline; partial writes can replay/double-count after failures. All 22 appenders are default-off |
+| Attribution | Real ecommerce journey attribution exists, but order processing depends on the journey-action watermark; non-default currency orders record zero paid amount rather than converting |
+| Privacy | Durable IP/UA/referrer/click/search/scroll/focus/cookie/click-id/journey data with no general raw-data pruning path observed |
 
 ## Feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Customer journeys** | ✅ routes | **15 admin API routes — the largest family.** Journey analytics: the table inventory (`daily_journey_paths`, `daily_journey_links`, `daily_journey_touchpoint_nodes`, `daily_journey_touchpoints`, `monthly_journey_touchpoints`) shows a **touchpoint-graph model of visitor behavior with daily and monthly aggregation** — journey mapping infrastructure rarely seen outside dedicated analytics products |
-| **Statistics subsystem** | ✅ routes | 10 admin API routes + admin dashboard screen — pre-aggregated analytics: `daily_statistics`, `daily_item_statistics`, `daily_visitors`, `daily_hourly_visits/searches/touchpoints`, `active_visitors`, `realtime_snapshots` — **hourly/daily rollup tables plus realtime capture** |
-| User-item ratings | ✅ routes | 3+2 admin API routes + web-lane user-facing surface (`/ezyrating/user-ratings`, per-product `user-ratings/products/{productCode}`, `stars.html` fragment for embedding) — classic star-rating CRUD with histories; **Excel import** route (`import-user-item-ratings-from-excel`) for bulk-loading external ratings |
-| User-item actions | ✅ routes | web-lane `POST /ezyrating/api/v1/user-item-actions/add` — the behavior-event ingestion point; `user_item_actions` + `user_item_action_histories` tables record typed user actions against items |
-| Visitor/session tracking | ✅ measured | `visitors`, `visitor_sessions`, `visitor_session_steps`, `daily_funnel_visitors` tables — **session-step granularity plus funnel-shaped aggregation**, i.e. conversion-funnel analytics |
-| Analyzer/appender machinery | ✅ verified default-off | notable packages `admin.analyzer`, `admin.appender` — background aggregation appenders roll raw events into the daily/hourly tables. **All 22 ezyrating appenders OFF by default** (census 2026-11-30, OQ-26, maintenance-playbook §1b) — 13 were started manually in the pipeline-verification pass below, which is exactly how the pipeline was proven |
-| Scale | measured | **35 admin API routes, 23 tables — the heaviest data footprint of any verified plugin after ecommerce** — reflecting genuine analytics infrastructure, not CRUD sprawl |
+| User ratings/reviews | ✅ runtime-verified, high-risk | create/list aggregates work, but validation does not enforce item existence, purchase entitlement, rating vocabulary or upper point bounds |
+| Review feedback | ✅ runtime-verified dangerous | feedback becomes published ezyarticle `RATING_FEEDBACK` HTML and is rendered through raw `.html()` insertion |
+| User behavior actions | ✅ runtime-verified | anonymous-capable ingestion endpoint records typed actions with user/IP/UA/referrer/domain/source/metadata |
+| Customer journeys | ✅ runtime/artifact verified | visitor sessions/steps, touchpoints, funnel paths, entry/assist/last and revenue attribution tables |
+| Statistics subsystem | ✅ runtime positive control | daily/hourly/realtime rollups populate after appenders are manually started |
+| Commerce attribution | ✅ verified with limits | ecommerce orders can become `ORDER`/`PAID` journey outcomes; currency mismatch produces zero revenue and upstream watermark lag affects freshness |
+| Excel import | ✅ artifact-verified hazardous semantics | client-side parser + sequential API fan-out; no server-side transaction |
+| Automation appenders | ✅ verified default-off | all 22 ezyrating appenders initially `started=false`; selected appenders worked after manual start and were stopped again after analysis |
 
-## Entity model — 23 tables / 258 columns (verified 2026-11-30)
+## Entity model — 23 tables / 258 columns
 
-**Ratings cluster:**
-- `user_item_ratings` (13) — individual ratings: polymorphic item (`item_type/item_id`) + `rating_type` + `point` + **`feedback_post_id`** (a rating can carry a CMS-backed review post — ratings and reviews unified) + `original_feedback_url` (external-source import provenance) + `issue_date`.
-- `user_item_rating_histories` — audit with `old_point/new_point` + `feedback_post_history_id`.
-- `item_ratings` (9) — item-level aggregates: `total_point/total_rating_count/average_point` per `rating_type`.
+**Ratings:** `user_item_ratings` stores polymorphic item/type/point/feedback post id/original feedback URL/issue date; `user_item_rating_histories` stores old/new point and feedback-post history ids; `item_ratings` stores item-level total/count/average per rating type.
 
-**Actions cluster:**
-- `user_item_actions` (11) + `user_item_action_histories` (20 — with **`previous_id` chaining** — action histories form linked sequences, plus `from_source_name`, `trigger_name/trigger_action`) — typed behavior events with full provenance.
-- `item_actions` (9) — item-level aggregates (`total_action_count/time`).
+**Actions:** `user_item_actions` and `user_item_action_histories` (`previous_id` chaining plus source/trigger provenance) form the raw behavior stream; `item_actions` is the item-level aggregate.
 
-**Visitors/sessions cluster:**
-- `visitor_sessions` (**26 cols**) — the session record: polymorphic visitor (`visitor_type/visitor_value`), `user_id` linkage when authenticated, **`source_node/source_detail` + `landing_node` + `stage_path` + `reached_nodes` + `outcome`** — **sessions carry their entire journey structure** — plus device/geo fields.
-- `visitor_session_steps` (14) — step-level detail: `step_index`, `node`, polymorphic item, **`duration` + `max_scroll_percent`** — engagement depth measured per step, not just pageviews.
-- `visitors` / `active_visitors` — identity + realtime-presence tables.
-- `realtime_snapshots` (4) — `snapshot_time`, `active_users`, `active_ips` — realtime ops visibility.
+**Visitors/sessions:** `visitors`, `active_visitors`, `visitor_sessions`, `visitor_session_steps`, `daily_funnel_visitors`, `realtime_snapshots`. Sessions carry polymorphic visitor identity, optional `user_id`, source/landing node, `stage_path`, `reached_nodes`, outcome and device/geo fields. Steps carry index/node/item/duration/max scroll percent.
 
-**Aggregated analytics cluster — the attribution engine:**
-- **`daily_journey_touchpoints` (22 cols)** — per-touchpoint-per-day: `session_count, entry_count, assist_count, last_count` — **entry/assist/last is the classic attribution decomposition** (which touchpoints start journeys, which assist, which close).
-- **`daily_journey_touchpoint_nodes` (11)** — node-level: **`first_touch_revenue, linear_revenue, last_touch_revenue`** — **three attribution models computed side by side**: first-touch, linear, last-touch revenue attribution. This is genuine multi-touch attribution infrastructure, the feature GA4 charges a learning curve for.
-- `daily_journey_paths` (11) — full-path analysis: `path` + `outcome` + `session_count` + `converted_count` + **`revenue`** per path.
-- `daily_journey_links` (10) — transition graph edges (`from_node`→`to_node`, session/converted counts).
-- `daily_hourly_touchpoints` (14) — hourly granularity with `view_count/total_duration/total_scroll_percent`.
-- `daily_hourly_visits` (11) / `daily_hourly_searches` (9 — **`known_result_count` vs `empty_result_count` per keyword** — search-quality analytics: which keywords fail!) / `daily_visitors` / `daily_funnel_visitors` / `daily_statistics` / `daily_item_statistics` — the rollup pipeline.
-- `monthly_journey_touchpoints` (22) — long-window aggregation.
+**Analytics/attribution:** daily/item statistics, daily visitors, hourly visits/searches/touchpoints, journey paths/links/touchpoints/touchpoint nodes, monthly touchpoints. `daily_journey_touchpoints` decomposes entry/assist/last counts; `daily_journey_touchpoint_nodes` carries first-touch, linear and last-touch revenue side by side. Search analytics distinguishes known-result and empty-result keywords.
 
-**What this means:** ezyrating is a self-hosted, first-party alternative to Google Analytics' attribution modeling — with the advantage that journey data joins directly to customer/order data in the same database. For a Vietnamese merchant ecosystem where GA expertise is scarce, this is one of the platform's strongest differentiators.
+This is genuinely differentiated infrastructure: first-party behavior joins directly to content, customer and order tables. The same property makes privacy/integrity failures high impact.
+
+## Pipeline evidence carried forward and corrected
+
+Earlier live verification already established the positive path:
+
+1. `POST /ezyrating/api/v1/user-item-actions/add` returned `{"addedId":1}` and raw rows landed in `user_item_action_histories`.
+2. After action/statistics appenders started, repeated actions accumulated item/action counts and daily statistics split active visitors by IP vs USER visitor type.
+3. Auto-created sessions linked the authenticated user from the first tracked event, with `landing_node=HOME` and open outcome.
+4. Realtime APIs returned active-user/active-IP windows and minute-bucketed history.
+5. With only realtime/session appenders running, ingestion did not produce full aggregates; the rollup chain must be started as a coherent set.
+6. Product rating mutation was positive: existing buyer `buyer442146` created rating id `1` on `ecommerce_products/1` (`STAR`, 5.00); the item-rating appender produced aggregate total/count/average `5.00/1/5.00` and daily rating statistics.
+7. Commerce attribution was positive: order `#6` produced journey stage path `DIRECT>POST>CART>ORDER>PAID`, outcome `PAID`, last-touch revenue `399.0000` and linear revenue `79.8000`.
+
+Correction/nuance: plain anonymous `GET /` did not create counters in that cockpit, but this does **not** mean the plugin is intrinsically passive. Capture requires instrumentation — a theme must embed `embed.js` or call the ingestion API, and commerce/mail/order appenders must be started for automatic platform-event pipelines. `embed.js` itself is active first-party instrumentation when present.
 
 ## Integration surfaces
 
-- **Admin APIs:** 35 routes under `/ezyrating/api/v1/` — journey exploration, statistics, rating moderation, Excel import, settings.
-- **Admin UI:** dashboard + customer-journeys screens with dedicated funnel/overview/customer CSS — a real analytics console inside the admin.
-- **Web APIs:** rating submission/listing per product, user-item-action ingestion — the client-side capture endpoints.
-- **Web fragments:** `stars.html` + `embed.js` — drop-in rating widgets themes can include.
+- **Admin APIs:** `/ezyrating/api/v1/...` — settings, ratings, actions/histories, statistics, customer journeys, shopping seasons.
+- **Web APIs:** `/ezyrating/api/v1/user-item-actions/add` plus `/api/v1/user-item-ratings...`.
+- **Fragments/scripts:** `stars.html`, `main.js`, `embed.js`.
+- **System events:** `ezyrating_add_user_item_action` trusted-server ingestion; optional `create_anonymous_users` and `set_user_access_token_cookies` contracts.
+- **Dependencies:** ezyarticle rendering/posts, ecommerce catalog/orders/carts, ezymail engagement appenders.
 
-## Composable behaviors
+## Critical operating rules
 
-| Relationship | Detail |
-|---|---|
-| **Analytics complement to ezycrm/ezymarketing** | ezycrm tracks pipeline state (lead/lifecycle stages) per customer; ezyrating tracks behavior (journeys, touchpoints, funnels) per visitor — the two join at the customer/visitor identity, giving marketing automation (ezymarketing segments) a behavior-data source far richer than campaign events alone. Exact join mechanism ❓ unverified |
-| **Consumes ecommerce items** | declared dependency + per-product rating routes — product ratings and product-level statistics attach to catalog items |
-| **Feeds omnichannel attribution** | user-action events captured here are (per omnichannel's artifact handlers) the events forwarded to Facebook Pixel/GA4/TikTok — ezyrating observes on-site behavior, omnichannel reports it to ad platforms; one behavioral data loop across two plugins |
-| **Ratings enrich ezyarticle/ecommerce display** | the stars fragment + embed.js are the rendering half — any themed item page can show and collect ratings |
+1. **Do not enable anonymous ratings casually.** If enabled, email/phone/UUID claims attach ratings to existing users without proof of control.
+2. **Treat all feedback as active HTML.** Public rendering is runtime-confirmed XSS-capable; sanitize/patch before production exposure.
+3. **Treat analytics input as untrusted.** Add edge rate limits/fraud filtering; plugin cooldown is not a security boundary.
+4. **Never sparse-PUT settings.** Preserve the full form and verify afterward.
+5. **Restrict rating admin/import permissions.** Excel import can carry active HTML and partial rows.
+6. **Start appenders deliberately as a set and monitor cursors/watermark lag.** Automation is default-off.
+7. **Define retention/erasure before real collection.** Raw behavior/session/journey tables have no general pruning path observed.
+8. **Do not treat attribution revenue as financial truth.** Currency mismatches and malformed amounts become zero.
 
-## Known gaps + open questions
+## Evidence log — 2026-12-10
 
-- ~~No events were generated~~ **RESOLVED 2026-11-30 (second pass): pipeline verified end-to-end — see "Pipeline verification" section below.**
-- ~~Aggregation appender inventory and default state~~ — **resolved 2026-11-30 (OQ-26): all 22 ezyrating appenders verified OFF by default** in the census (maintenance-playbook §1b); they must be started manually (`PUT /api/v1/settings/data-appenders/{name}/start`) for the pipeline to run, as the pipeline-verification pass below demonstrates.
-- What a "touchpoint" is exactly (URL? event type? channel?) and how journey nodes/links construct — the core semantics of the analytics model, unverified.
-- Visitor identity resolution (anonymous vs authenticated merge) — unverified.
-- Realtime snapshot mechanics (in-memory? table-flush interval?) — unverified.
-- Whether ingestion endpoints accept forged/duplicate events (idempotency, bot filtering) — unverified; analytics integrity depends on it.
-- Retention/pruning of high-volume raw tables (`visitor_session_steps` especially) — unverified; capacity-planning-relevant. On a busy storefront these tables will dominate database growth — sizing must come from a pilot, not guesswork.
-
-## Pipeline verification — end-to-end, 2026-11-30 (second pass)
-
-After starting the default-off appenders, the full ingestion→aggregation pipeline was exercised live:
-
-**Procedure:** started 13 appenders (`realtime_snapshots`, `visitor_sessions`, `journey_orders`, `item_actions`, `action_statistics`, `item_views`, `journey_actions` + others) — all `PUT .../start` → 204, zero startup errors. Then posted behavior events through the web-lane ingestion endpoint as an authenticated user.
-
-**Verified chain, each step independently confirmed in the database:**
-
-1. **Ingestion:** `POST /ezyrating/api/v1/user-item-actions/add` (web lane, user-auth) → `200 {"addedId":1}` — events land first in `user_item_action_histories` (the raw fact table, with `previous_id` chaining).
-2. **Aggregate actions:** within seconds of starting `ezyrating_item_actions`, the `user_item_actions` table populated (`total_action_count` incrementing per repeat posts — dedup/accumulation semantics confirmed: second identical post incremented the same row to count 2).
-3. **Session materialization:** `ezyrating_visitor_sessions` row appeared: `visitor_type=USER, visitor_value=1, user_id=1, landing_node=HOME, outcome='', status=OPEN` — **a session materializes from the first tracked action, pre-linked to the authenticated user, with the journey already anchored at a named node**.
-4. **Item-level rollups:** `ezyrating_item_actions` populated: `POST/VIEW/total_action_count=2`.
-5. **Daily statistics:** `ezyrating_daily_statistics` populated with the full metric vocabulary: `ezyrating_statistic_action_count`, `action_time`, `daily_active_visitor` (split by IP vs USER visitor types!), `unique_visitor` — the dedup-by-visitor-type logic visible in output.
-6. **Realtime API:** `GET /ezyrating/api/v1/statistics/realtime-visitors` → `{"activeUsers":0,"activeIps":0,"windowSeconds":300}` + `/history` returns minute-bucketed series — **the API is live and correct, but see the capture-semantics caveat**: plain anonymous pageviews do NOT register (visiting `/` as an anonymous browser never moved counters), only explicitly-ingested actions count.
-
-**Critical architectural findings:**
-
-| Finding | Evidence |
-|---|---|
-| **Capture is explicit-event-based, not passive pageview tracking** | anonymous `GET /` twice → all counters stay 0; explicit `POST user-item-actions/add` → session+counters materialize within seconds. **ezyrating is not a drop-in GA replacement: capture requires instrumentation** — either the ingestion API from client JS, or appender-mediated consumption of platform events (the `journey_orders`/`journey_mail_reads` appenders imply commerce/mail events feed journeys automatically when started — this pass verified only the manual-ingestion path) |
-| **Appender-chain dependency is real** | with only `realtime_snapshots`+`visitor_sessions` started, ingestion produced history rows but zero aggregates/sessions; aggregates appeared only after starting `item_actions`/`action_statistics` — **the rollup chain must be started as a set** or the pipeline silently half-works |
-| **Auto-created sessions are user-linked from first event** | session row carries `user_id` from the start when the first action is authenticated — the anonymous→authenticated merge question may be moot for authenticated-first journeys; anonymous-first merge behavior still unverified |
-| **Realtime snapshots append on a fixed cadence** | `realtime_snapshots` rows accrue minute-ishly regardless of traffic (snapshot-time series) — the realtime API reads these, not live state |
-
-**Remaining gaps (updated):**
-
-- Which platform events auto-feed journeys (`journey_orders` semantics — does an ecommerce order automatically become a journey conversion?) — started but not yet exercised with a real order; highest-value next experiment.
-- Anonymous-first visitor merge into authenticated identity — unverified.
-- Bot filtering/idempotency of ingestion — unverified (duplicate posts incremented counts — no dedup protection observed).
-- Retention/pruning of `visitor_session_steps` etc. — unverified.
-
-## Evidence log — 2026-11-30
-
-1. Installed ezyrating 0.4.6 on the sandbox compose project with dependencies, activated, restarted; admin+web 200, migrations applied.
-2. Route inventory: **35 admin API routes** from live admin-server.log — families: customer-journeys 15, statistics 10, user-item-ratings 3+2, user-item-actions + histories, settings.
-3. Tables: **23 `ezyrating_*` tables** in information_schema, matching artifact DDL exactly.
-4. Carried forward from artifact-scan run: admin `/ezyrating/dashboard` and web `/ezyrating/user-ratings` → 200; analyzer/appender packages, Excel-import template, stars/embed static resources.
-5. **Second pass (pipeline verification):** 13 appenders started via API (204s); ingestion probe `{"addedId":1}`; database verification of the full chain as detailed in the pipeline-verification section; realtime API verified live.
+1. Exact artifact comparison of 0.4.4/0.4.5/0.4.6 and direct javap inspection of controllers, validators, services, converters, appenders, repositories and settings.
+2. Isolated sandbox install/activation with ezymail/ecommerce/ezyarticle; fresh migration converged to 23 tables despite noisy duplicate/missing-index logs.
+3. Runtime probes confirmed action ingestion/cooldown bypass/capture filtering, rating validation gaps, victim attribution, unknown-UUID NPE, stored feedback XSS, appender defaults/aggregation, destructive sparse settings semantics and reflected-origin cross-origin ingestion under sandbox CORS.
+4. Seven manually started appenders were stopped again (`204` each) and corresponding `*_appender_started` settings verified false.
+5. Independent lanes were not available (`out_of_quota`); parent-only limitation is explicit.
 
 [Back to the plugin index](README.md)
-
-## Deep mutation and attribution verification — 2026-12-07
-
-Live sandbox verification on the operations-hub composition resolved two remaining behavior questions:
-
-- **Product rating mutation:** after preserving the settings form and enabling user/anonymous rating through `PUT /ezyrating/api/v1/settings` → `204`, web `POST /api/v1/user-item-ratings/add` for existing buyer `buyer442146` created rating id `1` on `ecommerce_products/1` (`STAR`, `5.00`, feedback `Deep rating probe`). Public list `GET /api/v1/user-item-ratings` returned the same feedback/product/user. Starting `ezyrating_item_ratings` populated aggregate `ecommerce_products/1/STAR` as total `5.00`, count `1`, average `5.00`; `ezyrating_rating_statistics` produced `ezyrating_statistic_rating=1` for the day.
-- **Commerce journey attribution:** after starting the journey/order appenders, automatic commerce instrumentation materialized sessions for buyer user id `3` with stage path `DIRECT>POST>CART>ORDER>PAID` and outcome `PAID`. `ezyrating_daily_journey_touchpoints` contains `/operations`, `/services`, checkout and order detail nodes; order `#6` shows last-touch revenue `399.0000` and linear revenue `79.8000`. Thus ecommerce browsing/checkout events are already instrumented into first-party attribution; it is not only manual event ingestion.
-- **Verified defect:** an arbitrary anonymous UUID probe returned `500 NullPointerException`. Bytecode shows `getUserIdByUuid()` can return null and is unboxed before anonymous-user fallback, so anonymous rating by arbitrary UUID is not robust. Existing username/email/phone identities work.
