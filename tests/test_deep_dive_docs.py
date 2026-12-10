@@ -524,5 +524,44 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Rate-limit registration independently of ezysupport contact-us", maintenance)
 
 
+    def test_lucky_wheel_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/lucky-wheel-deep-dive-2026-12-10.md")
+        runtime = self.read("research/lucky-wheel-0.0.1-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/lucky-wheel-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/lucky-wheel.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/lucky-wheel-deep-dive-2026-12-10.md", index)
+        for required in [
+            "de60d9716ce324ef933fa288e529357958f1f8cf270ecb984782705c11817c20",
+            "decrements stock twice",
+            "quantity=2",
+            "socket/plugins/lucky-wheel/resources",
+            "app id `3`",
+            "has gotten maximum sessions",
+            "Guest / wrong",
+            "generated `Guest#N`",
+            "120-request burst",
+            "ws://127.0.0.1:2208/ws",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("not a production-ready promotion engine", plugin)
+        self.assertIn("anonymous realtime trust boundary", integration)
+        row50 = next(line for line in open_questions.splitlines() if line.startswith("| 50 |"))
+        self.assertIn("ANSWERED-RUNTIME 2026-12-10", row50)
+        for number in range(288, 293):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never rely on configured stock", maintenance)
+        self.assertIn("Include `socket/plugins/lucky-wheel/resources` exactly", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()
