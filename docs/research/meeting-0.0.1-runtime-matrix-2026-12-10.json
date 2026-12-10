@@ -1,0 +1,126 @@
+{
+  "artifact": "meeting 0.0.1",
+  "generated": "2026-12-10",
+  "entries": [
+    {
+      "id": "R01",
+      "claim": "anonymous create/join positive control",
+      "verdict": "CONFIRM",
+      "evidence": "POST create/join without actor returned 401 {\"actor\":\"unauthorized\"}"
+    },
+    {
+      "id": "R02",
+      "claim": "public meeting join returns orchestration joinInfo even for dead Jitsi provider",
+      "verdict": "CONFIRM",
+      "evidence": "Jitsi credential-less joinInfo.token null and joinUrl pointed to configured loopback; no media session verified"
+    },
+    {
+      "id": "R03",
+      "claim": "passcode meeting wrong/blank/correct matrix",
+      "verdict": "CONFIRM",
+      "evidence": "blank required, wrong invalid, correct 200; stored hash length 60 BCrypt-shaped"
+    },
+    {
+      "id": "R04",
+      "claim": "guest registration before passcode validation",
+      "verdict": "CONFIRM",
+      "evidence": "guest registration 204 created anonymous user for PASSCODE meeting without passcode"
+    },
+    {
+      "id": "R05",
+      "claim": "authenticated user guest registration is a 204 no-op",
+      "verdict": "CONFIRM",
+      "evidence": "real guest cookie repeat registration 204 and no new user row"
+    },
+    {
+      "id": "R06",
+      "claim": "invitation maxUses=1 admits first guest and rejects second/expired",
+      "verdict": "CONFIRM",
+      "evidence": "first 200, second 400 invitationToken invalid, past expiry 400; DB usedCount 1"
+    },
+    {
+      "id": "R07",
+      "claim": "note active HTML is stored raw and object-author authorization enforced",
+      "verdict": "CONFIRM",
+      "evidence": "active HTML stored; unjoined 404, joined non-author read 200, cross-author update/delete 403, owner update 200"
+    },
+    {
+      "id": "R08",
+      "claim": "inspected browser templates escape active note content",
+      "verdict": "CONFIRM",
+      "evidence": "artifact template ezyweb.escapeHtml; runtime HTML fixture used as canary only"
+    },
+    {
+      "id": "R09",
+      "claim": "leaving/ending makes notes inaccessible to non-owner participant",
+      "verdict": "CONFIRM",
+      "evidence": "after leave 204 notes 404; ended meeting rejoin 400 meeting ended"
+    },
+    {
+      "id": "R10",
+      "claim": "kick is not durable; ban blocks meeting rejoin",
+      "verdict": "CONFIRM",
+      "evidence": "kick 204 then immediate rejoin 200 and row JOINED; ban 204 then rejoin 400 participant banned"
+    },
+    {
+      "id": "R11",
+      "claim": "banned participant remains a direct ezychat channel member and can still post",
+      "verdict": "CONFIRM",
+      "evidence": "after meeting ban, direct POST /ezychat/api/v1/channels/{id}/message/stream returned 200 and message row persisted"
+    },
+    {
+      "id": "R12",
+      "claim": "sparse settings PUT resets creation/guest booleans while returning 204",
+      "verdict": "CONFIRM",
+      "evidence": "PUT {} 204; all three booleans false in settings"
+    },
+    {
+      "id": "R13",
+      "claim": "admin/web create capability asymmetry",
+      "verdict": "CONFIRM",
+      "evidence": "admin transcriptionEnabled true stored ENABLED but guests DENIED; web allowGuests true but transcription cannot be enabled"
+    },
+    {
+      "id": "R14",
+      "claim": "transcription-disabled writes rejected; enabled writes accept arbitrary participant content",
+      "verdict": "CONFIRM",
+      "evidence": "disabled 400 transcription disabled; enabled 200 stored forged active HTML canary"
+    },
+    {
+      "id": "R15",
+      "claim": "room policies not inherited by meeting created with roomId",
+      "verdict": "CONFIRM",
+      "evidence": "PASSCODE/guest/lobby/transcription room produced PUBLIC/no-passcode/guest-denied/lobby-disabled/transcription-disabled meeting"
+    },
+    {
+      "id": "R16",
+      "claim": "deleting physical room leaves orphan room_id",
+      "verdict": "CONFIRM",
+      "evidence": "DELETE room 204; room row absent while meeting row retained room_id=1"
+    },
+    {
+      "id": "R17",
+      "claim": "dead LiveKit join persists participant JOINED despite provider failure",
+      "verdict": "CONFIRM",
+      "evidence": "join 500 LiveKitRoomServiceException; participant row remained JOINED"
+    },
+    {
+      "id": "R18",
+      "claim": "validation negative matrix",
+      "verdict": "CONFIRM",
+      "evidence": "empty title, bogus accessType, BREAKOUT, negative/over-1000 maxParticipants, short passcode and 301-char title all 400"
+    },
+    {
+      "id": "R19",
+      "claim": "provider secret storage/API masking",
+      "verdict": "CONFIRM",
+      "evidence": "PASSWORD setting type length 88, plaintext comparison false; detail response apiSecretSaved true and no apiSecret field"
+    },
+    {
+      "id": "R20",
+      "claim": "meeting metadata visibility",
+      "verdict": "CONFIRM",
+      "evidence": "unjoined authenticated actor GET invite-only meeting 200 with title/status/roomName but description null"
+    }
+  ]
+}
