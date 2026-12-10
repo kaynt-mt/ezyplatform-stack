@@ -447,6 +447,23 @@ Before exposing or automating ezysupport:
 
 ---
 
+## 8.13 Consulting 0.1.7 intake/privacy emergency checks (2026-12-10)
+
+Before exposing or automating consulting:
+
+1. **Disable or edge-restrict public consultation-history routes/APIs.** Runtime proves arbitrary client-controlled `contactPhoneNumber` cookies disclose matching victim registrations without proof of phone control.
+2. **Do not treat email-history failure as protection.** The email lane is broken/fragile; phone remains a working oracle.
+3. **Rate-limit registration independently of ezysupport contact-us.** Consulting bypasses the spam-check wrapper, has no captcha field in the theme, accepts blank email and stores repeated identical submissions.
+4. **Treat registration content as active HTML and PII.** Runtime stored event-handler markup verbatim; ezymail detail embeds mail content in an unsandboxed `srcdoc` iframe.
+5. **Restrict service/content/product editing roles.** Public AJAX templates concatenate service titles/summaries, FAQ/document fields and history data into `.html()` without encoding.
+6. **Audit `/documents/{code}` exposure.** Detail lookup is not constrained to the `document` category even though the list is.
+7. **Snapshot shared plugin tables before activation/rollback.** Consulting owns no tables but mutates ecommerce/ezysupport/ezyarticle/ezymail data and creates bootstrap rows.
+8. **Do not let authenticated crawlers hit admin convenience GETs.** `/consulting/branches` can create a default shop when none exists.
+9. **Verify operator mail links and delivery.** `SENT` is local intake state, not delivery proof; stale `adminUrl` settings produce unusable links.
+10. **Rehearse CRM/OA/task integration before relying on it.** Consulting does not create CRM customers, orders or tasks by default; `taskListUrl` depends on a separate trusted integration.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

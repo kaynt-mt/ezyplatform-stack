@@ -487,6 +487,42 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not edit PASSWORD domain metadata", maintenance)
         self.assertIn("Never sparse-PUT ezysupport settings", maintenance)
 
+    def test_consulting_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/consulting-deep-dive-2026-12-10.md")
+        runtime = self.read("research/consulting-0.1.7-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/consulting-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/consulting.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/consulting-deep-dive-2026-12-10.md", index)
+        for required in [
+            "Zero normalized class-bytecode differences",
+            "ezyarticle posts of type `SERVICE`",
+            "REGISTER_CONSULTATION",
+            "three rows persisted",
+            "Cookie: contactPhoneNumber=0999000111",
+            "intentional JavaScript template literal",
+            "no document-category link",
+            "unsandboxed iframe `srcdoc`",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("unsafe to expose as-is for sensitive consulting intake", plugin)
+        self.assertIn("intake/privacy boundary over shared mail/content/commerce stores", integration)
+        row36 = next(line for line in open_questions.splitlines() if line.startswith("| 36 |"))
+        self.assertIn("ANSWERED-RUNTIME 2026-12-10", row36)
+        for number in range(283, 288):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("edge-restrict public consultation-history routes/APIs", maintenance)
+        self.assertIn("Rate-limit registration independently of ezysupport contact-us", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()
