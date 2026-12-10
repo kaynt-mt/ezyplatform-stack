@@ -1,0 +1,31 @@
+{
+ "wf_start": [
+  204,
+  "completed"
+ ],
+ "wf_start_again": [
+  204,
+  "completed"
+ ],
+ "wf_stop": [
+  204,
+  "completed"
+ ],
+ "wf_restart": [
+  "TIMEOUT",
+  "no response within 8s"
+ ],
+ "fu_start": [
+  204,
+  "completed"
+ ],
+ "fu_stop": [
+  204,
+  "completed"
+ ],
+ "fu_restart": [
+  204,
+  "completed"
+ ],
+ "exec_settings": "ezymarketing_marketing_workflow_executor\t5\tfalse\nezymarketing_workflow_executor_page_token\t121\t{\"updatedAt\":\"2026-12-10T15:14\nezymarketing_marketing_follow_up_workflow_executor\t4\ttrue"
+}

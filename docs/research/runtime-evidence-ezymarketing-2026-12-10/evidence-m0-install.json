@@ -1,0 +1,12 @@
+{
+ "tables": "ezymarketing_advertisements\nezymarketing_campaign_participant_segments\nezymarketing_campaigns\nezymarketing_conversion_events\nezymarketing_conversion_types\nezymarketing_cost_rates\nezymarketing_daily_costs\nezymarketing_daily_statistics\nezymarketing_participant_segment_participants\nezymarketing_participant_segments\nezymarketing_shorted_urls\nezymarketing_workflow_participant_step_logs\nezymarketing_workflow_participants\nezymarketing_workflow_run_participant_segment_participants\nezymarketing_workflow_runs\nezymarketing_workflow_statistics\nezymarketing_workflow_steps\nezymarketing_workflow_triggers\nezymarketing_workflows",
+ "settings": "ezymarketing_marketing_cost_post_types\t14",
+ "campaigns_list": [
+  200,
+  "{'items': [], 'pageToken': {'next': None, 'prev': None}, 'continuation': {'hasNext': False, 'hasPrevious': False}, 'count': 0, 'total': 0, 'timestamp': 1796915586804}"
+ ],
+ "anon_campaigns": [
+  401,
+  "{'token': 'invalid'}"
+ ]
+}

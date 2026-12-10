@@ -1,0 +1,60 @@
+{
+ "seg_add_benign": [
+  200,
+  "{'addedId': 1}",
+  {
+   "name": "ProbeSeg1",
+   "type": "DYNAMIC",
+   "participantType": "USER",
+   "fetchParticipantsScript": "SELECT DISTINCT e.id, e.id, LENGTH(e.password), LENGTH(e.activationKey) FROM User e WHERE e.id > ?0 ORDER BY e.id ASC",
+   "status": "ACTIVATED"
+  }
+ ],
+ "seg_add_empty": [
+  500,
+  "{'error': 'javax.persistence.PersistenceException'}"
+ ],
+ "seg_rows": "1\tProbeSeg1\tDYNAMIC\tACTIVATED\t117",
+ "seg_cols": [
+  "id",
+  "name",
+  "description",
+  "segment_type",
+  "participant_type",
+  "fetch_participants_script",
+  "run_count",
+  "status",
+  "creator_admin_id",
+  "creator_user_id",
+  "updated_by_admin_id",
+  "updated_by_user_id",
+  "last_run_time",
+  "created_at",
+  "updated_at"
+ ],
+ "seg_from_script_benign": [
+  200,
+  "[[1, 1, 60, 64], [2, 2, 60, None], [3, 3, 60, 64], [4, 4, 60, None], [5, 5, 60, None]]"
+ ],
+ "seg_put_invalid": [
+  204,
+  "None"
+ ],
+ "seg_from_script_invalid": [
+  500,
+  "{'error': 'java.lang.IllegalArgumentException'}"
+ ],
+ "seg_from_script_sqli": [
+  200,
+  "[[1, 1, 60, 64], [2, 2, 60, None], [3, 3, 60, 64], [4, 4, 60, None], [5, 5, 60, None]]"
+ ],
+ "seg_from_script_update": [
+  500,
+  "{'error': 'java.lang.IllegalArgumentException'}"
+ ],
+ "user999999": "0",
+ "seg_from_script_blank": [
+  200,
+  "[]"
+ ]
+}
