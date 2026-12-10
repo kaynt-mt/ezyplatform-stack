@@ -293,6 +293,41 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Treat `mail_compose` and `mail_template_management` as server-code-execution-equivalent", maintenance)
         self.assertIn("Always send explicit `attachmentMediaIds` in API compose", maintenance)
 
+    def test_ezyarticle_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyarticle-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezyarticle-1.5.9-runtime-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezyarticle.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezyarticle-deep-dive-2026-12-10.md", index)
+        for required in [
+            "40+2` returned `42",
+            "exact `THYMELEAF` renders server-side",
+            "Anonymous `authorEmail` matching an existing user",
+            "redirect to loopback without revalidating",
+            "misspelled `byAminId`",
+            "14 plugin-owned tables and 43 plugin migration-history rows",
+            "artifact-only conditional",
+            "socket jar contains only entry-loader classes",
+            "direct socket-client request surface is proven",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("Block or proxy-deny anonymous access to `POST /api/v1/convert-content`", plugin)
+        self.assertIn("not merely a templating endpoint", plugin)
+        self.assertIn("artifact-negative corrected", plugin)
+        self.assertIn("`byAminId`", integration)
+        self.assertIn("`allowRequest=false`", integration)
+        for number in range(240, 256):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Block or proxy-deny anonymous `POST /api/v1/convert-content` immediately", maintenance)
+        self.assertIn("Treat `post_management`, page/template editing, conversion tooling and menu management as high-privilege roles", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()

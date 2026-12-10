@@ -1,0 +1,886 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-12-11T01:35:00+07:00",
+  "subject": {
+    "plugin": "ezyarticle",
+    "pluginVersion": "1.5.9",
+    "pluginSha256": "cdb3a04cea1b8c261ea4d850b41217359d86779bc9a954f12b6f507f22a56a3a",
+    "pluginSize": 8536450,
+    "coreVersion": "1.6.3",
+    "coreSha256": "1009b7e18587b52ece7ffaea7323212b5c1bdc3607c09b2b4efb6e7395aeb6ed",
+    "theme": "freestyle 0.3.0"
+  },
+  "classificationLegend": [
+    "runtime-confirmed positive control",
+    "runtime-confirmed defect",
+    "inconclusive",
+    "not-tested"
+  ],
+  "catchAllCaveat": "Unmatched normal-web routes often return HTTP 200 theme HTML; a 200 HTML response alone is not route existence.",
+  "entries": [
+    {
+      "id": "setup-artifact-hash",
+      "area": "setup",
+      "item": "ezyarticle artifact hash and size",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "ezyarticle-1.5.9.zip sha256 cdb3a04cea1b8c261ea4d850b41217359d86779bc9a954f12b6f507f22a56a3a, size 8,536,450, matching parent observation.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/setup/artifact-hashes.txt"
+      ]
+    },
+    {
+      "id": "setup-platform-hash",
+      "area": "setup",
+      "item": "core artifact hash",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "ezyplatform-1.6.3.zip sha256 1009b7e18587b52ece7ffaea7323212b5c1bdc3607c09b2b4efb6e7395aeb6ed, size 38,031,254.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/setup/artifact-hashes.txt"
+      ]
+    },
+    {
+      "id": "migration-converges",
+      "area": "migration",
+      "item": "fresh install convergence",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Fresh disposable MySQL converged to 14 ezyarticle_* tables and 43 ezyarticle migration-history rows.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/db/ezyarticle-show-create-tables.sql",
+        "evidence/db/run-script-histories.tsv",
+        "evidence/db/ezyarticle-migration-count.txt"
+      ]
+    },
+    {
+      "id": "migration-sql-noise",
+      "area": "migration",
+      "item": "tolerated first-boot SQL noise",
+      "classification": "runtime-confirmed defect",
+      "severity": "low",
+      "details": "First boot logged many tolerated duplicate-column, duplicate-key, missing-index, and unknown-column SQL errors, including duplicate content_type/summary/id/display_order and unknown parent_id/term_order. The schema still converged, but installation is noisy and masks partial migration ambiguity.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/db/ezyarticle-migration-errors.txt"
+      ]
+    },
+    {
+      "id": "control-admin-auth",
+      "area": "controls",
+      "item": "admin authentication positive/negative control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Unauthenticated admin API returned 401 {\"token\":\"invalid\"}; valid admin token returned admin details and post list.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/control-admin-posts-unauth.json",
+        "evidence/http/control-admin-posts-auth.json",
+        "evidence/http/admin-me-unauth.json",
+        "evidence/http/admin-me-auth.json"
+      ]
+    },
+    {
+      "id": "control-public-post-page",
+      "area": "controls",
+      "item": "ordinary post/page rendering",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Published post/page rendered on normal web and JSON list/detail controls returned the fixtures.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/control-web-post-detail.json",
+        "evidence/http/control-web-page-detail.json",
+        "evidence/http/control-api-posts-list.json",
+        "evidence/http/control-api-post-detail.json"
+      ]
+    },
+    {
+      "id": "control-crud",
+      "area": "controls",
+      "item": "basic admin CRUD/list/detail",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Admin detail/update/list succeeded; DELETE /ezyarticle/api/v1/posts?ids=17 returned 204 and moved only fixture post 17 to TRASH.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/crud-post-detail-before.json",
+        "evidence/http/crud-post-update.json",
+        "evidence/http/crud-post-list.json",
+        "evidence/http/crud-post-delete-ids.json",
+        "evidence/db/crud-post-after-update.tsv",
+        "evidence/db/crud-post-after-delete-ids.tsv"
+      ]
+    },
+    {
+      "id": "control-status-visibility",
+      "area": "controls",
+      "item": "draft/password/archived visibility",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Draft and archived fixture detail JSON returned 404/notFound and normal HTML title was Not found; password post HTML showed password flow without content marker. Public lists did not include draft/password validation fixtures.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/draft-api.json",
+        "evidence/http/draft-page.json",
+        "evidence/http/archived-page.json",
+        "evidence/http/control-public-lane-c-password-secret.json",
+        "evidence/http/public-surface-api-posts-list.json"
+      ]
+    },
+    {
+      "id": "control-password-authenticate",
+      "area": "controls",
+      "item": "password authentication route",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Correct route /api/v1/posts/{id}/authenticate was live: wrong password 400, correct password 204; no-root /posts/{id}/authenticate was 404. This is consistent wiring, not a defect.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/postauth-api-wrong.json",
+        "evidence/http/postauth-api-correct.json",
+        "evidence/http/postauth-noroot-correct.json",
+        "evidence/http/postauth-noroot-wrong.json"
+      ]
+    },
+    {
+      "id": "control-preview-separation",
+      "area": "controls",
+      "item": "management preview authentication separation",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Unauthenticated preview requests redirected to SSO/login rather than publicly rendering; admin-cookie preview rendered draft/archived/comment fixtures. The correct comment preview route is management-style /comments/{id}/preview, not public merely because annotations lack auth.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/draft-preview-unauth.json",
+        "evidence/http/draft-preview-admin-cookie.json",
+        "evidence/http/archived-preview-unauth.json",
+        "evidence/http/archived-preview-admin-cookie.json",
+        "evidence/http/preview-pending-unauth.json",
+        "evidence/http/preview-web-management-admin-cookie.json"
+      ]
+    },
+    {
+      "id": "convert-unauth-html-unknown-controls",
+      "area": "convert-content",
+      "item": "anonymous convert-content HTML/unknown/TEXT/omitted controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Anonymous POST /api/v1/convert-content returned 200 and performed substitution for HTML, unknown, TEXT, and omitted contentType without arithmetic execution; Markdown-like input remained text.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/convert-html-substitution.json",
+        "evidence/http/convert-bogus-substitution.json",
+        "evidence/http/convert-text-substitution.json",
+        "evidence/http/convert-omitted-substitution.json",
+        "evidence/http/convert-markdown-control.json"
+      ]
+    },
+    {
+      "id": "convert-unauth-javascript",
+      "area": "convert-content",
+      "item": "anonymous JAVASCRIPT server-side execution",
+      "classification": "runtime-confirmed defect",
+      "severity": "critical",
+      "details": "Anonymous POST /api/v1/convert-content with contentType JAVASCRIPT returned {\"content\":\"42\"} for benign 40+2 arithmetic. No file/network/bean/process/credential access was attempted or needed.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/convert-javascript-arithmetic.json"
+      ]
+    },
+    {
+      "id": "convert-unauth-thymeleaf",
+      "area": "convert-content",
+      "item": "anonymous THYMELEAF server-side rendering",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "Anonymous POST /api/v1/convert-content with contentType THYMELEAF rendered arithmetic: inline form returned 42 and attribute form returned <p>42</p>.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/convert-thymeleaf-arithmetic-inline.json",
+        "evidence/http/convert-thymeleaf-arithmetic-attribute.json"
+      ]
+    },
+    {
+      "id": "convert-rhino-control",
+      "area": "convert-content",
+      "item": "MOZILLA_RHINO_JAVASCRIPT non-execution control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "MOZILLA_RHINO_JAVASCRIPT arithmetic was echoed as 40+2 rather than executed in the tested convert-content path.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/convert-mozilla-rhino-arithmetic.json"
+      ]
+    },
+    {
+      "id": "convert-route-shapes",
+      "area": "convert-content",
+      "item": "convert-content exact mount variants",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Exact normal-web /api/v1/convert-content is anonymous and live. /ezyarticle/api/v1/convert-content on web returned JSON 404. Admin lane /api/v1/convert-content requires admin token (401 unauthenticated, 200 authenticated).",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/convert-web-ezyarticle-mount.json",
+        "evidence/http/convert-admin-mount-unauth.json",
+        "evidence/http/convert-admin-mount-auth.json"
+      ]
+    },
+    {
+      "id": "post-contenttype-html-text-controls",
+      "area": "content-rendering",
+      "item": "published post HTML/TEXT/bogus/omitted controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Published post controls rendered raw/static content without arithmetic execution for HTML/TEXT/bogus/omitted types; omitted contentType defaulted to HTML.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/post-public-html-api.json",
+        "evidence/http/post-public-text-api.json",
+        "evidence/http/post-public-bogus-api.json",
+        "evidence/http/post-public-omitted-api.json",
+        "evidence/http/post-public-html-page.json"
+      ]
+    },
+    {
+      "id": "post-contenttype-javascript",
+      "area": "content-rendering",
+      "item": "published post JAVASCRIPT execution",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "A PUBLISHED post with contentType JAVASCRIPT and benign arithmetic was served with content 44 in both JSON detail and normal HTML page, proving server-side execution before response rendering.",
+      "preconditions": "Content was fixture-created by admin; public anonymous visitors trigger decoration when viewing detail.",
+      "evidence": [
+        "evidence/http/post-public-javascript-api.json",
+        "evidence/http/post-public-javascript-page.json"
+      ]
+    },
+    {
+      "id": "post-contenttype-thymeleaf",
+      "area": "content-rendering",
+      "item": "published post THYMELEAF execution",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "A PUBLISHED post with contentType THYMELEAF rendered <p>44</p> in JSON detail and normal HTML page.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/post-public-thymeleaf-api.json",
+        "evidence/http/post-public-thymeleaf-page.json"
+      ]
+    },
+    {
+      "id": "post-contenttype-rhino",
+      "area": "content-rendering",
+      "item": "published post MOZILLA_RHINO_JAVASCRIPT control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "MOZILLA_RHINO_JAVASCRIPT post content remained literal 40+4 in JSON/page in the tested paths.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/post-public-rhino-api.json",
+        "evidence/http/post-public-rhino-page.json"
+      ]
+    },
+    {
+      "id": "post-stored-xss",
+      "area": "content-rendering",
+      "item": "stored raw HTML/script in published post/page",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "Raw script and img/onerror fixture markup persisted and executed in browser for published post/page fixtures; screenshots captured distinct benign window canaries. This is browser stored XSS, separate from server-side JAVASCRIPT/THYMELEAF execution.",
+      "preconditions": "Fixtures were admin-created; lower-privileged author exposure depends on deployment roles.",
+      "evidence": [
+        "evidence/http/post-public-xss-script-page.json",
+        "evidence/http/post-public-xss-img-page.json",
+        "evidence/http/post-xss-script-browser.png",
+        "evidence/http/post-xss-img-browser.png",
+        "evidence/http/page-xss-script-browser.png"
+      ]
+    },
+    {
+      "id": "comments-default-disabled-auth-required",
+      "area": "comments",
+      "item": "comment default config controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Before enabling fixture settings, anonymous comment create returned 403 postComment notAllowed; after enabling comments with auth required it returned 403 postComment mustAuthenticate.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-add-default-unauth.json",
+        "evidence/http/comment-add-enabled-unauth.json"
+      ]
+    },
+    {
+      "id": "comments-anonymous-crud-control",
+      "area": "comments",
+      "item": "anonymous comment creation positive control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "With comments enabled, authentication not required, and user statuses ACCEPTED,DRAFT, anonymous HTML/TEXT comments were accepted with authorName/authorEmail.",
+      "preconditions": "Disposable settings mutation: ezyarticle_comment_enable=true, ezyarticle_must_authenticate_to_comment=false.",
+      "evidence": [
+        "evidence/http/settings-enable-comments-anonymous.json",
+        "evidence/http/comment-add-html-positive.json",
+        "evidence/db/comments-final-db.tsv"
+      ]
+    },
+    {
+      "id": "comments-user-contenttype-javascript",
+      "area": "comments",
+      "item": "anonymous user-supplied JAVASCRIPT contentType execution",
+      "classification": "runtime-confirmed defect",
+      "severity": "critical",
+      "details": "Anonymous comment create accepting caller contentType=JAVASCRIPT produced decorated content 43 in the add response and later public list while DB retained raw 40+3. Execution occurs already in the add response decoration path and again when listing/decorating.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-add-javascript-arithmetic.json",
+        "evidence/http/comment-list-after-matrix.json",
+        "evidence/db/comments-final-db.tsv"
+      ]
+    },
+    {
+      "id": "comments-user-contenttype-thymeleaf",
+      "area": "comments",
+      "item": "anonymous user-supplied THYMELEAF contentType execution",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "Anonymous comment create accepting contentType=THYMELEAF produced decorated <p>43</p> in the add response/list while DB retained the original template source.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-add-thymeleaf-arithmetic.json",
+        "evidence/http/comment-list-after-matrix.json",
+        "evidence/db/comments-final-db.tsv"
+      ]
+    },
+    {
+      "id": "comments-user-contenttype-rhino-bogus-omitted",
+      "area": "comments",
+      "item": "comment RHINO/bogus/omitted controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "MOZILLA_RHINO_JAVASCRIPT stayed literal 40+3; bogus and omitted types did not execute arithmetic. Omitted contentType persisted as HTML.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-add-rhino-control.json",
+        "evidence/http/comment-add-bogus-contenttype.json",
+        "evidence/http/comment-add-omitted-contenttype.json",
+        "evidence/db/comments-final-db.tsv"
+      ]
+    },
+    {
+      "id": "comments-author-email-linking",
+      "area": "comments",
+      "item": "anonymous authorEmail identity linking",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "Anonymous authorEmail matching fixture user lanec_user@example.invalid created comment id8 with author_user_id=1 and NULL stored author name/email; public response exposed the fixture user uuid/display name. No authentication proof was required for the supplied email.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-add-author-email-link.json",
+        "evidence/db/comments-final-db.tsv"
+      ]
+    },
+    {
+      "id": "comments-preview-xss",
+      "area": "comments",
+      "item": "management comment preview stored XSS",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "Admin-cookie /comments/9/preview rendered the raw img/onerror canary and browser execution set the benign window marker. Unauthenticated access redirected to SSO/login. PENDING, REJECTED, and TRASH fixtures were admin-previewable but absent from public accepted-comment lists.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/preview-web-management-admin-cookie.json",
+        "evidence/http/comment-preview-authenticated.png",
+        "evidence/http/preview-pending-admin-cookie.json",
+        "evidence/http/preview-rejected-admin-cookie.json",
+        "evidence/http/preview-trash-admin-cookie.json",
+        "evidence/http/comment-list-pending-public.json",
+        "evidence/http/comment-list-rejected-public.json",
+        "evidence/http/comment-list-trash-public.json"
+      ]
+    },
+    {
+      "id": "comments-max-off-by-one",
+      "area": "comments",
+      "item": "comment maximum count off-by-one",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "With max comments temporarily set to 1, first and second anonymous comments returned 200 and persisted; third returned 403 postComment notAllowedDueToMaximum. This confirms count > max behavior allowing max+1. Max was restored to 150.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/settings-comment-limit-one.json",
+        "evidence/http/comment-limit-add-1.json",
+        "evidence/http/comment-limit-add-2.json",
+        "evidence/http/comment-limit-add-3.json",
+        "evidence/db/comment-limit-final-db.tsv",
+        "evidence/http/settings-comment-limit-restore.json"
+      ]
+    },
+    {
+      "id": "comments-auth-operational-npe",
+      "area": "comments",
+      "item": "authenticated comment update/content operational failure",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "Comment update/content endpoints returned 500 java.lang.NullPointerException even for unauthenticated negative controls and manually provisioned disposable user-token attempts. This blocked runtime proof of the artifact-suggested DRAFT/REJECTED-to-ACCEPTED update bypass.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-update-unauth-negative.json",
+        "evidence/http/comment-content-unauth-negative.json",
+        "evidence/http/comment-update-user-draft-owner.json",
+        "evidence/http/comment-content-user-owner-control.json"
+      ]
+    },
+    {
+      "id": "comments-update-moderation-bypass",
+      "area": "comments",
+      "item": "comment update moderation bypass artifact chain",
+      "classification": "inconclusive",
+      "severity": "medium",
+      "details": "Artifact chain strongly suggests owned DRAFT/REJECTED/non-ACCEPTED comments become ACCEPTED on update because updateCommentContentAndStatus(..., ACCEPTED) is unconditional. Runtime did not confirm because the tested ordinary user-auth/update path fails before controller logic with 500 NPE; precondition remains a user-owned non-accepted comment.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/comment-update-user-draft-owner.json",
+        "evidence/static-analysis/org_youngmonkeys_ezyarticle_web_controller_api_ApiCommentController.txt"
+      ]
+    },
+    {
+      "id": "extract-route-shape",
+      "area": "extract-url",
+      "item": "extract-url exact route variants",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Normal-web extract-url variants (/api/v1/editorjs/extract-url, duplicated /api/v1/ezyarticle/api/v1/editorjs/extract-url, and /ezyarticle/api/v1/editorjs/extract-url) were not registered and returned theme catch-all HTML 200. Correct admin route /ezyarticle/api/v1/editorjs/extract-url returned 401 unauthenticated and 200 authenticated.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/extract-web-variant-0-local.json",
+        "evidence/http/extract-web-variant-1-local.json",
+        "evidence/http/extract-web-variant-2-local.json",
+        "evidence/http/extracturl-admin-unauth-positive-local-https-mock-after-restart.json",
+        "evidence/http/extracturl-admin-auth-positive-local-https-mock-after-restart.json"
+      ]
+    },
+    {
+      "id": "extract-direct-validation",
+      "area": "extract-url",
+      "item": "extract-url direct localhost/private validation controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Authenticated direct localhost, loopback/private IPv4, plain HTTP, userinfo, IPv6-like/colon host, IP literal, and unresolved-host controls returned HTTP 200 with {} rather than extraction.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/extracturl-admin-auth-localhost-rejected.json",
+        "evidence/http/extracturl-admin-auth-loopback-ip-rejected.json",
+        "evidence/http/extracturl-admin-auth-private10-rejected.json",
+        "evidence/http/extracturl-admin-auth-http-scheme-rejected.json",
+        "evidence/http/extracturl-admin-auth-userinfo-rejected.json",
+        "evidence/http/extracturl-admin-auth-unresolved-rejected.json"
+      ]
+    },
+    {
+      "id": "extract-local-positive",
+      "area": "extract-url",
+      "item": "extract-url local HTTPS positive control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "A sandbox-only self-signed HTTPS mock on a disposable private Docker network returned success=1 with the expected local title/description after importing only that disposable certificate into the disposable JVM truststore and restarting the container. No external target was used.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/extracturl-admin-auth-positive-local-https-mock-after-restart.json",
+        "evidence/mock-public/MockHttps.java"
+      ]
+    },
+    {
+      "id": "extract-redirect-ssrf",
+      "area": "extract-url",
+      "item": "extract-url redirect target not revalidated",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "The trusted local/public-range HTTPS positive URL redirected to http://127.0.0.1:18001/private-marker; authenticated extraction returned the private redirect canary title/description. This proves redirect-target revalidation is missing in the tested admin-authenticated path, using only local mocks.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/extracturl-admin-auth-redirect-private.json",
+        "evidence/mock-public/MockHttps.java"
+      ]
+    },
+    {
+      "id": "validation-vocabularies",
+      "area": "validation",
+      "item": "bogus postType/postStatus/contentType accepted",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "Admin-authenticated create accepted and persisted bogus postType, bogus status, and bogus contentType values in DRAFT fixtures. This is validation behavior, not public exploit proof.",
+      "preconditions": null,
+      "evidence": [
+        "reports/validation-matrix-raw.json",
+        "evidence/http/validation-create-bogus-posttype.json",
+        "evidence/http/validation-create-bogus-status.json",
+        "evidence/http/validation-create-bogus-both.json"
+      ]
+    },
+    {
+      "id": "validation-malformed-500",
+      "area": "validation",
+      "item": "malformed/empty/overlong inputs produce 500",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "Empty {}, missing-required-fields, overlong-slug, and overlong-title probes returned 500 javax.persistence.PersistenceException rather than clean 400 validation.",
+      "preconditions": null,
+      "evidence": [
+        "reports/validation-matrix-raw.json",
+        "evidence/http/validation-create-empty-object.json",
+        "evidence/http/validation-create-missing-required-fields.json",
+        "evidence/http/validation-create-overlong-slug.json",
+        "evidence/http/validation-create-overlong-title.json"
+      ]
+    },
+    {
+      "id": "validation-partial-null-slug",
+      "area": "validation",
+      "item": "overlong slug 500 left partial row with NULL slug",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "The 500 overlong-slug probe was followed in id sequence by persisted post id23 with NULL slug, indicating a partial/non-atomic persistence side effect. Exact failing SQL was not isolated, but fixture ordering and DB state are captured.",
+      "preconditions": null,
+      "evidence": [
+        "reports/validation-matrix-raw.json",
+        "evidence/db/validation-db-id23-null-slug.tsv"
+      ]
+    },
+    {
+      "id": "validation-references-values",
+      "area": "validation",
+      "item": "invalid parent/negative/oversized/large content accepted",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "Admin create accepted invalid parentId=999999, priority=-123, priority=Long.MAX_VALUE, empty slug (auto-generated), and 100,000-character content, persisting those values.",
+      "preconditions": null,
+      "evidence": [
+        "reports/validation-matrix-raw.json",
+        "evidence/http/validation-create-invalid-parent-reference.json",
+        "evidence/http/validation-create-negative-priority.json",
+        "evidence/http/validation-create-oversized-priority.json",
+        "evidence/http/validation-create-large-content-100k.json"
+      ]
+    },
+    {
+      "id": "validation-wrong-json-types",
+      "area": "validation",
+      "item": "wrong JSON type handling",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "Object/array/string wrong-type combinations returned 400, but numeric contentType=1 returned 200 and persisted content_type as string 1, showing inconsistent coercion.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/validation-create-wrong-json-types.json",
+        "evidence/http/validation-create-contenttype-number.json",
+        "evidence/db/validation-db-contenttype-number.tsv"
+      ]
+    },
+    {
+      "id": "validation-mass-assignment",
+      "area": "validation",
+      "item": "mass-assignment control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Create payloads containing privilege/ownership/count-like fields or unknown fields were rejected with 400 fields invalid in the tested combined probe; no privilege field persisted.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/validation-create-unknown-mass-assignment-fields.json",
+        "evidence/http/validation-create-mass-assignment-known-fields.json"
+      ]
+    },
+    {
+      "id": "validation-slug-edge-cases",
+      "area": "validation",
+      "item": "duplicate/unicode slug behavior",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": "Duplicate input slug lane-c-html-positive did not overwrite the original; the new row persisted auto-generated slug lane-c-validation-fixture. Unicode slug input persisted as question marks (lane-c-unicode-?????), suggesting charset/transliteration loss. Semantics may be intentional collision resolution, so classify as data-integrity caveat rather than definitive vulnerability.",
+      "preconditions": null,
+      "evidence": [
+        "reports/validation-matrix-raw.json",
+        "evidence/db/validation-selected-slugs.tsv"
+      ]
+    },
+    {
+      "id": "crossadmin-title-search",
+      "area": "authorization",
+      "item": "cross-admin draft title search exposure",
+      "classification": "runtime-confirmed defect",
+      "severity": "high",
+      "details": "Admin A owned unique DRAFT post id31. Admin B, temporarily changed from super_admin to built-in devops role and then restored, could authenticate and search it via /ezyarticle/api/v1/posts/search-by-keyword-in-title and received title/slug/id. Type/types variants also matched while superadmin; decisive devops evidence is the keyword variant.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/crossadmin-create-owner-draft.json",
+        "evidence/http/crossadmin-search-owner-keyword.json",
+        "evidence/http/crossadmin-search-admin2-devops-keyword.json",
+        "evidence/db/crossadmin-roles-before.tsv",
+        "evidence/db/crossadmin-roles-during-devops.tsv",
+        "evidence/db/crossadmin-roles-after-restore.tsv"
+      ]
+    },
+    {
+      "id": "template-explorer-positive",
+      "area": "template-explorer",
+      "item": "Template Explorer admin file access positive control",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Authenticated admin plugin/deploy file list and download endpoints returned benign template files.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/template-explorer-download-positive-plugin-file.json",
+        "evidence/http/template-explorer-download-positive-deploy-file.json"
+      ]
+    },
+    {
+      "id": "template-explorer-traversal",
+      "area": "template-explorer",
+      "item": "Template Explorer traversal rejection",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Encoded slash/dotdot childPath traversal returned 400 childPath invalid; encoded backslash returned 404 notFound; pluginName encoded traversal returned empty results. No benign canary outside the intended root was returned, so arbitrary file read is not proven.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/template-explorer-traversal-plugin-dotdot-encoded-slash.json",
+        "evidence/http/template-explorer-traversal-plugin-list-dotdot.json",
+        "evidence/http/template-explorer-traversal-deploy-dotdot-encoded-slash.json",
+        "evidence/http/template-explorer-pluginname-traversal-encoded-slash-dotdot.json"
+      ]
+    },
+    {
+      "id": "custom-link-javascript",
+      "area": "menus",
+      "item": "javascript custom link accepted and persisted",
+      "classification": "runtime-confirmed defect",
+      "severity": "medium",
+      "details": "Admin custom-link create accepted both https://example.invalid/lanec and javascript:window.__LANEC_MENU_CANARY=1, returned 204, and persisted both as CUSTOMIZE rows in core ezy_links. Browser/menu rendering execution was not proven because menu rendering integration remained unresolved.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/custom-link-add-external.json",
+        "evidence/http/custom-link-add-javascript.json",
+        "evidence/http/custom-links-list-final.json",
+        "evidence/db/custom-links-db-rows.tsv"
+      ]
+    },
+    {
+      "id": "menu-rendering",
+      "area": "menus",
+      "item": "ordinary menu/custom-link rendering",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": "Web root rendered page links, but evidence did not establish that these came from ezyarticle_menus/menu_items; ezyarticle_menu_items remained empty. Custom-link render/execution therefore unresolved.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/menu-positive-web-root-final.json",
+        "evidence/db/menus-db.tsv",
+        "evidence/db/menu-items-db.tsv"
+      ]
+    },
+    {
+      "id": "media-public-private-content",
+      "area": "media",
+      "item": "public/private media content access controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Public uploaded image was served anonymously at /api/v1/media/{name}; private uploaded image returned 404 media notFound on the public endpoint while authenticated admin access returned the bytes. Missing image returned 404.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/media-public-web-public.json",
+        "evidence/http/media-private-web-public.json",
+        "evidence/http/media-private-admin-auth.json",
+        "evidence/http/media-missing-web-public.json"
+      ]
+    },
+    {
+      "id": "media-private-exists-oracle",
+      "area": "media",
+      "item": "private media existence oracle",
+      "classification": "runtime-confirmed defect",
+      "severity": "low",
+      "details": "Public /api/v1/media/{name}/contains returned {\"contains\":true} for a private image even though content download was denied; missing control returned false. This leaks existence of exact private random media names.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/media-private-web-contains.json",
+        "evidence/http/media-missing-web-contains.json"
+      ]
+    },
+    {
+      "id": "media-account-endpoint-npe",
+      "area": "media",
+      "item": "account media endpoint unauthenticated NPE",
+      "classification": "runtime-confirmed defect",
+      "severity": "low",
+      "details": "/api/v1/account/media/{name} returned 500 java.lang.NullPointerException without user authentication instead of a clean 401/403; ordinary user-authenticated media access was not proven.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/media-private-web-account-unauth.json",
+        "evidence/http/media-missing-web-account-unauth.json"
+      ]
+    },
+    {
+      "id": "media-cross-user",
+      "area": "media",
+      "item": "owner/cross-user media authorization",
+      "classification": "not-tested",
+      "severity": null,
+      "details": "Not tested: ordinary user authentication remained nonfunctional in user endpoints and no second media owner fixture was cheaply available.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/media-private-web-account-unauth.json"
+      ]
+    },
+    {
+      "id": "public-lists",
+      "area": "public-surfaces",
+      "item": "public post list/recent/shorted-posts",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Public list endpoints returned published fixtures and did not expose draft/password/bogus validation fixtures in tested outputs.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/public-surface-api-posts-list.json",
+        "evidence/http/public-surface-api-posts-recent.json",
+        "evidence/http/public-surface-freestyle-shorted-posts.json"
+      ]
+    },
+    {
+      "id": "public-search",
+      "area": "public-surfaces",
+      "item": "search behavior",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": "Search HTML routes returned 200; empty search rendered published posts. Keyword parameter semantics were not established, so search filtering/injection was not verified.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/public-surface-search-positive.json",
+        "evidence/http/public-surface-search-empty.json"
+      ]
+    },
+    {
+      "id": "public-sitemap-rss",
+      "area": "public-surfaces",
+      "item": "sitemap/rss/feed routes",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": " /sitemap.xml, /rss, and /feed all returned theme catch-all HTML 200 rather than XML/feed content in this freestyle setup; exact feature absence vs routing failure is unresolved because catch-all returns 200.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/public-surface-sitemap.json",
+        "evidence/http/public-surface-rss.json",
+        "evidence/http/public-surface-feed.json"
+      ]
+    },
+    {
+      "id": "question-routes",
+      "area": "questions",
+      "item": "Q&A route availability",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": "A PUBLISHED password-protected QUESTION fixture existed, but question HTML routes rendered only theme/catch-all pages and JSON detail returned 404/notFound; runtime inventories had no question/answer endpoints. Therefore Q&A user contentType execution and pre-denial decoration ordering were not runtime-proven. Direct password-content exposure is artifact-refuted by validateUserPostPassword and was not observed.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/question-detail-page.json",
+        "evidence/http/question-list-page.json",
+        "evidence/http/question-post-json-id.json",
+        "evidence/http/question-post-json-slug.json"
+      ]
+    },
+    {
+      "id": "background-inventory",
+      "area": "background",
+      "item": "data appender inventory/default states",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Runtime inventory listed ezyarticle appenders. Started by default: personalized_shared_feed_refill, post_link, post_title_index, tagged_system_data_index, terms_index (plus core keyword/count appenders). Many personalized/cleanup/author/schedule/content appenders were present but stopped.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/admin-get-data-appenders.json"
+      ]
+    },
+    {
+      "id": "background-lifecycle",
+      "area": "background",
+      "item": "safe data appender stop/start controls",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Safely stopping ezyarticle_post_link flipped started=false/runnable=false and starting it restored true/true; comment_link stop/start controls likewise returned without hangs.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/data-appender-stop-ezyarticle_post_link.json",
+        "evidence/http/data-appenders-after-stop-ezyarticle_post_link.json",
+        "evidence/http/data-appender-start-ezyarticle_post_link.json",
+        "evidence/http/data-appenders-after-start-ezyarticle_post_link.json"
+      ]
+    },
+    {
+      "id": "personalized-feed-spoof",
+      "area": "personalization",
+      "item": "anonymous personalized-feed spoof/write amplification",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": "Tested anonymous GET variants /api/v1/personalized-feed, /api/v1/personalized-feeds, /ezyarticle/api/v1/personalized-feeds, and /ezyarticle/personalized-contents all returned catch-all HTML on normal web. Distinct dummy X-Forwarded-For values created no new personalized feed rows; count stayed 2. No spoofable write was proven because no live anonymous route was found.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/db/personalized-feed-count-before.txt",
+        "evidence/db/personalized-feed-count-after.txt",
+        "evidence/db/personalized-feeds-before.tsv",
+        "evidence/db/personalized-feeds-after.tsv"
+      ]
+    },
+    {
+      "id": "fetch-post-event",
+      "area": "system-events",
+      "item": "fetch_post_by_id exact runtime behavior",
+      "classification": "inconclusive",
+      "severity": null,
+      "details": "Artifact schema is known (required long postId; result id/title/summary/content/contentType/type/status), but no safe direct runtime invocation path was established. Exact result shape, wrong-type coercion, missing/nonexistent/zero/negative ids, and draft access remain unresolved.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/static-analysis/sdk_GetPostByIdEventSchemaFetcher.txt"
+      ]
+    },
+    {
+      "id": "ezyfunctions-convert-context",
+      "area": "system-events",
+      "item": "ezyfunctions access through convert-content",
+      "classification": "runtime-confirmed positive control",
+      "severity": null,
+      "details": "Exact artifact-style ezyfunctions get_post_by_id/getPostById probes through anonymous convert-content were returned as unrendered template source because ezyfunctions was null/unavailable in that context; no draft/password content was exposed in these probes.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/ezyfunc-published-call-content.json",
+        "evidence/http/ezyfunc-draft-call-content.json",
+        "evidence/http/ezyfunc-password-call-content.json"
+      ]
+    },
+    {
+      "id": "socket-plugin",
+      "area": "socket",
+      "item": "socket plugin behavior",
+      "classification": "not-tested",
+      "severity": null,
+      "details": "Not tested: cockpit port mapping covered admin/web only, and socket behavior was lower priority than web/runtime defects.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/setup/compose.yaml"
+      ]
+    },
+    {
+      "id": "fragments",
+      "area": "content-rendering",
+      "item": "page fragments contentType matrix",
+      "classification": "not-tested",
+      "severity": null,
+      "details": "Not tested: page-fragment creation was disabled by default and remaining budget was spent on decisive web/comment/SSRF/admin boundaries.",
+      "preconditions": null,
+      "evidence": [
+        "evidence/http/admin-get-settings.json"
+      ]
+    }
+  ]
+}

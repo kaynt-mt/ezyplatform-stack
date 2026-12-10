@@ -8,11 +8,24 @@ The platform's **content operating system** — not a blog plugin. Posts with ro
 
 ---
 
-## December 2026 release delta — `1.5.9` (mixed: 🫙 artifact-only + rendering smoke ✅)
+## December 2026 release delta — `1.5.9` (✅ runtime+artifact deep-dived 2026-12-10)
 
-Marketplace latest is now `1.5.9`; the verified deep-dive below remains the `1.5.8` baseline. The artifact diff is intentionally narrow: `fetch_post_by_id` now includes `summary` in its result/schema, so integrations can read title+summary+content together. No migration file, template, static resource, route-bearing class, or other ezyarticle class changed. This should be schema-neutral and low-risk. The 2026-12-10 cockpit rehearsal verified existing PAGE/POST rendering still passes after upgrading to `1.5.9`, but it did not invoke `fetch_post_by_id`, so the new `summary` delivery and socket reachability remain unverified. See [../research/runtime-cockpit-release-verification-2026-12-10.md](../research/runtime-cockpit-release-verification-2026-12-10.md).
+Marketplace latest is now `1.5.9`; the artifact diff is intentionally narrow: `fetch_post_by_id` now includes `summary` in its result/schema, so integrations can read title+summary+content together. No migration file, template, static resource, route-bearing class, or other ezyarticle class changed. It is a narrow system-event schema enrichment, not a security hardening or reliability release.
+
+**Read the full [1.5.9 deep dive](../research/ezyarticle-deep-dive-2026-12-10.md) before operating this plugin.** It corrects several older statements in this document. The decisive new evidence is: anonymous `POST /api/v1/convert-content` executes exact `contentType=JAVASCRIPT` server-side and renders exact `THYMELEAF` server-side; comments can also control `contentType` when commenting is enabled; admin extract-url follows redirects to loopback despite direct private-host rejection; cross-admin title search exposes other admins' draft titles/slugs; and raw HTML/server-side content types make post/page editing a high-trust boundary. Anonymous comment execution is not default because comments ship disabled and auth-required, but it is confirmed once anonymous commenting is enabled.
+
+The verified route/theme/entity inventory below remains useful as the 1.5.8/1.5.9 structural baseline, but security-sensitive rows are annotated with the corrected evidence. Where this page and the deep dive conflict, the deep dive wins.
 
 ---
+
+## Immediate operator safety posture (2026-12-10)
+
+- **Block or proxy-deny anonymous access to `POST /api/v1/convert-content`** unless a verified patch/filter rejects executable content types. Exact `JAVASCRIPT` arithmetic executed server-side in runtime; exact `THYMELEAF` arithmetic rendered server-side. `MOZILLA_RHINO_JAVASCRIPT` did not execute in the tested path, but that negative control does not make the endpoint safe.
+- Treat `post_management`, page/template editing, conversion tooling and menu management as high-privilege boundaries. Published raw HTML and server-side template/script content are not sanitized away; broad CMS permissions are not suitable for low-trust authors.
+- Keep comments disabled unless needed. If enabled, require authentication, avoid anonymous comments, narrow user statuses, and audit existing comment `contentType` values before rendering or previewing them.
+- Do not expose management routes/ports publicly. Preview routes are management-port/proxy separated, not ordinary anonymous web routes; runtime unauthenticated preview redirected to SSO/login.
+- Restrict extract-url/editor metadata tooling to trusted admins. Direct localhost/private targets were rejected, but runtime proved redirect-to-loopback extraction through the authenticated admin route.
+- Assume post-management actors can search all draft titles and may mutate cross-post associations/metadata until the ownership inconsistencies are fixed upstream.
 
 ## Feature inventory
 
@@ -29,11 +42,11 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | Page fragments (theme composition slots) | ✅ | `GET /ezyarticle/api/v1/pages/fragments` → live JSON map of 20 page names → fragment slots (37 total): `post_details: [container, content]`, `common: [footer, header, scripts, styles]`, `post_authentication: [container, content]`, plus commerce-shaped slots (`checkout`, `order`, `product`, `affiliate`, `commission`) — **the fragment contract themes must implement** |
 | Personalization engine (feeds) | ✅ | `ezyarticle_personalized_feeds` + `ezyarticle_personalized_contents` tables; routes `GET /personalized-contents`, `/personalized-feeds`; **polymorphic subscribers** — live rows show `forEntityType: "guest"` and `forEntityType: "ezy_users"`, so feeds target arbitrary entity types, not just users. See the refill engine below |
 | **Feed refill appenders** | ✅ | live `/api/v1/settings/data-appenders`: `ezyarticle_personalized_shared_feed_refill` **started=true** (one of the few ON by default), plus `ezyarticle_personalized_feed_refill`, `ezyarticle_personalized_guest_feed_cleanup`, `ezyarticle_personalized_invisible_post_cleanup` (off). Feed rows carry `refill_requested_at`, `last_refilled_at`, `source_page_tokens`, `status: IDLE` — a cursor-based refill pipeline |
-| Comments with moderation | ✅ | `ezyarticle_comments` (14 cols: polymorphic `comment_type` default `COMMENT`, `status`, threaded `parent_id`, guest `author_name/email/url`); admin moderation routes `PUT /comments/status`, `DELETE /comments/trash`, `PUT /comments/trash/restore`; web `POST /api/v1/posts/{postId}/comments/add` live → `403 {"postComment":"notAllowed"}` for a guest on a `CLOSE`-commented post — moderation gate enforced |
+| Comments with moderation | ✅ + ⚠️ corrected 1.5.9 | `ezyarticle_comments` (14 cols: polymorphic `comment_type` default `COMMENT`, `status`, threaded `parent_id`, guest `author_name/email/url`); admin moderation routes `PUT /comments/status`, `DELETE /comments/trash`, `PUT /comments/trash/restore`; defaults deny guest comments (`postComment:notAllowed` / `mustAuthenticate`). **Corrected risk:** when comments+anonymous submission are enabled, callers control `contentType`; runtime confirmed anonymous `JAVASCRIPT`/`THYMELEAF` comments are server-side decorated (`40+3`→`43`). Anonymous `authorEmail` matching a user also links the comment to that user without verification. See the deep dive before enabling comments |
 | **Entity discussions** (admin review threads) | ✅ routes | `ApiEntityDiscussionController`: `POST /entity-comments/add`, `/entities/{entityType}/{entityId}/count`, `PUT /entity-comments/{id}/resolve`, `/reopen` — a polymorphic internal review/discussion system attachable to any entity, distinct from public comments |
 | Post-level password authentication | ✅ | routes `POST /api/v1/posts/{id}/authenticate` on web+socket+admin; a wrong password → `400 {"password":"invalid"}`, correct flow issues a per-post cookie `ezyarticle_post_password` via `cookieNameOfPostPassword(postId)` with a `PostPasswordTokenService` validating tokens. Mechanism verified in bytecode; exact hash scheme ❓ (below) |
 | EditorJS authoring + JSON→HTML | ✅ | `POST /api/v1/editorjs-json-to-html` live: `{"blocks":[{"type":"paragraph","data":{"text":"Hello EditorJS world"}}]}` → `200 {"html":"<div class=\"block-wrapper\" type=\"paragraph\"><p>Hello EditorJS world</p></div>"}`. Handles header/list/code blocks; wraps each in `<div class="block-wrapper" type="...">`. List items render correctly when `items` use the object form `{"content":"..."}` (plain-string items render as empty `<li>` — a payload-shape gotcha, not a bug) |
-| Content conversion endpoint (templating) | ✅ | `POST /api/v1/convert-content` accepts `{content, contentType, languageCode, parameters}` — it is a **template/parameter-substitution engine, not a markup renderer**. Verified: `{content:"Hello {{name}}", parameters:{name:"World"}}` → `200 {"content":"Hello World"}` (mustache-style substitution works); `contentType:"MARKDOWN"` echoes `# MD Title` unchanged (no MD→HTML); `EDITOR_JS_JSON` of empty blocks → `""`. Real Markdown rendering lives in the separate `markdown` plugin |
+| Content conversion endpoint (templating / server-side execution) | ✅ + ⚠️ critical correction | `POST /api/v1/convert-content` is anonymous on normal web. Unknown/HTML/TEXT-like types do flat substitution, but exact `contentType=JAVASCRIPT` executes server-side (`40+2`→`42` runtime-confirmed) and exact `THYMELEAF` renders server-side. `MOZILLA_RHINO_JAVASCRIPT` remained literal in the tested path. This is **not merely a templating endpoint**; block untrusted access. MARKDOWN still does not become HTML; real Markdown rendering lives in the separate `markdown` plugin |
 | Multi-editor support | ✅ artifact+settings | settings keys `ezyarticle_post_editor`, `ezyarticle_page_editor`, `ezyarticle_comment_editor` (values like `tinymce`/`visual`/`text`); static resources ship TinyMCE full distribution + EditorJS + KaTeX + qrcode.js on both lanes |
 | Post scheduling | ✅ schema+routes | `ezyarticle_post_schedules` (9 cols: `issue_at` indexed, `post_status`, `status`); routes `POST/DELETE /posts/{id}/schedule`, `GET /post-schedules`; the `ezyarticle_schedule_post_status_appender` (off by default) is the executor |
 | Post meta (key-value extensibility) | ✅ | `ezyarticle_post_meta` (6 cols: typed values — `meta_value` varchar, `meta_number_value` bigint, `meta_text_value` mediumtext); routes `POST /posts/{id}/meta/add`, `PUT/DELETE /post-meta/{id}`; web read `GET /api/v1/posts/{postId}/meta/{metaKey}` live → `404 {"postMeta":"notFound"}` for absent key. Schema-governed via `ezyarticle_post_metadata_schema` setting |
@@ -46,8 +59,8 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 | Content templates | ✅ routes | `ApiEzyArticleContentTemplateController`: `GET /templates/search`, `/templates/suggest` — reusable content templates |
 | Template explorer | ✅ routes | `ApiTemplateExplorerController` — browse/download plugin and deploy-resource template files (`/template-explorer/{moduleType}/plugins/{pluginName}/files`) — admin-side template inspection/editing tooling |
 | QR-code integration hook | ✅ artifact | `AdminGetLogoInQrCodeUrlEzyFunctionEventHandler` + `getLogoInQrCodeUrl` setting — ezyarticle feeds branding into the platform QR-code generation; `qrcode.min.js` ships in static resources |
-| Answer/Question subsystem (Q&A) | 🫙 artifact-only | `AnswerControllerService`, `SaveAnswerRequest`, `SaveQuestionRequest`, `PostType.QUESTION/ANSWER/REPLY/ASK` — a Stack-Overflow-shaped Q&A model exists in the SDK; no live verification, endpoints not in the extracted route set beyond entity-discussions |
-| Realtime socket access | ✅ artifact+schema | socket lane `PluginEntryLoader` + event handlers `GetPostByIdEventHandler` (`fetch_post_by_id`), `CheckPostExistsByIdEventHandler` (`check_post_exists_by_id`), `GetPageFragmentMapEventHandler` (`ezyarticle_get_page_fragment_map`), `PostsActionEventHandler` — content is realtime-accessible to socket-zone consumers (chat bots, AI tools). Socket client verification not done (platform-wide gap) |
+| Answer/Question subsystem (Q&A) | 🫙 artifact-only / ❓ runtime-unresolved | `AnswerControllerService`, `SaveAnswerRequest`, `SaveQuestionRequest`, `PostType.QUESTION/ANSWER/REPLY/ASK` exist, but question routes were absent/unreachable in the 1.5.9 freestyle cockpit. It remains infrastructure for themes/paid `stackask`, not verified turnkey free Q&A. Passworded-question direct response exposure is artifact-refuted because validation exists after decoration; ordering-only pre-denial execution remains unresolved |
+| Realtime socket access | 🫙 artifact-negative corrected | socket jar contains only `PluginEntryLoader`; its config is empty and `allowRequest()` returns false. Shared sdk event handlers may register internally, but **no direct socket-client request surface is proven**. Socket client verification remains a platform-wide gap |
 | Post lifecycle action events | ✅ artifact | `PostAction` constants `CREATED, UPDATED, PUBLISHED, UNPUBLISHED, TRASHED, RESTORED, DELETED` — lifecycle events fire for plugin/theme consumers |
 | Search | ✅ routes+live | `GET /search` (view) + `POST /terms/search-keywords/recognize`; settings `ezyarticle_searchable_post_types`, `ezyarticle_allow_recognize_search_keyword`, `ezyarticle_search_by_like_operation` — configurable search behavior |
 
@@ -176,9 +189,9 @@ Runtime-extracted from live `/management/apis` on both lanes, deduplicated. Admi
 | Method+Path | Purpose | Auth |
 |---|---|---|
 | `GET /posts` · `GET /posts/{slug}` | post list + details pages | no |
-| `GET /posts/{slug}/preview` | preview | no |
+| `GET /posts/{slug}/preview` | preview | management-port/login separated — not ordinary anonymous web proof |
 | `GET /pages/{slug}` · `GET /{slug}` | page rendering (catch-all slug route) | no |
-| `GET /pages/{slug}/preview` | page preview | no |
+| `GET /pages/{slug}/preview` | page preview | management-port/login separated — not ordinary anonymous web proof |
 | `GET /search` | search page | no |
 | `GET /api/v1/posts` `/recent` `/{slug}` | post JSON feed | no |
 | `GET /api/v1/posts/{postId}/content` | post content | yes |
@@ -188,13 +201,13 @@ Runtime-extracted from live `/management/apis` on both lanes, deduplicated. Admi
 | `POST /api/v1/posts/{postId}/comments/add` | comment submit | no (gated by settings) |
 | `DELETE/POST /api/v1/posts/{postId}/comments/{commentId}` `[/update|/content]` | comment edit/delete | yes |
 | `GET /api/v1/comments/recent` | recent comments | no |
-| `GET /comments/{id}/preview` | comment preview | no |
+| `GET /comments/{id}/preview` | comment preview | management-port/login separated; authenticated admin preview can render stored active HTML |
 | `GET /api/v1/terms` `/activated-term-list` | term feeds | no |
 | `POST /api/v1/terms/search-keywords/recognize` | keyword recognition | no |
 | `POST /api/v1/convert-content` · `/api/v1/editorjs-json-to-html` · `/ezyarticle/api/v1/editorjs-json-to-html` | content tooling | no |
 | `GET /api/v1/i18n-messages` | client i18n strings | no |
 
-*(With only the stock `welcome` theme, the web lane collapses to 6 routes: the two `editorjs`/`convert-content` tooling endpoints, `i18n-messages`, `authenticate`, and `comment-preview`. No content routes.)*
+*(With only the stock `welcome` theme, the web lane collapses to 6 registered routes: the two `editorjs`/`convert-content` tooling endpoints, `i18n-messages`, `authenticate`, and `comment-preview`. No content routes. Registration in `/management/apis` is not the same as normal-port reachability for management controllers; verify actual status/login behavior.)*
 
 ---
 
@@ -230,7 +243,7 @@ Extracted from dev `information_schema` (key columns; indexes in parentheses). P
 
 - **Admin APIs:** the full inventory above — automation-complete for external CMS sync, content migration, moderation tooling, feed ops, scheduling.
 - **Web APIs:** post/term/comment JSON feeds + content tooling — the headless-content sliver for SPAs or external consumers (theme-dependent for HTML).
-- **Socket lane:** realtime content event handlers — `fetch_post_by_id`, `check_post_exists_by_id`, `ezyarticle_get_page_fragment_map` — content is realtime-accessible to socket-zone consumers (chat bots, AI tools) without HTTP.
+- **Socket lane:** corrected 2026-12-10 — internal event-handler names exist (`fetch_post_by_id`, `check_post_exists_by_id`, `ezyarticle_get_page_fragment_map`), but the 1.5.9 socket jar is effectively empty and `allowRequest()` is false, so direct socket-client access is not proven.
 - **Settings keys (35, prefix `ezyarticle_`):** editor selection (`post_editor`/`page_editor`/`comment_editor`), comment policy (`comment_enable`, `must_authenticate_to_comment`, `max_comment_per_post`, length caps), search behavior (`searchable_post_types`, `allow_recognize_search_keyword`, `search_by_like_operation`), type extensibility (`additional_post_types`, `additional_page_types`, `additional_term_types`, `additional_post_statuses`, `additional_comment_types`), personalization (`personalized_feed_post_types`, `personalized_feed_source_weights`), templates (`page_preview_template`, `post_preview_template`), metadata schema (`post_metadata_schema`, `post_metadata_can_be_retrieved`), short-content generation (`max_short_content_length`). **`PUT /ezyarticle/api/v1/settings` updates them.** (Note one typo key shipped in production: `ezyartile_allow_log_ezyfunction_exception`.)
 - **Data appenders (16 ezyarticle ones):** indexing (`post_link`, `post_title_index`, `terms_index`, `tagged_system_data_index` — all ON by default), personalization (`personalized_shared_feed_refill` ON; `personalized_feed_refill`, cleanup appenders OFF), counters (`term_published_post_count`, `published_post_children_count`), scheduling (`schedule_post_status_appender` OFF), short-content (`shorted_post_content`). Managed via `/api/v1/settings/data-appenders/{name}/start|stop|restart|reload`.
 
@@ -248,7 +261,7 @@ Verified handlers (web jar): `get_latest_published_posts_by_type` (params `postT
 
 ## Known gaps + open questions
 
-- **Markdown is not rendered by ezyarticle** — `convert-content` echoes MARKDOWN unchanged (verified live) while doing mustache-style `{{var}}` parameter substitution. Real MD→HTML requires the separate `markdown` plugin. Builders must not assume convert-content renders Markdown; it is a templating endpoint. (resolved 2026-12-01)
+- **Markdown is not rendered by ezyarticle** — `convert-content` echoes MARKDOWN unchanged (verified live) while doing mustache-style `{{var}}` parameter substitution. Real MD→HTML requires the separate `markdown` plugin. Builders must not assume convert-content renders Markdown; more importantly, exact `JAVASCRIPT`/`THYMELEAF` content types are server-side execution/rendering, not mere substitution. (corrected 2026-12-10)
 - ~~Does ezyarticle render content out-of-the-box~~ — **resolved 2026-12-01: NO without an aware theme.** See the catch-all finding. This is the platform's biggest onboarding trap.
 - ~~Post password hash scheme~~ — **resolved 2026-12-01 (VERIFIED-ARTIFACT): BCrypt via the platform `PasswordManager`.** `EzyArticleModelToEntityConverter` calls `PasswordManager.hashPassword` (BCrypt, `hashpw`/`gensalt` — same as ezyiot) immediately before `setPassword`. The 32-char hex seen in a seeded DB row was a manual MD5 inserted via direct SQL (bypassing the save flow), NOT real platform output. Protected posts are strongly hashed, not reversible. See OQ-64.
 - ~~EditorJS list-item rendering~~ — **resolved 2026-12-01: works correctly.** List items must use the object form `items:[{"content":"apple"}]`; plain-string items (`items:["apple"]`) render as empty `<li>`. A payload-shape gotcha for API consumers, not a renderer bug.
