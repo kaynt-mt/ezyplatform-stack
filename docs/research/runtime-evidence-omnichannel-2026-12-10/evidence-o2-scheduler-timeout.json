@@ -1,0 +1,19 @@
+{
+ "t_restart": [
+  "TIMEOUT",
+  "no response within 8s"
+ ],
+ "t_autopub_start": [
+  204,
+  "completed"
+ ],
+ "t_autopub_stop": [
+  204,
+  "completed"
+ ],
+ "t_start_after_restart": [
+  204,
+  "completed"
+ ],
+ "settings_rows": "omnichannel_ga4_api_secret\t0\t\nomnichannel_ga4_measurement_id\t0\t\nomnichannel_allow_sending_user_action_to_ga4\t5\tfalse\nomnichannel_tiktok_access_token\t0\t\nomnichannel_tiktok_pixel_code\t0\t\nomnichannel_allow_sending_user_action_to_tiktok\t5\tfalse\nomnichannel_facebook_page_admin_access_token\t0\t\nomnichannel_facebook_pixel_id\t0\t\nomnichannel_allow_sending_user_action_to_facebook\t5\tfalse\nomnichannel_auto_publish_to_social_page_posts_published_from_date\t0\t\nomnichannel_auto_publish_to_social_page_posts_from_id\t1\t0\nomnichannel_auto_publish_to_social_page_post_types\t0\t\nomnichannel_auto_publish_to_social_page_post_status\t0\t\nomnichannel_auto_publish_to_social_page_post_cron_expression\t0\t\nomnichannel_auto_publish_to_social_page_post_with_image\t5\tfalse\nomnichannel_send_user_action_to_channels_appender_started\t4\ttrue\nomnichannel_auto_publish_post_to_social_page_scheduler_started\t5\tfalse"
+}

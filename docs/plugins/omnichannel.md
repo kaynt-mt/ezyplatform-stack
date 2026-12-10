@@ -1,59 +1,64 @@
 # omnichannel
 
-External channel management: social network connections, developer apps, cross-posting, and marketing-pixel/GA4 event forwarding.
+External channel management: Facebook developer-app/page administration, article cross-posting, and marketing-pixel/GA4/TikTok conversion-event forwarding.
 
-- **Marketplace version on core 1.6.1:** `0.0.4` (admin+web lanes) · **Verified:** 2026-11-30 on sandbox (deps ezyarticle, ezysupport, ezyrating, ecommerce — all active).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory; no external channel was connected (needs real OAuth credentials). Earlier artifact scan (94/49 top-level classes per lane) folded in where marked.
-- **Maturity note:** `0.0.4` with a four-plugin dependency chain — pilot required before production reliance.
+- **Marketplace version:** `0.0.4` (admin+web lanes, Java 1.8, free) · **Deep dive:** [../research/omnichannel-deep-dive-2026-12-10.md](../research/omnichannel-deep-dive-2026-12-10.md)
+- **Evidence class:** artifact + bounded isolated runtime on core 1.6.3. No real Facebook/GA4/TikTok provider call, OAuth completion or external post was attempted.
+- **Operational verdict:** useful integration surface, but **unsafe for production-like marketing-data export or unattended social publishing without compensating controls** because click attribution is miskeyed, event delivery is lossy, consent/limited-data-use is not enforced, and the appender control plane has a reproducible no-response hazard.
 
 ## Feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Settings, per-channel + scheduler control** | ✅ routes | 9 admin API routes — including `PUT /settings/ga4` `/tiktok` `/facebook-ads` `/auto-publish-to-social-page-posts` + **controllable schedulers**: `PUT /settings/auto-publish-post-to-social-page-scheduler/start|stop` and `PUT /settings/send-user-action-to-channels-appender/start|stop|restart` — the event-forwarding appender is a named, controllable background process (check data-appenders for default state — same pattern as ezypayment/ezymarketing) |
-| **Developer apps** | ✅ routes | 4 admin API routes — OAuth-app-style registration of external platform applications (`POST/DELETE /developer-apps`, `/{id}/pages`) — the plugin manages the developer-app credentials through which it acts on social platforms |
-| **Social networks + cross-posting** | ✅ routes | 3 admin API routes including `POST /social-networks/post-to-pages`, `POST /social-networks/{id}/post-to-pages`, `POST /developer-apps/{appId}/post-to-pages` — **publishing content to external social pages from the admin** |
-| Facebook OAuth flow | ✅ routes | `GET /facebook/oauth/callback` + `/facebook/oauth/connect/{id}` admin routes — the OAuth handshake machinery for connecting Facebook pages is implemented end-to-end (execute with real credentials: untested) |
-| Event forwarding to ad platforms | 🫙 artifact | `AdminFacebookPixelSendUserActionToChannelEventHandler`, `AdminGa4SendUserActionToChannelEventHandler`, `...SendUserOrderStatusToChannelEventHandler` (+ TikTok service in web lane) — **platform events (user actions, order-status changes) forward to Facebook Pixel, GA4, TikTok** — the ad-attribution pipeline; handlers exist in bytecode, no event flowed in verification |
-| Auto-publish scheduler | 🫙 artifact | `AdminAutoPublishPostToSocialPageScheduler` + the `auto-publish-to-social-page-posts` settings route — automatic cross-posting of new content exists; scheduling semantics ❓ unverified |
-| **Zero own tables** | ✅ measured | no `omnichannel_*` tables in information_schema — all state (apps, credentials, connections) in `ezy_settings` |
-| Scale | measured | 16 admin API routes |
+| Settings + scheduler control | ✅ runtime routes | 9 settings/control admin API routes: Facebook ads, GA4, TikTok, auto-publish settings, auto-publish start/stop, send-user-action appender start/stop/restart |
+| Facebook developer-app/page operations | ✅ routes, external behavior untested | list/delete developer apps, list pages, fetch page id; creation/editing of app/page records is composed through generic ezysupport social-network machinery |
+| Facebook OAuth connect/callback | 🫙 artifact | scopes exactly `pages_show_list,pages_manage_posts,pages_read_engagement`; in-memory single-use state with 10-minute expiry; short-lived token exchanged for long-lived token |
+| Manual posting to Facebook pages | 🫙 artifact | feed vs photo posting, per-page partial errors; no real posting tested |
+| Auto-publish ezyarticle posts | 🫙 artifact + control runtime | custom cron scheduler; default daily 17:00 for POST/BLOG/NEWS; cursor advances even when posting fails, so failures are skipped rather than retried |
+| Behavioral/order event forwarding | 🫙 artifact, outbound runtime blocked by no-egress rule | VIEW/ADD_TO_CART and PAID order histories map to Facebook Pixel, GA4 and TikTok events |
+| Zero plugin-owned tables | ✅ artifact+runtime | zero SQL scripts and zero `omnichannel_*` tables; state lives in core settings, ezysupport social-network rows/metadata, domain metadata and ecommerce/ezyrating source data |
+| Web/customer API surface | ✅ runtime/artifact positive | no omnichannel web controller and no customer-facing route surface observed |
+| Scale | measured | exactly 16 unique admin API method+URI routes |
 
-## Entity model
+## Critical boundaries
 
-No own tables — connections, developer-app credentials, and per-platform settings persist in `ezy_settings`. Implication: OAuth tokens live in the settings store (encryption-at-rest posture ❓ unknown — security-relevant for token custody, same question class as ezymail provider credentials).
+1. **Attribution defect:** direct bytecode proves Facebook/TikTok read `_ga` rather than `_fbp`/`_ttp`; Facebook then writes the result to `fbp`, TikTok to `ttp`. Correct click cookies are not consumed. GA4 is the only service using `_ga` correctly.
+2. **Privacy is narrower than “raw email/phone export” but still broad:** email/phone are SHA256-hashed inside all three request builders, yet Facebook/TikTok export raw IP/user-agent, TikTok exports raw user UUID as `externalId`, and all channels export behavioral/order/product context. GA4 sends user-agent as transport header and hashes `user{id}`.
+3. **No plugin-level consent enforcement:** request models contain Facebook data-processing/opt-out, GA4 non-personalized-ads and TikTok limited-data-use fields, but handlers never populate them. Only global channel booleans and domain credential presence gate export.
+4. **Lossy cursor pipeline:** batches up to 100 rows are dispatched, then cursors persist. Provider exceptions are caught per row, so failures do not block cursor advancement and no retry/dead-letter exists. First enablement starts at current max ids and skips historical backlog.
+5. **Control-plane hazard:** runtime observed restart produce no response within 8 seconds twice. Artifact shows a blocking stop-future design plus a race/never-started-worker hazard. Treat restart/stop as operationally dangerous until upstream fixes it.
+6. **Credential transport:** Facebook Pixel and GA4 put credentials in URL query strings; TikTok uses an `Access-Token` header. Treat Facebook/GA4 request URLs as secret-bearing in proxies/logs.
+7. **Secret custody is mixed-positive:** secrets pass through password-setting interfaces and are not echoed in observed runtime responses, but protection depends on platform encryption-key custody; no omnichannel re-encryptor is visible.
 
-## Integration surfaces
+## Validation/runtime facts
 
-- **Admin APIs:** 16 routes under `/omnichannel/api/v1/` — settings per platform, developer-app CRUD, post-to-pages publishing.
-- **Admin UI:** social-networks screens with Facebook-specific developer-app/page modals; OAuth connect/callback pages.
-- **Event consumption:** handlers subscribe to platform-internal user-action and order-status events (artifact) — the inbound side of attribution forwarding.
-- **Settings keys:** per-platform configuration (`ga4`, `tiktok`, `facebook-ads`, `auto-publish-to-social-page-posts`) persisted in `ezy_settings` — inspectable and scriptable through the core settings APIs like other plugins' configuration.
+- Runtime positive controls: unauthenticated settings write → fast 401; all outbound forwarding flags default false; send-appender start/repeated-start/stop and auto-publish start/stop returned 204 in the lane sequence.
+- Empty-body settings writes returned 204 for TikTok/Facebook/auto-publish. This is exact-payload evidence, not proof that every malformed value is accepted.
+- GA4 empty body returned 400 while a wrong-key probe returned 204 but stored length-0 values; because exact keys are `ga4MeasurementId`/`ga4ApiSecret`, the probe does not prove junk-value acceptance. Artifact still proves no dedicated GA4/TikTok semantic validator.
+- Facebook settings validation can call live Graph `/me/accounts?access_token=...` for a nonblank token. Do not submit fake nonblank tokens in a sandbox with live egress.
+- Sparse settings PUTs are replacement-style writes: omitted booleans become false and non-masked blank secrets can clear stored secrets.
 
-## Composable behaviors
+## Integration boundaries
 
 | Relationship | Detail |
 |---|---|
-| **Consumes ecommerce + ezyrating events** | declared dependencies plus the order-status/user-action event handlers: purchase and behavior events become Pixel/GA4/TikTok conversion signals — omnichannel is the egress half of the ezyrating analytics loop (ezyrating observes on-site, omnichannel reports off-site) |
-| **Consumes ezyarticle content** | auto-publish-to-social pushes article posts to social pages — content distribution without manual copying |
-| **Complements ezyoa** | ezyoa is conversational messaging channels (Zalo/Messenger/Telegram bots); omnichannel is broadcast publishing + ad-platform attribution — overlapping in "external platforms" but distinct machinery; both can coexist |
-| **Pairs with ezymarketing** | campaigns measure cost internally (ezymarketing marketing-costs); omnichannel supplies the ad-platform conversion feedback those cost reports need — the integration is event-level, not API-level |
+| Consumes ezyrating | user-item action histories and cookie metadata feed behavioral exports |
+| Consumes ecommerce | PAID order histories, order request metadata, products/prices/categories/currencies feed purchase exports |
+| Consumes ezyarticle | published posts/featured media feed manual and automatic Facebook page posting |
+| Depends on ezysupport | social-network rows, developer-app/page records, domain-setting metadata and password-reentry secret reveal machinery |
+| Complements ezymarketing | ezymarketing manages campaigns internally; omnichannel is external ad-platform/social egress |
+| Distinct from ezyoa | ezyoa is conversational messaging/bots; omnichannel is page publishing + ad conversion APIs |
 
-## Known gaps + open questions
+## Operational guidance
 
-- **No external platform was connected** — every row above is route-existence plus artifact evidence; the OAuth handshake, posting, and event forwarding are untested end-to-end. Requires real Facebook/TikTok/GA4 developer credentials — a sandbox-verification-blocked capability.
-- Which social networks beyond Facebook/TikTok are implemented — the social-networks registry is pluggable by name; the full catalog ❓ unverified. (Zalo is notably absent here — it is ezyoa's territory, confirming the division of labor.)
-- Token custody: encryption, refresh handling, expiry recovery — all unverified.
-- Auto-publish trigger semantics (on publish? on schedule? which post types?) — unverified.
-- GA4/TikTok settings exist as routes, but whether TikTok posting exists or only TikTok-pixel forwarding — unverified; the artifact scan shows TikTok service classes but no TikTok posting routes in the admin inventory.
-- Whether posting supports media attachments or text-only — unverified, decisive for real social publishing.
-- Rate-limit / failure handling when a platform API rejects a forwarded event or post (retry? dead-letter? silent drop?) — unverified; same durability question class as the platform's outbound webhooks.
+Do not enable exports or auto-posting until you have: explicit consent/data-minimization controls, strong platform encryption keys, proxy log redaction for query-string credentials, a manual replay/recovery procedure, and a decision about the broken click-attribution cookie keys. See the [maintenance playbook section](../maintenance-playbook.md#85-omnichannel-004-operational-emergency-checks-2026-12-10) before production-like use.
 
-## Evidence log — 2026-11-30
+## Evidence log — 2026-12-10
 
-1. Installed omnichannel 0.0.4 on the sandbox compose project with its four dependencies, activated, restarted; admin+web 200.
-2. Route inventory: **16 admin API routes** from live admin-server.log — families: settings 9, developer-apps 4, social-networks 3.
-3. Tables: **0 `omnichannel_*` tables** in information_schema — settings-backed design confirmed.
-4. Carried forward from artifact-scan run: admin `/omnichannel/social-networks` → 200; Pixel/GA4 event-handler classes, Facebook OAuth controllers, auto-publish scheduler class.
+1. Compared marketplace artifacts 0.0.3→0.0.4; hashes and class/package deltas are recorded in the deep dive. Rhino removal is dead packaging cleanup, not feature removal.
+2. Independent artifact lane and supplemental bytecode round cross-checked packaging, hashing, token transport, cursor semantics and validation.
+3. Parent direct `javap` verified the decisive cookie bug, first-start cursor behavior, batch cursor advancement, stop-future hazard and auto-publish finally cursor advancement.
+4. Runtime lane verified zero tables, auth positive control, privacy-safe defaults, PASSWORD-type custody/no echo, scheduler control responses and restart no-response; no external provider was contacted.
+5. Main report: [../research/omnichannel-deep-dive-2026-12-10.md](../research/omnichannel-deep-dive-2026-12-10.md); lane inputs: [artifact](../research/omnichannel-00x-artifact-crosscheck-2026-12-10.md), [supplement](../research/omnichannel-00x-supplemental-delta-2026-12-10.md), [runtime](../research/omnichannel-0.0.4-runtime-crosscheck-2026-12-10.md).
 
 [Back to the plugin index](README.md)

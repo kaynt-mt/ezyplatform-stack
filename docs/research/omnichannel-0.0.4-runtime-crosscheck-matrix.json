@@ -1,0 +1,98 @@
+{
+ "meta": {
+  "plugin": "omnichannel",
+  "version": "0.0.4",
+  "core": "1.6.3",
+  "artifact_sha256": "b248299b7e1216ce9fe8a721da64f8546f9af8e55dffbcb68cac8f0feb66401c",
+  "sandbox": "sandbox-acc, ecommerce 1.6.2, ezyrating 0.4.6, ezysupport 0.6.4, ezymail 0.3.4",
+  "date": "2026-12-10",
+  "fixture_actions": "accadmin bcrypt password reset via SQL after bootstrap password unavailable (disposable sandbox); no real credentials used anywhere",
+  "parent_integration_note": "Lane output corrected by parent before corpus integration: O03/O04 are exact-payload results, not proof of broad junk acceptance; restart no-response is not proven deadlock; token invalidation and SQL bcrypt reset are fixture/environment caveats, not product behavior."
+ },
+ "findings": [
+  {
+   "id": "O01",
+   "probe": "own tables claim",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "info",
+   "detail": "Zero omnichannel tables in information_schema after install — corpus claim confirmed. State lives in ezy_settings + plugin machinery."
+  },
+  {
+   "id": "O02",
+   "probe": "admin auth boundary",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "Unauthenticated PUT /settings/ga4 → 401 in 3ms. Admin API properly gated."
+  },
+  {
+   "id": "O03",
+   "probe": "ga4 settings validation",
+   "verdict": "RUNTIME-CONFIRMED exact-payload / MECHANISM-UNRESOLVED",
+   "severity": "medium",
+   "detail": "PUT /settings/ga4 {} -> 400; {measurementId:\"x\",apiSecret:\"y\"} -> 204 while omnichannel_ga4_api_secret/measurement_id remained LENGTH 0. These keys do not match exact artifact field names ga4MeasurementId/ga4ApiSecret, so the result is consistent with ignored/mismatched keys and does not prove junk-value acceptance. Artifact bytecode shows no dedicated GA4 validator call; the empty-body 400 mechanism is unresolved (possibly generic binding/framework behavior)."
+  },
+  {
+   "id": "O04",
+   "probe": "tiktok/facebook-ads/autopublish settings validation",
+   "verdict": "RUNTIME-CONFIRMED exact-payload",
+   "severity": "medium",
+   "detail": "PUT empty bodies -> 204 for tiktok/facebook-ads/auto-publish-posts. This exact-payload result proves empty-body acceptance only, not that arbitrary malformed values pass. Facebook has a dedicated validator, but blank tokens bypass its live-token branch; GA4/TikTok have no dedicated plugin validator in bytecode. Secrets written as PASSWORD-type settings (lengths only, never echoed)."
+  },
+  {
+   "id": "O05",
+   "probe": "scheduler start/stop",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "send-user-action-to-channels appender start -> 204, repeated start -> 204, stop -> 204 in this sequence; auto-publish scheduler start/stop -> 204 each. The repeated-start 204 is response evidence, while artifact bytecode explains the no-duplicate-worker CAS behavior."
+  },
+  {
+   "id": "O06",
+   "probe": "restart endpoint hang",
+   "verdict": "RUNTIME-CONFIRMED (carefully classified)",
+   "severity": "medium",
+   "detail": "PUT /settings/send-user-action-to-channels-appender/restart produced NO response within 8s client timeout — twice (initial script hung minutes until killed; short-timeout re-probe TIMEOUT at 8s). No completion log in post-handle interceptor. Start-after-restart-attempt still 204, so server not wedged. Classified as endpoint-hang/no-response behavior, NOT proven crash or deadlock; root cause unresolved (possibly blocking appender stop-and-drain cycle)."
+  },
+  {
+   "id": "O07",
+   "probe": "default allow-sending flags",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "info",
+   "detail": "Fresh install: omnichannel_allow_sending_user_action_to_{ga4,tiktok,facebook}=false — outbound forwarding OFF by default (positive privacy default)."
+  },
+  {
+   "id": "O08",
+   "probe": "secret custody",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "Secret settings stored as PASSWORD type; probes only recorded lengths (0/5); no secret values echoed in any response observed. Redaction checks clean."
+  },
+  {
+   "id": "O09",
+   "probe": "outbound forwarding payload behavior",
+   "verdict": "NOT-TESTED",
+   "severity": "unknown",
+   "detail": "VM has live egress (google-analytics reachable) — forwarding probes would hit REAL provider endpoints, forbidden by rules. No mock/intercept layer built in budget. Payload behavior left artifact-only per parent bytecode reading (first-enable cursor at max id skipping backlog; cursor advances per batch regardless of provider failure; auto-publish cursor advances in finally)."
+  },
+  {
+   "id": "O10",
+   "probe": "developer-apps/pages/posting validation",
+   "verdict": "NOT-TESTED",
+   "severity": "unknown",
+   "detail": "Routes exist in artifact (16 live admin routes confirmed via decompile) but CRUD/posting validation not exercised in budget. Token invalidation after restart is a lane/fixture observation, not yet verified product behavior; restart no-response also consumed budget."
+  },
+  {
+   "id": "O11",
+   "probe": "oauth/social posting local routes",
+   "verdict": "NOT-TESTED",
+   "severity": "unknown",
+   "detail": "not exercised in budget; no real OAuth attempted."
+  },
+  {
+   "id": "O12",
+   "probe": "web/customer route exposure",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "No customer-facing omnichannel routes observed — attack surface is admin+settings only; behavioral event capture endpoints (if any) unverified."
+  }
+ ]
+}
