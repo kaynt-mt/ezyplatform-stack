@@ -21,7 +21,7 @@ Sequence: configure bank account (required — validates the parent hint) → po
 - **Posting auto-creates an accounting voucher**: `accounting_vouchers` row appeared with voucher_type=**RECEIPT**, status=APPROVED, reference_number=BR-001, `for_entity_type=ezyerp_gl_documents`/`for_entity_id=4`, review_notes=`erp_gl_document_posted`; GL document carries `avoucher_id=1` backlink. Integration is live in the GL→voucher direction.
 - **Zero rows in `accounting_ledger_entries` throughout** — runtime-consistent with the bytecode finding that the ledger-entry appender processes only GENERAL_PAYMENT/SUMMARY_RECEIPT/CONSOLIDATED_DEBIT types, and RECEIPT is not registered: **the accounting plugin's own ledger does not reflect GL-generated receipts** — a reconciliation/coverage gap runtime-confirmed at sandbox scale.
 - **Unpost flips the voucher to REVOKE_APPROVAL, never deletes it**: after unpost the voucher row survives with status=REVOKE_APPROVAL, review_notes=`erp_gl_document_unposted`; GL entries deleted; document back to DRAFT. Note the asymmetry: the accounting-voucher side uses status-transition reversal semantics (healthier audit behavior) while the GL side physically deletes entries.
-- Reverse-direction integration (manual voucher → GL) not exercised within the rehearsal window — insufficient runtime evidence.
+- Reverse-direction integration (manual voucher → GL) was unresolved in the first pass but is resolved by the follow-up below: it is runtime-confirmed absent even with the exposed setting enabled.
 
 ## Fixture 3 — Treasury allocation / negative cash: PARTIAL RUNTIME CONFIRMATION
 
@@ -37,7 +37,7 @@ Sequence: configure bank account (required — validates the parent hint) → po
 
 - GL initialization seeds TT99 chart: 192 accounts incl. correct leaf structure (posting to non-leaf accounts rejected server-side: `{"lines[0].creditAccountId":"notLeaf"}` — runtime-confirms leaf-account enforcement).
 - Voucher enum confirms document family; CUSTOMER_RECEIPT/SUPPLIER_PAYMENT exist in enum but creation path is workflow-specific.
-- Exact timestamps/IDs: document ids 1-6, entries captured in rehearsal artifacts; all evidence files retained in the analysis working directory.
+- Exact timestamps/IDs: document ids 1-6, entries captured in rehearsal artifacts; raw HTTP/database capture files are preserved under [runtime-evidence-ezyerp-2026-12-10/lane-a/](runtime-evidence-ezyerp-2026-12-10/lane-a/).
 
 ## Classification summary
 
@@ -48,9 +48,9 @@ Sequence: configure bank account (required — validates the parent hint) → po
 | F1 negative cash warning-only | runtime-confirmed |
 | F1 period-lock hard block | runtime-confirmed |
 | F2 GL→voucher integration live; REVOKE_APPROVAL on unpost; accounting ledger not reflecting RECEIPT | runtime-confirmed |
-| F2 reverse integration | insufficient runtime evidence |
+| F2 reverse integration | runtime-confirmed absent in follow-up |
 | F3 allocation candidates/remaining tracking, manual-allocation design | runtime-confirmed |
-| F3 actual offset creation / FX difference / partial settlement | insufficient runtime evidence (payload schema uncracked in window) |
+| F3 actual offset creation / partial settlement | runtime-confirmed in follow-up; FX difference remains insufficient runtime evidence |
 | F4 revenue trigger defaults, 3387 runtime behavior | insufficient runtime evidence |
 | leaf-account enforcement | runtime-confirmed |
 | transfer accounts pre-seeded (29) | runtime-confirmed |
