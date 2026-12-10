@@ -10,6 +10,14 @@ Payment services, plans, and subscriptions — with **verified automatic bank-tr
 
 ---
 
+## December 2026 release delta — `0.2.6` (🫙 artifact-only, not runtime-verified)
+
+Marketplace latest is now `0.2.6`; the verified deep-dive below remains the `0.2.5` baseline. Bytecode and release notes agree on the intended correctness fix: subscription access checks and `/subscriptions/latest` now consider any activated, unexpired subscription rather than allowing a newer expired/pending row to shadow an older active one. Repository/service methods were added for status-filtered lookups, and a composite index `(creator_user_id,status,id)` exists in fresh-install SQL.
+
+Upgrade caution: the index was appended to the existing `alter_tables_indexes.sql` migration file. Under the corpus migration rule (released files run once by filename), upgraded databases may never receive it. This affects performance, not correctness. Runtime verification still needs multi-row subscription fixtures.
+
+---
+
 ## Feature inventory
 
 Status markers: ✅ dev-verified with evidence · 🫙 artifact-only (bytecode/class evidence, not executed end-to-end) · ❌ confirmed absent · ❓ unknown (in open-questions.md)

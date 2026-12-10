@@ -7,6 +7,18 @@ Business accounting — in reality a **programmable financial kernel**: entity-p
 
 ---
 
+## December 2026 release delta — `0.3.9` (🫙 artifact-only, not runtime-verified)
+
+Marketplace latest is now `0.3.9`; the verified deep-dive below remains the `0.3.8` baseline. `0.3.9` changes the model materially:
+
+- adds ledger master-data/catalog surfaces: ledger accounts, account detail rules, transfer accounts, tax rates, and payment terms;
+- normalizes tables around `id` primary keys while retaining old composite keys as unique keys (vendor release-note claim, consistent with the artifact shape);
+- **drops `accounting_voucher_invoices` and `accounting_invoices` explicitly and removes their entity/repository/service classes** — with no evidence of data migration. Treat old invoice-registry rows as at risk and dump them before upgrade.
+
+The new ledger catalog is not seeded by accounting's own SQL. EzyERP `0.0.4` supplies regime catalogs and initialization logic, suggesting a new boundary: accounting owns shared financial catalog/voucher primitives while EzyERP drives Vietnamese GL configuration and operations. Runtime verification is required before turning that artifact inference into design guidance.
+
+---
+
 ## Feature inventory
 
 Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→ open-questions)

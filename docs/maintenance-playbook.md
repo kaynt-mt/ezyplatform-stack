@@ -27,6 +27,8 @@ How to safely maintain a running EzyPlatform system: upgrade plugins/core, verif
 
 **ON by default (41):** the enumerated families are all `*_index`/`keywords` appenders (ecommerce×11, ezyarticle×5, ezyplatform×5, task×5, ezysupport×3, ezygame×2 = 31), `ezylogin_renew_admin_access_token` (1), `accounting_financial_report` + `accounting_quantity_report` + `accounting_account_balance_change_from_voucher` (3), `warehouse_product_quantity_from_operation` (1), `data_record_counts` (1), `ezyarticle_personalized_shared_feed_refill` (1) — **these itemize to 38; the remaining 3 are further index/keyword appenders across the same plugins not individually named here**. The exact 41-row list is reproducible live via `GET /api/v1/settings/data-appenders` filtered to `started:true` — treat that endpoint as the authoritative census, not this enumeration. (The 3 ezypayment subscription appenders show started on the sandbox only because they were manually started during verification — on a fresh install they are OFF.)
 
+> **Version caveat — ecommerce 1.6.1+ (🫙 artifact-only, 2026-12-10):** the `warehouse_product_quantity_from_operation` and `ecommerce_product_quantity_change_from_order` bytecode no longer overrides `defaultStarted()` in 1.6.1/1.6.2, while it explicitly returned true in 1.6.0. Until the release-wave runtime rehearsal finishes, treat the paragraph above as the verified **1.6.0-era** census, not proof of 1.6.1+ defaults. Check `GET /api/v1/settings/data-appenders` after any ecommerce upgrade before relying on native stock decrementing.
+
 **OFF by default — business-critical automation that silently does nothing until started:**
 
 | Plugin | Appenders | What you lose if never started |

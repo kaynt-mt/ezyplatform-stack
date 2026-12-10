@@ -11,6 +11,20 @@ A **broad Vietnamese ERP suite** in current Marketplace version `0.0.3`: contrac
 
 ---
 
+## 0.0.4 update — general ledger + inventory costing (🫙 artifact-only, 2026-12-10)
+
+Marketplace latest is now `0.0.4`; the verified live deep-dive below remains the `0.0.3` baseline. `0.0.4` is a major accounting release, not a patch:
+
+- adds a Vietnamese double-entry general-ledger subsystem initialized for Circular 133/2016 or Circular 99/2025, with account catalogs, cash/bank/purchase/sales/stock/asset/payroll/tax/costing documents, posting/unposting, period locking, branch accounting, opening balances, multi-currency, receivable/payable aging, financial/management reports, and Excel export;
+- adds about 45 tables, roughly 330 admin route strings, 142 accounting templates, and 11 default-off appenders; no new web-lane controllers were found;
+- makes accounting a hard dependency in practice: symbolic-reference analysis found **478 unresolved references against accounting 0.3.8** and zero against 0.3.9; ecommerce 1.6.1+ is also required for `AdjustProductQuantityModel`;
+- implements ecommerce's new external-inventory SPI only after opening stock is imported, so stock authority can switch from ecommerce-native counters to EzyERP at cutover;
+- posts GL cash/bank documents into accounting vouchers and has a reverse manual-voucher-to-GL appender; duplicate prevention is unresolved.
+
+Upgrade guidance until runtime verification completes: do not install `0.0.4` piecemeal. Rehearse `ecommerce ≥1.6.1 + accounting 0.3.9 + ezyerp 0.0.4` together in the isolated sandbox, after backing up accounting invoice tables. See [../research/upstream-release-inventory-2026-12-10.md](../research/upstream-release-inventory-2026-12-10.md).
+
+---
+
 ## 0.0.2 update — HR, attendance, payroll, tax, workflow, integrations (2026-12-06)
 
 **Status: DEEP-DIVED_WITH_LIVE_PROBES.** The marketplace page now describes a much larger product than the original `0.0.1` contract/signing plugin. This section is the verified delta over the `0.0.1` deep-dive below.
@@ -27,7 +41,7 @@ A **broad Vietnamese ERP suite** in current Marketplace version `0.0.3`: contrac
 - **Admin lane:** `571` ezyerp routes (`484` API-ish + `87` views/static), lane total `4306`.
 - **Web lane:** `29` ezyerp routes (`25` API + `4` views), lane total `988`.
 - **Database:** `86` live `ezyerp_*` tables migrated in the sandbox. The 0.0.1 baseline was 14 tables, so the HR/payroll/attendance/tax/workflow expansion accounts for roughly 72 additional tables.
-- Full extracted route/table evidence is stored outside the repo at `/home/ubuntu/ezy-superapp-loop-artifacts/ezyerp-002/` (`routes-full.txt`, `tables.txt`, `payroll-live-evidence.json`, `live-probes-basic.json`).
+- Full extracted route/table evidence is stored outside the repo at the external 0.0.2 sandbox evidence bundle (`routes-full.txt`, `tables.txt`, `payroll-live-evidence.json`, `live-probes-basic.json`).
 
 ### New feature inventory verified in 0.0.2
 
