@@ -1,0 +1,205 @@
+{
+  "scope": "effective admin URIs require the admin module decorator prefix /ezyarticle before the paths shown here",
+  "rows": [
+    {
+      "method": "POST",
+      "uri": "/posts/{postId}/create-product",
+      "feature": "post_management",
+      "existenceValidation": "validatePostIdWithLanguage",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in AdminEcommerceProductService/PostService chain",
+      "impact": "cross-author/confidential draft post content can be copied into ecommerce product payload by any post_management admin",
+      "evidence": [
+        "source-excerpts/admin-ApiPostController.java",
+        "javap-critical/admin-ApiPostController.txt",
+        "source-excerpts/sdk-EzyArticleProductService.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "uri": "/posts/{postId}/medias",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible",
+      "impact": "cross-admin read of post-media associations",
+      "evidence": [
+        "source-excerpts/admin-ApiPostMediaController.java",
+        "javap-critical/admin-ApiPostMediaController.txt"
+      ]
+    },
+    {
+      "method": "PUT",
+      "uri": "/posts/{postId}/medias",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostMediaService.savePostMedias",
+      "impact": "cross-author replacement/attachment of media associations",
+      "evidence": [
+        "source-excerpts/admin-ApiPostMediaController.java",
+        "source-excerpts/sdk-PostMediaService.java"
+      ]
+    },
+    {
+      "method": "PUT",
+      "uri": "/posts/{postId}/medias/{mediaId}",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostMediaService.savePostMedia",
+      "impact": "cross-author attachment of arbitrary media id to another post",
+      "evidence": [
+        "source-excerpts/admin-ApiPostMediaController.java",
+        "source-excerpts/sdk-PostMediaService.java"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "uri": "/posts/{postId}/medias/{mediaId}",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostMediaService.deletePostMediasByPostIdAndMediaId",
+      "impact": "cross-author removal of media association",
+      "evidence": [
+        "source-excerpts/admin-ApiPostMediaController.java",
+        "source-excerpts/sdk-PostMediaService.java"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/posts/{id}/schedule",
+      "feature": "post_management",
+      "existenceValidation": "validatePostId",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostScheduleService.savePostSchedule",
+      "impact": "cross-author create/update publishing schedule",
+      "evidence": [
+        "source-excerpts/admin-ApiPostScheduleController.java",
+        "source-excerpts/sdk-PostScheduleService.java"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "uri": "/posts/{id}/schedule",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostScheduleService.deletePostScheduleByPostId",
+      "impact": "cross-author deletion of publishing schedule",
+      "evidence": [
+        "source-excerpts/admin-ApiPostScheduleController.java",
+        "source-excerpts/sdk-PostScheduleService.java"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "uri": "/post-meta?ids=...",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible; bulk ids passed directly to deletePostMetaByIds",
+      "impact": "cross-author deletion of arbitrary post metadata including slug/product/co-author/URI pattern metadata",
+      "evidence": [
+        "source-excerpts/admin-ApiPostMetaController.java",
+        "javap-critical/admin-ApiPostMetaController.txt"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/posts/{postId}/user-authors/{userId}/add",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostUserAuthorService.addPostUserAuthor",
+      "impact": "cross-author addition of co-author metadata and attribution/count changes",
+      "evidence": [
+        "source-excerpts/admin-ApiPostUserAuthorController.java",
+        "source-excerpts/sdk-PostUserAuthorService.java"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "uri": "/post-user-author-meta/{id}",
+      "feature": "post_management",
+      "existenceValidation": "none",
+      "ownershipValidation": "none",
+      "serviceCompensation": "none visible in PostUserAuthorService.removePostUserAuthorByMetaId",
+      "impact": "cross-author removal of co-author metadata",
+      "evidence": [
+        "source-excerpts/admin-ApiPostUserAuthorController.java",
+        "source-excerpts/sdk-PostUserAuthorService.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "uri": "/posts/{postId}/web-uri",
+      "feature": "post_management",
+      "existenceValidation": "validatePostId",
+      "ownershipValidation": "none",
+      "serviceCompensation": "not applicable",
+      "impact": "cross-admin disclosure of post type/slug-derived web URI for draft/private posts",
+      "evidence": [
+        "source-excerpts/admin-ApiPostController.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "uri": "/post-by-slug/{slug}/web-uri",
+      "feature": "post_management",
+      "existenceValidation": "validatePostSlug",
+      "ownershipValidation": "none",
+      "serviceCompensation": "not applicable",
+      "impact": "same slug/type-derived URI disclosure when caller knows or guesses slug",
+      "evidence": [
+        "source-excerpts/admin-ApiPostController.java"
+      ]
+    },
+    {
+      "method": "GET",
+      "uri": "/post-schedules",
+      "feature": "post_management",
+      "existenceValidation": "not applicable",
+      "ownershipValidation": "none",
+      "serviceCompensation": "no author predicate added by controller",
+      "impact": "cross-admin schedule metadata enumeration/filtering; severity lower than mutation rows",
+      "evidence": [
+        "source-excerpts/admin-ApiPostScheduleController.java"
+      ]
+    }
+  ],
+  "positiveOwnershipContrast": [
+    {
+      "method": "PUT",
+      "uri": "/posts/{id}",
+      "ownershipValidation": "validateAdminPostId"
+    },
+    {
+      "method": "DELETE",
+      "uri": "/posts",
+      "ownershipValidation": "validateAdminPostIds"
+    },
+    {
+      "method": "POST",
+      "uri": "/posts/{id}/duplicate",
+      "ownershipValidation": "validateAdminPostId"
+    },
+    {
+      "method": "GET",
+      "uri": "/posts/{id}",
+      "ownershipValidation": "validateAdminPostId"
+    },
+    {
+      "method": "POST/PUT/DELETE single",
+      "uri": "/posts/{id}/meta/add, /post-meta/{id}",
+      "ownershipValidation": "validateAdminPostId"
+    },
+    {
+      "method": "GET",
+      "uri": "/posts/{id}/user-authors",
+      "ownershipValidation": "validateAdminPostId"
+    }
+  ],
+  "ownershipRule": "AdminPostValidator denies access when allow-access-all-posts is false and post.authorAdminId != caller adminId"
+}

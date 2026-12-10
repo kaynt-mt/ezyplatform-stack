@@ -1,0 +1,96 @@
+{
+  "note": "Counts are static artifact declarations after removing the unannotated PageFragmentController superclass duplicate. Effective admin URIs are prefixed /ezyarticle by AdminRequestUriDecorator. Web registration is split by framework path. Cross-lane duplicate editorjs URI explains 217 entries but 216 global unique method+URI.",
+  "totalEntries": 217,
+  "totalUniqueMethodUri": 216,
+  "lanes": {
+    "admin": {
+      "api": {
+        "entries": 134,
+        "uniqueMethodUri": 134,
+        "registrationPathCounts": {
+          "direct-platform-controller-scan": 134
+        }
+      },
+      "view": {
+        "entries": 34,
+        "uniqueMethodUri": 34,
+        "registrationPathCounts": {
+          "direct-platform-controller-scan": 34
+        }
+      }
+    },
+    "web": {
+      "api": {
+        "entries": 29,
+        "uniqueMethodUri": 29,
+        "registrationPathCounts": {
+          "direct-platform-controller-scan": 5,
+          "external-subtype-scan-required (not core @Controller scan; historically graphql side-effect scan)": 24
+        }
+      },
+      "view": {
+        "entries": 20,
+        "uniqueMethodUri": 20,
+        "registrationPathCounts": {
+          "direct-platform-controller-scan": 1,
+          "external-subtype-scan-required (not core @Controller scan; historically graphql side-effect scan)": 3,
+          "unannotated-reusable-base-controller (requires theme/plugin @Controller subclass)": 16
+        }
+      }
+    },
+    "socket": {
+      "api": {
+        "entries": 0,
+        "uniqueMethodUri": 0,
+        "registrationPathCounts": {}
+      },
+      "view": {
+        "entries": 0,
+        "uniqueMethodUri": 0,
+        "registrationPathCounts": {}
+      }
+    }
+  },
+  "webDirectPlatformScanUris": [
+    {
+      "surface": "api",
+      "method": "POST",
+      "uri": "/api/v1/convert-content",
+      "class": "ApiContentController"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "uri": "/api/v1/editorjs-json-to-html",
+      "class": "ApiEditorJsController"
+    },
+    {
+      "surface": "api",
+      "method": "GET",
+      "uri": "/api/v1/i18n-messages",
+      "class": "ApiMessageController"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "uri": "/api/v1/posts/{id}/authenticate",
+      "class": "ApiAuthenticationController"
+    },
+    {
+      "surface": "api",
+      "method": "POST",
+      "uri": "/ezyarticle/api/v1/editorjs-json-to-html",
+      "class": "ApiEditorJsController"
+    },
+    {
+      "surface": "view",
+      "method": "GET",
+      "uri": "/comments/{id}/preview",
+      "class": "CommentManagementController"
+    }
+  ],
+  "dynamicRoutes": {
+    "webPageUriPatterns": "unbounded runtime count; WebRegisterPageUriPatternHandlersConfig registers GET routes from post meta key uri_pattern, each authenticatable=true; invalid/duplicate shapes skipped",
+    "note": "not included in static totals"
+  }
+}

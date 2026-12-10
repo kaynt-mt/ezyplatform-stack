@@ -1,7 +1,7 @@
 # Ezyarticle 1.5.9 deep dive — artifact, runtime, security/privacy and integration boundary
 
 Date: 2026-12-10  
-Status: INTEGRATED — parent artifact analysis and bounded isolated-runtime lane reconciled  
+Status: INTEGRATED — independent artifact cross-check and bounded isolated-runtime lane reconciled
 Scope: free `ezyarticle` plugin 1.5.9, compared with 1.5.8, on EzyPlatform core 1.6.3. Runtime results involving normal HTML rendering used the disposable cockpit combination core 1.6.3 + ezyarticle 1.5.9 + freestyle 0.3.0 because ezyarticle is theme-coupled. This is engineering evidence review, not legal, privacy-certification or secure-deployment advice.
 
 ## 1. Executive verdict
@@ -48,6 +48,14 @@ Artifact hashes:
 Direct recursive comparison found a deliberately narrow class delta. `ezyarticle-sdk` changed only `GetPostByIdEventHandler` and `GetPostByIdEventSchemaFetcher`; admin/web/socket plugin jars had no changed classes. No SQL, static resource or template diff was observed. The handler/schema now includes `summary` in the `fetch_post_by_id` result so integrations can retrieve title, summary and content together.
 
 Therefore 1.5.9 is best described as **a narrow system-event schema enrichment**, not a security hardening, migration, rendering or reliability release. The severe rendering/comment/authorization findings below are inherited boundaries exposed by deeper analysis, not regressions introduced by 1.5.9.
+
+## 2.1 Route registration and activation boundary
+
+The independent artifact lane adds an important reachability correction: do not treat every web artifact declaration as intrinsically live. Core `@Controller` scanning directly registers only five web API methods plus management `GET /comments/{id}/preview`: `POST /api/v1/convert-content`, the direct Editor.js conversion endpoints, `GET /api/v1/i18n-messages` and `POST /api/v1/posts/{id}/authenticate`. Most other web API classes are `@Api`-only `IRequestController` implementations and require an external subtype-scan/activation path; many view controllers are reusable bases requiring theme/plugin subclasses. Dynamic page URI patterns are additional runtime data-driven GET routes.
+
+This does **not** weaken the runtime-confirmed critical findings: the cockpit did activate the relevant conversion, comment, post/page and title-search paths. It does mean exact exploitability of other web routes is deployment/theme/activation-dependent, and artifact route inventories must distinguish direct scan, subtype-scan and theme-subclass paths.
+
+The artifact web extract-url route shape is also different from the admin route: artifact concatenation implies `/api/v1/ezyarticle/api/v1/editorjs/extract-url` for the web controller and it is subtype-scan dependent. The runtime-confirmed extract-url evidence in this report is the separate authenticated admin route `/ezyarticle/api/v1/editorjs/extract-url`, not an anonymous web route.
 
 ## 3. Corrections to the older ezyarticle corpus baseline
 
@@ -215,6 +223,8 @@ Sibling routes often call `validateAdminPostId`; list filters restrict ordinary 
 - bulk post-meta delete directly deletes ids;
 - user-author add/remove directly call services;
 - related-post update validates the source post but writes metadata to the related target post;
+- `GET /posts/{postId}/web-uri` and slug-derived web-uri lookup validate existence/slug only and can disclose draft/private type-derived URI metadata;
+- `GET /post-schedules` lacks author scoping and can expose cross-admin schedule metadata;
 - schedule target `postStatus` is not vocabulary-validated.
 
 These are artifact-confirmed missing-check chains. Runtime cross-author mutation was not established, so they must not be reported as runtime-confirmed exploitation. They should still be treated as high-risk authorization defects because the same controller family demonstrates ownership checking elsewhere.
@@ -223,7 +233,7 @@ Cross-admin title search is stronger because runtime confirmed it. Both LIKE and
 
 ### Destructive and scheduling behavior
 
-`DELETE /posts/trash` is described as deleting posts from trash and validates ownership, but it does not enforce current `TRASH`. Any owned post id can be hard-deleted. Post deletion then removes the post row/meta/history and comments separately, while terms, media, i18n, schedules and personalized rows are not visibly deleted atomically. Orphaned associations and partial deletion states are artifact-confirmed design hazards.
+`DELETE /posts/trash` is described as deleting posts from trash and validates ownership, but it does not enforce current `TRASH`. Any owned post id can be hard-deleted. Direct bytecode shows post deletion removes the post row and post meta, then appends a `DELETED` history tombstone; **post history retains content/password rather than being erased**. Comments are hard-deleted, while terms, media, i18n, schedules and personalized rows are not visibly deleted atomically. Orphaned associations, retained sensitive history and partial deletion states are artifact-confirmed design hazards.
 
 Scheduling is not automatic after install. Core `AdminDataAppender.defaultStarted()` returns false and `AdminSchedulePostStatusAppender` does not override it. Operators must explicitly start `ezyarticle_schedule_post_status_appender`; otherwise scheduled posts never fire. When enabled, batches up to 300 save post statuses first and mark schedules processed afterward with no visible transaction, so mid-batch failure can duplicate side effects or leave ambiguous states.
 
@@ -303,10 +313,11 @@ Immediate operator guidance for existing deployments:
 
 ## 16. Evidence log — 2026-12-10
 
-1. **Artifact comparison:** recursive 1.5.8/1.5.9 zip comparison, class-added/removed/changed inventory, sha256/size measurements, sdk/admin/web/socket jar comparison, resource/script/template diff and dependency metadata comparison.
-2. **Artifact decompilation/bytecode:** CFR output plus selective direct `javap`/public-source checks for conversion decorators, template translation, JavaScript service, Thymeleaf rendering, comments, post authentication, management routing, appender defaults, migrations, menus/custom links, personalized feeds, system events, jsoup redirect handling and cross-plugin ecommerce contracts.
-3. **Runtime cockpit:** disposable core 1.6.3 + ezyarticle 1.5.9 + freestyle 0.3.0 Docker environment; exact artifact hash matched; no real secrets/PII/external targets/destructive payloads.
-4. **Runtime positive controls:** unauthenticated admin 401, valid admin success, published post/page rendering, CRUD/list/detail, draft/password visibility controls, exact password route, preview login separation, non-executing Rhino-labelled controls.
-5. **Runtime security probes:** benign arithmetic-only server-side JavaScript/Thymeleaf proofs; no file/network/bean/process/credential escalation attempted; local-only extract-url redirect mock using public-range disposable addressing and loopback canary; browser canaries for stored HTML execution; dummy users/admins/content/comments/media only.
-6. **Runtime database verification:** final 14-table inventory, DDL/index/unique-key capture, 43 migration-history rows, tolerated SQL warnings, DB-after-write validation matrix and fixture state captures.
-7. **Negative/inconclusive results preserved:** ezyfunctions unavailable in convert context, personalized routes absent, question routes unavailable, comment-update endpoint 500, custom-link rendering unresolved, Template Explorer traversal rejected.
+1. **Independent artifact cross-check:** 60-claim artifact matrix and concise report archived in this repository; direct `javap` evidence for exact release delta, route registration/activation split, ownership matrix, migration/appender inventory, event contracts, personalized feeds, menus/media/deletion/socket boundaries and positive controls.
+2. **Artifact comparison:** recursive 1.5.8/1.5.9 zip comparison, class-added/removed/changed inventory, sha256/size measurements, sdk/admin/web/socket jar comparison, resource/script/template diff and dependency metadata comparison.
+3. **Artifact decompilation/bytecode:** CFR output plus selective direct `javap`/public-source checks for conversion decorators, template translation, JavaScript service, Thymeleaf rendering, comments, post authentication, management routing, appender defaults, migrations, menus/custom links, personalized feeds, system events, jsoup redirect handling and cross-plugin ecommerce contracts.
+4. **Runtime cockpit:** disposable core 1.6.3 + ezyarticle 1.5.9 + freestyle 0.3.0 Docker environment; exact artifact hash matched; no real secrets/PII/external targets/destructive payloads.
+5. **Runtime positive controls:** unauthenticated admin 401, valid admin success, published post/page rendering, CRUD/list/detail, draft/password visibility controls, exact password route, preview login separation, non-executing Rhino-labelled controls.
+6. **Runtime security probes:** benign arithmetic-only server-side JavaScript/Thymeleaf proofs; no file/network/bean/process/credential escalation attempted; local-only extract-url redirect mock using public-range disposable addressing and loopback canary; browser canaries for stored HTML execution; dummy users/admins/content/comments/media only.
+7. **Runtime database verification:** final 14-table inventory, DDL/index/unique-key capture, 43 migration-history rows, tolerated SQL warnings, DB-after-write validation matrix and fixture state captures.
+8. **Negative/inconclusive results preserved:** ezyfunctions unavailable in convert context, personalized routes absent, question routes unavailable, comment-update endpoint 500, custom-link rendering unresolved, Template Explorer traversal rejected.

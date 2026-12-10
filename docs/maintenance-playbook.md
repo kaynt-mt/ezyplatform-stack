@@ -376,7 +376,7 @@ Before operating ezyarticle content, comments or template tooling:
 9. **Back up and capture migration logs before upgrades.** Fresh 1.5.9 install converges to 14 tables/43 migration rows but with substantial tolerated SQL noise. Older-version upgrades are unverified; compare final tables/indexes/data on a copy before production rollout.
 10. **Audit custom links and menus for dangerous schemes.** `javascript:` URLs are accepted/persisted because validation is syntax-only. Rendering execution is theme-dependent and unresolved, so enforce scheme policy externally until upstream validation exists.
 11. **Verify personalized feeds before relying on them.** Shared feed refill is default-on and nontransactional delete-then-refill; guest identity depends on proxy/IP/user-agent semantics; cleanup is default-off. Runtime route availability is theme/setup-dependent.
-12. **Be careful with hard delete.** The trash-delete endpoint does not enforce current TRASH for owned ids and cleanup is nontransactional. Export/backup posts and associations before using it.
+12. **Be careful with hard delete.** The trash-delete endpoint does not enforce current TRASH for owned ids and cleanup is nontransactional. The post row/meta are removed but a `DELETED` post-history tombstone retains content/password. Export/backup posts and associations before using it, and do not treat hard delete as erasure of historical content.
 
 ---
 

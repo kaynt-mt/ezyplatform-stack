@@ -16,6 +16,8 @@ Marketplace latest is now `1.5.9`; the artifact diff is intentionally narrow: `f
 
 The verified route/theme/entity inventory below remains useful as the 1.5.8/1.5.9 structural baseline, but security-sensitive rows are annotated with the corrected evidence. Where this page and the deep dive conflict, the deep dive wins.
 
+Additional independent-artifact correction: do not treat every web artifact declaration as intrinsically live. Core `@Controller` scanning directly registers only the small tooling/API set plus comment preview; most other web API classes require an external subtype-scan/activation path and many view controllers require theme/plugin subclasses. Runtime-confirmed rows below remain valid for the freestyle cockpit, but unverified route reachability is activation/theme-dependent. Hard deletion also retains post history (including content/password) as a `DELETED` tombstone even though the post row/meta are removed.
+
 ---
 
 ## Immediate operator safety posture (2026-12-10)

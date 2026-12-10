@@ -1,0 +1,36 @@
+{
+  "coreDefault": "AdminDataAppender.defaultStarted() returns false unless subclass overrides true; started state is persisted in settings key derived from appender prefix.",
+  "scheduler": "single data-operation thread loops appenders continuously, targeting 1500 ms per cycle minus elapsed time.",
+  "concreteCount": 16,
+  "defaultOn": [
+    "AdminPersonalizedSharedFeedRefillAppender",
+    "AdminPostLinkAppender",
+    "AdminPostTitleIndexAppender",
+    "AdminTaggedSystemDataIndexAppender",
+    "AdminTermIndexAppender"
+  ],
+  "defaultOffByInheritance": [
+    "AdminEzyArticleCommentLinkAppender",
+    "AdminPersonalizedFeedRefillAppender",
+    "AdminPersonalizedGuestFeedCleanupAppender",
+    "AdminPersonalizedInvisiblePostCleanupAppender",
+    "AdminPostAdminAuthorLinkAppender",
+    "AdminPostAuthorIndexAppender",
+    "AdminPostUserAuthorAppender",
+    "AdminPublishedPostChildrenCountAppender",
+    "AdminSchedulePostStatusAppender",
+    "AdminShortedPostContentAppender",
+    "AdminTermPublishedPostCountAppender"
+  ],
+  "privacyRelevant": {
+    "AdminPostTitleIndexAppender": "default on; reads every post-history title with no status predicate into data type ezyarticle_posts",
+    "AdminPostLinkAppender": "default on; writes core links but skips passworded/invisible posts according to its artifact logic",
+    "AdminPersonalizedSharedFeedRefillAppender": "default on; personalized invisible/guest cleanup appenders are default off"
+  },
+  "evidence": [
+    "appenders-inventory.json",
+    "javap-critical/platform-admin-AdminDataAppender.txt",
+    "source-excerpts/platform-admin-AdminDataOperationScheduler.java",
+    "source-excerpts/admin-AdminPostTitleIndexAppender.java"
+  ]
+}
