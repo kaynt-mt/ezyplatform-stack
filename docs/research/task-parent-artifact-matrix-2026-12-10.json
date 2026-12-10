@@ -1,0 +1,77 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "lane": "PARENT-ONLY",
+  "artifact": "task-0.0.1",
+  "entries": [
+    {
+      "id": "A01",
+      "claim": "exact artifact/module inventory",
+      "verdict": "CONFIRM",
+      "severity": "info",
+      "evidence": "zip sha256 b996c35d...; admin 277/sdk 341/web 45 classes; sdk byte-identical"
+    },
+    {
+      "id": "A02",
+      "claim": "119 admin routes, zero web controllers",
+      "verdict": "CONFIRM",
+      "severity": "info",
+      "evidence": "direct annotation count; no web controller classes"
+    },
+    {
+      "id": "A03",
+      "claim": "membership not enforced in controllers",
+      "verdict": "CONFIRM",
+      "severity": "critical",
+      "evidence": "controllers validate active project but no membership; visible projects include all ACTIVE/ARCHIVED"
+    },
+    {
+      "id": "A04",
+      "claim": "issue core insert/delete transactional",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "PESSIMISTIC_WRITE project lock; delete cascades in transaction"
+    },
+    {
+      "id": "A05",
+      "claim": "surrounding create/move/KPI/campaign flows nontransactional",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "separate service calls; partial state possible but runtime failure unproven"
+    },
+    {
+      "id": "A06",
+      "claim": "KPI progress duplicate possible",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "no unique constraint; runtime duplicate rows accepted"
+    },
+    {
+      "id": "A07",
+      "claim": "KPI carry-over exact formula",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "remaining target after progress and DONE+DONE issue contribution"
+    },
+    {
+      "id": "A08",
+      "claim": "campaign master is ezymarketing, template type unchecked",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "validator only existence/not deleted; runtime mismatch accepted"
+    },
+    {
+      "id": "A09",
+      "claim": "stock admin executes task HTML",
+      "verdict": "INSUFFICIENT",
+      "severity": "medium",
+      "evidence": "raw storage/API confirmed, but stock templates escape decisive fields"
+    },
+    {
+      "id": "A10",
+      "claim": "task directly requires ezyrating",
+      "verdict": "REFUTED",
+      "severity": "info",
+      "evidence": "no org.youngmonkeys.ezyrating references in CFR output despite compile metadata"
+    }
+  ]
+}
