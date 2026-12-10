@@ -20,6 +20,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **No quarterly provisional-CIT calculation, four-quarter 80% tracker, or branch/dependent-unit allocation workflow was found** | Definite capability gap | Operators must calculate and monitor quarterly CIT exposure manually; the ERP cannot warn before late-payment interest accrues |
 | High | **Tax “XML exporters” are generic XML serializers (`<Form>/<Header>/<Rows>`), not evidence of tax-authority schema-compatible filings** | Definite capability gap | Generated XML cannot be treated as uploadable statutory XML until validated against the authority schema; no production filing connector exists |
 | High | **PIT tax-period/deadline rules are not seeded; a default install can calculate no PIT filing deadline** | Definite configuration gap | Operators must configure correct monthly/quarterly period and deadline rules before using the tax workflow |
+| Critical | **No TT99 opening-balance conversion/migration workflow or statutory reconciliation evidence was found** | Definite capability gap | Existing TT200/TT133 ledgers cannot be evidenced as correctly converted under TT99 Article 29; opening balances can silently misstate the first TT99 year |
 | Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Definite deviation | 2026 payroll can over-withhold payments from 2m to below 5m unless corrected |
 | High | **Compulsory-insurance salary floor is not enforced** | Definite deviation | Employer-decided salary regimes can calculate BHXH/BHYT on a base below the statutory reference-level floor |
 | High | **Payroll insurance eligibility is driven by configurable labor-type labels, not actual contract duration/status or participation state** | Definite capability gap | Contracts legally subject to insurance can be skipped; non-subject arrangements can be charged, depending on configuration |
@@ -66,6 +67,12 @@ TT99 Article 11 permits an enterprise to modify/add account names, codes, struct
 - the extra leaves are **not automatically illegal**;
 - they are also **not automatically compliant**;
 - using TT99 in production requires entity-level internal accounting rules and accountant approval documenting those additions/modifications.
+
+### 1.3 TT99 opening-balance conversion is absent
+
+TT99 Article 29 requires conversion of opening balances, including detailed balances where needed, joint-operation capital from detailed `138` to `2281`, major-repair balances from `2413` to `2414`, dividends/profit payable from detailed `338` to `332`, and capital construction/fixed-asset funding balances from `441`/`466` to `4118`. Article 30 also requires correct retrospective/simplified-retrospective/prospective treatment for accounting-policy changes and specific transitional treatments.
+
+Artifact scan found initialization code that seeds chart/default/transfer/tax master data, but no TT200/TT133→TT99 migration workflow, conversion-voucher generator, opening-balance reconciliation report, or implementation strings for the Article 29 conversion mappings. Target accounts such as `2281`, `2414`, `332`, and `4118` exist, but targets alone do not perform or evidence conversion. An existing enterprise therefore needs a separate accountant-controlled migration procedure and reconciliation before using TT99 in production; importing the TT99 chart is not adoption of TT99.
 
 ## 2. Financial-report template comparison — TT99 definite mismatch, TT133 positive inventory evidence
 
