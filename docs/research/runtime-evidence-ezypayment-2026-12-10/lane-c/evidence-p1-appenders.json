@@ -1,0 +1,35 @@
+{
+ "ezypayment_appenders": [
+  {
+   "name": "accounting_payment_terms_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_payment_service_settings_index",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ecommerce_send_order_payment_request",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ezypayment_expired_payment_subscription",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ezypayment_process_payment_subscription_order",
+   "started": false,
+   "runnable": true
+  },
+  {
+   "name": "ezypayment_request_payment_subscription",
+   "started": false,
+   "runnable": true
+  }
+ ],
+ "tables": "ezypayment_payment_plan_histories\nezypayment_payment_plans\nezypayment_payment_subscription_histories\nezypayment_payment_subscriptions"
+}

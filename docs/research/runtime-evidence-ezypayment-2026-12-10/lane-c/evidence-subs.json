@@ -1,0 +1,17 @@
+{
+ "sub_create": [
+  400,
+  "{'fields': 'invalid'}"
+ ],
+ "sub_rows": "ERROR 1054 (42S22) at line 1: Unknown column 'user_id' in 'field list'",
+ "sub_create2": [
+  400,
+  "{'status': 'required'}"
+ ],
+ "sub_rows2": "ERROR 1054 (42S22) at line 1: Unknown column 'expired_at' in 'field list'",
+ "sub_create3": [
+  200,
+  "{'createdId': 1}"
+ ],
+ "sub_rows3": "1\tUSER\t2\tNULL\t0\t1\tUSER\t0\t0\t0\t0\t0\tNULL\t0\tNULL\t0\tENABLED\t1\t0\tACTIVATED\t2026-12-10 13:58:01\t2026-12-10 13:58:01\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL"
+}

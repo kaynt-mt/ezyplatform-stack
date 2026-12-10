@@ -1,0 +1,9 @@
+{
+ "sub_before_enable": "1\tACTIVATED\t2026-12-09 00:00:00\tNULL",
+ "appender_settings": "ezypayment_expired_payment_subscription_appender_started\ttrue\nezypayment_process_payment_subscription_order_appender_started\ttrue\nezypayment_request_payment_subscription_appender_started\ttrue",
+ "sub_after_wait": "1\tACTIVATED\t2026-12-09 00:00:00\tNULL\t2026-12-10 13:58:01",
+ "sub_hist": "1\t1\tCREATE\tUSER\t2\tNULL\t0\t1\tUSER\t0\t0\t0\t0\t0\tNULL\t0\tNULL\t0\tENABLED\t1\t0\tACTIVATED\tmethod_call: [PaymentSubscriptionService addPaymentSubscription]\t2026-12-10 13:58:01\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL",
+ "tokens": "",
+ "sub_post_restart": "1\tEXPIRED\t2026-12-09 00:00:00\tNULL\t2026-12-10 14:00:08",
+ "tokens_zp": "ezypayment_default_payment_plan_id\t1\nezypayment_expired_payment_subscription_appender_page_token\t{\"updatedAt\":\"2026-12-10T14:00:44:217\",\"idNumber\":0,\"idText\":null,\"offset\":0,\"limit\":100,\"fetchGreaterThanOrEquals\":true}\nezypayment_expired_payment_subscription_appender_started\ttrue\nezypayment_process_payment_subscription_order_appender_started\ttrue\nezypayment_request_payment_subscription_appender_page_token\t{\"updatedAt\":\"2026-12-10T14:00:44:225\",\"idNumber\":0,\"idText\":null,\"offset\":0,\"limit\":100,\"fetchGreaterThanOrEquals\":true}\nezypayment_request_payment_subscription_appender_started\ttrue"
+}

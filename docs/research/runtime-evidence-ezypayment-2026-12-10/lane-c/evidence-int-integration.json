@@ -1,0 +1,22 @@
+{
+ "int1_paid_order_cb": [
+  200,
+  {
+   "success": true
+  }
+ ],
+ "int2_payment_error_cb": [
+  200,
+  {
+   "success": true
+  }
+ ],
+ "int2_order7": "7\tPAID\tPAID\t2026-12-10 13:58:49",
+ "int3_bogus_order_cb": [
+  400,
+  {
+   "amount": "invalid"
+  }
+ ],
+ "int3_order1": "1\tTOTALLY_BOGUS_STATUS\tTOTALLY_BOGUS_STATUS"
+}
