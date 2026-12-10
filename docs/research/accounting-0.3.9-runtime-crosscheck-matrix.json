@@ -1,0 +1,181 @@
+{
+  "matrix_meta": {
+    "title": "Accounting 0.3.9 runtime/security/trust-boundary cross-check matrix",
+    "artifact": "accounting 0.3.9 for core 1.6.3, sha256 a1853a5d958dd97c699cde44da0cd03f36582e1617d28d6768bd391f8bf1b40d, downloaded from marketplace released-projects API, price 0 (free)",
+    "environment": "isolated disposable sandbox, core 1.6.3 + ecommerce 1.6.2 + ezypayment 0.2.6 + accounting 0.3.9 + ezyarticle/ezycrm/ezylogin/ezymail; no production, no external provider contact; credentials redacted",
+    "verdict_legend": {
+      "runtime-confirmed": "proven by sandbox SQL/HTTP evidence",
+      "runtime-refuted": "artifact inference contradicted at runtime",
+      "inconclusive": "probe attempted but not decisive",
+      "not-tested": "out of time/scope",
+      "artifact-evidence": "from decompiled bytecode/DDL only"
+    }
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "probe": "1",
+      "topic": "fresh-install appender state",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "Out of the box exactly 3 of 26 accounting appenders run: accounting_account_balance_change_from_voucher, accounting_financial_report, accounting_quantity_report. ALL money-movement infrastructure is OFF: accounting_transaction_processor, accounting_accounts, accounting_ledger_entry_from_voucher/order, accounting_user_balance_from_change, fixed-cost appenders, all quantity-change appenders. An approved voucher's balance change stayed PENDING indefinitely until appenders were manually started via PUT /api/v1/settings/data-appenders/{name}/start (204). Nothing in the install flow enforces or warns about this.",
+      "evidence": "evidence-sp1-appender-states.json; evidence-p2-approve.json (PENDING 90+s); evidence-sp1-enable.json"
+    },
+    {
+      "id": "F02",
+      "probe": "2",
+      "topic": "approval bypass via client-supplied status",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "POST /avouchers/add with status:'APPROVED' creates the voucher directly in APPROVED status with the creation history row itself carrying APPROVED — the voucher→balance-change appender picks it up and the operational balance mutation occurs WITHOUT any approval-endpoint call, reviewer, or review notes. Runtime proof: voucher 5 injected this way produced balance change row 2 (ADD 50000, SUCCESS) after appenders were enabled. The approval workflow is decorative for anyone who can call the add endpoint.",
+      "evidence": "evidence-sp23-validation-state.json (p2_status_inject, history row 6 APPROVED method_call: addVoucher); evidence-sp1-after-enable.json (voucher5_effect)"
+    },
+    {
+      "id": "F03",
+      "probe": "2",
+      "topic": "voucher name never persists",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "Artifact converter bug entity.setName(entity.getName()) copies the field onto itself; client-supplied name is dropped. All created vouchers show name NULL in DB.",
+      "evidence": "evidence-sp23-validation-state.json (p2_name_db: all NULL)"
+    },
+    {
+      "id": "F04",
+      "probe": "2",
+      "topic": "creation validation gaps",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "Accepted at creation: unknown voucherType 'BOGUS_TYPE' (id 2), negative amount -50000 (id 3), currencyId=0 (id 6), empty fromEntityType (id 7), fromEntityId=0 (id 4). Negative entity id caused HTTP 500 javax.persistence.PersistenceException (raw exception type leaked in response body). Zero amount IS rejected (400 'required').",
+      "evidence": "evidence-p1-create.json; evidence-sp23-validation-state.json"
+    },
+    {
+      "id": "F05",
+      "probe": "3",
+      "topic": "guardless state machine",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "Every transition succeeds regardless of current state (all 204): double-approve (creates 2 APPROVED history rows), cancel an APPROVED voucher, approve a CANCELLED voucher (resurrection), reject an APPROVED voucher, revoke-approval on a never-approved voucher. Only update-approved is guarded (403 updateApprovedAVoucher/forbidden — the one control that works). Audit fields broken: approved_by_admin_id=0 and approved_at NULL even after endpoint approval.",
+      "evidence": "evidence-sp23-validation-state.json (p3_*)"
+    },
+    {
+      "id": "F06",
+      "probe": "4",
+      "topic": "same-batch approve+revoke creates inverse-only entries",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "Approve-then-quickly-revoke before the appender runs: the appender reads the voucher's CURRENT status (REVOKE_APPROVAL) and generates ONLY the CANCEL_ADD reversal for a voucher that never got its ADD — runtime result: CANCEL_ADD 30000 SUCCESS, balance -30000 for a voucher whose net lifecycle is zero. Financial effect is inverted-by-timing.",
+      "evidence": "evidence-sp4-timing.json (p4a_*)"
+    },
+    {
+      "id": "F07",
+      "probe": "4",
+      "topic": "re-approval after revoke is a financial void",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "approve→processed→revoke→processed→re-approve: the re-approval generates NO new balance change (dedupe key on operation finds the original ADD row and skips). Voucher ends APPROVED with net-zero balance effect — an approved payment that never produced the expected operational balance effect. Final balance evidence stuck at -30000 where correct re-approved state requires +10000 relative movement.",
+      "evidence": "evidence-sp4-timing.json (p4b_changes_after_reapprove shows no new row)"
+    },
+    {
+      "id": "F08",
+      "probe": "5",
+      "topic": "cancel of processed change spawns compensating reversal",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "POST /account-balance-changes/{id}/cancel on a SUCCESS change flips it CANCELLED and creates a compensating inverse change row (CANCEL_ADD) that reverses the balance (observed -10000 → -30000 after cancelling ADD 20000). Response body anomaly: {'addedId': 0}. Note: endpoint is POST not PUT (PUT returns 404). Cancel-before-processing race could not be reliably hit (processor latency ~seconds).",
+      "evidence": "evidence-sp5-cancel-ordering.json; evidence-sp5b.json; evidence-final-state.json (rows 6,7)"
+    },
+    {
+      "id": "F09",
+      "probe": "5",
+      "topic": "cancel-before-processing race",
+      "verdict": "inconclusive",
+      "severity": "high",
+      "detail": "Processor processes PENDING rows within seconds; even with the processor stopped the rows were already processed in the gap. The artifact logic (inverse-only processing window) is consistent with F06's proven timing inversion but the exact cancel-pending race was not isolated.",
+      "evidence": "evidence-sp5-cancel-ordering.json"
+    },
+    {
+      "id": "F10",
+      "probe": "6",
+      "topic": "Rhino formula Java host access — sandbox boundary absent",
+      "verdict": "runtime-confirmed",
+      "severity": "critical",
+      "detail": "PUT /formulas/1 with formula \"java.lang.System.getProperty('user.name').length() + 0*(a||0)\" passed validation (204). Validation itself executes the submitted JavaScript server-side (artifact: AFormulaValidator.validate calls JavascriptExecutors.execute with random int params). Passing validation for a Java-host-object expression proves Rhino executes with full java.lang access — no ClassShutter/sandbox anywhere in the plugin or core jars inspected. Any actor reaching the formula endpoints has server-side code execution capability at least to read-only system probes (escalation NOT tested per scope; Packages probe also passed 204).",
+      "evidence": "evidence-sp6-sp10-formula.json (p6_java_system_property 204, p6_packages_probe 204)"
+    },
+    {
+      "id": "F11",
+      "probe": "10",
+      "topic": "GET /formulas/{id} route anomaly",
+      "verdict": "runtime-refuted",
+      "severity": "low",
+      "detail": "Artifact shows @PathVariable userId not present in route template; expected failure, but runtime GET /formulas/1 returns 200 with the formula body. The framework tolerates the missing path variable (binds 0 or ignores). No error, though the endpoint returns formula content to any authenticated admin.",
+      "evidence": "evidence-sp6-sp10-formula.json (p10)"
+    },
+    {
+      "id": "F12",
+      "probe": "7",
+      "topic": "fixed-cost allocation arithmetic",
+      "verdict": "inconclusive",
+      "severity": "medium",
+      "detail": "Fixed-cost creation requires an existing ecommerce shop (shopId validated 'notFound' for id 1 — positive validation note). No shop existed in sandbox; provisioning a shop order-flow was out of time budget. The rounding-drift hypothesis (lengthOfMonth division RoundingMode.UP; weekly 7-day share across month boundaries) remains artifact-plausible but unproven.",
+      "evidence": "evidence-sp7b.json"
+    },
+    {
+      "id": "F13",
+      "probe": "8",
+      "topic": "missing accounts → phantom account_id=0 balances, negative balances",
+      "verdict": "runtime-confirmed",
+      "severity": "high",
+      "detail": "Vouchers for entity types without accounting accounts (e.g. 'user' instead of the real vocabulary 'ezy_users'/'ezy_admins') still process SUCCESS, writing balance rows with account_id=0 — a phantom shared account. Observed balance row account_id=0 balance -50000. Negative balances accumulate with no check anywhere in the balance-change path (contrast: transfers DO fail with insufficient_balance — asymmetric control). Entity-type vocabulary is not validated at voucher creation, so any typo permanently orphans financial state.",
+      "evidence": "evidence-sp1-after-enable.json; evidence-final-state.json (balances)"
+    },
+    {
+      "id": "F14",
+      "probe": "9",
+      "topic": "master-data validation",
+      "verdict": "runtime-confirmed",
+      "severity": "medium",
+      "detail": "Accepted: tax rate 150% (id 2, only negative rates rejected), inverted effective dates (effectiveFrom 2033 > effectiveTo 2001, id 1), payment term discountDays 30 > dueDays 10 (PT1). Ledger-account-detail-rule detailType vocabulary unclear — PARTNER/OBJECT/EMPLOYEE/CUSTOMER/INVOICE/PRODUCT all rejected 'invalid'; no enum exists in SDK so the valid vocabulary could not be determined (partially inconclusive). Shop-existence IS validated on fixed costs.",
+      "evidence": "evidence-sp9c.json; evidence-sp9d.json"
+    },
+    {
+      "id": "F15",
+      "probe": "int",
+      "topic": "integration trust boundaries — operational single-entry kernel, not double-entry",
+      "verdict": "artifact-evidence",
+      "severity": "informational",
+      "detail": "Ledger entries are single rows categorized REVENUE/EXPENSE/DEBT/NOMINAL_REVENUE/NOMINAL_PROFIT mapped 1:1 from voucher types (RECEIPT/SUMMARY_RECEIPT→REVENUE, PAYMENT/GENERAL_PAYMENT→EXPENSE, DEBT/CONSOLIDATED_DEBIT→DEBT). No debit/credit account pairs, no journal balancing — the kernel is operational money-movement plus categorized single entries, not double-entry bookkeeping. RECEIPT vouchers produce SUBTRACT balance operations on the from-entity (counterintuitive but consistent with money-in-clearing design). ecommerce integration is appender-based on order/delivery states (paid/packaged/receiving/delivered) and ALL off by default. ezypayment interaction: none found in artifact (no payment callbacks in accounting).",
+      "evidence": "artifact ALedgerEntryType static maps; AdminAAccountBalanceChangeFromAVoucherAppender"
+    },
+    {
+      "id": "F16",
+      "probe": "int",
+      "topic": "no anonymous/web attack surface in plugin",
+      "verdict": "artifact-evidence",
+      "severity": "informational",
+      "detail": "The web plugin module contains no REST controllers (decorator/service classes only) — accounting exposes no anonymous endpoints. All admin API controllers carry @Authenticated + @EzyFeature('accounting'). Financial data exposure is limited to authenticated admins, but note F02: any admin role with feature access can bypass approval entirely, and F10 gives code execution to the same actor class.",
+      "evidence": "artifact web-plugin class inventory"
+    },
+    {
+      "id": "F17",
+      "probe": "3",
+      "topic": "transfer negative-balance check exists but transfer creation has no admin API",
+      "verdict": "runtime-confirmed",
+      "severity": "low",
+      "detail": "Admin transfers API exposes only GET list — transfers are created internally. Artifact processor fails transfers with insufficient_balance when either side would go negative (asymmetric vs voucher path F13). Direct transfer-flow probe not applicable via public API.",
+      "evidence": "artifact AdminApiATransferController (GET only); AdminAccountingTransactionProcessor insufficient_balance branch"
+    }
+  ],
+  "parent_integration_corrections": [
+    {
+      "date": "2026-12-10",
+      "topic": "voucher handler registration scope",
+      "correction": "RECEIPT/PAYMENT acceptance evidence is valid, and AdminReceiptAVoucherHandler/AdminPaymentAVoucherHandler lack @EzySingleton; however AdminDebt/AdminGeneralPayment/AdminSummaryReciept/AdminConsolidatedDebit are annotated. Do not generalize the registration defect to every voucher type."
+    },
+    {
+      "date": "2026-12-10",
+      "topic": "appender count",
+      "correction": "Raw evidence-sp1-appender-states.json contains 26 accounting-prefixed appenders, not 25. Exactly 3 are enabled; the substantive fresh-install-inert verdict is unchanged."
+    }
+  ]
+}

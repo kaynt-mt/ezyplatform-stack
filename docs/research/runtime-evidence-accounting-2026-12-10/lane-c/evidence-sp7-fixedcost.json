@@ -1,0 +1,10 @@
+{
+ "p7_create_fc_dec31d": [
+  400,
+  "{'shopId': 'required'}"
+ ],
+ "p7_fc_db": "ERROR 1054 (42S22) at line 1: Unknown column 'amount_or_amounts' in 'field list'",
+ "p7_fc_amounts": "",
+ "p7_daily_report": "ERROR 1054 (42S22) at line 1: Unknown column 'report_date' in 'field list'",
+ "p7_daily_report_cols": "id\tbigint unsigned\tNO\tPRI\tNULL\tauto_increment\nreport_day\tdate\tNO\tMUL\tNULL\t\nreport_type\tvarchar(120)\tNO\t\tNULL\t\nentity_type\tvarchar(120)\tNO\t\tNULL\t\nentity_id\tbigint unsigned\tNO\t\t0\t\ncurrency_id\tbigint unsigned\tNO\t\tNULL\t\namount\tchar(85)\tNO\t\tNULL\t\ncreated_at\tdatetime\tNO\t\tNULL\t\nupdated_at\tdatetime\tNO\tMUL\tNULL"
+}
