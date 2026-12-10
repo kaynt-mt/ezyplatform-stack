@@ -219,5 +219,39 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not casually probe the send-user-action stop/restart endpoints", maintenance)
 
 
+    def test_ezymarketing_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezymarketing-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ezymarketing.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezymarketing-deep-dive-2026-12-10.md", index)
+        for required in [
+            "arbitrary server-side JPQL/SQL-like read channel",
+            "createQuery(...).getResultList()",
+            "java_script_worflow_handler",
+            "not proof of one universal deadlock mechanism",
+            "302` with `Location: javascript:alert(1)` verbatim",
+            "row whose status is not a valid lifecycle enum value (`BOGUS`) also redirected",
+            "85 unique admin API method+URI routes",
+            "19 plugin-owned tables / 286 columns",
+            "template escaping hardening plus build dependency metadata alignment",
+            "does not claim ezymarketing-specific execution was runtime-proven",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("unsafe for production-like marketing automation use", plugin)
+        self.assertIn("follow-up enrollment is trigger/event-driven only", integration)
+        row19 = next(line for line in open_questions.splitlines() if line.startswith("| 19 |"))
+        self.assertIn("SQL/JPQL-like query text, not Rhino", row19)
+        for number in range(212, 227):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat `campaigns_management` as database-read-equivalent", maintenance)
+        self.assertIn("All 18 ezymarketing background processors are default-off", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,66 @@
+{
+ "meta": {
+  "plugin": "ezymarketing",
+  "version": "0.3.8",
+  "core": "1.6.3",
+  "date": "2026-12-10",
+  "type": "correction-delta"
+ },
+ "corrections": [
+  {
+   "id": "M07-RETRACTED",
+   "detail": "M07 artifact-negative conclusion was WRONG. AdminJavascriptWorkflowHandler exists in 0.3.8, getName()='java_script_worflow_handler' (misspelled), executes via core AdminJavascriptService.execute(script, input) \u2014 Rhino lives in core, not plugin jars. Two separate boundaries: (a) workflow handler scripts = core Rhino server-side JS execution; (b) fetch_participants_script = server-side JPA/JPQL query text passed verbatim to createQuery().getResultList()."
+  }
+ ],
+ "findings": [
+  {
+   "id": "D01",
+   "probe": "participant segment JPQL boundary",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "critical",
+   "detail": "Arbitrary JPQL execution CONFIRMED end-to-end. Created DYNAMIC segment with benign query 'SELECT DISTINCT e.id, e.id, LENGTH(e.password), LENGTH(e.activationKey) FROM User e WHERE e.id > ?0 ORDER BY e.id ASC'; GET /participant-segments/1/participants-from-script returned 200 with rows [[1,1,60,64],[2,2,60,null],[3,3,60,64],[4,4,60,null],[5,5,60,null]] \u2014 lengths 60=bcrypt, 64=activation keys. Mechanism proves ANY User field incl. raw password hashes/activation keys/emails/phones are directly extractable, and any JPQL-reachable entity in the whole platform (cross-plugin: orders, vouchers, tokens) is readable through this endpoint by any actor with segment write access. No query content validation at save (PUT 204 regardless)."
+  },
+  {
+   "id": "D02",
+   "probe": "JPQL mutation safety",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "UPDATE mutation statement rejected at execution (500 IllegalArgumentException) \u2014 createQuery().getResultList() does not execute mutations; read-only channel. Blank script \u2192 200 empty list. Invalid entity \u2192 500 IllegalArgumentException (error surface leaks exception class names only)."
+  },
+  {
+   "id": "D03",
+   "probe": "workflow script reachability",
+   "verdict": "PARTIAL-RUNTIME",
+   "severity": "high",
+   "detail": "Step creation accepts handlerName='java_script_worflow_handler' with arbitrary script content \u2014 including syntactically invalid JS '(((INVALID SYNTAX' (200, persisted). Scripts are NOT parse-checked at save-time. handlerName is a free string (no vocabulary validation visible). End-to-end execution NOT runtime-verified: enrollment requires trigger wiring (USER_REGISTER trigger + enrollFromTime + executor picking up participants) \u2014 setup cost exceeded budget; exact blocker is trigger/enrollment chain complexity. Artifact path is confirmed: executor \u2192 AdminJavascriptWorkflowHandler \u2192 core AdminJavascriptService.execute (Rhino). Combined with accounting-lane Rhino evidence, script execution is server-side core Rhino with Java host-object access."
+  },
+  {
+   "id": "D04",
+   "probe": "workflow/step validation",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "medium",
+   "detail": "workflow type=BOGUS_TYPE persisted verbatim (same arbitrary-vocabulary defect as campaigns). Empty workflow \u2192 400 name required (positive). Empty step body \u2192 500 PersistenceException. Steps with invalid enum-typed fields (delayUnit=BOGUS_UNIT) \u2192 500 PersistenceException at persistence layer rather than clean 400."
+  },
+  {
+   "id": "D05",
+   "probe": "shorted-url redirect security",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "high",
+   "detail": "CORRECTED exact keys (title/actualUrl/fromSourceType/fromSourceId/status \u2014 my earlier 'name' key was wrong). Creation accepts actualUrl='javascript:alert(1)' and redirect /shorted/c4ig \u2192 302 Location: javascript:alert(1) verbatim \u2014 no scheme validation whatsoever. Arbitrary external URLs redirect verbatim (302 to https://example.com/probe). Internal paths get prefixed with web base URL. Bogus status persisted verbatim. Unauthenticated anonymous access to /shorted/{uri} redirect works (no auth wall \u2014 by design for short links, but combined with no scheme validation this is a stored javascript: redirect primitive)."
+  },
+  {
+   "id": "D06",
+   "probe": "unsubscribe/suppression",
+   "verdict": "NOT-TESTED",
+   "severity": "unknown",
+   "detail": "Budget exhausted on JPQL/JS boundaries."
+  },
+  {
+   "id": "D07",
+   "probe": "ad serving",
+   "verdict": "NOT-TESTED",
+   "severity": "unknown",
+   "detail": "Budget exhausted."
+  }
+ ]
+}
