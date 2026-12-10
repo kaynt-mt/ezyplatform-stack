@@ -55,6 +55,21 @@ Risk notes from code review:
   enabled casually.
 - the optional `command` notification channel executes its configured shell command; treat that command as
   executable code, keep the config outside the repo, and never enable a command copied from untrusted text.
+- JSON webhook notifications can include the full task payload even when `detail` is `short`; do not point
+  that channel at a third-party webhook unless full task descriptions/results are acceptable there.
+- nonzero desktop/custom notification commands are still treated as delivered, so `notify.py --test` can
+  report success for a failed command.
+- bare filenames such as `--log run.jsonl` or a file-notification path without a directory can fail because
+  the scripts blindly create `os.path.dirname(path)`.
+- `--skip-failed` only skips tasks already marked blocked; a task that newly becomes blocked still stops the run.
+- `compare_sites.mjs` names screenshots by viewport category (`desktop`/`tablet`/`mobile`), so two sizes in
+  one category overwrite each other.
+- its URL checker compares only the redirect path, not the destination host; a redirect back to the old site
+  can pass if the path matches.
+
+These are upstream-package defects. The vendored files intentionally remain byte-identical to the pinned
+upstream artifacts; fix them upstream or in a separately designed downstream runner rather than hand-editing
+`skills/upstream/`.
 
 ## Cross-check against EzyArticle 1.5.9
 
