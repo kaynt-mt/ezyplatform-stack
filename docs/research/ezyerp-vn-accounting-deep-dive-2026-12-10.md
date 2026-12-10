@@ -17,9 +17,11 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 |---|---|---|---|
 | Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **TT99/TT133 B09 is only a quantitative fragment, not the full mandatory narrative financial-statement note** | Definite completeness gap | Even a numerically correct generated B09 is incomplete without separate preparation/review of mandatory business, regime-compliance and accounting-policy disclosures |
-| Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| Critical | **CIT finalization uses 2026 as the reduced-rate start year even though Luật 67/2025 applies from tax year 2025, selects rates from current-period net revenue rather than prior-year statutory gross revenue, and misuses statutory indicator C8 to store the rate** | Definite deviation | Generated `03/TNDN` can compute the wrong rate and misrepresent the statutory form even for simple entities |
 | High | **Foreign-currency closing revaluation omits many statutory monetary accounts and cannot distinguish non-monetary advances or bank-specific deposit rates** | Definite capability gap + definite deviation risk | Ordinary deposits/loans/borrowings can be unrevalued while customer/supplier prepayments may be incorrectly revalued; one rate per currency-period cannot represent different account-opening banks |
 | High | **FIFO and specific-identification inventory costing silently fall back to moving average in edge cases** | Definite deviation | Quantities beyond available FIFO layers or untracked quantities under SPECIFIC are valued by average fallback rather than blocking/erroring, so those values are neither FIFO nor giá đích danh |
+| High | **Fixed-asset depreciation subtracts residual value and uses whole-month rather than statutory day granularity** | Definite deviation when residual/disposal/start dates matter | Assets with nonzero residual values never fully depreciate; start-month depreciation is overstated and disposal-month depreciation is understated because no day proration exists |
+| High | **No accelerated-depreciation 2× cap support or tax-vs-accounting depreciation difference tracking exists** | Definite capability gap | Enterprises using accelerated depreciation cannot evidence the statutory cap or the nondeductible excess for CIT inside the artifact |
 | High | **No provisioning engine or original-due-date preservation exists for doubtful receivables** | Definite capability gap | TK229 statutory aging/provision evidence cannot be produced after extensions; provisioning must be computed externally and journalized manually |
 | High | **Manufacturing overhead allocation lacks fixed/variable split, normal capacity, and unallocated-overhead-to-COGS handling** | Definite capability gap | TK154(đ) logic must be computed externally; artifact accepts only a generic overhead amount |
 | High | **Cash-equivalent classification is unsupported/misclassified in both TT99 and TT133 B01** | Definite deviation | Qualifying deposits/investments in detailed `1281`/`1288` are excluded from cash equivalents and instead appear as investments because artifact B01 has no maturity/eligibility split |
@@ -29,7 +31,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **TT133 lacks F01-DNN for tax submission and conditional small-enterprise report variants** | Definite completeness gap | A TT133 small/medium enterprise cannot produce the complete tax-authority report set from the artifact alone; non-going-concern and micro-enterprise cases need external/manual forms |
 | High | **No quarterly provisional-CIT calculation, four-quarter 80% tracker, or branch/dependent-unit allocation workflow was found** | Definite capability gap | Operators must calculate and monitor quarterly CIT exposure manually; the ERP cannot warn before late-payment interest accrues |
 | High | **No Nghị định 174 reduced-VAT Mẫu 01 appendix generation was found** | Definite capability gap when 8%/reduced-rate items exist | A business selling reduced-rate goods/services in 2025–2026 cannot evidence the required Mẫu 01 appendix from the artifact's VAT workflow and must prepare it externally |
-| High | **Tax “XML exporters” are generic XML serializers (`<Form>/<Header>/<Rows>`), not evidence of tax-authority schema-compatible filings** | Definite capability gap | Generated XML cannot be treated as uploadable statutory XML until validated against the authority schema; no production filing connector exists |
+| Critical | **Tax “XML exporters” are custom generic `<Form>/<Header>/<Rows>` serializers rather than the GDT `HSoThueDTu` filing schema** | Definite deviation | Exported XML is not filing-ready; a declaration can appear exportable while the tax portal would reject or fail to interpret the file |
 | High | **PIT tax-period/deadline rules are not seeded; a default install can calculate no PIT filing deadline** | Definite configuration gap | Operators must configure correct monthly/quarterly period and deadline rules before using the tax workflow |
 | Critical | **No TT99 opening-balance conversion/migration workflow or statutory reconciliation evidence was found** | Definite capability gap | Existing TT200/TT133 ledgers cannot be evidenced as correctly converted under TT99 Article 29; opening balances can silently misstate the first TT99 year |
 | Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Definite deviation | 2026 payroll can over-withhold payments from 2m to below 5m unless corrected |
@@ -40,6 +42,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **The 14-day unpaid rule is hard-applied to every insurance type without statutory exceptions/options** | Definite capability gap; partly correct only for unemployment insurance | Social-insurance agreement and first-month sickness cases cannot be represented correctly |
 | Critical | **Statutory adjustment/replacement invoice workflow is absent** | Definite capability gap | Once an issued invoice has reached the buyer, the artifact cannot represent the mandatory original-invoice reference chain required for adjustment/replacement; cancellation can be used without enforceable sent-state legality conditions |
 | High | **Invoice item lines lack unit of measure and decimal quantities, and are never persisted** | Definite deviation + definite capability gap | Goods lines cannot faithfully carry đơn vị tính or kg/m³ decimal quantities through the artifact payload, and invoice content cannot be reconstructed from artifact tables if the provider file is absent |
+| High | **Buyer personal identification number cannot be represented on invoices** | Definite capability gap | Current consolidated Điều 10.5 requires the supplied tax code or số định danh cá nhân, but the artifact has only `buyer_tax_code` |
 | High | **Seller invoice identity is sourced from one global insurance-unit setting rather than branch/series seller registration** | Definite capability gap for multi-branch sellers | A multi-branch or multi-location enterprise cannot represent distinct statutory seller identities through the artifact model |
 | High | **No production e-invoice or government e-filing connector ships in the free artifact** | Artifact fact | EzyERP is an integration framework plus manual/sandbox providers, not turnkey statutory submission |
 | High | **Insurance deadline reminders are manual/incomplete, and no automatic statutory contribution-payment due-date tracker was found** | Definite operational control gap | Missing manual deadline entry or unsupported change types can silently remove mandatory filings/payment monitoring from the reminder surface |
@@ -50,7 +53,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Medium | **Manual-voucher→GL setting appears unimplemented** | Artifact evidence | Manual accounting vouchers can diverge from GL despite UI text implying reverse posting |
 | Medium | **TT99 chart is close but not verbatim; extra detailed leaves require entity-level accounting rules** | Insufficient evidence / conditional legality | Additions may be lawful under TT99 Article 11 only if classification, principles, statement indicators and internal documentation requirements are satisfied |
 | Medium | **Legal master data is seeded only when tables are empty** | Artifact fact | Vendor corrections do not automatically reach existing installations |
-| Medium | **Generated VAT declarations omit adjustment indicators and current XML/schema conformity is unproven** | Insufficient evidence | Treat generated tax XML as a draft requiring accountant and schema validation |
+| High | **VAT declaration adjustment rows 37/38/39a/40b/42 are hard-coded zero with no input path** | Definite capability gap | Supplementary-declaration corrections cannot be represented through the artifact declaration workflow |
 
 Positive evidence also matters: the GL core validates leaf/active accounts, enforces locked periods, rejects invalid exchange rates/negative amounts, writes balanced debit/credit entries plus period balances in one posting transaction, forbids deletion of POSTED documents, uses deterministic source keys/striped locks for regeneration, supports detail-object balances, and has cumulative negative-cash/debt-limit warnings. These controls are real. They do **not** offset the statutory/reporting deviations above.
 
@@ -178,7 +181,7 @@ The decisive negative findings are:
 - retail-price and standard-cost valuation methods are entirely absent.
 - product costing has no fixed/variable overhead split, normal-capacity denominator, or automatic unallocated fixed overhead to COGS mechanism.
 - receivables have no doubtful-debt/provision calculation, no statutory 30/50/70/100% rates, no evidence workflow, and no original contractual due-date history. Because aging reads only the current `due_date`, extensions erase the statutory aging evidence required by TK229.
-- fixed-asset recognition validation is presence/format-only; there is no value-threshold or useful-life recognition control. Depreciation formula correctness remains insufficient evidence because TT99 defers formulas to the depreciation regulation and the artifact subtracts residual value / uses remaining-unit denominators.
+- fixed-asset recognition validation is presence/format-only; there is no value-threshold or useful-life recognition control. The depreciation formulas have since been compared separately against TT45: straight-line/units-of-production mechanics are conditionally sound only when residual value is zero, but residual subtraction and whole-month start/stop handling are definite deviations.
 
 Important positive evidence also exists: moving and periodic weighted-average formulas, FIFO layer ordering, stock card/value-summary substance, per-asset fixed-asset tracking/depreciation posting/books, TK242 time-based allocation detail, cost-object dimensions, object-level S37 identity, and detailed debt aging all have meaningful artifact evidence. These positives remain artifact-only, not runtime-verified.
 
@@ -196,6 +199,21 @@ The implementation is nevertheless structurally incomplete:
 - Because the artifact has no provisioning engine, it also cannot implement the rule excluding the provisioned portion of doubtful foreign-currency receivables from revaluation.
 
 This is not an argument against having FX revaluation; it means the artifact closing step is not a complete statutory TT99 revaluation mechanism. Enterprises with foreign currency must externally inventory every monetary account/object, exclude non-monetary advances and provisioned receivables, determine bank-specific deposit rates, and reconcile manual adjustments before relying on the closing step.
+
+### 2.10 Fixed-asset depreciation is conditional, not fully statutory
+
+A separate TT45 comparison is in [ezyerp-fixed-asset-depreciation-statutory-deep-dive-2026-12-10.md](ezyerp-fixed-asset-depreciation-statutory-deep-dive-2026-12-10.md). Parent spot-check confirmed the two decisive bytecode facts: `getRemainingDepreciableValue` subtracts `residualValue`, and `isDepreciatingIn` compares only year/month periods.
+
+The most important findings are:
+
+- straight-line depreciation subtracts residual value from the depreciable base. Vietnamese straight-line depreciation allocates full nguyên giá over time without a residual-value concept, so any nonzero residual input causes permanent under-depreciation. With the default residual value of zero, the artifact's remaining-value/remaining-months re-spread is mathematically equivalent to the statutory constant monthly amount in normal operation and handles prospective re-spreading after cost/time changes;
+- units-of-production uses a remaining-basis proportion that is likewise equivalent to the statutory constant per-unit rate in normal operation when residual value is zero, but monthly/design quantities are integer-only and fractional output cannot be represented exactly;
+- depreciation start/stop is whole-month only. TT45 requires start/stop by day of month. Parent bytecode inspection confirms a start date late in a month still produces a full month of depreciation, while a decrease date anywhere in a month suppresses depreciation for that entire month because `decreasePeriod == period` makes `isDepreciatingIn` false. Both directions can be materially wrong;
+- declining-balance coefficient tiers and yearly-reset/final-years switch structure are present, but edge numeric fidelity is not yet proven;
+- the artifact has no recognition-threshold/useful-life validation, no accelerated-depreciation 2× cap control, and no parallel tax-vs-accounting depreciation difference tracking.
+
+TT45 amendments beyond the baseline still require review before treating this as exhaustive. TT30/2025/TT-BTC was directly inspected: it only adds Điều 9 khoản 12 for narrowly described 100%-state-owned industry-and-trade restructuring assets temporarily not in use and does not alter ordinary straight-line, units-of-production, or declining-balance mechanics. TT147/2016, TT28/2017, later editorial consolidation, and TT99 register details remain part of the unresolved baseline.
+
 
 ## 3. VAT comparison
 
@@ -227,16 +245,16 @@ Artifact `01/GTGT` reads sales/purchase invoices, previous-period carry-forward,
 
 Limitations:
 
-- adjustment indicators `37`, `38`, `39a`, `40b`, `42` are generated as zero;
+- adjustment indicators `37`, `38`, `39a`, `40b`, `42` are hard-coded `BigDecimal.ZERO` and there is no statutory-indicator input path in the declaration UI, so supplementary-declaration adjustments cannot be represented;
 - correctness depends on invoice metadata quality (`taxRateKind`, rate, purchase group, taxable amount, tax amount);
-- generated XML has not been validated against the current tax-authority schema or submission acceptance rules;
+- exported XML is a custom artifact envelope rather than the tax-authority `HSoThueDTu` schema;
 - no production filing provider is present.
 
 ### 3.4 Provincial/branch allocation workflow is not evidenced
 
 Consolidated Thông tư 80/2021/TT-BTC (Văn bản hợp nhất 14/VBHN-BTC, including amendments through Thông tư 94/2025/TT-BTC) requires specific allocation declarations/appendices in cases such as production facilities in other provinces. For production facilities it uses 2% of pre-VAT revenue for goods subject to 10% VAT and 1% for goods subject to 5% VAT, capped/reallocated when the total exceeds VAT payable at headquarters, and requires appendix `01-6/GTGT` for centralized declarations. Other specified cases use `01-2/GTGT`, `01-3/GTGT`, or transaction form `05/GTGT`.
 
-Artifact scan found `isBranchDeclaration=true` on VAT forms, but no implementation or exporter strings for `01-2/GTGT`, `01-3/GTGT`, `01-6/GTGT`, or `05/GTGT` in the scanned admin classes/resources. Branch master data exists for internal GL organization, but that is not evidence of statutory tax allocation. Treat multi-province/dependent-unit VAT allocation as unsupported or at least unproven, not compliant.
+Artifact scan found `isBranchDeclaration=true` on VAT forms, but no implementation or exporter strings for `01-2/GTGT`, `01-3/GTGT`, `01-6/GTGT`, or `05/GTGT` in the scanned admin classes/resources. Branch master data exists for internal GL organization, but that is not statutory tax allocation. Treat multi-province/dependent-unit VAT allocation as a definite capability gap, not merely unproven.
 
 ## 4. PIT/payroll comparison
 
@@ -335,22 +353,15 @@ This does **not** prove the row-level contents of `D02-LT`/`TK1-TS` are wrong. I
 
 ## 6. CIT finalization comparison
 
-Luật Thuế TNDN 67/2025 Article 10 sets:
+The claim-level VAT/CIT report is in [ezyerp-vat-cit-tax-declaration-statutory-deep-dive-2026-12-10.md](ezyerp-vat-cit-tax-declaration-statutory-deep-dive-2026-12-10.md). Parent spot-check confirmed decisive bytecode and legal-text facts before integration.
 
-- 20% standard rate;
-- 15% for entities with total annual revenue not over 3 billion;
-- 17% for revenue over 3 billion up to 50 billion;
-- the revenue basis is the **immediately preceding CIT tax period**.
+Luật Thuế TNDN 67/2025 Article 19 makes the law effective `2025-10-01` and applicable from **tax year 2025**. Article 10 sets the 20%/15%/17% rate tiers; Nghị định 320 Article 11(4) defines the tier revenue basis as prior-finalized-year sales/service revenue **excluding deductions**, plus financial income and other income, with annualization/special rules. Artifact bytecode instead uses `REDUCED_RATE_FROM_YEAR = 2026` and computes the tier basis from current-period GL net revenue. Both are definite deviations for ordinary established entities.
 
-Nghị định 320 Article 11 defines that basis as total sales/service revenue excluding revenue reductions, financial-activity revenue, and other income on the prior year's finalization appendix, with annualization/special rules for short prior periods and restrictions for certain linked/subsidiary entities.
+The generated `03/TNDN` also misrepresents the statutory form layout: `C8` is used to store the selected rate itself even though statutory `C8` is income subject to the other rate and `C8a` is the rate. Loss carry-forward, non-deductible/income adjustments, exemptions/incentives, real-estate-transfer sections, detailed payment breakdowns, the H/I/M provisional-payment test, and finalization appendices are absent or hard-coded zero. There is no input path for statutory indicators through the declaration UI.
 
-Before even reaching annual finalization, Nghị định 91/2022/NĐ-CP amending Nghị định 126/2020 Article 8 requires ordinary enterprises to self-determine quarterly provisional CIT; total provisional CIT for four quarters must not be lower than 80% of annual finalized CIT, with late-payment interest exposure on underpayment. The same legal framework requires allocated provisional CIT for provincial locations with dependent units, business locations, or transferred real estate where applicable.
+Before annual finalization, Nghị định 91/2022/NĐ-CP amending Nghị định 126/2020 Article 8 still requires quarterly provisional CIT and a four-quarter total not lower than 80% of annual finalized CIT. The artifact has no quarterly CIT form, computation, tracker, threshold monitor, or late-interest exposure workflow. Treat quarterly CIT as an external/manual obligation even if the annual form is used as a draft.
 
-Artifact scan found only annual `03/TNDN` finalization (`AdminErpGlCitFinalizationTaxForm`) with period type `YEAR`. No quarterly provisional-CIT form/calculation, payment tracker, four-quarter 80% threshold monitor, or dependent-unit/provincial allocation implementation was found in the scanned classes/resources. Treat quarterly CIT compliance as an external/manual obligation even if EzyERP annual finalization is used as a draft.
-
-Artifact logic hardcodes the same 3b/50b thresholds and 15%/17%/20% rates from year 2026. However bytecode computes `totalRevenue` as current GL revenue + financial income + other income for the form's current period, then passes that value and the current `fromDate` year into `getTaxRate`. For ordinary established entities this is the wrong legal basis. It also does not visibly model the short-period/new-entity/linked-entity exceptions.
-
-Other statutory adjustment fields are placeholders: tax-exempt income, non-deductible expenses, loss carry-forward and several adjustment/payment indicators are emitted as zero. Generated `03/TNDN` is therefore at best a draft estimate for a very simple entity and is not filing-ready.
+The artifact's strongest tax evidence is narrower but real: deduction-method `01/GTGT` core arithmetic, direct-method `04/GTGT` rate buckets/arithmetic, input-VAT ratio-apportionment mechanics, and monthly/quarterly/annual deadline offset mechanics match the reviewed legal forms at mechanism level. They do not make the workflow filing-ready because adjustment rows, appendices, schema-conformant XML, and production filing channels are absent.
 
 ## 7. Tax-period and deadline comparison
 
@@ -390,7 +401,7 @@ A lane-level invoice artifact comparison is in [ezyerp-einvoice-statutory-deep-d
 - invoice item lines are transient issue-time payloads rather than persisted rows, so complete invoice content depends on the provider/downloaded media file;
 - aggregate/retail end-of-day invoicing and multi-branch seller identity are outside the artifact model.
 
-The consolidated 18/VBHN-BTC PDF is scanned and its OCR completion is still unfinished, so later NĐ70/2025 and TT32/2025 amendments are not treated as fully verified here. That limitation does not rescue the structural gaps above: the missing unit/decimal payload, missing adjustment/replacement chain, missing sent-state control, and missing persisted item lines are artifact facts independent of those amendments.
+Parent direct reading of scanned consolidated 18/VBHN-BTC pages 19–21 and 42–45 has confirmed the current Điều 10 item-content requirements — including unit/quantity/tax-rate content and the amended buyer tax-code-or-personal-identification rule — and the current Điều 19 adjustment/replacement requirements. Other NĐ70/2025 and TT32/2025 details are not yet fully verified. That limitation does not rescue the structural gaps above: the missing unit/decimal payload, missing buyer personal-identification field, missing adjustment/replacement chain, missing sent-state control, and missing persisted item lines are artifact facts independent of the remaining amendments.
 
 Implication: EzyERP can orchestrate documents and integrations, but production statutory issuance/submission requires either manual external handling or a separate connector not evidenced in this artifact. Even manual use of generated XML is unproven because the XML structure is generic, not a verified authority schema.
 
