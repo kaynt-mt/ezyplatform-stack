@@ -289,7 +289,22 @@ Implication: EzyERP can orchestrate documents and integrations, but production s
 - POSTED documents cannot be deleted or directly updated as drafts.
 - Negative-cash/debt-limit checks are cumulative but warning-only.
 
-### 9.2 Unpost/audit-trail concern
+### 9.2 Accounting-voucher mandatory content — conditional positive evidence
+
+Luật Kế toán 88/2015 Article 16 requires every accounting voucher to contain: voucher name/number; creation date; issuer name/address; receiver name/address; economic content; quantity/unit price/amount in figures; total collection/payment amount in figures and words; and signatures/full names of the preparer, approver and related persons. Article 17 requires electronic vouchers to contain the Article 16 content and to preserve confidentiality/data integrity in use and storage. Article 18 repeats that every economic transaction must be documented once, clearly, fully, promptly and accurately.
+
+The artifact's printable GL receipt/payment/voucher template is stronger than a bare database row suggests. It prints branch name/address/tax code, document number/date, partner/contact name/address, description/reason, debit/credit accounts, amount in figures, amount in words, attachment count, and physical signature blocks for preparer, chief accountant, director, payer/receiver and cashier. Branch metadata includes preparer/chief-accountant/director names. This is conditional positive evidence for a print-then-sign paper-voucher workflow.
+
+The compliance boundary remains operational, not automatic:
+
+- the artifact does not visibly enforce that branch/partner/contact/signature metadata is complete before printing;
+- a database row or unprinted HTML view is not itself evidence of a signed statutory voucher;
+- if the enterprise treats the GL document as an electronic voucher rather than printing and signing it, Article 17 integrity/confidentiality/original-record requirements must be assessed separately;
+- unpost/edit after print can make the electronic record diverge from the signed paper voucher, which makes the audit-trail deviation in the next section operationally severe.
+
+Positive but limited control: deterministic `source_key` plus `source_version` supports “only once for each source transaction” for generated documents, but manual users can still create duplicate vouchers because uniqueness is per branch/type/document number rather than a semantic transaction fingerprint.
+
+### 9.3 Unpost/audit-trail concern
 
 Unposting reverses period balances, deletes entry rows for the document, resets the document to DRAFT, clears posted-by/posted-at, and writes only a shallow history row. Original lines can later be edited or the document deleted/recreated; the history row does not snapshot full posted line content. This is not equivalent to immutable reversal vouchers.
 
@@ -297,7 +312,7 @@ TT99 Article 28 requires accounting software to ensure related processing is acc
 
 Article 28 also requires the system to be able to warn or prevent intentional alteration of recorded information. The artifact has useful validation/locking controls, but the unpost/edit/delete path weakens that requirement unless external controls close it.
 
-### 9.3 GL→accounting-voucher integration is loss-prone
+### 9.4 GL→accounting-voucher integration is loss-prone
 
 After GL posting commits, the posting service fires `ErpGlDocumentPostedEvent`; handler exceptions are caught and logged as warnings. A posted receipt/payment can therefore remain POSTED even when the accounting-voucher side effect fails.
 
