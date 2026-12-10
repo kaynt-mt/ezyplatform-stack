@@ -1,0 +1,27 @@
+{
+  "format": "projections.bookmarks",
+  "version": 0,
+  "bookmarks": [
+    {
+      "id": "github-actions-jobs-build-golden-image-9d2c2537",
+      "title": "Chain core into golden image build with buildx bake",
+      "projectionId": "github-actions-jobs-build-golden-image",
+      "before": "3c00ee6f71e5fbde94c8464a2e359e64a54bd277",
+      "after": "9d2c253767dc8ee7d05ea47beff81ce5afc50c3e"
+    },
+    {
+      "id": "github-actions-jobs-build-golden-image-pr-45",
+      "title": "#45 Cross-platform entry points, ak Windows fix, ezygame 0.1.1 sync, Dokploy template, task verification",
+      "projectionId": "github-actions-jobs-build-golden-image",
+      "before": "2d96badbf389f37d2cc9a3239664a7780c3a0043",
+      "after": "1bc1a537cd4a930909bf2c21149ac39af95f68df"
+    },
+    {
+      "id": "github-actions-jobs-cross-platform-ci-pr-51",
+      "title": "#51 Upgrade stack to EzyPlatform 1.6.3",
+      "projectionId": "github-actions-jobs-cross-platform-ci",
+      "before": "66680d0b65e0963b27f93f66e572043ff1e75546",
+      "after": "8a87d96154195a634e250edaef8716e069bf27b2"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "github-actions-jobs-cross-platform-ci",
+  "title": "GitHub Actions jobs: cross-platform-ci.yml",
+  "extractor": "github-actions-jobs",
+  "renderer": "github-actions",
+  "inputs": {
+    "workflowPath": ".github/workflows/cross-platform-ci.yml"
+  },
+  "presentation": {
+    "versionAttributes": [
+      "ref",
+      "uses",
+      "container",
+      "image",
+      "action"
+    ]
+  },
+  "relevance": [
+    ".github/workflows/cross-platform-ci.yml"
+  ]
+}
