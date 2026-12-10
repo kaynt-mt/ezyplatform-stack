@@ -1,233 +1,292 @@
 # EzyERP 0.0.4 Vietnamese accounting deep-dive — statutory and correctness review
 
-**Status: DONE_WITH_CONCERNS — artifact + official-text comparison only; no statutory conclusion and no live payroll/tax/closing rehearsal yet.**
+**Status: DONE_WITH_CONCERNS — artifact + original legal-text comparison only; no statutory conclusion and no live payroll/tax/closing rehearsal yet.**
 
-Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, its embedded SDK/admin bytecode and SQL/resources, TT99/2025 official text, TT133/2016 official scan plus secondary transcription, and current public Vietnamese payroll/tax legal references. This is a sensitivity review for engineering and operations, **not legal advice and not accountant sign-off**.
+Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin bytecode, SQL/resources, and direct comparison against original or consolidated official texts: TT99/2025/TT-BTC, TT133/2016/TT-BTC (scanned official PDF with OCR), Luật Thuế TNCN 109/2025/QH15, Nghị quyết 110/2025/UBTVQH15, Nghị định 253/2026/NĐ-CP, Luật Thuế TNDN 67/2025/QH15, Nghị định 320/2025/NĐ-CP, Luật BHXH 41/2024/QH15, Nghị định 158/2025/NĐ-CP, Luật Việc làm 74/2025/QH15, Luật BHYT sửa đổi 51/2024/QH15, Nghị định 188/2025/NĐ-CP, Nghị định 293/2025/NĐ-CP, Nghị định 161/2026/NĐ-CP, Văn bản hợp nhất Luật Thuế GTGT 93/VBHN-VPQH, and Nghị quyết 204/2025/QH15. This is an engineering and operational sensitivity review, **not legal advice and not accountant sign-off**.
 
 ## Evidence discipline
 
-- **Artifact-verified** means the mechanism or constant is directly present in the shipped artifact/bytecode/resources.
-- **Official-text comparison** means the artifact was compared with a public legal/regulatory source. It still does not prove correct accounting treatment in a real entity.
-- **Unverified** means no runtime transaction, report output, tax XML, closing process, or accountant review has validated the behavior end to end.
+- **Exact match** means both the artifact mechanism/constant and the original legal text were directly inspected and they correspond.
+- **Definite deviation** means the artifact behavior or default is directly inconsistent with a specifically identified legal provision, subject only to explicitly stated exceptions.
+- **Insufficient evidence** means the artifact is missing enough information, OCR/runtime validation is incomplete, or accountant interpretation is required. These items must not be treated as compliant.
 - No production system, real credential, real tax authority, or real e-invoice provider was touched.
 
 ## Executive findings
 
-| Severity | Finding | Evidence status | Operational consequence |
+| Severity | Finding | Classification | Operational consequence |
 |---|---|---|---|
-| Critical | **CIT finalization rate selection appears to use current-period revenue, not prior-tax-period revenue** | Artifact + Law 67/2025 comparison | Generated 03/TNDN can select 15%/17%/20% on the wrong basis. Do not rely on it without accountant override/review |
-| Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Artifact + Nghị định 253/2026 comparison | 2026 payroll can over-withhold for payments from 2m to below 5m unless manually corrected |
-| High | **2026 regional minimum wage amounts are right, but effective date is wrong** | Artifact + Nghị định 293/2025 comparison | Artifact uses `2026-07-01`; official effective date is `2026-01-01`, so Jan–Jun unemployment-insurance caps can be wrong |
-| High | **No production e-invoice or government e-filing connector ships in the artifact** | Artifact inventory | EzyERP is an integration framework plus manual/sandbox providers, not turnkey statutory submission |
-| High | **Unposting deletes ledger entry rows and returns the document to editable DRAFT** | Artifact bytecode | This is not an immutable reversal-voucher pattern; audit-trail adequacy requires Vietnamese accountant/legal review |
-| High | **Closing/source regeneration is not atomic and logs some generation failures as warnings** | Artifact bytecode | A failed close/regeneration can leave released/recreated/DRAFT partial states; runtime chaos testing required |
-| High | **Period lock does not technically enforce completion of earlier closing steps** | Artifact bytecode | Operators can lock too early, then be unable to post missing closing documents without unlocking |
-| High | **GL→accounting-voucher side effects are warning-only after-commit events with no visible retry/outbox or uniqueness guard** | Artifact bytecode + accounting DDL | POSTED GL and accounting vouchers can silently diverge; retries/regeneration can duplicate vouchers |
-| Medium | **The manual-voucher→GL setting appears unimplemented in the artifact** | Artifact bytecode/class inventory | Manual accounting vouchers can diverge from GL despite UI text implying automatic reverse posting |
-| Medium | **TT99 chart embedded in the artifact is not a verbatim match to the official chart** | Artifact + official TT99 text | Two official leaf accounts are missing, ten implementation detail accounts are extra, and several names differ; expert review required |
-| Medium | **TT133 chart matches the secondary transcription exactly in ordered account codes, but not OCR-verified against the official scan** | Artifact + secondary transcription | Strong but incomplete evidence; retain as open question |
-| Medium | **Financial-report templates use broad prefix matching, including `421` plus prefixes `5`–`9` for retained earnings rows** | Artifact resources + bytecode | May be intentional unclosed-P&L folding, but statutory presentation needs accountant validation |
-| Medium | **Legal master data is seeded only when tables are empty** | Artifact bytecode | Future vendor corrections will not automatically reach existing installations; legal-parameter lifecycle is manual |
+| Critical | **The artifact's TT99 B01/B02 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
+| Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| Critical | **Short-term/vãng lai PIT withholding threshold is stale at 2,000,000₫/lần** | Definite deviation | 2026 payroll can over-withhold payments from 2m to below 5m unless corrected |
+| High | **Compulsory-insurance salary floor is not enforced** | Definite deviation | Employer-decided salary regimes can calculate BHXH/BHYT on a base below the statutory reference-level floor |
+| High | **Payroll insurance eligibility is driven by configurable labor-type labels, not actual contract duration/status or participation state** | Definite capability gap | Contracts legally subject to insurance can be skipped; non-subject arrangements can be charged, depending on configuration |
+| High | **The 14-day unpaid rule is hard-applied to every insurance type without statutory exceptions/options** | Definite capability gap; partly correct only for unemployment insurance | Social-insurance agreement and first-month sickness cases cannot be represented correctly |
+| High | **No production e-invoice or government e-filing connector ships in the free artifact** | Artifact fact | EzyERP is an integration framework plus manual/sandbox providers, not turnkey statutory submission |
+| High | **Unposting deletes ledger entry rows and returns the document to editable DRAFT** | Artifact fact | Not an immutable reversal-voucher pattern; audit acceptability needs accountant/legal review |
+| High | **Closing/source regeneration is not atomic and logs some generation failures as warnings** | Artifact fact | Failed close/regeneration can leave partial DRAFT/recreated states |
+| High | **GL→accounting-voucher side effects are warning-only after-commit events with no visible retry/outbox or uniqueness guard** | Artifact fact | POSTED GL and operational accounting vouchers can silently diverge or duplicate |
+| Medium | **Manual-voucher→GL setting appears unimplemented** | Artifact evidence | Manual accounting vouchers can diverge from GL despite UI text implying reverse posting |
+| Medium | **TT99 chart is close but not verbatim; extra detailed leaves require entity-level accounting rules** | Insufficient evidence / conditional legality | Additions may be lawful under TT99 Article 11 only if classification, principles, statement indicators and internal documentation requirements are satisfied |
+| Medium | **Legal master data is seeded only when tables are empty** | Artifact fact | Vendor corrections do not automatically reach existing installations |
+| Medium | **Generated VAT declarations omit adjustment indicators and current XML/schema conformity is unproven** | Insufficient evidence | Treat generated tax XML as a draft requiring accountant and schema validation |
 
-Positive evidence also matters: the GL posting core is not a toy. It validates leaf/active accounts, enforces locked periods, rejects invalid exchange rates/negative amounts, writes debit and credit entries plus period balances in one posting transaction, forbids deletion of POSTED documents, locks counterpart documents, uses deterministic source keys and striped source locks for regeneration, supports detail-object balances, and has cumulative negative-cash/debt-limit checks. These are useful controls. They do **not** offset the statutory/reporting gaps above.
+Positive evidence also matters: the GL core validates leaf/active accounts, enforces locked periods, rejects invalid exchange rates/negative amounts, writes balanced debit/credit entries plus period balances in one posting transaction, forbids deletion of POSTED documents, uses deterministic source keys/striped locks for regeneration, supports detail-object balances, and has cumulative negative-cash/debt-limit warnings. These controls are real. They do **not** offset the statutory/reporting deviations above.
 
-## 1. Statutory master-data comparison
+## 1. Statutory chart comparison
 
 ### 1.1 TT133/2016 chart
 
-Artifact `tt133.json` contains 123 accounts, 93 default account mappings, 13 transfer mappings, 10 VAT rate rows, and 5 report templates.
+Artifact `tt133.json` contains 123 accounts, 93 default account mappings, 13 transfer mappings, 10 VAT rows, and 5 report templates.
 
-Comparison result:
+OCR-assisted comparison against the official scanned TT133 text found:
 
-- Ordered account-code sequence: **123/123 exact match** against the secondary transcription of TT133 Appendix 1.
-- Every normalized artifact account name occurs in the transcription.
-- The official TT133 distribution obtained from the government legal-document site is a scanned 190-page PDF; local OCR tooling was unavailable, so the comparison is **not OCR-verified** against the official scan. This is an evidence limitation, not a known mismatch.
+- no official account code parsed from the scan that is absent from the artifact;
+- 106 exact account-name matches;
+- remaining differences are mostly OCR extraction artifacts rather than proven artifact errors;
+- artifact coverage therefore looks substantially complete at chart-inventory level.
 
-Interpretation: TT133 initialization is probably close to the official chart, but the stack must not claim full statutory fidelity until OCR/manual sampling or accountant review confirms it.
+Boundary: detailed TT133 accounting rules, account structure/content, transfer semantics, and report generation logic have **not** been fully compared line-by-line against the 190-page official scan. Do not treat the chart-inventory result as statutory certification.
 
 ### 1.2 TT99/2025 chart
 
-Artifact `tt99.json` contains 192 accounts, 93 default account mappings, 29 transfer mappings, 10 VAT rate rows, and 5 report templates. The official TT99 text states that it takes effect on 2026-01-01 and applies to financial years beginning on or after that date.
+Artifact `tt99.json` contains 192 accounts, 93 default account mappings, 29 transfer mappings, 10 VAT rows, and 5 report templates. TT99 takes effect on 2026-01-01 and applies to financial years beginning on/after that date.
 
-The extracted official chart yielded 184 unique account rows. Differences found:
+Direct comparison against the TT99 Appendix II chart parsed 182 official rows:
 
-- Missing from the artifact: `215121 Nguyên giá` and `215122 Giá trị khấu hao lũy kế`.
-- Extra artifact leaf detail accounts: `1111`, `1112`, `1121`, `1122`, `1131`, `1132`, `5111`, `5112`, `5113`, `5118`. These are marked non-system implementation detail accounts; extras are not inherently illegal because detailed accounting is permitted, but they change the leaf structure.
-- Concrete structural concern: artifact `21512` is a leaf even though the official chart has child accounts `215121`/`215122`. That can block faithful asset accounting detail.
-- Exact name mismatches include punctuation/terminology differences at `353`, `1361`, `1363`, `2147`, `3363`, `3521`, `82111`, and `82112`. Most look cosmetic or Unicode-normalization-related, but statutory display/export wording should be confirmed.
+- no official parsed account code is absent from the artifact;
+- 178 rows match exactly;
+- 4 names differ exactly: `1361`, `2147`, `82111`, `82112` — mostly abbreviation/expansion differences, but they are not verbatim statutory names;
+- artifact includes extra detail leaves `1111`, `1112`, `1121`, `1122`, `1131`, `1132`, `5111`, `5112`, `5113`, `5118`.
 
-Interpretation: TT99 support is real but **not a verbatim official chart implementation**. It needs accountant review before use in a statutory entity.
+TT99 Article 11 permits an enterprise to modify/add account names, codes, structure and reflected content only when the changes preserve economic classification, do not duplicate objects, comply with accounting principles, do not change or affect financial-statement indicators, and are formalized in internal accounting rules or equivalent documentation. Therefore:
 
-### 1.3 VAT rate catalog
+- the extra leaves are **not automatically illegal**;
+- they are also **not automatically compliant**;
+- using TT99 in production requires entity-level internal accounting rules and accountant approval documenting those additions/modifications.
 
-Both regimes seed VAT rows for 0%, 5%, 8% (`2025-07-01` through `2026-12-31`), 10%, not-subject, not-declared, and direct-method 1%/2%/3%/5%. The 8% date range matches the high-level effective period of Nghị định 174/2025/NĐ-CP.
+## 2. Financial-report template comparison — TT99 definite mismatch, TT133 positive inventory evidence
 
-Boundary: the artifact only offers the rate; it cannot decide whether a particular product/service is legally eligible for the reduction. Nghị định 174 excludes multiple sectors and item groups. Item tax coding remains an accountant/configuration responsibility.
+This is the most severe newly confirmed accounting finding.
 
-## 2. Payroll and insurance legal parameters
 
-### 2.1 Correct or broadly aligned data
+### 2.1 TT133 B01/B02 inventory-level comparison is positive
 
-The artifact seeds two progressive PIT schedules:
+The artifact TT133 B01 follows the TT133 B01a-DNN liquidity-based structure rather than the TT99/TT200 structure. Direct inventory comparison against the official TT133 explanatory text shows the same major codes and meanings: assets `110`–`200`, investments `120`–`124`, receivables `130`–`136`, inventory `140`–`142`, fixed assets `150`–`152`, investment property `160`–`162`, construction in progress `170`, other assets `180`–`182`, liabilities `300`–`320`, equity `400`–`417`, and total resources `500`.
 
-- 2009 schedule: seven brackets, 5%–35%;
-- 2026 schedule effective `2026-01-01`: five monthly brackets — up to 10m at 5%, 10–30m at 10%, 30–60m at 20%, 60–100m at 30%, over 100m at 35%.
+The artifact TT133 B02 also matches the official simplified small-enterprise income-statement structure at line-inventory level, including management-expense code `24` rather than separate selling/admin lines.
 
-It also seeds personal deduction 15.5m/month and dependent deduction 6.2m/month effective `2026-01-01`, replacing 11m/4.4m. These match the 2026 public statutory direction reflected in Luật Thuế TNCN 109/2025/QH15 and Nghị quyết 110/2025/UBTVQH15.
+This does **not** certify TT133 reporting: formulas/account-prefix mappings, the choice between B01a/B01b, F01-DNN, non-going-concern and micro-enterprise variants, and exact generated output still need accountant/runtime validation. But it means the severe template mismatch is specific to TT99, not TT133 B01/B02 inventory structure.
 
-Insurance defaults are employee social 8%, health 1.5%, unemployment 1%; employer social 17%, occupational accident 0.5%, health 3%, unemployment 1%; cap multiplier 20. Reference level rows are 2.34m from `2024-07-01` and 2.53m from `2026-07-01`, consistent with public social-insurance reference reporting.
+### 2.2 TT99 definite mismatch
 
-### 2.2 Concrete 2026 defects
+The artifact ships five templates per regime: B01, B02, B03 direct, B03 indirect, B09. The artifact TT99 B01/B02 templates closely follow legacy TT200-style structures.
 
-**Short-term/vãng lai withholding threshold:** artifact seeds only `FLAT_RATE_SHORT_TERM=10` and `FLAT_RATE_SHORT_TERM_THRESHOLD=2000000`, effective from `2009-01-01`. There is no 2026 replacement row. Official guidance on Nghị định 253/2026/NĐ-CP says the threshold is **5,000,000₫/lần** for 2026. This is a direct artifact/legal mismatch.
+Examples directly compared with official TT99 B01-DN:
 
-**Regional minimum wage effective date:** artifact seeds the correct 2026 monthly amounts — Region I 5.31m, II 4.73m, III 4.14m, IV 3.70m — but sets `effective_from=2026-07-01`. Nghị định 293/2025/NĐ-CP is effective **2026-01-01**. The artifact therefore uses obsolete 2024 regional caps for January–June 2026 unless corrected manually.
+| Area | Official TT99/2025 | Artifact TT99 template |
+|---|---|---|
+| Total assets | `TỔNG CỘNG TÀI SẢN (280 = 100 + 200)` code `280` | `TỔNG CỘNG TÀI SẢN (270 = 100 + 200)` code `270` |
+| Short-term held-to-maturity investments | official lines `123`–`126`, including provisions and other short-term investments | artifact only line `123` and omits `124`–`126` |
+| Receivable construction-contract line | official `134 Phải thu theo tiến độ hợp đồng xây dựng` | artifact `134 Phải thu theo tiến độ kế hoạch hợp đồng xây dựng` |
+| Other receivables/provision/asset-shortage | official `135`, `136`, `137` | artifact shifts meanings across `135`–`139` and adds legacy loan-receivable presentation |
+| Inventory provision | official `142` | artifact legacy-style `149` |
+| Biological assets | official current `150`–`153` and long-term `230`–`238` | absent as a statutory section |
+| Other current assets | official section `160`–`165` | artifact uses legacy section `150`–`155` |
+| Long-term investment/liability/equity structure | substantially revised in TT99 | artifact retains multiple legacy codes/names |
 
-**Update propagation:** all legal defaults are inserted only if the corresponding table is empty. If an installation already has any rows, a future artifact correction will not overwrite or append corrected data automatically. Operators need a controlled legal-parameter migration/review process, not blind reseeding.
+Official TT99 B02 adds line `21 Lãi/lỗ của hoạt động bán, thanh lý bất động sản đầu tư`. The artifact omits that line and instead assigns code `21` to financial income, shifting the meaning of `21`–`23` versus the official template. Its formula for code `30` also omits the new real-estate-investment-disposal component. EPS lines `70`/`71` are absent from the artifact template; those are only applicable to joint-stock companies, so absence alone is not automatically wrong for every entity, but their omission must be deliberate rather than accidental.
 
-## 3. Tax declaration generation
+Conclusion: **do not use artifact TT99 financial statements as statutory TT99 statements**. This is not a cosmetic naming issue; the structure, line meanings, formulas, totals, and statutory code assignments differ from TT99. These templates may still be useful as legacy/internal management reporting, but not as evidence of statutory compliance.
 
-### 3.1 VAT deduction form `01/GTGT`
+### 2.3 Prefix-expression concern
 
-The implementation reads purchase and sales tax invoices, previous-period carry-forward, groups purchase input VAT by dedicated-taxable/shared/dedicated-non-taxable use, and prorates shared input VAT by taxable-sales/total-sales. At bytecode level the ratio is the expected direction: taxable-subject sales divided by all sales. This part is more coherent than a superficial scan suggested.
+Both TT99 and TT133 balance-sheet templates use broad prefix expressions, including retained-earnings expressions over `421` plus prefixes `5`–`9`. Because expression evaluation uses prefix matching, unclosed revenue/expense/income-tax balances may fold into retained earnings. This might be intentional pre-close presentation, but it is unsafe if misunderstood. Runtime before/after-close comparison remains required.
 
-Important limitations:
+## 3. VAT comparison
 
-- adjustment indicators `37`, `38`, `39a`, `40b`, and `42` are generated as zero;
-- correctness depends entirely on invoice metadata quality (`taxRateKind`, rate, purchase group, taxable amount, tax amount);
-- no evidence yet that generated XML matches the current tax-authority schema version or validation rules;
-- manual review remains mandatory before submission.
+### 3.1 Rate catalog
 
-### 3.2 VAT direct form
+Direct comparison results:
 
-The direct form groups revenue and tax by direct-method rates. It inherits the same metadata dependency and zero/manual-adjustment limitations. It was not runtime-validated.
+- percentage rates `0%`, `5%`, `10%` correspond to Luật Thuế GTGT Article 9;
+- direct-method rates `1%`, `2%`, `3%`, `5%` correspond to the statutory categories in the consolidated VAT law: distribution/supply of goods 1%, services/construction without materials 5%, production/transport/goods-linked services/construction with materials 3%, other business 2%;
+- the reduced `8%` row is effective `2025-07-01` through `2026-12-31`, matching the high-level validity period of Nghị quyết 204/2025/QH15;
+- `KCT` and `KKKNT` exist as separate non-tax/non-declaration categories.
 
-### 3.3 CIT finalization form `03/TNDN` — high-risk logic
+Important limitation: Nghị quyết 204 reduction is not universal. The artifact exposes `8%` as a selectable rate but has no evidence of product/service eligibility enforcement or statutory exclusion validation. Item tax coding is therefore an accountant-controlled configuration responsibility, not something the plugin proves.
 
-Artifact logic hardcodes:
+### 3.2 Deduction-method allocation
 
-- standard rate 20%;
-- from year 2026: 15% if revenue is at most 3 billion, 17% if at most 50 billion, otherwise 20%.
+Artifact `01/GTGT` reads sales/purchase invoices, previous-period carry-forward, groups input VAT by dedicated-taxable/shared/dedicated-non-taxable use, and prorates shared input VAT by taxable-sales/total-sales. This direction matches VAT Law Article 14 for input VAT used jointly for taxable and non-taxable sales.
 
-Those thresholds match the new law at a high level. However, Luật Thuế TNDN 67/2025/QH15 says the revenue used to determine eligibility for 15%/17% is **total revenue of the immediately preceding CIT tax period**. The artifact calls `getTaxRate(year, totalRevenue)` where `totalRevenue` is calculated from the **same period's** revenue/financial/other income and `year` is taken from the form's `fromDate`. Unless the surrounding context secretly supplies prior-period values — and the bytecode variable names/flow do not indicate that — this is a substantive legal-logic error.
+Limitations:
 
-Other statutory adjustments are placeholders: tax-exempt income, non-deductible expenses, loss carry-forward and several adjustment/payment indicators are emitted as zero. Loss-making computation is floored at zero. Therefore the generated finalization is at best a draft accounting estimate for a very simple entity, not a reliable statutory declaration.
+- adjustment indicators `37`, `38`, `39a`, `40b`, `42` are generated as zero;
+- correctness depends on invoice metadata quality (`taxRateKind`, rate, purchase group, taxable amount, tax amount);
+- generated XML has not been validated against the current tax-authority schema or submission acceptance rules;
+- no production filing provider is present.
 
-## 4. E-invoice and e-filing reality boundary
+## 4. PIT/payroll comparison
 
-The artifact contains integration SPI, persistence, signing support, sandbox providers, manual providers, XML/Excel exporters, and lifecycle state machines.
+### 4.1 Confirmed exact matches
 
-Class inventory shows only these e-invoice providers in the artifact:
+The artifact seeds the 2026 progressive monthly table exactly as Luật Thuế TNCN 109/2025/QH15 Article 9:
+
+- up to 10m: 5%;
+- over 10m to 30m: 10%;
+- over 30m to 60m: 20%;
+- over 60m to 100m: 30%;
+- over 100m: 35%.
+
+It seeds personal deduction 15.5m/month and dependent deduction 6.2m/month effective `2026-01-01`, matching Luật 109 Article 10 / Nghị quyết 110.
+
+The nonresident calculator applies 20% to total Vietnam-work salary/wage income, matching Nghị định 253 Article 64.
+
+Annual finalization correctly annualizes monthly brackets: bytecode multiplies bracket bounds by 12 before cumulative annual tax calculation. The earlier suspicion of missing annualization is disproven.
+
+### 4.2 Definite short-term withholding deviation
+
+Artifact seeds only:
+
+- `FLAT_RATE_SHORT_TERM = 10%`
+- `FLAT_RATE_SHORT_TERM_THRESHOLD = 2,000,000₫`
+- effective from `2009-01-01`, with no 2026 replacement row.
+
+Nghị định 253/2026 Article 50 requires withholding at 10% when each payment to a resident without a labor contract or with a labor contract under 3 months is **5,000,000₫/lần or more**; below 5m withholding applies only when requested by the individual. The artifact's `>=` operator direction is correct, but the seeded threshold is wrong for 2026. This is a definite legal-parameter deviation.
+
+### 4.3 Structural payroll-tax gaps
+
+Nghị định 253 Article 46 allows deductions beyond compulsory insurance, including regulated supplementary retirement insurance, voluntary pension/life insurance within the government cap, and charitable/humanitarian deductions. The artifact payroll input passes only calculated compulsory employee insurance into the PIT calculators. No dedicated supplementary-retirement/life-insurance or charitable-deduction engine/input was found. Configurable salary components might be manually abused to approximate some cases, but that is not statutory evidence.
+
+Nghị định 253 also requires net-of-tax income conversion to gross taxable income. No artifact gross-up implementation was found in the scanned classes/resources.
+
+The law's 10% withholding rule depends on actual contract presence/duration. EzyERP defaults `OFFICIAL` to progressive and every other labor type (`PROBATION`, `SEASONAL`, `COLLABORATOR`, `INTERN`) to flat-short-term, configurable through settings. The calculator receives only residency/labor-type-derived calculator selection; it does not inspect actual labor-contract duration. This is a compliance-dangerous simplification even though settings can be edited.
+
+## 5. Insurance comparison
+
+### 5.1 Confirmed rate/base alignment
+
+Direct comparison results:
+
+- employee social insurance 8% matches Luật BHXH 41/2024 Article 33;
+- employer social insurance 3% sickness/maternity + 14% retirement/survivor = 17% matches Article 34;
+- health total 4.5%, split two-thirds employer (3%) and one-third employee (1.5%), matches Nghị định 188/2025 Article 6 for ordinary employees;
+- unemployment 1% employee + 1% employer matches Luật Việc làm 74/2025 Article 33;
+- unemployment cap 20× regional monthly minimum wage matches Luật Việc làm Article 34;
+- social-insurance maximum contribution salary 20× reference level matches Luật BHXH Article 31;
+- artifact regional minimum wages 5.31m/4.73m/4.14m/3.70m effective `2026-01-01` exactly match Nghị định 293/2025. **The earlier report claim that the artifact used `2026-07-01` for these wages was wrong and is withdrawn**;
+- artifact reference level 2.53m effective `2026-07-01` is consistent with Nghị định 161/2026 and the Nghị định 158 reference-level rule.
+
+### 5.2 Definite contribution-base floor gap
+
+Luật BHXH Article 31 states that for employer-decided wage regimes the monthly compulsory social-insurance contribution salary has a minimum equal to the reference level and maximum 20× reference level. The artifact calculator applies upper caps but contains no lower-bound enforcement. Therefore salaries below the reference level can be under-contributed. This is a definite calculation-engine gap unless every deployment externally validates input payroll data.
+
+### 5.3 Eligibility and unpaid-day modeling gaps
+
+Luật BHXH Article 2 includes employees working under indefinite contracts, definite contracts of at least 1 month, and arrangements by another name that still show paid work, wages, and management/supervision. Luật Việc làm Article 31 similarly covers relevant labor/work contracts and excludes probationary workers.
+
+Artifact payroll insurance eligibility is controlled by a configurable list of labor types. Default exempt types are `PROBATION`, `COLLABORATOR`, `INTERN`. The payroll calculation receives only the labor type and does not inspect contract duration/status or insurance participation state. Meanwhile an insurance-change detector elsewhere does reason about contract end dates and participation status, so the artifact has some contract-aware data but does not use it in payroll contribution calculation. This is a definite integration/capability gap, not a safe statutory default.
+
+For unpaid time:
+
+- Luật Việc làm Article 33(4) says an employee with no salary for at least 14 working days in the month does not pay unemployment insurance for that month. Artifact hard-zeroing unemployment in that case is aligned.
+- Luật BHXH Article 33(5)/34(3) has a social-insurance-specific no-salary 14-day rule **with an agreement exception** and Article 33(6) preserves contribution in a first working/returning month when sickness leave reaches 14 days. Artifact hard-zeroes social insurance whenever calculated unpaid days are at least 14 and has no input for the statutory agreement or first-month sickness exception.
+- Artifact applies the same zeroing rule to every insurance type, including health and occupational accident. Exact health treatment was not fully established in the reviewed text; do not treat this as proven correct.
+
+## 6. CIT finalization comparison
+
+Luật Thuế TNDN 67/2025 Article 10 sets:
+
+- 20% standard rate;
+- 15% for entities with total annual revenue not over 3 billion;
+- 17% for revenue over 3 billion up to 50 billion;
+- the revenue basis is the **immediately preceding CIT tax period**.
+
+Nghị định 320 Article 11 defines that basis as total sales/service revenue excluding revenue reductions, financial-activity revenue, and other income on the prior year's finalization appendix, with annualization/special rules for short prior periods and restrictions for certain linked/subsidiary entities.
+
+Artifact logic hardcodes the same 3b/50b thresholds and 15%/17%/20% rates from year 2026. However bytecode computes `totalRevenue` as current GL revenue + financial income + other income for the form's current period, then passes that value and the current `fromDate` year into `getTaxRate`. For ordinary established entities this is the wrong legal basis. It also does not visibly model the short-period/new-entity/linked-entity exceptions.
+
+Other statutory adjustment fields are placeholders: tax-exempt income, non-deductible expenses, loss carry-forward and several adjustment/payment indicators are emitted as zero. Generated `03/TNDN` is therefore at best a draft estimate for a very simple entity and is not filing-ready.
+
+## 7. E-invoice and e-filing reality boundary
+
+The artifact contains integration SPI, persistence, signing support, manual/sandbox providers, XML/Excel exporters, and lifecycle state machines.
+
+Class inventory shows only these e-invoice providers in the free artifact:
 
 - `MANUAL`
 - `SANDBOX`
 
-No production Vietnamese e-invoice vendor connector (for example a real Viettel/MISA/VNPT-style provider implementation) is present in the free artifact.
+No production Vietnamese e-invoice vendor connector is present in the free artifact. Similarly, e-filing includes manual/sandbox providers plus `NONE`/PKCS12 signers; no production government-gateway implementation is included.
 
-Similarly, e-filing includes manual and sandbox providers plus `NONE` and PKCS12 signers; no production government-gateway provider implementation is included.
+Implication: EzyERP can orchestrate documents and integrations, but production statutory issuance/submission requires either manual external handling or a separate connector not evidenced in this artifact.
 
-Implication: EzyERP can orchestrate documents and integrations, but production statutory submission/issuance requires either manual external handling or a separate connector not evidenced in this artifact. Marketing or UI wording must not be interpreted as built-in government-certified e-invoice/e-filing capability.
+## 8. GL posting integrity and audit controls
 
-## 5. GL posting integrity and audit controls
-
-### 5.1 Positive controls verified in bytecode
+### 8.1 Positive controls verified in bytecode
 
 - Posting executes in a transaction.
-- Main document and counterpart document are locked; both must be DRAFT when posting together.
-- Document with no lines is rejected.
-- Exchange rate must be positive; original and tax amounts cannot be negative.
+- Main/counterpart documents are locked and must be DRAFT when posting together.
+- Empty documents are rejected.
+- Exchange rates must be positive; original/tax amounts cannot be negative.
 - Leaf/active account validation applies to debit/credit/tax accounts.
 - Locked-period validation rejects posting/unposting at or before the branch lock date.
-- Every non-zero document line creates balanced DEBIT/CREDIT entries.
-- Detail dimensions are copied into entries: partner, bank, employee, department, expense item, cost object, project, contract, order, cash-flow item, product/variant attributes, warehouse, quantity, and description.
-- Period balances are updated in the same posting transaction for both the aggregate key and required detail-object keys.
+- Every non-zero line creates balanced debit/credit entries.
+- Detail dimensions are copied into entries.
+- Period balances update in the same posting transaction.
 - POSTED documents cannot be deleted or directly updated as drafts.
-- Negative-cash checks are warning-only but cumulative through periods `<=` the posting period.
-- Debt-limit checks aggregate opening plus object period balances across periods.
+- Negative-cash/debt-limit checks are cumulative but warning-only.
 
-### 5.2 Unpost/audit-trail concern
+### 8.2 Unpost/audit-trail concern
 
-Unposting:
+Unposting reverses period balances, deletes entry rows for the document, resets the document to DRAFT, clears posted-by/posted-at, and writes only a shallow history row. Original lines can later be edited or the document deleted/recreated; the history row does not snapshot full posted line content. This is not equivalent to immutable reversal vouchers.
 
-1. rejects the operation if offsets exist;
-2. loads entries;
-3. reverses period balances;
-4. **deletes entry rows for the document**;
-5. resets the document to DRAFT and clears posted-by/posted-at fields;
-6. writes a shallow document-history row.
+This does not prove illegality by itself: acceptability depends on whether books are finalized/printed/submitted, surrounding logs, and entity controls. It does mean the artifact must not be presented as inherently audit-safe.
 
-The original document lines remain at first, so entries can be conceptually reconstructed. But after returning to DRAFT the lines can be edited or the document deleted/recreated, and the history row does not snapshot the full posted line content. This is not the same as a reversal voucher preserving immutable posted evidence.
+### 8.3 GL→accounting-voucher integration is loss-prone
 
-This does not prove illegality by itself: Vietnamese accounting practice depends on whether the books have been finalized/printed/submitted, what logs exist elsewhere, and the entity's control procedures. It does mean the artifact must not be presented as inherently audit-safe. Require accountant/legal review and operational policy before allowing unpost in production.
+After GL posting commits, the posting service fires `ErpGlDocumentPostedEvent`; handler exceptions are caught and logged as warnings. A posted receipt/payment can therefore remain POSTED even when the accounting-voucher side effect fails.
 
-### 5.3 Negative cash and debt-limit boundaries
+The voucher handler uses only the GL document's stored `avoucherId` to find an existing voucher. `accounting_vouchers` has ordinary indexes but no visible uniqueness guard on source/reference identity. If creation succeeds but linking fails, no retry/outbox is visible; if refired/regenerated before repair, duplicates are possible. If creation fails, no automatic compensating action exists.
 
-Negative-cash detection uses opening balances plus aggregate period balances for periods less than or equal to the posting period, so the earlier concern that it only saw the current month is disproven. Remaining limitations:
+The settings/UI include `ezyerp_gl_post_manual_avouchers`, but no executable reference to `isGlPostManualAvouchers` exists outside settings controllers/service and no manual-voucher GL source generator/appender exists in the artifact inventory. Treat manual-voucher reverse posting as absent until runtime-proven.
 
-- it is a warning, not a hard stop;
-- when posting a backdated document after later-period activity exists, the check evaluates period-level cumulative balances, not exact intraday ordering;
-- multi-currency correctness depends on document currency and original-currency balances.
+## 9. Source generation and closing robustness
 
-Debt-limit checks aggregate object balances across all periods. That is cumulative, but future-period posted activity can contaminate evaluation of a backdated document. Both controls are useful warnings, not complete chronological controls.
+Commerce-to-GL generation is sophisticated: deterministic source keys/versions, striped locks, recursive regeneration, role-based account resolution, separate sales/receipt/refund/return documents, tax rows, invoice metadata, and skipping unchanged POSTED sources.
 
-### 5.4 Accounting-voucher integration is loss-prone, not an outbox
+Operational atomicity is weak:
 
-After the GL posting transaction commits, the posting service fires `ErpGlDocumentPostedEvent`; the ERP event service catches each after-event handler exception and logs it as a warning. A posted receipt/payment document can therefore remain POSTED even when its accounting-voucher side effect fails.
-
-The voucher handler uses only the GL document's stored `avoucherId` to find an existing voucher. Accounting's `accounting_vouchers` table has ordinary indexes but no uniqueness constraint on reference number or source entity. If voucher creation succeeds but linking `avoucherId` fails, there is no visible retry/outbox; if the event is later re-fired or the document is regenerated before the link is repaired, duplicate vouchers are possible. Conversely, if creation itself fails, the GL posting has no automatic compensating action.
-
-The settings/UI include `ezyerp_gl_post_manual_avouchers` with text saying manually created accounting vouchers are posted to GL by category mapping. Artifact evidence does **not** support that behavior yet: no executable reference to `isGlPostManualAvouchers` exists outside settings controllers/service, no manual-voucher GL source generator/appender exists in the ERP class inventory, and category-account mappings are consumed by fixed-asset/prepaid/tool/cost-allocation generators rather than accounting-voucher events. Treat reverse manual-voucher posting as absent until runtime-proven; this also invalidates any assumption that manual accounting entries and ERP GL cannot diverge.
-
-## 6. Source generation and closing robustness
-
-Commerce-to-GL generation is sophisticated: deterministic source keys, source versions, striped locks, recursive dependent regeneration, role-based account resolution, separate sales/receipt/refund/return documents, tax rows, invoice metadata, and skipping unchanged POSTED sources.
-
-The weakness is operational atomicity:
-
-- per-document generation/cancellation exceptions are caught and logged as warnings;
+- per-document generation/cancellation exceptions can be caught and logged as warnings;
 - regeneration releases/unposts existing generated documents, deletes lines/taxes, recreates them, then posts them;
 - no transaction boundary around the whole release-delete-recreate-repost sequence is visible;
-- closing steps call the same regeneration path;
-- therefore a mid-sequence failure can leave a source partly regenerated or DRAFT even though the triggering commerce operation appears successful.
+- closing steps use the same regeneration path;
+- a mid-sequence failure can leave partial or DRAFT states even though the triggering commerce operation appears successful.
 
-This is consistent with, but does not yet prove the exact cause of, the runtime-observed DRAFT GL document that could not post because its bank account was missing.
+Period closing includes inventory costing, depreciation, allocation, FX revaluation, VAT deduction, P&L transfer, year-end transfer, head-office profit transfer and lock. The lock step has no built-in prerequisite validator and can run before earlier steps complete.
 
-Period closing includes inventory costing, fixed-asset depreciation, prepaid/tool allocation, FX revaluation, VAT deduction, profit/loss transfer, year-end transfer, head-office profit transfer and period lock. But the period-lock step has no built-in prerequisite validator. It can be executed before earlier closing steps complete. Since locked periods then reject posting, an operator can put the system into a state requiring unlock/repair.
-
-## 7. Financial report-template concern
-
-Each regime ships five report templates: B01 balance sheet, B02 income statement, B03 indirect/direct cash flow, and B09 notes. Bytecode resolves account expressions by prefix matching.
-
-Both TT99 and TT133 balance-sheet templates use retained-earnings expressions equivalent to `NET_CREDIT_BALANCE` over `421` plus prefixes `5`, `6`, `7`, `8`, `9`. Because prefix matching includes every account starting with those digits, unclosed revenue/expense/income-tax balances may be folded into retained earnings. This may be an intentional convenience before formal closing, but it can also misstate statutory presentation if misunderstood or if closing is incomplete.
-
-Treat this as an accountant-review item, not yet a bug. Runtime comparison after full closing and before closing is required.
-
-## 8. Dependency and lifecycle coupling
-
-`ezyerp 0.0.4` declares hard module dependencies on ecommerce, accounting, ezyarticle and ezycrm. Its dependency metadata references exact contemporary versions, including accounting `0.3.9`, ecommerce `1.6.2`, ezyarticle `1.5.9`, ezycrm `0.6.3`, ezypayment `0.2.6` and many optional integration plugins. This is a tightly coupled commerce/HR/accounting constellation, not a standalone plugin.
-
-The broad route/table surface also increases operational blast radius: schema migration, appender ordering, memory pressure and setup sequencing are part of accounting correctness, not mere deployment details.
-
-## 9. Required operational position
+## 10. Required operational position
 
 Until runtime and expert review say otherwise:
 
-1. Treat generated tax declarations as drafts, never filing-ready output.
-2. Correct 2026 legal parameters manually before payroll: 5m short-term withholding threshold and regional wage effective date `2026-01-01`.
-3. Do not use the generated CIT finalization rate without an accountant validating prior-year revenue and all adjustment fields.
-4. Do not claim built-in production e-invoice/e-filing compliance; identify the actual external provider/process first.
-5. Prohibit or tightly control GL unposting until audit-trail acceptability is decided.
-6. Run closing steps in order, preview them, verify POSTED document/entry counts after each step, and lock the period only after all prerequisites complete.
-7. Configure regime, branch, bank accounts, default accounts and detail rules before enabling source appenders.
-8. Keep a legal-parameter change log outside the plugin because default seeding is install-time-only.
+1. Treat all generated tax declarations and financial statements as drafts, never filing-ready output.
+2. Correct the 2026 vãng lai threshold to `5,000,000₫/lần` before payroll; do **not** change regional-wage dates — artifact and Nghị định 293 both use `2026-01-01`.
+3. Do not use artifact TT99 B01/B02 output as statutory TT99 financial statements.
+4. Do not use generated CIT rate/tax without an accountant validating prior-year revenue, entity exceptions, and adjustment fields.
+5. Validate payroll insurance salary floors externally and configure contract/participation eligibility deliberately.
+6. Do not claim built-in production e-invoice/e-filing compliance; identify the external provider/process first.
+7. Prohibit or tightly control GL unposting until audit-trail acceptability is decided.
+8. Run closing steps in order, verify counts/entries after each step, and lock only after prerequisites complete.
+9. Reconcile GL receipt/payment documents to accounting vouchers after posting/regeneration.
+10. Maintain an independent legal-parameter change log because default seeding is install-time-only.
 
-## 10. Immediate verification backlog
+## 11. Immediate verification backlog
 
-The cheapest decisive probes are:
-
-1. Create controlled payroll cases around 2m/5m vãng lai payments and Jan/Jun/Jul 2026 regional caps; compare computed values with corrected legal data.
-2. Create two CIT fixtures with different current-year vs prior-year revenue; inspect generated `C8` and declaration data.
-3. Execute a closing rehearsal with forced failure mid-regeneration; inspect document/entry/period-balance consistency and repair paths.
-4. Compare B01/B02/B03 outputs before and after formal profit/year-end closing.
-5. OCR or manually sample official TT133/TT99 appendices and reconcile exact names/leaf structure.
-6. Ask a Vietnamese accountant to review unpost/reversal, report-template semantics, TT99 detail structure, and declaration fields.
+1. Runtime fixture: payments at 1.999m, 2m, 4.999m, 5m for vãng lai; verify threshold after manual correction.
+2. Runtime fixture: employee insurance salary below/at/above reference level and unemployment cap by region.
+3. Runtime fixture: social-insurance 14-day unpaid cases with/without agreement and first-month sickness case.
+4. Runtime fixture: prior-year vs current-year CIT revenue differences; inspect generated rate/data.
+5. Runtime report fixture: compare B01/B02 before/after closing and against exact TT99 template structure.
+6. Runtime fault injection: fail voucher creation/linking after GL commit; inspect divergence/duplicates/repair.
+7. Runtime XML validation against current tax-authority schemas or an accountant-approved validation process.
+8. Accountant/legal review of TT99 Article 11 internal-rule requirements, TT133 detailed accounting treatment, unpost/reversal policy, and declaration fields.
