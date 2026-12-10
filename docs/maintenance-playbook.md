@@ -505,3 +505,18 @@ Before using task for real delivery or KPI decisions:
 - `graphql.packages_to_scan` default covers ezyarticle+ecommerce web controllers — adding graphql to an instance **changes the exposed web API surface** (storefront APIs appear). Treat installing graphql as an attack-surface-relevant change, not just an additive feature.
 - ecommerce migrations chain is 100+ scripts — long migration chains mean first-boot-after-upgrade takes minutes; do not kill the container during it.
 - Web-user activation requires email by default; on instances without working mail, users cannot activate — mail configuration is a prerequisite for user-facing launch, verified in the sandbox (testuser stayed INACTIVATED until manually activated).
+
+
+## EzyOA operational controls (added 2026-12-10)
+
+Before relying on ezyoa for real customer conversations or payment/order notifications:
+
+1. **Configure a nonblank webhook secret for every Telegram service and verify provider signature configuration for every Zalo service.** Blank Telegram webhook secret is unauthenticated ingress.
+2. **Do not rely on automatic follow-up responses until the upstream enum defect is fixed.** Runtime proves follow-up OA text can fail with `SocketUserType.ezyoa_oa_users` before saving the message.
+3. **Treat `oa_settings` and template editors as server-side-code-capable.** Notification conditions execute server-side JavaScript and OA templates route through ezyarticle translation; JAVASCRIPT/THYMELEAF types execute server-side.
+4. **Treat cloned OA-service code/name/app metadata as active admin markup.** Sanitize/render defensively in custom admin themes and do not copy the stock `.html()` concatenation pattern.
+5. **Add external consent/suppression/audit controls before phone-based ZNS.** The built-in sender can use user phone numbers directly and has no suppression, quiet-hour, consent, retry, or rate-limit ledger.
+6. **Reconcile ezychat, `ezyoa_oa_user_messages`, resources, and metadata after failures.** Message persistence is a multi-store composition without one encompassing transaction.
+7. **Back up all five `ezyoa_*` tables plus linked ezychat channels/messages/resources/media/data-meta rows.** There are no foreign keys, so deletion/upgrade/partial failure can orphan cross-plugin state.
+8. **Rehearse upgrades from the exact installed version.** `scripts.sql` is final-shape while alter scripts target legacy states; do not assume the migration chain is idempotent.
+9. **Treat OA message appenders as default-off backlog-skipping automation.** First activation starts from the latest message id rather than backfilling older conversations.
