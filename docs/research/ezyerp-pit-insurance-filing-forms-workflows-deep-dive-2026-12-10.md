@@ -1,0 +1,44 @@
+# EzyERP 0.0.4 — Payroll/PIT/Social-Insurance Filing Forms & Compliance Workflows Deep-Dive
+
+**Scope.** Artifact-only verification of filing-form generation and compliance workflows in EzyERP 0.0.4, complementing the already-delivered calculation-engine findings (per-payment withholding deviation, dependent-evidence gaps, contract-duration eligibility, insurance floor, 14-day exceptions — cited only). Artifact evidence: admin-plugin/sql/sdk resources, exporter classes, service inventory, message guides. Legal basis: TT80/2021 form family (05/KK-TNCN, 05/QTT-TNCN, 05-1/2/3-BK, 08/UQ-QTT-TNCN) and BHXH electronic transaction forms (D02-LT, TK1-TS, TK3-TS). Source limitation: official HTKK/BHXH XML schema documents were not re-fetched this pass; schema-conformance assessments are based on the exporter architecture and are marked accordingly.
+
+
+
+**Parent spot-check note.** Parent direct inspection confirmed the decisive artifact facts behind the positive and negative framing: dedicated Excel/XML exporter classes exist for PIT declarations/finalization, D02-LT, TK1-TS, TK3-TS and insurance benefit claims; indicator enums contain CT21–CT46-style fields and the form registry includes 05/KK-TNCN, 05/QTT-TNCN, 05-1/2/3-BK-QTT-TNCN and 08/UQ-QTT-TNCN. Parent also confirmed the XML exporter subclasses are thin wrappers over the generic `AdminErpXmlFormExporter`, so the schema-conformance gap remains correctly conservative.
+
+## 1. Coverage inventory (verified class-level)
+
+Dedicated exporters exist for every major filing artifact: `AdminErpPitDeclarationExcelFormExporter`/`XmlFormExporter` (05/KK-TNCN), `AdminErpPitFinalizationExcel/XmlFormExporter` (05/QTT-TNCN), `AdminErpD02LtExcel/XmlFormExporter`, `AdminErpTk1TsExcel/XmlFormExporter`, `AdminErpTk3TsExcel/XmlFormExporter`, `AdminErpInsuranceBenefitClaimExcel/XmlFormExporter`; a tax withholding-certificate subsystem (`AdminErpTaxWithholdingCertificateService` + calculation service); digital signing infrastructure (browser-key certificates, PDF signing, PKCS12 e-filing signer). *Coverage: exact match of form family.*
+
+**W1 — Form-oriented data model exists at indicator level (exact match of design).** `ErpTaxFormFields` (sdk) defines statutory indicator constants CT21–CT28+ mirroring the numbered chỉ tiêu on TT80 forms, plus per-employee fields (tax code, identity, authorized flag, non-resident flag, taxable income, dependent count, family deduction, insurance deducted, assessable income, tax withheld/payable/remaining/overpaid) and dependent annex fields (name, birth date, tax code, identity, relationship, deduction from/to month). The declaration pipeline computes into these indicators — the data model is designed to populate 05/KK and 05/QTT annexes. *Exact match of field coverage for the columns examined.*
+
+**W2 — Dependent annex fields partially insufficient for 05-3/BK (definite capability gap, partial).** The dependent table (`ezyerp_employee_dependents`) carries full_name, relationship, birth_date, identity_number, tax_code, deduction_from/to_month, status — but no nationality, no document-type distinction (CMND/CCCD/passport), no identity issue date/place for dependents, and no tax-authority registration evidence (established earlier: no registration-with-tax-authority workflow, no duplicate detection). 05-3/BK statutory columns include quốc tịch and loại giấy tờ; registration-based deduction (the legal precondition for any deduction at all) cannot be evidenced. *Definite capability gap (partial — extends established C1.4/C1.5).*
+
+**W3 — Authorization workflow matches the statute (exact match of workflow).** Guide text: print form 08/UQ-QTT-TNCN for the employee to sign, upload the signed copy, then mark authorized; authorized employees with contracts ≥3 months are finalized by the company (05-1/BK indicators [41]–[46]), others self-finalize with full-year withholding certificates. This matches the TT80 ủy quyền quyết toán rules structurally, including the 3-month contract conditional. *Exact match of workflow design (the contract-duration data gap itself was established separately).*
+
+**W4 — 05/KK period declarations and reconciliation (exact match of workflow).** Withholding declarations are created per period from payrolls; finalization reconciles against "the latest 05/KK-TNCN declaration of each period in the year" (`erp_tax_finalization_reconciliation_guide`); one finalization per year with numbered supplements (`erp_tax_finalizations_guide`). Supplementary/corrected filing workflow exists. *Exact match of workflow structure.*
+
+## 2. Filing-channel and export-format reality
+
+**W5 — XML exporters are generic field serializers, not schema-conformant producers (definite capability gap — extends established finding).** `AdminErpXmlFormExporter` is a generic writer: arbitrary form field/value maps serialized into root/header/rows XML (`appendTables`, `appendFields`, `toElementName`); the per-form XML exporter subclasses (D02-LT etc.) contribute little more than the form code (string-dump evidence: essentially only "D02-LT"). Neither the BHXH electronic-transaction XML schema nor the HTKK XML schema can be produced by a generic serializer unless the field naming and nesting were crafted to match exactly — no evidence of schema namespaces, schema-version elements, or the fixed tag vocabulary of either official schema was found. *Definite capability gap: exported XML is not evidenced as importable into official HTKK/BHXH receiving software; insufficient evidence to fully refute — schema comparison not performed — but architecture strongly indicates non-conformance.*
+
+**W6 — No real T-VAN/I-VAN integration (definite capability gap).** Channels enum includes T_VAN/I_VAN, but the only providers shipped are `AdminErpManualEFilingProvider` and `AdminErpSandboxEFilingProvider` — no network integration with any transmission agent. The workflow is: export files, submit outside the system, record status manually (statuses SUBMITTED/ACCEPTED/REJECTED/FAILED tracked). *Definite capability gap for electronic submission; the manual workflow tracking itself is a capability match.*
+
+**W7 — Digital signing exists but is file-based (partial match).** `AdminErpPkcs12EFilingSigner` signs with a PKCS12 keystore; browser-key certificate signing for PDFs. Vietnamese e-filing legally requires a valid CA-issued digital certificate (often USB-token). PKCS12 file signing can be legitimate if the certificate is CA-issued, but nothing validates certificate chain/CA trust at signing time (the CA-trust check exists only in the external-PDF verification step, `erp_external_pdf_check_step_certificate`). *Insufficient evidence of statutory signature validity enforcement; mechanism exists.*
+
+**W8 — Insurance submission workflow matches the D02/TK operating model (exact match of workflow).** Submissions group confirmed insurance changes of a month; TK1-TS lists increase-change employees without social-insurance numbers, TK3-TS is the unit declaration (`erp_insurance_submission_guide`); form version configurable per unit settings (printed on D02-LT/TK1-TS/TK3-TS). Change reasons feed the forms (D02-LT reason codes verified in the earlier calculation deep-dive). *Exact match of workflow; output format per W5.*
+
+**W9 — Employee data completeness for TK1-TS/D02-LT (exact match of most fields, partial gap).** `ErpInsuranceFormFields` includes unit name/code/tax/address/phone, employee identity with nationality/ethnicity/place-of-birth/identity issue date+place — matching the personal-data columns of the BHXH forms. Verified gap remains the established ones: contract-type/duration codes and the benefit-level detail for certain change types (sickness/maternity benefit claims export exists as a separate exporter). *Exact match with partial gaps already established.*
+
+## 3. Retention, audit, correction
+
+**W10 — Retention and audit trail (partial match).** Exported form files are persisted as media attachments per submission/declaration (`AdminErpFormExportFileService`, zip archival); submission grouping prevents re-inclusion of already-submitted changes; finalization supplement numbering exists. No evidence of statutory retention-period enforcement or immutability controls, but filing artifacts are retained with the filing record. *Exact match of artifact retention structure; insufficient evidence on retention period/immutability.*
+
+## Tally
+
+| Classification | Count | Items |
+|---|---|---|
+| Exact match | 5 | W1 indicator-level fields, W3 authorization workflow, W4 reconciliation+supplements, W8 submission workflow, W9 employee data |
+| Definite capability gap | 3 | W2 dependent annex completeness, W5 schema-conformant XML, W6 T-VAN/I-VAN integration |
+| Insufficient evidence | 2 | W7 signature validity enforcement, W10 retention enforcement |
+| Definite deviation | 0 | (deviations are in the calculation engine, already delivered) |

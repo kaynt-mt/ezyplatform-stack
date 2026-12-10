@@ -22,6 +22,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **FIFO and specific-identification inventory costing silently fall back to moving average in edge cases** | Definite deviation | Quantities beyond available FIFO layers or untracked quantities under SPECIFIC are valued by average fallback rather than blocking/erroring, so those values are neither FIFO nor giá đích danh |
 | High | **Fixed-asset depreciation subtracts residual value and uses whole-month rather than statutory day granularity** | Definite deviation when residual/disposal/start dates matter | Assets with nonzero residual values never fully depreciate; start-month depreciation is overstated and disposal-month depreciation is understated because no day proration exists |
 | High | **No accelerated-depreciation 2× cap support or tax-vs-accounting depreciation difference tracking exists** | Definite capability gap | Enterprises using accelerated depreciation cannot evidence the statutory cap or the nondeductible excess for CIT inside the artifact |
+| Critical | **Deferred revenue, installment-sale interest deferral, and multi-period/milestone service recognition are unsupported** | Definite capability gap | Multi-period services, subscriptions, rent, loyalty obligations and installment sales cannot be allocated over benefit/performance periods inside the artifact even though account 3387 exists |
 | High | **No provisioning engine or original-due-date preservation exists for doubtful receivables** | Definite capability gap | TK229 statutory aging/provision evidence cannot be produced after extensions; provisioning must be computed externally and journalized manually |
 | High | **Manufacturing overhead allocation lacks fixed/variable split, normal capacity, and unallocated-overhead-to-COGS handling** | Definite capability gap | TK154(đ) logic must be computed externally; artifact accepts only a generic overhead amount |
 | Critical | **TT99 current/noncurrent balance-sheet split is structurally broken** | Definite deviation + capability gap | Many long-term lines are empty while short-term lines absorb whole-account balances because the entry model has no remaining-maturity dimension |
@@ -52,11 +53,12 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **Closing/source regeneration is not atomic and logs some generation failures as warnings** | Artifact fact | Failed close/regeneration can leave partial DRAFT/recreated states |
 | High | **GL→accounting-voucher side effects are warning-only after-commit events with no visible retry/outbox or uniqueness guard** | Artifact fact | POSTED GL and operational accounting vouchers can silently diverge or duplicate |
 | Medium | **Manual-voucher→GL setting appears unimplemented** | Artifact evidence | Manual accounting vouchers can diverge from GL despite UI text implying reverse posting |
+| Medium | **Order-approval/payment-complete revenue triggers are selectable without legal validation** | Definite misuse risk / control gap | Although default `DELIVERY` is directionally correct, operators can configure first-class settings that recognize revenue before transfer of control |
 | Medium | **TT99 chart is close but not verbatim; extra detailed leaves require entity-level accounting rules** | Insufficient evidence / conditional legality | Additions may be lawful under TT99 Article 11 only if classification, principles, statement indicators and internal documentation requirements are satisfied |
 | Medium | **Legal master data is seeded only when tables are empty** | Artifact fact | Vendor corrections do not automatically reach existing installations |
 | High | **VAT declaration adjustment rows 37/38/39a/40b/42 are hard-coded zero with no input path** | Definite capability gap | Supplementary-declaration corrections cannot be represented through the artifact declaration workflow |
 
-Positive evidence also matters: the GL core validates leaf/active accounts, enforces locked periods, rejects invalid exchange rates/negative amounts, writes balanced debit/credit entries plus period balances in one posting transaction, forbids deletion of POSTED documents, uses deterministic source keys/striped locks for regeneration, supports detail-object balances, uses per-object receivable/payable detail terms in key balance-sheet lines, and has cumulative negative-cash/debt-limit warnings. These controls are real. They do **not** offset the statutory/reporting deviations above.
+Positive evidence also matters: the GL core validates leaf/active accounts, enforces locked periods, rejects invalid exchange rates/negative amounts, writes balanced debit/credit entries plus period balances in one posting transaction, forbids deletion of POSTED documents, uses deterministic source keys/striped locks for regeneration, supports detail-object balances, uses per-object receivable/payable detail terms in key balance-sheet lines, defaults sales revenue generation to delivery, has meaningful deduction/return document linkage and prepaid-cost allocation, has dedicated PIT/insurance filing-form exporters plus authorization/supplement/reconciliation workflows, and has cumulative negative-cash/debt-limit warnings. These controls are real. They do **not** offset the statutory/reporting deviations above.
 
 ## 1. Statutory chart comparison
 
@@ -230,6 +232,21 @@ The most important findings are:
 TT45 amendments beyond the baseline still require review before treating this as exhaustive. TT30/2025/TT-BTC was directly inspected: it only adds Điều 9 khoản 12 for narrowly described 100%-state-owned industry-and-trade restructuring assets temporarily not in use and does not alter ordinary straight-line, units-of-production, or declining-balance mechanics. TT147/2016, TT28/2017, later editorial consolidation, and TT99 register details remain part of the unresolved baseline.
 
 
+### 2.11 Revenue/expense recognition and provisions
+
+A parent-corrected lane report is in [ezyerp-revenue-expense-provisions-statutory-deep-dive-2026-12-10.md](ezyerp-revenue-expense-provisions-statutory-deep-dive-2026-12-10.md). Parent review rejected three lane errors before integration: the artifact default revenue trigger is `DELIVERY`; account `3387` does exist in chart/report mappings; and `AdminErpGlContractSourceGenerator` processes BUY service contracts, not sell-contract revenue. The corrected findings are nevertheless material.
+
+Positive evidence: delivery-linked revenue can match statutory timing when `DELIVERY` remains configured; revenue/COGS share fulfillment events; sales-return and sales-discount document types and configurable deduction accounts exist; return delivery statuses can reverse revenue and inventory together; prepaid-cost allocation and payroll/cost allocation mechanisms are real.
+
+Negative findings:
+
+- `ORDER_APPROVED` and `PAYMENT_COMPLETED` are first-class selectable triggers without legal validation. They do not make the default noncompliant, but they allow revenue before transfer of control. Prepaid orders must therefore be externally reviewed.
+- account `3387` exists, but there is no deferred-revenue schedule or allocation generator. Multi-period service/subscription/rent/loyalty revenue cannot be spread over benefit periods inside the artifact.
+- installment sales are unsupported: there is no cash-price/deferred-interest split or deferral mechanism.
+- no milestone, acceptance-percentage or percentage-of-completion generator was found for sell contracts. Exact sell-contract timing through linked ecommerce orders remains runtime-unverified, but multi-period allocation is a definite capability gap.
+- BUY service-contract expense recognition is billing/charge driven rather than performance/period allocation driven, creating a configuration-dependent expense-timing risk.
+- provisions/warranty/accrued-expense/contingent-liability computation and disclosure evidence remain absent; manual `general` entries are only manual mitigation.
+
 ## 3. VAT comparison
 
 ### 3.1 Rate catalog
@@ -315,6 +332,14 @@ Because the legal trigger is denominated **per payment** (`/lần`) while artifa
 
 Artifact residency is binary `RESIDENT`/`NON_RESIDENT`. It has no visible representation of a foreign individual becoming resident part-way through a year or leaving before year-end. Nghị định 253 Article 48 has special personal-deduction month rules for those cases; treat them as unsupported edge cases rather than assumed correct.
 
+### 4.4 PIT filing forms and authorization workflow have more structure than the XML boundary suggests
+
+A parent-reviewed filing-forms lane report is in [ezyerp-pit-insurance-filing-forms-workflows-deep-dive-2026-12-10.md](ezyerp-pit-insurance-filing-forms-workflows-deep-dive-2026-12-10.md). Parent spot-check confirmed dedicated Excel/XML exporter classes for PIT declarations/finalization and the insurance forms, plus CT21–CT46-style indicator models and form codes for `05/KK-TNCN`, `05/QTT-TNCN`, `05-1/2/3-BK-QTT-TNCN`, and `08/UQ-QTT-TNCN`.
+
+Important positive evidence: the artifact has a real filing workflow. It can reconcile annual finalization against the latest monthly/quarterly `05/KK` declaration per period, maintain numbered supplements, handle signed `08/UQ` authorization uploads, and distinguish company-finalized employees with contracts of at least three months from self-finalizing employees. Withholding-certificate and insurance submission grouping workflows also exist.
+
+Important negative evidence: this is still not filing-ready. The XML exporters are thin wrappers over the same generic serializer and are not evidenced as HTKK/BHXH schema-conformant. Only manual/sandbox filing providers ship. Dependent annex data lacks nationality/document-type/issue-place fields and cannot evidence tax-authority dependent registration. Exported files therefore remain external-draft evidence until schema validation/portal acceptance is proven.
+
 ## 5. Insurance comparison
 
 ### 5.1 Confirmed rate/base alignment
@@ -365,6 +390,12 @@ Nghị định 164/2025/NĐ-CP is directly relevant for 2025+ electronic social-
 Artifact evidence is narrower than that legal workflow but not empty. It can build rows for `D02-LT`, `TK1-TS`, and `TK3-TS`; the official public-service procedure inventory still uses `TK1-TS`, and `D02-LT` remains associated with Quyết định 1040/QĐ-BHXH in the artifact's form-version metadata. A sandbox I-VAN flow has previously been live-probed end-to-end with PKCS12 signing and sandbox acceptance. However that is sandbox evidence only. The insurance XML exporters use the same generic `<Form>/<Header>/<Rows>` serialization pattern as the tax exporters, not a verified production social-insurance portal schema; no production national-public-service/BHXH-portal/I-VAN connector was found in the free artifact. Therefore generated insurance files and the sandbox signing flow prove integration architecture, not production statutory completion. Production use still needs the real provider/gateway, valid certificate custody, portal-schema validation and acceptance evidence.
 
 This does **not** prove the row-level contents of `D02-LT`/`TK1-TS` are wrong. It proves only that production electronic submission/signature/channel compliance is not turnkey artifact capability.
+
+### 5.6 Insurance filing workflow positives and boundary
+
+The same filing-forms lane confirms dedicated exporter classes for `D02-LT`, `TK1-TS`, `TK3-TS`, and insurance benefit claims. Submission grouping follows the D02/TK operating model: confirmed monthly insurance changes are grouped, TK1-TS handles increase-change employees without social-insurance numbers, and TK3-TS is the unit declaration. Employee master data covers many required identity fields including nationality, ethnicity, place of birth, identity issue date/place and contact/address fields.
+
+This strengthens the positive architecture evidence but does not change the compliance boundary: exported XML is not validated against official BHXH schema, no real T-VAN/I-VAN provider ships, and PKCS12 signing does not itself prove CA-trust validity at signing time. Manual exported files and sandbox flows must not be treated as production statutory completion.
 
 ## 6. CIT finalization comparison
 
