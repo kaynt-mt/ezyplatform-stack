@@ -417,7 +417,7 @@ Until runtime and expert review say otherwise:
 
 1. Treat all generated tax declarations and financial statements as drafts, never filing-ready output.
 2. Correct the 2026 vãng lai threshold to `5,000,000₫/lần` before payroll; do **not** change regional-wage dates — artifact and Nghị định 293 both use `2026-01-01`.
-3. Do not use artifact TT99 B01/B02/B03 output as statutory TT99 financial statements.
+3. Do not use artifact TT99 B01/B02/B03 output as statutory TT99 financial statements; do not use TT133 B03 output as statutory cash-flow output; externally classify cash equivalents and reconcile loan-interest/disposal/investment cash-flow lines before relying even on TT133 B01/B02 drafts.
 4. Do not use generated CIT rate/tax without an accountant validating prior-year revenue, entity exceptions, and adjustment fields.
 5. Validate payroll insurance salary floors externally and configure contract/participation eligibility deliberately.
 6. Do not claim built-in production e-invoice/e-filing compliance; identify the external provider/process first.
