@@ -51,8 +51,7 @@ So: to read a skill's name, use `title`/`slug` (there is no `name`); to tell fre
 
 ## Catalog
 
-The skill library holds 11 skills (2026-12-03). Nine are vendored in `skills/upstream/`; two
-(`1679`/`1680`) are newer. All eleven now have an evidence-layer deep-dive or are covered within one.
+The skill library holds 14 skills (2026-12-10). Thirteen are vendored in `skills/upstream/`; the CapCut video bundle (`1705`) is deliberately catalog-only because it is not EzyPlatform tooling. Skills through `1680` already have an evidence-layer deep-dive or are covered within one; `1699`/`1700` are covered together in the WordPress-migration deep-dive.
 
 | Skill | Library id | Deep-dive | Verification status |
 |---|---|---|---|
@@ -67,6 +66,9 @@ The skill library holds 11 skills (2026-12-03). Nine are vendored in `skills/ups
 | `ezyplatform-vps` | `1676` | [ezyplatform-vps.md](ezyplatform-vps.md) — operate a site on a VPS (thin — see the existing analysis) | covered by reference; the heavy analysis lives in [../remote-development-maintainer-skill.md](../remote-development-maintainer-skill.md) |
 | `ezyplatform-ezylogin-cli-login` | `1679` | covered within [ezyplatform-mail-server-check.md](ezyplatform-mail-server-check.md) | PKCE loopback CLI-auth foundation; VERIFIED-DEV (status logic) — OQ-80/81/82 |
 | `ezyplatform-mail-server-check` | `1680` | [ezyplatform-mail-server-check.md](ezyplatform-mail-server-check.md) — Mail Server diagnostic runbook + `mail_check.py` | **VERIFIED-DEV** (API surface + CLI-login status logic); all 12 admin-API endpoints confirmed live-registered |
+| `token-saving-workflow` | `1699` | covered within [ezyplatform-wordpress-migration.md](ezyplatform-wordpress-migration.md) | **VERIFIED-ARTIFACT** — Claude Code-specific runner; use the pattern, not the runner, in Devin/AgentKit |
+| `ezyplatform-wordpress-migration` | `1700` | [ezyplatform-wordpress-migration.md](ezyplatform-wordpress-migration.md) — WordPress → EzyPlatform end-to-end migration workflow | **VERIFIED-ARTIFACT** — identifier cross-check passed; catch-all URL-check and unpinned helper-download overrides required |
+| `bo-skill-video-capcut` | `1705` | covered within [ezyplatform-wordpress-migration.md](ezyplatform-wordpress-migration.md#why-skill-1705-is-not-vendored) | catalog-only, deliberately not vendored — non-EzyPlatform CapCut/YouTube tooling with packaging hazards |
 
 ## Detection note
 
@@ -74,6 +76,6 @@ The skill library is a public unauthenticated JSON API: `GET
 https://ezyplatform.com/api/v1/skill-library/skills?limit=100` (send a `User-Agent`). Diff the `id`s /
 skill names against the `skill_library` pins in `upstream.lock.json` to detect what is NEW — the same
 diff technique as the plugin marketplace (see [verification-playbook.md](../verification-playbook.md)
-§1b). On 2026-12-03 the library held 11 skills; ids `1679`/`1680` were the two not yet vendored.
+§1b). On 2026-12-03 the library held 11 skills; ids `1679`/`1680` were the two not yet vendored. On 2026-12-10 it held 14; ids `1699`/`1700` were vendored, while `1705` is recorded but excluded.
 
 [Back to the docs index](../README.md) · [Plugin catalog](../plugins/README.md) · [Skill catalog](../../skills/README.md)
