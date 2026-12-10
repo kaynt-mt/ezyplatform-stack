@@ -427,6 +427,24 @@ Before enabling public ratings/action capture or importing reviews:
 9. **Monitor aggregation cursors and anomalies, not just appender started flags.** Batch mutation is nontransactional and failures may replay partial effects.
 10. **Plan retention/erasure explicitly.** Active visitors have bounded cleanup only while processing runs; raw action/session/journey/rating rows have no general pruning path observed.
 
+
+---
+
+## 8.12 Ezysupport 0.6.4 operational emergency checks (2026-12-10)
+
+Before exposing or automating ezysupport:
+
+1. **Treat ezysupport as a host-control plane, not a support plugin.** Certbot shell interpolation remains runtime-confirmed. Network-restrict admin access and do not grant `devops` operationally unless host root through the platform is intentional.
+2. **Do not treat `domain_management` as content-only.** Runtime proved an unsanitized stored domain such as `../delete-canary` can delete host files when the domain is deleted. Until patched, reject `/`, `\`, `..`, whitespace and shell metacharacters in domain names and restrict domain roles.
+3. **Block or proxy-deny nginx/certbot host-control routes** on Docker/container deployments unless the deployment intentionally manages host nginx through the admin container. Shell execution still occurs even when nginx itself is absent.
+4. **Do not edit PASSWORD domain metadata through the 0.6.4 admin UI unless fixed.** The edit modal prepopulates ciphertext; unchanged save double-encrypts it. Rotate any secret that may have been resubmitted this way.
+5. **Never sparse-PUT ezysupport settings.** Runtime one-field PUT returned 500 yet wrote replacement/default values. Snapshot `ezy_settings`, submit complete forms and verify afterward.
+6. **Verify captcha and spam controls before enabling contact-us.** Captcha is opt-in/fail-open when unconfigured, and the spam event is optional/fail-open. Runtime anonymous event-handler HTML was stored verbatim in ezymail.
+7. **Treat contact-us submissions as active HTML and PII.** Sender email/name are attacker-controlled; `SENT` is storage state, not proof of delivery. Add edge rate limiting, retention/erasure and sanitization before admin/mail display.
+8. **Validate social/contact URLs before rendering.** 0.6.4 persists `javascript:` profile/share URLs verbatim. Enforce scheme allowlists in upstream code or compensating templates.
+9. **Treat `support_settings`, template management and message management as trusted-infrastructure roles.** They control timezone/socket SSL/admin injected code, active templates and persistent UI content.
+10. **Expect noisy migrations.** Duplicate/missing index errors can be routine on fresh convergence; compare final schema and investigate real failures rather than relying on a clean log signal.
+
 ---
 
 ## 9. Maintenance-relevant verified facts quick reference
