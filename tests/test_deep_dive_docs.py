@@ -160,5 +160,35 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("zero/unset bypasses the new stale-prefix cutoff", maintenance)
 
 
+    def test_ezycrm_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezycrm-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ezycrm.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        self.assertIn("research/ezycrm-deep-dive-2026-12-10.md", index)
+        for required in [
+            "history.setPassword(user.getPassword())",
+            "history.setActivationKey(user.getActivationKey())",
+            "not** proof of API response exposure",
+            "`PUT {}` returned 204",
+            "BOGUS_TYPE`, `BOGUS_LEAD`, `BOGUS_LIFE` and `BOGUS_STATUS`",
+            "mass-role assignment job",
+            "Ten concrete operational appenders",
+            "83 unique admin method+URI routes",
+            "Web event check-in cannot be treated as a working customer flow",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("unsafe for production-like customer/PII use", plugin)
+        row52 = next(line for line in open_questions.splitlines() if line.startswith("| 52 |"))
+        self.assertIn("PARTIALLY-CORRECTED-RUNTIME", row52)
+        for number in range(196, 204):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat `ezycrm_customer_histories` as credential-bearing", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

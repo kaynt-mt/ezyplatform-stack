@@ -1,0 +1,102 @@
+{
+ "s2_event_exact": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "ProbeEvent2",
+   "eventType": "BOGUS_TYPE",
+   "status": "BOGUS_STATUS"
+  }
+ ],
+ "s2_event_rows": "",
+ "s2_group_exact": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "ProbeGroup2",
+   "groupType": "BOGUS_TYPE",
+   "status": "BOGUS_STATUS"
+  }
+ ],
+ "s2_group_rows": "",
+ "s2_event_valid": [
+  400,
+  "{'registerStartAt': 'invalid'}",
+  {
+   "title": "T",
+   "code": "E1",
+   "status": "ACTIVATED",
+   "registerStartAt": "2026-12-01 00:00:00",
+   "registerEndAt": "2026-12-31 00:00:00",
+   "startAt": "2026-12-15 00:00:00",
+   "finishAt": "2026-12-16 00:00:00",
+   "originalPrice": 0
+  }
+ ],
+ "s2_event_exact2": [
+  400,
+  "{'registerStartAt': 'invalid'}",
+  {
+   "title": "T",
+   "code": "E2",
+   "status": "BOGUS_STATUS",
+   "registerStartAt": "2026-12-01 00:00:00",
+   "registerEndAt": "2026-12-31 00:00:00",
+   "startAt": "2026-12-15 00:00:00",
+   "finishAt": "2026-12-16 00:00:00",
+   "originalPrice": 0,
+   "eventType": "BOGUS_TYPE"
+  }
+ ],
+ "s2_event_rows2": "",
+ "s2_group_exact2": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "ProbeGroup2",
+   "title": "T",
+   "code": "G1",
+   "status": "ACTIVATED",
+   "groupType": "BOGUS_TYPE"
+  }
+ ],
+ "s2_group_valid": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "ProbeGroup3",
+   "title": "T",
+   "code": "G2",
+   "status": "ACTIVATED"
+  }
+ ],
+ "s2_group_rows2": "",
+ "s2_event_valid_epoch": [
+  500,
+  "{'error': 'javax.persistence.PersistenceException'}",
+  {
+   "title": "T",
+   "code": "E1",
+   "status": "ACTIVATED",
+   "registerStartAt": 1764547200000,
+   "registerEndAt": 1767139200000,
+   "startAt": 1765756800000,
+   "finishAt": 1765843200000,
+   "originalPrice": 0
+  }
+ ],
+ "s2_event_valid_iso": [
+  400,
+  "{'registerStartAt': 'invalid'}",
+  {
+   "title": "T",
+   "code": "E1",
+   "status": "ACTIVATED",
+   "registerStartAt": "2026-12-01T00:00:00Z",
+   "registerEndAt": "2026-12-31T00:00:00Z",
+   "startAt": "2026-12-15T00:00:00Z",
+   "finishAt": "2026-12-16T00:00:00Z",
+   "originalPrice": 0
+  }
+ ]
+}
