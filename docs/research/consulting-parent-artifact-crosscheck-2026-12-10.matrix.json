@@ -1,0 +1,8 @@
+[
+  {"id":"A01","claim":"0.1.6 to 0.1.7 has zero class bytecode differences","status":"CONFIRMED_ARTIFACT","evidence":"all class hashes identical in seven jar pairs"},
+  {"id":"A02","claim":"only behaviorally relevant release diff is language-menu hardening","status":"CONFIRMED_ARTIFACT","evidence":"nav-action data-attribute diff; no SQL/class diff"},
+  {"id":"A03","claim":"registration bypasses ezysupport spam wrapper","status":"CONFIRMED_ARTIFACT","evidence":"WebApiConsultationController calls WebContactUsService directly"},
+  {"id":"A04","claim":"history API reads client cookies rather than query params","status":"CONFIRMED_ARTIFACT","evidence":"@RequestCookie contactEmail/contactPhoneNumber"},
+  {"id":"A05","claim":"document detail lacks category constraint","status":"CONFIRMED_ARTIFACT","evidence":"getProductDetailsByCode without document category"},
+  {"id":"A06","claim":"services are ezyarticle SERVICE posts","status":"CONFIRMED_ARTIFACT","evidence":"post type SERVICE lookup and service-information helpers"}
+]
