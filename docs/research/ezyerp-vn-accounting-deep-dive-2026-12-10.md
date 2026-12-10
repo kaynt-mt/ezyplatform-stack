@@ -2,7 +2,7 @@
 
 **Status: DONE_WITH_CONCERNS — artifact + original legal-text comparison only; no statutory conclusion and no live payroll/tax/closing rehearsal yet.**
 
-Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin bytecode, SQL/resources, and direct comparison against original or consolidated official texts: TT99/2025/TT-BTC, TT133/2016/TT-BTC (scanned official PDF with OCR), Luật Thuế TNCN 109/2025/QH15, Nghị quyết 110/2025/UBTVQH15, Nghị định 253/2026/NĐ-CP, Luật Thuế TNDN 67/2025/QH15, Nghị định 320/2025/NĐ-CP, Luật BHXH 41/2024/QH15, Nghị định 158/2025/NĐ-CP, Luật Việc làm 74/2025/QH15, Luật BHYT sửa đổi 51/2024/QH15, Nghị định 188/2025/NĐ-CP, Nghị định 44/2017/NĐ-CP, Nghị định 293/2025/NĐ-CP, Nghị định 161/2026/NĐ-CP, Văn bản hợp nhất Luật Thuế GTGT 93/VBHN-VPQH, and Nghị quyết 204/2025/QH15. This is an engineering and operational sensitivity review, **not legal advice and not accountant sign-off**.
+Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin bytecode, SQL/resources, and direct comparison against original or consolidated official texts: TT99/2025/TT-BTC, TT133/2016/TT-BTC (scanned official PDF with OCR), Luật Thuế TNCN 109/2025/QH15, Nghị quyết 110/2025/UBTVQH15, Nghị định 253/2026/NĐ-CP, Luật Thuế TNDN 67/2025/QH15, Nghị định 320/2025/NĐ-CP, Luật BHXH 41/2024/QH15, Nghị định 158/2025/NĐ-CP, Luật Việc làm 74/2025/QH15, Luật BHYT sửa đổi 51/2024/QH15, Nghị định 188/2025/NĐ-CP, Nghị định 44/2017/NĐ-CP, Nghị định 293/2025/NĐ-CP, Nghị định 161/2026/NĐ-CP, Văn bản hợp nhất Luật Thuế GTGT 93/VBHN-VPQH, Nghị quyết 204/2025/QH15, Luật Quản lý thuế 38/2019/QH14, Nghị định 126/2020/NĐ-CP as amended by Nghị định 91/2022/NĐ-CP, and consolidated Thông tư 80/2021/TT-BTC (14/VBHN-BTC). This is an engineering and operational sensitivity review, **not legal advice and not accountant sign-off**.
 
 ## Evidence discipline
 
@@ -26,7 +26,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **Payroll insurance eligibility is driven by configurable labor-type labels, not actual contract duration/status or participation state** | Definite capability gap | Contracts legally subject to insurance can be skipped; non-subject arrangements can be charged, depending on configuration |
 | High | **The 14-day unpaid rule is hard-applied to every insurance type without statutory exceptions/options** | Definite capability gap; partly correct only for unemployment insurance | Social-insurance agreement and first-month sickness cases cannot be represented correctly |
 | High | **No production e-invoice or government e-filing connector ships in the free artifact** | Artifact fact | EzyERP is an integration framework plus manual/sandbox providers, not turnkey statutory submission |
-| High | **Unposting deletes ledger entry rows and returns the document to editable DRAFT** | Artifact fact | Not an immutable reversal-voucher pattern; audit acceptability needs accountant/legal review |
+| Critical | **Unposting deletes ledger entry rows and returns the document to editable DRAFT without preserving full posted content** | Definite deviation from TT99 Article 28 unless external immutable audit evidence is maintained | The artifact does not itself preserve the recorded-book content trace required when corrections occur; production use needs reversal-voucher policy or compensating immutable audit controls |
 | High | **Closing/source regeneration is not atomic and logs some generation failures as warnings** | Artifact fact | Failed close/regeneration can leave partial DRAFT/recreated states |
 | High | **GL→accounting-voucher side effects are warning-only after-commit events with no visible retry/outbox or uniqueness guard** | Artifact fact | POSTED GL and operational accounting vouchers can silently diverge or duplicate |
 | Medium | **Manual-voucher→GL setting appears unimplemented** | Artifact evidence | Manual accounting vouchers can diverge from GL despite UI text implying reverse posting |
@@ -284,7 +284,9 @@ Implication: EzyERP can orchestrate documents and integrations, but production s
 
 Unposting reverses period balances, deletes entry rows for the document, resets the document to DRAFT, clears posted-by/posted-at, and writes only a shallow history row. Original lines can later be edited or the document deleted/recreated; the history row does not snapshot full posted line content. This is not equivalent to immutable reversal vouchers.
 
-This does not prove illegality by itself: acceptability depends on whether books are finalized/printed/submitted, surrounding logs, and entity controls. It does mean the artifact must not be presented as inherently audit-safe.
+TT99 Article 28 requires accounting software to ensure related processing is accurate/non-duplicative and, when corrections occur, to preserve traces of the contents already recorded in the accounting books in chronological order. Deleting ledger entry rows and retaining only a shallow status history does not satisfy that requirement inside the artifact itself. This is now classified as a **definite deviation unless the enterprise layers on separate immutable audit evidence** (database audit logs, immutable exported books, or a documented reversal-voucher-only procedure that forbids unpost/edit). Artifact status/history rows alone do not snapshot the full posted accounting content.
+
+Article 28 also requires the system to be able to warn or prevent intentional alteration of recorded information. The artifact has useful validation/locking controls, but the unpost/edit/delete path weakens that requirement unless external controls close it.
 
 ### 9.3 GL→accounting-voucher integration is loss-prone
 
