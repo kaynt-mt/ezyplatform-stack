@@ -464,6 +464,23 @@ Before exposing or automating consulting:
 
 ---
 
+## 8.14 Lucky Wheel 0.0.1 operational emergency checks (2026-12-10)
+
+Before exposing or reusing lucky-wheel:
+
+1. **Treat it as a demo, not a production promotion engine.** It has no persistence, audit, winner management, prize fulfillment or wallet/points integration.
+2. **Never rely on configured stock.** Runtime/bytecode prove every non-empty win decrements twice, stock is shared globally and restart resets it.
+3. **Do not expose the shipped browser client unchanged.** It hardcodes plaintext `ws://127.0.0.1:2208/ws` and shared username `Guest`; the sixteenth same-identity session is denied while arbitrary other usernames bypass the cap.
+4. **Add real spin budgets before any public test.** Inherited 120 requests/second/session limiting is not a spin budget and does not stop slower or distributed stock consumption.
+5. **Include `socket/plugins/lucky-wheel/resources` exactly in socket startup classpath.** `resources/*` does not load `wheel.json`; the app can appear started while the spin controller is silently absent.
+6. **Use the dynamic app id returned by `APP_ACCESS`.** Do not hardcode id 2.
+7. **Run it only on an isolated hostname/subdomain.** The theme takes over `/` and uses shared root `/js/`/`/images/` namespaces.
+8. **Review the socket management plane before exposing port 2208.** The sandbox listener answers `/management/health-check` unauthenticated on the same port.
+9. **Do not copy embedded skeleton config/key files into runtime settings.** The jars contain generated key-shaped material and hardcoded local datasource defaults as packaging contamination.
+10. **Restore theme/module state after demos.** Activation is all-or-nothing and affects the whole web root.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

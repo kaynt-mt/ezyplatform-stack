@@ -1,0 +1,78 @@
+{
+  "artifact": "lucky-wheel-0.0.1",
+  "status": "DONE_WITH_CONCERNS",
+  "rows": [
+    {
+      "id": "R01",
+      "claim": "manual correct socket startup loads zone/app",
+      "verdict": "CONFIRM",
+      "evidence": "boot log"
+    },
+    {
+      "id": "R02",
+      "claim": "missing resource dir skips wheel beans while app appears started",
+      "verdict": "CONFIRM",
+      "evidence": "startup log"
+    },
+    {
+      "id": "R03",
+      "claim": "wrong Guest password accepted",
+      "verdict": "CONFIRM",
+      "evidence": "login matrix"
+    },
+    {
+      "id": "R04",
+      "claim": "invalid usernames rejected",
+      "verdict": "REFUTED",
+      "evidence": "they are normalized to Guest#N"
+    },
+    {
+      "id": "R05",
+      "claim": "15 same-user session cap enforced",
+      "verdict": "CONFIRM",
+      "evidence": "15 success/5 errors"
+    },
+    {
+      "id": "R06",
+      "claim": "cap is meaningful anti-abuse control",
+      "verdict": "REFUTED_OVERCLAIM",
+      "evidence": "arbitrary valid usernames accepted"
+    },
+    {
+      "id": "R07",
+      "claim": "app id constant 2",
+      "verdict": "REFUTED",
+      "evidence": "sandbox returned 3"
+    },
+    {
+      "id": "R08",
+      "claim": "spin payload validation",
+      "verdict": "REFUTED",
+      "evidence": "null/string/array/20KB accepted"
+    },
+    {
+      "id": "R09",
+      "claim": "double decrement and shared stock",
+      "verdict": "CONFIRM",
+      "evidence": "controlled quantity=2 matrix"
+    },
+    {
+      "id": "R10",
+      "claim": "in-memory restart reset",
+      "verdict": "CONFIRM",
+      "evidence": "restart repeated index-0 win"
+    },
+    {
+      "id": "R11",
+      "claim": "per-spin budget",
+      "verdict": "REFUTED",
+      "evidence": "only inherited 120 rps disconnect; slower spins unlimited"
+    },
+    {
+      "id": "R12",
+      "claim": "database writes/tables",
+      "verdict": "CONFIRM_ABSENT",
+      "evidence": "SHOW TABLES empty after gameplay"
+    }
+  ]
+}
