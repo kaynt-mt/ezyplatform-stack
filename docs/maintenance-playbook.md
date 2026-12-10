@@ -481,6 +481,23 @@ Before exposing or reusing lucky-wheel:
 
 ---
 
+## 8.15 Task 0.0.1 operational emergency checks (2026-12-10)
+
+Before using task for real delivery or KPI decisions:
+
+1. **Do not rely on project membership for authorization.** Runtime proves non-member admins with task access can still create/read/update/delete issues. Treat every `task_management` admin as global until upstream contradicts this.
+2. **Scope `task_management` as a high-power role.** It can mutate issue-KPI contribution links even though KPI administration has a separate feature name.
+3. **Never use KPI values for compensation/performance decisions without reconciliation.** Owner existence is unchecked, progress duplicates count repeatedly, issue-link actuals are manual, and aggregate refresh/copy flows are multi-step.
+4. **Rehearse carry-over before relying on it.** Exact rule is unmet remaining target: targetMin + prior carry-over − (progress actual + DONE/DONE issue contribution). It does not copy actual achievement forward.
+5. **Run campaign instantiation once and reconcile counts.** Template type is not checked against campaign type, dedupe is exact-summary/sequential-only, and batch creation is non-atomic.
+6. **Validate output references externally if they matter.** POST outputs accept arbitrary nonexistent positive ids even though URL schemes are constrained to http(s).
+7. **Treat task content as untrusted active markup downstream.** Stock admin templates escape decisive fields, but APIs return raw HTML/Markdown.
+8. **Back up all 24 `task_*` tables plus referenced ezymarketing campaign rows.** There are no foreign keys, so application-level orphans can survive partial operations or plugin removal.
+9. **Do not assume web-user access exists.** The web module ships no controllers; adding user-facing task access is new implementation work.
+10. **Expect simple first-install migration but weak database enforcement.** Exactly one `tables.sql` converges schema; uniqueness gaps remain for progress, active sprints, campaign templates and output references.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

@@ -1,0 +1,98 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "lane": "PARENT-ONLY",
+  "artifact": "task-0.0.1",
+  "entries": [
+    {
+      "id": "R01",
+      "claim": "anonymous admin API rejected",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "projects/kpi-metrics without token -> 401"
+    },
+    {
+      "id": "R02",
+      "claim": "schema convergence",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "24 task_* tables, one tables.sql history"
+    },
+    {
+      "id": "R03",
+      "claim": "membership is not object authorization",
+      "verdict": "CONFIRM",
+      "severity": "critical",
+      "evidence": "member row removed; nonmember create/read/update/delete issue succeeded"
+    },
+    {
+      "id": "R04",
+      "claim": "validation matrix",
+      "verdict": "CONFIRM",
+      "severity": "mixed",
+      "evidence": "bad enum/negative/bad sprint/bad epic 400; Long.MAX_VALUE story points 200"
+    },
+    {
+      "id": "R05",
+      "claim": "output validation",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "arbitrary POST outputId 999999 200; javascript URL 400"
+    },
+    {
+      "id": "R06",
+      "claim": "sprint lifecycle",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "first start 204; second 400 activeSprintExists; completion moved issue"
+    },
+    {
+      "id": "R07",
+      "claim": "issue counters",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "(1,1024),(2,2048), counters 2/2048"
+    },
+    {
+      "id": "R08",
+      "claim": "KPI progress aggregation",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "duplicate-date 5+7 accepted, actual 12; negative/outside 400"
+    },
+    {
+      "id": "R09",
+      "claim": "KPI owner existence unchecked",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "ownerId 999999 accepted"
+    },
+    {
+      "id": "R10",
+      "claim": "link actual not auto-updated",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "DONE/DONE left actualValue 0, contributionValue target fallback 11"
+    },
+    {
+      "id": "R11",
+      "claim": "carryover formula",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "30-(12+11)=7; source CARRIED; repeat copy 0"
+    },
+    {
+      "id": "R12",
+      "claim": "campaign mismatch/sequential dedupe",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "EMAIL template in ADVERTISING campaign created once; second skipped"
+    },
+    {
+      "id": "R13",
+      "claim": "delete cleanup composition",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "fixture issue rows and related rows absent after delete"
+    }
+  ]
+}

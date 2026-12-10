@@ -562,6 +562,41 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Never rely on configured stock", maintenance)
         self.assertIn("Include `socket/plugins/lucky-wheel/resources` exactly", maintenance)
 
+    def test_task_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/task-deep-dive-2026-12-10.md")
+        runtime = self.read("research/task-0.0.1-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/task-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/task.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/task-deep-dive-2026-12-10.md", index)
+        for required in [
+            "b996c35d1440232d4d69d48704e0519d24f6b97601f9c3970afcb27a5584715a",
+            "membership is not authorization",
+            "ownerId `999999`",
+            "targetMin 30",
+            "carriedOverValue 7",
+            "EMAIL_MARKETING template",
+            "ADVERTISING campaign",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("project membership is not authorization", plugin)
+        self.assertIn("internal work/KPI authority boundary", integration)
+        row53 = next(line for line in open_questions.splitlines() if line.startswith("| 53 |"))
+        self.assertIn("CORRECTED-RUNTIME 2026-12-10", row53)
+        for number in range(293, 298):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Do not rely on project membership for authorization", maintenance)
+        self.assertIn("Rehearse carry-over before relying on it", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()
