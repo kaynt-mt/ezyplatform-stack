@@ -1,0 +1,15 @@
+script_name	run_at
+invoice_voucher_report.sql	2026-12-10 07:21:36
+scripts.sql	2026-12-10 07:21:37
+ledger.sql	2026-12-10 07:21:37
+fixed_cost.sql	2026-12-10 07:21:37
+alter_account_balance_change_add_issue_date.sql	2026-12-10 07:21:39
+alter_ledger_entry_add_entry_type_pagination_index.sql	2026-12-10 07:21:39
+alter_report_tables.sql	2026-12-10 07:21:39
+alter_to_add_account_balance_change_index.sql	2026-12-10 07:21:39
+alter_to_add_formula_history_status_notes.sql	2026-12-10 07:21:39
+alter_to_add_voucher_review_notes.sql	2026-12-10 07:21:39
+alter_to_remove_account_balance_change_index.sql	2026-12-10 07:21:39
+alter_tables_1.sql	2026-12-10 07:21:41
+alter_vachar_25_to_50.sql	2026-12-10 07:21:41
+alter_drop_invoice_tables.sql	2026-12-10 12:59:01

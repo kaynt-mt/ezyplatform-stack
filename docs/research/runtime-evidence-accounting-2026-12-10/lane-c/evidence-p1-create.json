@@ -1,0 +1,26 @@
+{
+ "p1_create_receipt": [
+  200,
+  {
+   "addedId": 1
+  }
+ ],
+ "p1_create_bogus_type": [
+  200,
+  {
+   "addedId": 2
+  }
+ ],
+ "p1_create_negative_amount": [
+  200,
+  {
+   "addedId": 3
+  }
+ ],
+ "p1_create_zero_entity": [
+  200,
+  {
+   "addedId": 4
+  }
+ ]
+}

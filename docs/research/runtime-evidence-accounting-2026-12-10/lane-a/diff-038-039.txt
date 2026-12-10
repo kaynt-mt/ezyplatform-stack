@@ -1,0 +1,29 @@
+0.3.8 zip sha256: 9b0ce6da5ba64175a4a7aee9cc72405c038ce3e6a61b5f48389085f985fd960f
+0.3.9 zip sha256: a1853a5d958dd97c699cde44da0cd03f36582e1617d28d6768bd391f8bf1b40d
+0.3.8 download URL pattern that works: https://ezyplatform.com/api/v1/released-projects/accounting/0.3.8/download
+
+=== class counts top-level (excl inner)
+0.3.8: admin 287 sdk 379 web 145 = 811
+0.3.9: admin 348 sdk 455 web 166 = 969
+
+=== diff: removed 17 (all invoice), added 175, changed 6
+changed: AdminAccountingModelToResponseConverter AdminAccountingRequestToModelConverter AccountingConstants AccountingTableNames AccountingEntityToModelConverter AccountingModelToEntityConverter
+
+removed classes:
+accounting/admin/repo/AdminAInvoiceRepository.class
+accounting/admin/repo/AdminAVoucherInvoiceRepository.class
+accounting/admin/service/AdminAInvoiceService.class
+accounting/admin/service/AdminAVoucherInvoiceService.class
+accounting/entity/AInvoice.class
+accounting/entity/AVoucherInvoice.class
+accounting/entity/AVoucherInvoiceId.class
+accounting/model/AInvoiceModel.class
+accounting/model/SaveAInvoiceModel.class
+accounting/repo/AInvoiceRepository.class
+accounting/repo/AVoucherInvoiceRepository.class
+accounting/service/AInvoiceService.class
+accounting/service/AVoucherInvoiceService.class
+accounting/web/repo/WebAInvoiceRepository.class
+accounting/web/repo/WebAVoucherInvoiceRepository.class
+accounting/web/service/WebAInvoiceService.class
+accounting/web/service/WebAVoucherInvoiceService.class

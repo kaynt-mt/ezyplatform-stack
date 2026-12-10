@@ -140,6 +140,23 @@ The 2026-12-10 isolated cockpit rehearsal upgraded `ecommerce 1.6.2`, `ezypaymen
 
 These are operational facts, not approval for wholesale pin adoption: stock appenders/inventory cutover, migration behavior, real SePay webhooks, ERP approval/contract/e-invoice paths, and GL repair remain open. Full evidence: [runtime-cockpit-release-verification-2026-12-10](research/runtime-cockpit-release-verification-2026-12-10.md).
 
+### Accounting 0.3.9 operational guardrails (artifact + isolated-runtime evidence, 2026-12-10)
+
+Accounting 0.3.9 must be upgraded and operated more conservatively than a normal plugin because it is the shared financial kernel:
+
+- before upgrading from 0.3.8 or earlier, dump `accounting_invoices`, `accounting_voucher_invoices` and the full database outside the platform. The 0.3.9 migration runs bare `DROP TABLE IF EXISTS` for both invoice tables and removes their code paths; isolated runtime rehearsal confirmed filename-keyed re-execution destroys seeded pre-upgrade rows. There is no in-plugin archive or rollback;
+- rehearse migration order/final DDL on a copy. `alter_tables_1.sql` rebuilds report/account-balance keys and `alter_report_tables.sql` backfills quantity-report structure; boot success alone is not evidence that indexes, unique keys or rows survived correctly;
+- treat accounting as operational money movement, not statutory accounting. Keep statutory vouchers/invoices/books in EzyERP or an external accounting system with independent retention;
+- restrict the broad `accounting` admin feature to a very small fully trusted group because formula editing is server-side Mozilla Rhino JavaScript editing; validation itself executes the formula, and runtime probes confirmed Java host-object expressions pass validation;
+- explicitly inspect `GET /api/v1/settings/data-appenders` after install/upgrade. Runtime rehearsal confirmed only voucher→balance-change, financial-report and quantity-report appenders start on a fresh install; the transaction processor, account creation and most order/ledger/quantity source appenders are off unless deliberately started, so approved vouchers can sit PENDING silently. Copy misspelled setting keys such as `accounting_aleadger_entry_*` verbatim;
+- never allow ordinary finance operators to create vouchers with a client-supplied lifecycle status; runtime rehearsal confirmed `status:"APPROVED"` at creation bypasses approval and mutates downstream balances. Reject direct-status creation at proxy/API-gateway level if the vendor does not fix it;
+- treat invalid entity types/accounts as corruption risks: runtime rehearsal confirmed blank/zero entity fields are accepted for RECEIPT/PAYMENT because their handler subclasses are not registered as singletons, and missing accounts produced negative/shared phantom `account_id=0` balance rows;
+- do not cancel ledger entries or balance changes as routine correction without understanding processing state: artifact logic can create inverse-only effects if the original was not processed first;
+- do not rely on voucher `approved_by_*`/`approved_at` columns as approval evidence; runtime rehearsal confirmed endpoint approval leaves them unset. Use voucher history plus external immutable logs;
+- do not hard-delete ledger master data, tax rates or payment terms without checking downstream references; most catalog deletes are hard deletes with no history.
+
+Detailed evidence and residual runtime matrix: [accounting-deep-dive-2026-12-10](research/accounting-deep-dive-2026-12-10.md).
+
 ### EzyERP Vietnamese statutory-operation guardrails (artifact-derived, 2026-12-10)
 
 Do not treat EzyERP 0.0.4 statutory output as filing-ready by default. Before any real payroll, tax, or accounting use:

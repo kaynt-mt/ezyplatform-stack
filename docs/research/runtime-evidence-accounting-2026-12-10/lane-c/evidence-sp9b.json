@@ -1,0 +1,38 @@
+{
+ "p9_detail_nonexist_validshape": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_dt_PARTNER": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_dt_OBJECT": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_dt_EMPLOYEE": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_dt_CUSTOMER": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_dt_INVOICE": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_dt_PRODUCT": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_taxrate_100": [
+  400,
+  "{'fields': 'invalid'}"
+ ],
+ "p9_paymentterm_valid": [
+  400,
+  "{'fields': 'invalid'}"
+ ]
+}
