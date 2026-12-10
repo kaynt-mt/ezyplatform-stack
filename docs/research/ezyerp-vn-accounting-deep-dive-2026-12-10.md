@@ -302,6 +302,8 @@ No production Vietnamese e-invoice vendor connector is present in the free artif
 
 There is an additional exporter limitation. Bytecode shows all tax XML exporters inherit a generic `AdminErpXmlFormExporter` that emits `<Form>` with attributes `code`, `version`, `periodMonth`, `periodType`, `period`, then generic `<Header>`, `<Rows>`, `<Row>`, `<Table>` structures derived from internal key names. That is useful as an internal interchange/debug format, but it is not evidence of tax-authority XML schema conformance for `01/GTGT`, `04/GTGT`, `03/TNDN`, `05/KK-TNCN`, or `05/QTT-TNCN`. Do not upload these files as statutory filings unless separately validated and accepted by the tax authority/e-filing provider.
 
+Form-version nuance now resolved by exact text: Thông tư 94/2025/TT-BTC does **not** replace the TT80 form numbers or require a new circular label. Effective `2025-10-14`, it amends TT80 forms by adding personal-identification wording/fields wherever legacy CMND/CCCD-type fields appear and adds numbered personal-identifier indicators to several forms. Therefore hardcoded metadata such as `80/2021/TT-BTC` is not inherently obsolete, but the artifact's rows/labels must still be field-level compared with the amended consolidated forms. The generic XML shape prevents that comparison from proving uploadability today.
+
 Implication: EzyERP can orchestrate documents and integrations, but production statutory issuance/submission requires either manual external handling or a separate connector not evidenced in this artifact. Even manual use of generated XML is unproven because the XML structure is generic, not a verified authority schema.
 
 ## 9. GL posting integrity and audit controls
