@@ -450,5 +450,43 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Never sparse-PUT ezyrating settings", maintenance)
 
 
+    def test_ezysupport_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezysupport-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezysupport-0.6.4-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezysupport-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezysupport.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezysupport-deep-dive-2026-12-10.md", index)
+        for required in [
+            "zero behavioral class diffs",
+            "93 admin API method+URI routes",
+            "42 admin view routes",
+            "11 web API routes",
+            "4011` is `1337*3",
+            "GET /ezysupport/api/v1/nginx/%2E%2E%2Fcanary/configuration",
+            'domainName="../delete-canary"',
+            "length grew from 44 to 88",
+            'PUT {"enableContactUs":true}',
+            "window.ezysupportProbe=1",
+            "profile_url=javascript:window.ezysupportSocial=1",
+            "No independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("double-encrypts", plugin)
+        self.assertIn("host-control-plane integration boundary", integration)
+        for number in range(275, 283):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Do not edit PASSWORD domain metadata", maintenance)
+        self.assertIn("Never sparse-PUT ezysupport settings", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

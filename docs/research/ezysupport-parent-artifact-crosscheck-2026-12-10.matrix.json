@@ -1,0 +1,47 @@
+{
+  "status": "PARENT-ONLY",
+  "entries": [
+    {
+      "id": "A1",
+      "claim": "0.6.4 narrow password metadata/template maintenance release",
+      "status": "CONFIRM",
+      "evidence": "jar/resource byte comparison"
+    },
+    {
+      "id": "A2",
+      "claim": "certbot domain shell concatenation",
+      "status": "CONFIRM",
+      "evidence": "javap constant pool/bytecode"
+    },
+    {
+      "id": "A3",
+      "claim": "nginx raw path traversal primitive",
+      "status": "CONFIRM",
+      "evidence": "javap Paths.get chain"
+    },
+    {
+      "id": "A4",
+      "claim": "domain deletion host-file deletion chain",
+      "status": "CONFIRM",
+      "evidence": "event handler bytecode"
+    },
+    {
+      "id": "A5",
+      "claim": "contact active HTML validation gap",
+      "status": "CONFIRM",
+      "evidence": "validator bytecode"
+    },
+    {
+      "id": "A6",
+      "claim": "social URL validation gap",
+      "status": "CONFIRM",
+      "evidence": "validator bytecode"
+    },
+    {
+      "id": "A7",
+      "claim": "settings PUT nontransactional replacement family",
+      "status": "CONFIRM",
+      "evidence": "controller reactive fanout"
+    }
+  ]
+}
