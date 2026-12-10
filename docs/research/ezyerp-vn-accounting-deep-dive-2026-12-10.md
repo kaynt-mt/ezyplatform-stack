@@ -18,6 +18,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Critical | **The artifact's TT99 B01/B02/B03 report templates are not the TT99 templates. They are largely legacy TT200-style structures** | Definite deviation | Any “TT99” financial statements generated from these templates are not filing-ready and can present materially wrong line items/codes |
 | Critical | **TT99/TT133 B09 is only a quantitative fragment, not the full mandatory narrative financial-statement note** | Definite completeness gap | Even a numerically correct generated B09 is incomplete without separate preparation/review of mandatory business, regime-compliance and accounting-policy disclosures |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
+| High | **TT133 B03 direct/indirect templates are legacy-style structural mismatches in the investing section** | Definite deviation | TT133 cash-flow output shifts/duplicates codes 23–27 instead of the official combined investment-outflow/recovery/interest lines and is not filing-ready if B03 is prepared |
 | High | **Direct cash-flow line 22 cannot capture normal fixed-asset disposal proceeds and ignores disposal costs** | Definite deviation | TT99/TT133 B03 direct output can omit or misstate investment-activity cash flow for ordinary fixed-asset disposal entries |
 | High | **Both TT99/TT133 B02 line 23 loan-interest formulas are underinclusive** | Definite deviation | Interest expense posted directly against cash/bank/loan accounts rather than accrued through 335 is omitted, so generated income statements can materially understate `Chi phí lãi vay` |
 | High | **TT133 lacks F01-DNN for tax submission and conditional small-enterprise report variants** | Definite completeness gap | A TT133 small/medium enterprise cannot produce the complete tax-authority report set from the artifact alone; non-going-concern and micro-enterprise cases need external/manual forms |
@@ -92,7 +93,7 @@ The artifact TT133 B01 follows the TT133 B01a-DNN liquidity-based structure rath
 
 The artifact TT133 B02 also matches the official simplified small-enterprise income-statement structure at line-inventory level, including management-expense code `24` rather than separate selling/admin lines.
 
-This does **not** certify TT133 reporting: formulas/account-prefix mappings, the choice between B01a/B01b, F01-DNN, non-going-concern and micro-enterprise variants, and exact generated output still need accountant/runtime validation. But it means the severe template mismatch is specific to TT99, not TT133 B01/B02 inventory structure.
+This does **not** certify TT133 reporting: formulas/account-prefix mappings, the choice between B01a/B01b, F01-DNN, non-going-concern and micro-enterprise variants, and exact generated output still need accountant/runtime validation. But it means the severe B01/B02 inventory mismatch is specific to TT99, not TT133 B01/B02 inventory structure. The TT133 B03 result is different and adverse: direct comparison below shows the artifact's cash-flow investing section is itself a legacy-style structural mismatch.
 
 ### 2.2 TT99 definite mismatch
 
@@ -142,7 +143,13 @@ Both artifact TT99 and TT133 `b02.json` define code `23` as `DEBIT_MOVEMENT` on 
 
 Direct cash-flow line `22` is worse. TT133 guidance defines it as net cash received minus cash paid for fixed-asset/investment-property disposals, sourced from cash books after reconciliation with `711`, `5118`, `131` for receipts and `632`/`811` for disposal costs. Normal accounting entries recognize disposal proceeds as debit cash/receivable, credit `711`/tax, while derecognition of the fixed asset is a separate entry against `214`/`811` and credit `211`. The artifact instead defines line 22 as cash debit movements whose contra accounts are the fixed-asset/investment-property accounts themselves (`211`, `217`, and additional fixed-asset accounts under TT99). Therefore it neither captures the normal `711`/`5118`/`131` receipt entries nor subtracts disposal costs. Generated direct cash-flow line 22 is not reliable statutory output even for TT133.
 
-### 2.6 Prefix-expression concern
+### 2.6 TT133 B03 investing-section structure is a definite legacy mismatch
+
+Official TT133 B03-DNN uses these investing lines: `21` purchase/construction of fixed assets/investment property/other long-term assets; `22` net proceeds/costs from disposal; `23` cash paid for lending or buying debt/equity instruments of other entities; `24` cash recovered from lending or selling those instruments, including prior-period receivables; `25` interest/dividends/profits received; then subtotal `30`. The artifact instead uses a legacy split: `23` debt-instrument outflow, `24` debt-instrument recovery, `25` equity-investment outflow, `26` equity-investment recovery, and `27` interest/dividends/profits. That renumbers the official interest line from `25` to `27` and changes the meaning of `23`–`26`.
+
+Because investing/financing lines are common to direct and indirect presentations, both artifact TT133 B03 templates inherit this structural mismatch. B03 is encouraged rather than mandatory for going-concern TT133 small/medium enterprises, but if it is prepared it must not use the artifact output as statutory TT133 output. This is separate from the even worse formula-level disposal defect above.
+
+### 2.7 Prefix-expression concern
 
 Both TT99 and TT133 balance-sheet templates use broad prefix expressions, including retained-earnings expressions over `421` plus prefixes `5`–`9`. Because expression evaluation uses prefix matching, unclosed revenue/expense/income-tax balances may fold into retained earnings. This might be intentional pre-close presentation, but it is unsafe if misunderstood. Runtime before/after-close comparison remains required.
 
