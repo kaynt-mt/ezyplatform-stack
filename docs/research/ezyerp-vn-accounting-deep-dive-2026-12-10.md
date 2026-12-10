@@ -217,6 +217,8 @@ The nonresident calculator applies 20% to total Vietnam-work salary/wage income,
 
 Annual finalization correctly annualizes monthly brackets: bytecode multiplies bracket bounds by 12 before cumulative annual tax calculation. The earlier suspicion of missing annualization is disproven.
 
+Additional conditional positive evidence: monthly payroll counts only dependents whose status is `REGISTERED` and whose inclusive `deductionFromMonth`/`deductionToMonth` range contains the payroll month. That mechanism matches the statutory direction that dependent deductions depend on registered dependents and deduction timing. It is conditional rather than turnkey compliance because `REGISTERED` is artifact state, not proof of tax-authority acceptance, and the artifact does not itself validate dependent identity/evidence or prevent duplicate claims across taxpayers. The short-term withholding commitment is also year-scoped (`pitCommitmentYear` must equal the payroll year), but no artifact mechanism was found that validates the statutory income expectation behind that commitment.
+
 ### 4.2 Definite short-term withholding deviation
 
 Artifact seeds only:
