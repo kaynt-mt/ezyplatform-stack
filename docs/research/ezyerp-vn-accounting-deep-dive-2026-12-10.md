@@ -28,6 +28,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | High | **Payroll insurance eligibility is driven by configurable labor-type labels, not actual contract duration/status or participation state** | Definite capability gap | Contracts legally subject to insurance can be skipped; non-subject arrangements can be charged, depending on configuration |
 | High | **The 14-day unpaid rule is hard-applied to every insurance type without statutory exceptions/options** | Definite capability gap; partly correct only for unemployment insurance | Social-insurance agreement and first-month sickness cases cannot be represented correctly |
 | High | **No production e-invoice or government e-filing connector ships in the free artifact** | Artifact fact | EzyERP is an integration framework plus manual/sandbox providers, not turnkey statutory submission |
+| High | **Insurance deadline reminders are manual/incomplete, and no automatic statutory contribution-payment due-date tracker was found** | Definite operational control gap | Missing manual deadline entry or unsupported change types can silently remove mandatory filings/payment monitoring from the reminder surface |
 | High | **Only sandbox/manual social-insurance e-filing evidence exists; generated D02-LT/TK1-TS XML is generic internal serialization rather than verified portal-schema XML** | Definite capability gap | The sandbox I-VAN/PKCS12 flow is useful proof of architecture, but production statutory filing still requires a real provider/gateway, valid certificate custody and portal-schema validation |
 | Critical | **Unposting deletes ledger entry rows and returns the document to editable DRAFT without preserving full posted content** | Definite deviation from TT99 Article 28 unless external immutable audit evidence is maintained | The artifact does not itself preserve the recorded-book content trace required when corrections occur; production use needs reversal-voucher policy or compensating immutable audit controls |
 | High | **Closing/source regeneration is not atomic and logs some generation failures as warnings** | Artifact fact | Failed close/regeneration can leave partial DRAFT/recreated states |
@@ -236,7 +237,18 @@ For unpaid time:
 - Luật BHXH Article 33(5)/34(3) has a social-insurance-specific no-salary 14-day rule **with an agreement exception** and Article 33(6) preserves contribution in a first working/returning month when sickness leave reaches 14 days. Artifact hard-zeroes social insurance whenever calculated unpaid days are at least 14 and has no input for the statutory agreement or first-month sickness exception.
 - Artifact applies the same zeroing rule to every insurance type, including health and occupational accident. Exact health treatment was not fully established in the reviewed text; do not treat this as proven correct.
 
-### 5.4 Electronic social-insurance filing boundary
+### 5.4 Deadline/reminder coverage is manual and narrower than the statutory workflow
+
+The artifact has a deadline field on each insurance change and an hourly deadline-reminder mechanism, but direct bytecode inspection shows important limits:
+
+- change detection does not populate a statutory deadline;
+- the manual validator treats deadline as optional format validation rather than a required statutory field;
+- the upcoming-deadline query filters only `INCREASE` changes with deadline `> 0`, so decreases, salary adjustments, information corrections and any increase without a manually entered deadline are absent from the reminder surface;
+- no separate automatic tracker was found for compulsory contribution payment due dates.
+
+Luật BHXH Article 34(4) requires employer compulsory social-insurance payment no later than the last day of the following month for monthly payment, or the last day of the month immediately after the payment cycle for quarterly/six-monthly payment. The artifact therefore cannot be treated as an automatic insurance statutory deadline control. Operators must enter correct filing deadlines manually and separately monitor payment deadlines; an empty deadline is silent, not defaulted to the legal date.
+
+### 5.5 Electronic social-insurance filing boundary
 
 Nghị định 164/2025/NĐ-CP is directly relevant for 2025+ electronic social-insurance transactions. Article 5 requires an electronic-identification account and a valid digital-signature certificate or other legally recognized electronic signature. Article 7 gives electronic social-insurance dossiers/vouchers legal value when compliant. Article 9 requires sufficient responsible digital signatures, or a system able to identify and confirm the processing performed by responsible persons before final signing. Article 12 requires dossiers/vouchers to be created and sent through the National Public Service Portal and forbids parallel paper transactions for procedures registered as electronic except stated exceptions.
 
