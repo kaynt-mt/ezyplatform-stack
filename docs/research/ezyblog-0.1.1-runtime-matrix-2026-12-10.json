@@ -1,0 +1,86 @@
+[
+  {
+    "id": "R01",
+    "claim": "theme activation and positive rendering",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "root/posts/post/page HTTP 200"
+  },
+  {
+    "id": "R02",
+    "claim": "post/page HTML script executes in browser",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "browser canaries"
+  },
+  {
+    "id": "R03",
+    "claim": "post/page exact JAVASCRIPT and THYMELEAF render/execute server-side to arithmetic output",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "HTTP/browser output 43"
+  },
+  {
+    "id": "R04",
+    "claim": "comment-controlled exact JAVASCRIPT/THYMELEAF executes/renders server-side when comments enabled anonymously",
+    "status": "RUNTIME_CONFIRMED_CONDITIONAL",
+    "evidence": "DB raw source + public response output"
+  },
+  {
+    "id": "R05",
+    "claim": "comment content and guest authorName stored DOM XSS",
+    "status": "RUNTIME_CONFIRMED_CONDITIONAL",
+    "evidence": "browser img/onerror canaries"
+  },
+  {
+    "id": "R06",
+    "claim": "footer recent post title/comment author stored DOM XSS",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "browser img/onerror canaries; main card escaped title"
+  },
+  {
+    "id": "R07",
+    "claim": "menu linkText DOM XSS",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "browser img/onerror canary"
+  },
+  {
+    "id": "R08",
+    "claim": "javascript customLink active after real click",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "href verbatim + real-click canary"
+  },
+  {
+    "id": "R09",
+    "claim": "unknown path returns HTTP 200 Not found body",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "HEAD/GET status + title"
+  },
+  {
+    "id": "R10",
+    "claim": "footer search omits encoding",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "query split probe"
+  },
+  {
+    "id": "R11",
+    "claim": "MOZILLA_RHINO_JAVASCRIPT comment executes",
+    "status": "RUNTIME_REFUTED_FOR_TESTED_PATH",
+    "evidence": "literal 40+3 response"
+  },
+  {
+    "id": "R12",
+    "claim": "unauthenticated previews render publicly",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "302 SSO/login"
+  },
+  {
+    "id": "R13",
+    "claim": "ezyblog owns SQL tables/migrations",
+    "status": "ARTIFACT_AND_RUNTIME_NEGATIVE",
+    "evidence": "zero SQL files and zero ezyblog tables"
+  },
+  {
+    "id": "R14",
+    "claim": "independent lane cross-check completed",
+    "status": "NOT_COMPLETED_QUOTA",
+    "evidence": "both child lanes suspended before final reports"
+  }
+]

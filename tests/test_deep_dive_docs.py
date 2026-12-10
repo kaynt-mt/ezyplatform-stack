@@ -328,9 +328,48 @@ class DeepDiveDocsTests(unittest.TestCase):
         for number in range(240, 256):
             row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
             with self.subTest(open_question=number):
-                self.assertIn("OPEN", row)
+                if number == 245:
+                    self.assertIn("PARTIALLY-ANSWERED-RUNTIME", row)
+                else:
+                    self.assertIn("OPEN", row)
         self.assertIn("Block or proxy-deny anonymous `POST /api/v1/convert-content` immediately", maintenance)
         self.assertIn("Treat `post_management`, page/template editing, conversion tooling and menu management as high-privilege roles", maintenance)
+
+    def test_ezyblog_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyblog-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezyblog-0.1.1-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezyblog-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezyblog.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezyblog-deep-dive-2026-12-10.md", index)
+        for required in [
+            "real browser click set the marker",
+            "server-rendered main post card escaped the same title",
+            "MOZILLA_RHINO_JAVASCRIPT` remained literal",
+            "intentional JavaScript template literals",
+            "returned 200 with `<title>Not found</title>`",
+            "zero references to those plugin names",
+            "all decisive claims below are parent artifact inspection plus parent isolated-runtime evidence",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("not safe to expose with anonymous comments", plugin.lower())
+        self.assertIn("Ezyblog is an output-encoding boundary", integration)
+        row145 = next(line for line in open_questions.splitlines() if line.startswith("| 145 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME", row145)
+        row245 = next(line for line in open_questions.splitlines() if line.startswith("| 245 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME", row245)
+        for number in range(256, 261):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Block non-http(s) menu links", maintenance)
+        self.assertIn("Do not enable anonymous comments without sanitization/moderation", maintenance)
 
 
 if __name__ == "__main__":

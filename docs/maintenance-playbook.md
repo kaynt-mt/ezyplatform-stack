@@ -380,6 +380,21 @@ Before operating ezyarticle content, comments or template tooling:
 
 ---
 
+## 8.9 Ezyblog 0.1.1 operational emergency checks (2026-12-10)
+
+Before activating ezyblog or importing content into it:
+
+1. **Treat ezyblog rendering as active-content rendering, not sanitized blogging.** Raw HTML scripts execute in posts/pages, and inherited exact `JAVASCRIPT`/`THYMELEAF` content reaches server-side execution/rendering. Restrict post/page publishing and contentType control accordingly.
+2. **Do not enable anonymous comments without sanitization/moderation.** Runtime confirms commenter-controlled server-side contentType execution plus DOM XSS in comment content and guest authorName when anonymous comments are deliberately enabled.
+3. **Audit titles, comments and author names before import/display.** Footer recent-post/recent-comment rendering concatenates values into `.html()`; active post titles and guest author names execute even when server-rendered cards look escaped.
+4. **Block non-http(s) menu links at write and render boundaries.** Runtime confirms ezyblog renders persisted `javascript:` custom links verbatim and real clicks execute them. Also treat menu `linkText` as active HTML until fixed.
+5. **Correct/accept wrong error semantics consciously.** Unknown single-segment paths currently return HTTP 200 with a Not found body; uptime/SEO tooling must not treat transport 200 as content existence.
+6. **Align search behavior before relying on footer search.** Footer search omits `encodeURIComponent`; keywords containing `&` split into extra query parameters.
+7. **Review third-party frontend asset policy.** CDN CSS/JS/fonts load without visible SRI; self-host or add integrity/crossorigin after compatibility testing.
+8. **Remember comment guest data persists in localStorage.** On shared browsers, saved guest name/email/url remain until cleared; the stock theme also collects authorUrl without visibly rendering it.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

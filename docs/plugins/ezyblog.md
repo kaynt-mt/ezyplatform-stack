@@ -1,12 +1,13 @@
 # ezyblog
 
-Standalone blog theme rendering EzyArticle posts, pages, and comments.
+Standalone blog theme rendering EzyArticle posts, pages, comments, menus and search. It is not an independent blog application: most behavior is inherited from [ezyarticle](ezyarticle.md) once ezyblog's concrete controller subclasses activate it.
 
-- **Marketplace version on core 1.6.1:** `0.1.1`.
+- **Marketplace version:** `0.1.1`.
 - **Verified modules:** `theme`.
-- **Installation:** Passed on core 1.6.1. See the environment and general limitations in the [test report](test-report.md).
+- **Deep evidence:** [ezyblog deep dive](../research/ezyblog-deep-dive-2026-12-10.md).
+- **Runtime matrix:** core 1.6.3 + ezyarticle 1.5.8 + ezyblog 0.1.1 in an isolated disposable sandbox.
 
-> **Core 1.6.3 live correction:** ezyblog controllers inherit the ezyarticle web/API controller surface rather than defining an independent route inventory. With only ezyblog active, `/` returned HTTP 200 and the full sandbox exposed 930 web routes, but the delivered root HTML contained unresolved `${...}` markers such as `${post.slug}` and `${post.title}`; classify those before treating rendering as clean.
+> **Security correction:** earlier corpus language treated raw `${post.slug}`/`${post.title}` in view-source as possible unresolved Thymeleaf markers. Runtime evidence refutes that interpretation for ezyblog: they are intentional JavaScript template literals inside footer scripts and the recent-post DOM populates with real values.
 
 ## Module map
 
@@ -14,38 +15,24 @@ Standalone blog theme rendering EzyArticle posts, pages, and comments.
 |---|---|---|
 | `theme` — `web/themes/ezyblog` | `org.youngmonkeys.ezyblog` | [ezyarticle](ezyarticle.md) |
 
-## HTTP, UI, and resources
+## Runtime-verified high-risk boundaries
 
-The paths below come from annotations in the JAR. Mount prefixes and access permissions may differ by lane; the URLs that were actually called are listed in the testing section.
+1. **Trusted post/page content is active.** Raw HTML script fixtures executed in browser for posts and pages; exact inherited `JAVASCRIPT`/`THYMELEAF` fixtures produced server-side output `43`. Treat publishing/contentType control as trusted-code-adjacent.
+2. **Enabled anonymous comments are dangerous.** Commenters control `contentType`; exact `JAVASCRIPT`/`THYMELEAF` arithmetic source persisted raw but returned output `43`. `MOZILLA_RHINO_JAVASCRIPT` stayed literal in the tested path.
+3. **Comment DOM XSS is runtime-confirmed** when anonymous comments are enabled: guest comment content and guest `authorName` both execute benign `img/onerror` markers through client-side `.html()` insertion.
+4. **Footer recent posts/comments are DOM-XSS sinks.** A persisted active post title executed in `#recentPostList` while the server-rendered main card escaped it; a guest author marker executed in `#recentCommentList`.
+5. **Menu custom links are exploitable in ezyblog.** A persisted `javascript:` `customLink` rendered verbatim and executed after a real browser click. Menu `linkText` active HTML also executed during rendering. This resolves the ezyblog portion of the custom-link question, not other themes.
+6. **Unknown single-segment paths return HTTP 200** with a Not found/404 page body.
+7. **Footer search omits `encodeURIComponent`** unlike navbar search; runtime input containing `&` split the query string.
 
-**theme** — No method/URI combinations identified; the theme overrides Web rendering through its controllers and view classes without declaring additional annotated endpoints.
+## Artifact/release facts
 
-- **theme – Template:** `fragments/comments.html`, `fragments/footer.html`, `fragments/header.html`, `fragments/posts.html`, `index.html`, `page.html`, `pages/details.html` (+2).
+`0.1.0 → 0.1.1` is narrow: ezyarticle pin 1.5.5→1.5.8, Vietnamese label change, language-switch data-attribute hardening, Maven metadata. All 13 class hashes are identical. Ezyblog owns zero SQL files/tables and has no artifact references to EzySupport/EzyMail/EzyChat despite marketplace integration copy.
 
-- **theme - Resources:** `css/ezyarticle.css`, `css/styles.css`, `css/styles.rtl.css`, `images/home-bg.jpg` (+3).
+External CDN CSS/JS/fonts load without visible SRI. Guest author name/email/url are stored in browser localStorage when the save checkbox is checked.
 
-## Data and migrations
+## Operational verdict
 
-- No occurrence of `CREATE TABLE` was found in the package’s standalone SQL files; this does not mean the module stores no data or does not use the core schema.
-
-## JARs, configuration, and extension points
-
-### theme
-
-- **JARs inspected:** `ezyblog-theme-0.1.1.jar`; 13 top-level classes after deduplicating by package and class name within the lane. The SDK can appear in multiple lanes.
-- **Notable packages:** `org.youngmonkeys.ezyblog.theme.controller`, `org.youngmonkeys.ezyblog.theme.controller.api`, `org.youngmonkeys.ezyblog.theme.controller.view` (+2).
-- **Controllers, services, and repositories (sample):** `EzyBlogApiCommentController`, `EzyBlogApiPostController`, `EzyBlogErrorController`, `EzyBlogHomeController`, `EzyBlogPageController`, `EzyBlogPageManagementController`, `EzyBlogPostController`, `EzyBlogPostManagementController`, `EzyBlogSearchController`.
-- **Configuration and permission classes (sample):** `EzyBlogPageFragmentConfig`.
-- **Potential extension points based on class names:** `ArticleWebGlobalErrorHandler`, `ArticleWebGlobalExceptionHandler`.
-
-Classes and resources show that extension points are packaged; they do not establish API stability or confirm that every handler path has run.
-
-## Sandbox observations
-
-Runtime-verified on core **1.6.1** in the isolated QA sandbox: installed cleanly via `install-plugins.py --only ezyblog` (leaving `welcome` active), then activated with `--theme ezyblog`. `GET /` returned 200 (`<title>Home</title>`), and a published EzyArticle smoke post rendered on both `/` and `/posts/qa-smoke-ezyblog-post` over HTTP 200 with zero Thymeleaf 3.1.7 errors. Switching back with `--theme welcome` cleanly restored the default theme.
-
-## Integration notes
-
-This is a theme-only package with no admin or web plugin lane: content management still runs through the [ezyarticle](ezyarticle.md) runtime dependency. Verify rendering with a fixture post on the activated theme before treating a blog surface as proven.
+**Not safe to expose with anonymous comments or low-trust content/menu authors without compensating controls.** It can be acceptable for a small trusted authoring team if publishing/menu management is tightly scoped, comments remain disabled or authenticated+moderated, dangerous custom-link schemes are blocked externally, and operators understand that post/page content is active trusted content rather than sanitized rich text.
 
 [Back to the plugin index](README.md)
