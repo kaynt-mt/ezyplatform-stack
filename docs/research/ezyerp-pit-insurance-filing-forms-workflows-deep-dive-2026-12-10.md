@@ -1,5 +1,7 @@
 # EzyERP 0.0.4 — Payroll/PIT/Social-Insurance Filing Forms & Compliance Workflows Deep-Dive
 
+> **Framework correction note (2026-12-10 second statutory round).** The TT80 form-family framing in this lane is historical for post-2026-07-01 periods. Current tax filing uses TT89/2026/TT90/2026 under Luật 108/NĐ252. Artifact workflow architecture findings remain useful, but form numbers, labels and schema conclusions must be re-based before production reliance.
+
 **Scope.** Artifact-only verification of filing-form generation and compliance workflows in EzyERP 0.0.4, complementing the already-delivered calculation-engine findings (per-payment withholding deviation, dependent-evidence gaps, contract-duration eligibility, insurance floor, 14-day exceptions — cited only). Artifact evidence: admin-plugin/sql/sdk resources, exporter classes, service inventory, message guides. Legal basis: TT80/2021 form family (05/KK-TNCN, 05/QTT-TNCN, 05-1/2/3-BK, 08/UQ-QTT-TNCN) and BHXH electronic transaction forms (D02-LT, TK1-TS, TK3-TS). Source limitation: official HTKK/BHXH XML schema documents were not re-fetched this pass; schema-conformance assessments are based on the exporter architecture and are marked accordingly.
 
 

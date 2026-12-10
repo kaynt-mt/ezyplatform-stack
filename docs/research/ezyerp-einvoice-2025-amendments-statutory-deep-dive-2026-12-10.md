@@ -1,5 +1,7 @@
 # EzyERP 0.0.4 — E-Invoice Statutory Deep-Dive (NĐ123/2020 consolidated as amended by NĐ70/2025, TT78/2021, TT32/2025)
 
+> **Framework correction note (2026-12-10 second statutory round).** This lane is useful **historical** analysis of NĐ123/NĐ70/TT78/TT32, not the controlling current baseline. TT91 Article 25(2) repeals TT32/2025, NĐ123/2020 and NĐ70/2025 from 2026-07-01; use Luật 108/2025 + NĐ254/2026 + TT91/2026 for current periods. The cancellation/correction verdict survives because TT91 Article 10 preserves adjustment/replacement requirements and Article 10(5)(c.4) requires adjustment even for later-cancelled covered transactions.
+
 **Artifact:** `ezyerp` 0.0.4 for platform 1.6.3, SHA256 `7bf760a8e259b1e5575767dd38eb4cc7c43d78422543e24574b80bab10615a46`, downloaded from the exact released-projects endpoint.
 **Method:** CFR-decompiled bytecode of `ezyerp-admin-plugin-0.0.4` + `ezyerp-sdk-0.0.4`, SQL DDL (`resources/scripts/e-invoice.sql`, `alter-tables-2/3.sql`), admin UI templates. No runtime testing, no production access.
 **Legal baseline (original official texts):**

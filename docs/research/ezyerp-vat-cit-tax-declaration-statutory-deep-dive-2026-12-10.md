@@ -1,5 +1,7 @@
 # EzyERP 0.0.4 — Statutory Deep-Dive: Vietnamese VAT / CIT / Tax Declaration Mechanics
 
+> **Framework correction note (2026-12-10 second statutory round).** This lane remains useful for artifact mechanics, but its TT80/TT94/NĐ126-era legal framing is historical for post-2026-07-01 periods. The controlling current tax-administration/filing frame is Luật 108/2025 + NĐ252/2026 + TT89/2026 + TT90/2026; see [vn-statutory-effectiveness-inventory-2026-12-10.md](vn-statutory-effectiveness-inventory-2026-12-10.md) and the corrected synthesis in [ezyerp-vn-accounting-deep-dive-2026-12-10.md](ezyerp-vn-accounting-deep-dive-2026-12-10.md).
+
 **Status: DONE_WITH_CONCERNS** — the artifact implements a real but partial VAT/CIT declaration engine; multiple **definite deviations** and **capability gaps** against 2025–2026 Vietnamese law make its outputs non-filing-ready in their current form.
 
 ## 0. Scope, method, artifact identity
