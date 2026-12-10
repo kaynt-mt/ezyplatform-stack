@@ -19,6 +19,7 @@ Date: 2026-12-10. Scope: `ezyerp 0.0.4` marketplace artifact, embedded SDK/admin
 | Critical | **TT99/TT133 B09 is only a quantitative fragment, not the full mandatory narrative financial-statement note** | Definite completeness gap | Even a numerically correct generated B09 is incomplete without separate preparation/review of mandatory business, regime-compliance and accounting-policy disclosures |
 | Critical | **CIT finalization rate selection uses current-period GL revenue, not the immediately preceding tax period's finalized revenue** | Definite deviation for ordinary established entities | Generated `03/TNDN` can select 15%/17%/20% on the wrong legal basis |
 | High | **No quarterly provisional-CIT calculation, four-quarter 80% tracker, or branch/dependent-unit allocation workflow was found** | Definite capability gap | Operators must calculate and monitor quarterly CIT exposure manually; the ERP cannot warn before late-payment interest accrues |
+| High | **No Nghị định 174 reduced-VAT Mẫu 01 appendix generation was found** | Definite capability gap when 8%/reduced-rate items exist | A business selling reduced-rate goods/services in 2025–2026 cannot evidence the required Mẫu 01 appendix from the artifact's VAT workflow and must prepare it externally |
 | High | **Tax “XML exporters” are generic XML serializers (`<Form>/<Header>/<Rows>`), not evidence of tax-authority schema-compatible filings** | Definite capability gap | Generated XML cannot be treated as uploadable statutory XML until validated against the authority schema; no production filing connector exists |
 | High | **PIT tax-period/deadline rules are not seeded; a default install can calculate no PIT filing deadline** | Definite configuration gap | Operators must configure correct monthly/quarterly period and deadline rules before using the tax workflow |
 | Critical | **No TT99 opening-balance conversion/migration workflow or statutory reconciliation evidence was found** | Definite capability gap | Existing TT200/TT133 ledgers cannot be evidenced as correctly converted under TT99 Article 29; opening balances can silently misstate the first TT99 year |
@@ -135,7 +136,18 @@ Direct comparison results:
 
 Important limitation: Nghị quyết 204 reduction is not universal. The artifact exposes `8%` as a selectable rate but has no evidence of product/service eligibility enforcement or statutory exclusion validation. Item tax coding is therefore an accountant-controlled configuration responsibility, not something the plugin proves.
 
-### 3.2 Deduction-method allocation
+### 3.2 Reduced-VAT invoice/declaration procedure is incomplete
+
+Nghị định 174/2025/NĐ-CP implementing Nghị quyết 204/2025/QH15 is exact and narrow. Article 1 reduces VAT only for goods/services normally at 10%, excluding detailed Annex I categories (telecom, finance/banking/securities/insurance, real estate, metals, most minerals) and Annex II special-consumption-tax goods/services except petrol. Items already non-taxable or 5% remain governed by VAT law and are not reduced. Article 1(2) gives 8% for deduction-method businesses and a 20% reduction of the percentage-on-revenue rate for direct-method businesses. Article 1(3) requires exact invoice presentation, including `8%` on VAT invoices or the direct-method reduction note. Article 1(6) requires businesses to declare reduced-rate goods/services using **Mẫu số 01 at Phụ lục III** together with the VAT declaration. The decree is effective `2025-07-01` through `2026-12-31`.
+
+Artifact scan found no implementation or output strings for Nghị quyết `204/2025/QH15`, Nghị định `174/2025/NĐ-CP`, Phụ lục III, or that Mẫu 01 reduced-VAT appendix. The accounting tax-rate table supports rate/status/effective dates but not Annex I/II eligibility classification or required invoice-note/appendix logic. Therefore:
+
+- an operator can configure `8%`, but the artifact does not prove the item is eligible;
+- generated VAT declarations do not evidence the mandatory Mẫu 01 appendix;
+- direct-method reduced-rate invoice presentation is not implemented or verified;
+- reduced-rate compliance is external/manual even though the rate value itself is present.
+
+### 3.3 Deduction-method allocation
 
 Artifact `01/GTGT` reads sales/purchase invoices, previous-period carry-forward, groups input VAT by dedicated-taxable/shared/dedicated-non-taxable use, and prorates shared input VAT by taxable-sales/total-sales. This direction matches VAT Law Article 14 for input VAT used jointly for taxable and non-taxable sales.
 
@@ -146,7 +158,7 @@ Limitations:
 - generated XML has not been validated against the current tax-authority schema or submission acceptance rules;
 - no production filing provider is present.
 
-### 3.3 Provincial/branch allocation workflow is not evidenced
+### 3.4 Provincial/branch allocation workflow is not evidenced
 
 Consolidated Thông tư 80/2021/TT-BTC (Văn bản hợp nhất 14/VBHN-BTC, including amendments through Thông tư 94/2025/TT-BTC) requires specific allocation declarations/appendices in cases such as production facilities in other provinces. For production facilities it uses 2% of pre-VAT revenue for goods subject to 10% VAT and 1% for goods subject to 5% VAT, capped/reallocated when the total exceeds VAT payable at headquarters, and requires appendix `01-6/GTGT` for centralized declarations. Other specified cases use `01-2/GTGT`, `01-3/GTGT`, or transaction form `05/GTGT`.
 
