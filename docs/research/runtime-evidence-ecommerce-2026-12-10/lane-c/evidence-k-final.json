@@ -1,0 +1,36 @@
+{
+ "k1_anon_products": [
+  200,
+  "{'items': [], 'pageToken': {'next': None, 'prev': None}, 'continuation': {'hasNext': False, 'hasPrevious': False}, 'count': 0, 'total': 0, 'timestamp': 1796910204714}"
+ ],
+ "k2_orders_5_invalidate": [
+  404,
+  {
+   "error": "404"
+  }
+ ],
+ "k2_orders_5_expire": [
+  404,
+  {
+   "error": "404"
+  }
+ ],
+ "k3_settings": "[redacted platform-wide password-setting example; not ecommerce payment-secret evidence]",
+ "k4_order5": "5\tAPPROVED\tAPPROVED",
+ "l1_approve_rejected": [
+  204,
+  null
+ ],
+ "l2_update_approved": [
+  400,
+  {
+   "fields": "invalid"
+  }
+ ],
+ "l3_reject_status_param": [
+  204,
+  null
+ ],
+ "l_final_state": "2\tAPPROVED\tAPPROVED\n5\tREJECTED\tREJECTED",
+ "l_history": "2\t2\tWAITING_FOR_PAYMENT\t0\n6\t2\tAPPROVED\t1\n8\t2\tREJECTED\t1\n9\t5\tWAITING_FOR_PAYMENT\t0\n10\t5\tAPPROVED\t1\n11\t2\tAPPROVED\t1\n12\t5\tREJECTED\t1"
+}

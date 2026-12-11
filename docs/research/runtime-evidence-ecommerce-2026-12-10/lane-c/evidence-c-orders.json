@@ -1,0 +1,70 @@
+{
+ "c1_order_baseline": [
+  500,
+  null
+ ],
+ "c1b_cod": [
+  500,
+  null
+ ],
+ "c2_minimal": [
+  200,
+  {
+   "createdId": 4
+  }
+ ],
+ "c3_with_delivery": [
+  500,
+  null
+ ],
+ "d1_price_low": [
+  400,
+  {
+   "productSizeColorPricesChanged": [
+    {
+     "productId": 1,
+     "sizeId": 1,
+     "colorId": 1,
+     "materialId": 0
+    }
+   ]
+  }
+ ],
+ "d2_discount_tamper": [
+  400,
+  {
+   "discountCode": "notFound"
+  }
+ ],
+ "d3_neg_delivery_fee": [
+  400,
+  {
+   "deliveryFee": "invalid"
+  }
+ ],
+ "d4_qty_mismatch": [
+  400,
+  {
+   "message": "quantityInRequest (amount) difference quantityInShoppingCart",
+   "products": "invalid"
+  }
+ ],
+ "d5_discount_nocode": [
+  400,
+  {
+   "discountAmount": "notRequired"
+  }
+ ],
+ "d6_discount_inflated": [
+  400,
+  {
+   "discountCode": "invalid"
+  }
+ ],
+ "d7_discount_correct": [
+  400,
+  {
+   "discountCode": "invalid"
+  }
+ ]
+}

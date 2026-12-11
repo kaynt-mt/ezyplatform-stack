@@ -84,6 +84,25 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Encryption keys are mandatory, not optional", hardening)
         self.assertIn("Treat admin MCP as root-shell-equivalent", hardening)
 
+    def test_ecommerce_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ecommerce-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ecommerce.md")
+        open_questions = self.read("open-questions.md")
+        self.assertIn("research/ecommerce-deep-dive-2026-12-10.md", index)
+        for required in [
+            "Runtime verification confirmed end-to-end victim-order access",
+            "quantity 3 at unit price 100000",
+            "corrected PAID fixture",
+            "artifact-refuted** for 1.6.2",
+            "unauthenticated processing rather than a 401/403 boundary",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("unsafe for real customers without compensating controls", plugin)
+        row = next(line for line in open_questions.splitlines() if line.startswith("| 175 |"))
+        self.assertIn("configured delivery-fee enforcement", row)
+
 
 if __name__ == "__main__":
     unittest.main()

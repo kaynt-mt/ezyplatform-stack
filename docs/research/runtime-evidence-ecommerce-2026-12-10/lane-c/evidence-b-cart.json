@@ -1,0 +1,80 @@
+{
+ "b1_bulk_neg_qty_anon": [
+  400,
+  {
+   "productCodes": "invalid"
+  }
+ ],
+ "b2_bulk_neg_qty_user": [
+  400,
+  {
+   "productCodes": "invalid"
+  }
+ ],
+ "b3_single_checkout": [
+  500,
+  null
+ ],
+ "b0_bulk_pos": [
+  400,
+  {
+   "productCodes": "invalid"
+  }
+ ],
+ "b3b_single_retry": [
+  500,
+  "None"
+ ],
+ "b3c_single_pos": [
+  200,
+  {
+   "userId": 1,
+   "shoppingCartId": 1
+  }
+ ],
+ "b0b_bulk_pos": [
+  200,
+  {
+   "userId": 1,
+   "shoppingCartId": 1
+  }
+ ],
+ "b2b_bulk_neg": [
+  200,
+  {
+   "userId": 1,
+   "shoppingCartId": 1
+  }
+ ],
+ "b2c_bulk_zero": [
+  200,
+  {
+   "userId": 1,
+   "shoppingCartId": 1
+  }
+ ],
+ "b4_bulk_neg_fresh": [
+  200,
+  {
+   "userId": 2,
+   "shoppingCartId": 2
+  }
+ ],
+ "b4_cart_rows": "2\t1\t1",
+ "b5_bulk_zero_fresh": [
+  200,
+  {
+   "userId": 2,
+   "shoppingCartId": 2
+  }
+ ],
+ "b5_cart_rows": "2\t1\t1",
+ "b6_bulk_huge": [
+  200,
+  {
+   "userId": 2,
+   "shoppingCartId": 2
+  }
+ ],
+ "b6_cart_rows": "2\t1\t999999999"
+}
