@@ -535,6 +535,19 @@ Before relying on graphql for integrations, headless APIs, webhooks, or agent au
 7. **Treat request/policy dashboards as active-content surfaces.** Unvalidated forwarding-header strings are stored/returned raw and templates contain unescaped sinks. Sanitize upstream, restrict dashboard roles, and do not click untrusted URLs/values until upstream output encoding is fixed.
 8. **Rehearse upgrades from backups.** Fresh migrations converge noisily, but older-schema upgrades can hit legacy-column assumptions, partial nontransactional fragments and PK/index rebuilds on high-volume tables. Backup all `ezydefence_*` tables plus `ezydef_%` settings and region-script ezyarticle posts.
 
+## Ezyaccount operational controls (added 2026-12-11)
+
+Before relying on ezyaccount for member-facing profile, inbox/media or membership behavior:
+
+1. **Do not treat the stock `/account` HTML shell as available.** Runtime proves it is not mounted in 0.2.4. If a custom integration activates it, rehearse template paths and active-content sinks before exposure.
+2. **Never sparse-PUT settings or profile updates.** Admin `{}` writes false booleans/empty arrays; profile `{}` resets numeric meta to zero and blanks description. Always send complete intended objects and verify rows afterward.
+3. **Do not enable member addition until integrator wiring is proven.** Stock role registry is empty; after custom registration, rehearse exactly which global roles are granted/revoked because artifact logic grants all registered `ezy_users` roles and removal does not revoke them.
+4. **Do not mistake membership rows for authorization.** Enforce resource ownership/permissions in the consuming plugin; ezyaccount's permission evaluator is only an SPI.
+5. **Treat activity parameters as sensitive plaintext.** No redaction/retention worker exists, and deleting member bindings leaves hidden orphan activity rows in SQL/backups.
+6. **Treat ezycrm coexistence as a security boundary.** Profile updates create/update CRM customer/history rows; history snapshots can replicate password-hash/activation-key-shaped user fields. Restrict arbitrary `metadataKeys`/`metadataTextKeys` in client code because reset-token-shaped internal meta can be returned to the authenticated caller.
+7. **Do not rely on phone-number verification.** It is self-asserted cookie state on a dormant HTML path, not OTP/proof and not an API control.
+8. **Back up correlated stores together.** Include `ezyaccount_*`, user meta, ezycrm customer/history, media, letters/notifications and settings; `ezyaccount_*` alone does not capture the real state.
+
 ## EzyOA operational controls (added 2026-12-10)
 
 Before relying on ezyoa for real customer conversations or payment/order notifications:

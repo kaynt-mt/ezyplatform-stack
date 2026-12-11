@@ -829,5 +829,53 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Treat ezydefence as an exact-string emergency brake", maintenance)
 
 
+    def test_ezyaccount_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyaccount-deep-dive-2026-12-11.md")
+        runtime = self.read("research/ezyaccount-0.2.4-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/ezyaccount-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/ezyaccount.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        identity = self.read("plugins/integration/identity.md")
+        self.assertIn("research/ezyaccount-deep-dive-2026-12-11.md", index)
+        for required in [
+            "19e0513defaa0f0cabb07cd38d8cac2619b619902cccc1c0ba8bb3de4fc217e9",
+            "34 user-authenticated web API method+URI routes",
+            "exactly **3 plugin-owned tables**",
+            "stock HTML account shell is absent",
+            "`PUT {}` returned 204 but wrote explicit false booleans",
+            "dateOfBird",
+            "companyEmail=not-an-email",
+            "in-memory member-role registry is empty",
+            "Membership is not automatic authorization",
+            "forgotPasswordToken=CANARY_RESET_TOKEN",
+            "dateOfBirthValue",
+            "credential-bearing CRM history",
+            "No independent lane evidence exists",
+            "normalized Java class bytes",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("identity/PII integration bridge", plugin)
+        self.assertIn("IDENTITY/PII INTEGRATION BRIDGE", integration)
+        self.assertIn("not mounted", identity)
+        row37 = next(line for line in open_questions.splitlines() if line.startswith("| 37 |"))
+        self.assertIn("CORRECTED-RUNTIME 2026-12-11", row37)
+        row38 = next(line for line in open_questions.splitlines() if line.startswith("| 38 |"))
+        self.assertIn("CORRECTED-RUNTIME 2026-12-11", row38)
+        row52 = next(line for line in open_questions.splitlines() if line.startswith("| 52 |"))
+        self.assertIn("self-service profile update", row52)
+        for number in range(333, 340):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never sparse-PUT settings or profile updates", maintenance)
+        self.assertIn("Do not mistake membership rows for authorization", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -40,7 +40,8 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | JWT/encryption-key rotation support | ezylogin | ⚠️ partial | TOTP re-encryption classes exist in 0.4.9, but rotation trigger/partial-failure behavior unrehearsed | [ezylogin](plugins/ezylogin.md) |
 | CLI device-authorization token flow | ezylogin | ✅ artifact-strong | loopback-only, S256 PKCE, single-use, short expiry, constant-time comparison; full approval flow not replayed in this pass | [ezylogin](plugins/ezylogin.md) |
 | Anonymous/guest accounts | ezylogin | ⚠️ partial | off by default; enabling creates durable ACTIVATED users and anonymous registration returns usable random credentials directly | [ezylogin](plugins/ezylogin.md) |
-| Multi-member organization accounts | ezyaccount | ✅ routes | full — double-polymorphic membership (any member type × any entity) + HTTP-shaped audit | [ezyaccount](plugins/ezyaccount.md) |
+| Multi-member organization accounts | ezyaccount | ⚠️ runtime-corrected 2026-12-11 | not stock-functional — broad polymorphic schema/SPI exists, but stock API is user+blank-entity only, role registry is empty, member-add cannot work without integrator registration, and no controller enforces the permission SPI | [ezyaccount](plugins/ezyaccount.md) |
+| Self-service account/profile + inbox/media activation | ezyaccount | ✅ runtime 2026-12-11 | partial — strong auth/ownership/password positives, but HTML shell absent, sparse writes destructive, malformed business contact data accepted, and ezycrm integration can expose arbitrary self meta/create credential-bearing CRM history | [ezyaccount](plugins/ezyaccount.md) |
 | RBAC admin roles | core | ✅ | granularity ❓ OQ-007 | integration-surfaces §1 |
 | OTP (SMS/email one-time-passcode beyond 2FA email) | — | ❓ | — | not yet surveyed |
 
