@@ -633,5 +633,41 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not rely on automatic follow-up responses", maintenance)
 
 
+    def test_meeting_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/meeting-deep-dive-2026-12-10.md")
+        runtime = self.read("research/meeting-0.0.1-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/meeting-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/meeting.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/meeting-deep-dive-2026-12-10.md", index)
+        for required in [
+            "bbdffaedbc0150b3344179dc0da39b4540bebfb2aeb1782270618a4d67063884",
+            "56 admin API method handlers, 28 web API method handlers, 3 web page handlers",
+            "banned participant remained an `ADDED` member",
+            "kick returned 204, the same participant immediately rejoined with 200",
+            "500 `LiveKitRoomServiceException` but the participant row had already been persisted JOINED",
+            "created an activated anonymous user and set access-token cookies without requiring the passcode",
+            "PUT {}` returned 204 and reset",
+            "manual participant-controlled ingestion, not machine transcription",
+            "Physical-room policies are not inherited",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("not a production-grade confidential-meeting boundary", plugin)
+        self.assertIn("privacy-sensitive media/chat orchestration boundary", integration)
+        for number in range(303, 308):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never sparse-PUT meeting settings", maintenance)
+        self.assertIn("Do not treat kick/ban as complete removal", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()
