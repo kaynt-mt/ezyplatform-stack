@@ -669,5 +669,42 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not treat kick/ban as complete removal", maintenance)
 
 
+    def test_ezychat_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezychat-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezychat-0.4.2-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezychat-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezychat.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezychat-deep-dive-2026-12-10.md", index)
+        for required in [
+            "25b1be77c6b752bcf6bd8079f2ea633360c55b59ecbaa73e05f0981cb133df3b",
+            "88 admin API method+URI routes, 28 web API method+URI routes, and 45 distinct socket commands",
+            "exactly 31 `ezychat%` tables / 361 columns / 115 distinct index names / 20 unique constraints / 0 foreign keys",
+            "wrong and missing tokens both returned command `21` / `invalid token`",
+            "The server accepted fixture identity keys",
+            "cross-channel E2EE device metadata enumeration",
+            "registering the same device token as a second user moved the existing row",
+            "PUT {}` to `/ezychat/api/v1/settings` returned 204 and materialized 34 ezychat settings rows",
+            "Anonymous `POST /ezylogin/api/v1/users/contains` returned exact booleans",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("not a proven end-to-end encrypted zero-trust system", plugin)
+        self.assertIn("realtime/privacy substrate", integration)
+        for number in range(308, 313):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never sparse-PUT ezychat settings", maintenance)
+        self.assertIn("Do not claim E2EE confidentiality", maintenance)
+
+
+
 if __name__ == "__main__":
     unittest.main()
