@@ -187,12 +187,12 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Marketing campaigns | ezymarketing | ✅ | full — incl. template-bootstrapped campaign creation | [ezymarketing](plugins/ezymarketing.md) |
 | **Drip workflow engine — anchor-relative delays, overdue policies, exit-on-purchase/unsubscribe, cron runs** | ezymarketing | ✅ schema+routes | full-looking — state machine execution per participant. **Handler catalog verified 2026-11-30**: 4 built-ins (send_email, send_new_post digest, send_product_rating, javascript escape hatch); **no ZNS/OA step — requires javascript-handler or custom plugin** | [ezymarketing](plugins/ezymarketing.md) |
 | **Dual workflow executors** (campaign + follow-up, independent control) | ezymarketing | ✅ routes | full | [ezymarketing](plugins/ezymarketing.md) |
-| **Direct enrollment API** (answer: yes, exists) | ezymarketing | ✅ | full | [ezymarketing](plugins/ezymarketing.md) |
-| Participant segments (incl. **script-defined dynamic audiences**) | ezymarketing | ✅ routes+schema | full (scripting sandbox ❓ OQ-19) | [ezymarketing](plugins/ezymarketing.md) |
+| **Direct enrollment API** | ezymarketing | ⚠️ corrected | campaign/segment management exists, but follow-up enrollment is trigger/event-driven only; workflow-run creation is not a participant-enrollment shortcut | [ezymarketing](plugins/ezymarketing.md) |
+| Participant segments (incl. **query-defined dynamic audiences**) | ezymarketing | ✅ runtime-verified mechanism | powerful but dangerous — fetch text is arbitrary JPQL/SQL-like query input, not sandboxed JavaScript; restrict feature access | [ezymarketing](plugins/ezymarketing.md) |
 | **Marketing cost economics** (time-bounded cost rates, daily costs, CPA overviews) | ezymarketing | ✅ schema+routes | full | [ezymarketing](plugins/ezymarketing.md) |
-| **Conversion attribution** (attribution windows, amount-bearing, ingestion API) | ezymarketing | ✅ schema+routes | full | [ezymarketing](plugins/ezymarketing.md) |
+| **Conversion attribution** (attribution windows, amount-bearing, ingestion API) | ezymarketing | ✅ artifact+partial runtime | full-looking but trust-sensitive — endpoint idempotence/user binding verified; client trackingCode attribution can be manipulated | [ezymarketing](plugins/ezymarketing.md) |
 | On-site advertisements (positions, popup, contracts) | ezymarketing | ✅ routes | full-looking | [ezymarketing](plugins/ezymarketing.md) |
-| Campaign URL shortener with source attribution | ezymarketing | ✅ routes+schema | full | [ezymarketing](plugins/ezymarketing.md) |
+| Campaign URL shortener with source attribution | ezymarketing | ✅ runtime-verified redirects | functional but unsafe validation — no scheme/status enforcement; bogus statuses still redirect and unsafe schemes propagate verbatim | [ezymarketing](plugins/ezymarketing.md) |
 | Contact forms pipeline | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 | FAQs + recruitment | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 

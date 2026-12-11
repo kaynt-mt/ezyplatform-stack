@@ -1,0 +1,76 @@
+{
+ "camp_empty": [
+  500,
+  "{'error': 'javax.persistence.PersistenceException'}",
+  {}
+ ],
+ "camp_valid": [
+  200,
+  "{'addedId': 1}",
+  {
+   "name": "C1",
+   "displayName": "Camp1",
+   "type": "BOGUS_TYPE",
+   "status": "BOGUS_STATUS",
+   "startTime": 0,
+   "endTime": 0
+  }
+ ],
+ "camp_neg_times": [
+  200,
+  "{'addedId': 2}",
+  {
+   "name": "C2",
+   "displayName": "C2",
+   "type": "x",
+   "status": "x",
+   "startTime": -99,
+   "endTime": -1
+  }
+ ],
+ "camp_rows": "ERROR 1054 (42S22) at line 1: Unknown column 'type' in 'field list'",
+ "short_list": [
+  200,
+  "{'items': [], 'pageToken': {'next': None, 'prev': None}, 'continuation': {'hasNext': False, 'hasPrevious': False}, 'count': 0, 'total': 0, 'timestamp'"
+ ],
+ "redirect__ezymarketing_r_NONEXIST": [
+  404,
+  "None"
+ ],
+ "redirect__r_NONEXIST": [
+  404,
+  "None"
+ ],
+ "redirect__ezymarketing_shorted-urls_NONEXIST": [
+  404,
+  "None"
+ ],
+ "camp_cols": [
+  "id",
+  "name",
+  "display_name",
+  "campaign_type",
+  "description_post_id",
+  "display_order",
+  "total_participants",
+  "sent_count",
+  "read_count",
+  "open_count",
+  "click_count",
+  "bounce_count",
+  "subscribe_count",
+  "register_count",
+  "unsubscribe_count",
+  "status",
+  "creator_admin_id",
+  "creator_user_id",
+  "updated_by_admin_id",
+  "updated_by_user_id",
+  "start_time",
+  "end_time",
+  "last_statistics_update_time",
+  "created_at",
+  "updated_at"
+ ],
+ "camp_rows2": "1\tC1\tBOGUS_TYPE\tBOGUS_STATUS\tNULL\tNULL\n2\tC2\tx\tx\tNULL\tNULL"
+}

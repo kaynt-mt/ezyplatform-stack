@@ -1,0 +1,93 @@
+{
+ "conv_anon": [
+  500,
+  "None",
+  {
+   "conversionType": "PURCHASE"
+  }
+ ],
+ "conv_empty": [
+  400,
+  "{'conversionType': 'required'}",
+  {}
+ ],
+ "conv_valid": [
+  400,
+  "{'conversionType': 'invalid'}",
+  {
+   "conversionType": "PURCHASE",
+   "eventKey": "ord1",
+   "trackingCode": "T1"
+  }
+ ],
+ "conv_replay": [
+  400,
+  "{'conversionType': 'invalid'}",
+  {
+   "conversionType": "PURCHASE",
+   "eventKey": "ord1",
+   "trackingCode": "T1"
+  }
+ ],
+ "conv_bogus_type": [
+  400,
+  "{'conversionType': 'invalid'}",
+  {
+   "conversionType": "BOGUS_XYZ",
+   "eventKey": "b1"
+  }
+ ],
+ "conv_sqli": [
+  400,
+  "{'conversionType': 'invalid'}",
+  {
+   "conversionType": "X' OR '1'='1",
+   "eventKey": "s1"
+  }
+ ],
+ "conv_rows": "",
+ "conv_types": "1\tSIGN_UP\tSign up\tON_SITE\t0\t7\tACTIVATED\t0\t2026-12-10 15:12:56\t2026-12-10 15:12:56\n2\tLEAD\tLead\tON_SITE\t0\t7\tACTIVATED\t0\t2026-12-10 15:12:56\t2026-12-10 15:12:56\n3\tVIDEO_VIEW\tVideo view\tPLATFORM\t0\t7\tACTIV",
+ "conv_valid_signup": [
+  200,
+  "{'createdId': 1}",
+  {
+   "conversionType": "SIGN_UP",
+   "eventKey": "ord1",
+   "trackingCode": "T1"
+  }
+ ],
+ "conv_replay_signup": [
+  200,
+  "{'createdId': 1}",
+  {
+   "conversionType": "SIGN_UP",
+   "eventKey": "ord1",
+   "trackingCode": "T1"
+  }
+ ],
+ "conv_no_eventkey": [
+  200,
+  "{'createdId': 2}",
+  {
+   "conversionType": "LEAD"
+  }
+ ],
+ "conv_no_eventkey_again": [
+  200,
+  "{'createdId': 2}",
+  {
+   "conversionType": "LEAD"
+  }
+ ],
+ "conv_rows2": "1\tSIGN_UP\tSIGN_UP:2:ord1\t2\tT1\tunknown\n2\tLEAD\tLEAD:2\t2\tNULL\tunknown",
+ "conv_crossuser": [
+  200,
+  "{'createdId': 3}",
+  {
+   "conversionType": "SIGN_UP",
+   "eventKey": "ord1",
+   "trackingCode": "T1"
+  }
+ ],
+ "conv_rows3": "1\tSIGN_UP\tSIGN_UP:2:ord1\t2\n2\tLEAD\tLEAD:2\t2\n3\tSIGN_UP\tSIGN_UP:1:ord1\t1"
+}

@@ -326,6 +326,23 @@ Before enabling external publishing or marketing-event exports:
 
 ---
 
+## 8.6 EzyMarketing 0.3.8 operational emergency checks (2026-12-10)
+
+Before enabling campaigns, dynamic segments, workflow scripts or ads:
+
+1. **Treat `campaigns_management` as database-read-equivalent.** Runtime confirmed dynamic segments execute arbitrary JPQL SELECTs and can read credential-shaped user fields. Do not grant this feature to ordinary marketing operators until upstream constrains query content.
+2. **Treat `workflows_management` as server-code-execution-equivalent.** Workflow step scripts reach core JavaScript execution and save without parse validation. Restrict authoring to the same trust level as server administrators.
+3. **Audit short URLs immediately.** Search for non-`http(s)` schemes, unrecognized statuses that still redirect, and unexpected internal targets; whether valid INACTIVATED rows are blocked remains unverified. Keep redirection method immediate unless intermediary mode is required; intermediary mode can cause server-side metadata fetches of stored targets.
+4. **Do not casually probe workflow executor restart in production.** Runtime observed marketing executor restart produce no response within 8 seconds once while follow-up restart succeeded; test only in a sandbox with client timeouts/thread dumps.
+5. **Do not assume configured marketing automation is running.** All 18 ezymarketing background processors are default-off, and the two workflow executors are a separate control plane. Enable deliberately, then verify page tokens/statistics/logs rather than settings alone.
+6. **Verify ezyrating and its journey-order processing before trusting attribution.** Marketing ad-click/order attribution consumes ezyrating histories and is gated by ezyrating cursors. A green ezymarketing appender can still produce no attribution if ezyrating is absent or behind.
+7. **Back up before upgrades from older versions.** Migration scripts drop legacy per-IP ad tables/columns and mutate ezyrating/ecommerce/core indexes; there are no rollback scripts.
+8. **Enforce conversion and campaign vocabularies externally.** Runtime proved bogus campaign/workflow/short-url statuses persist and exact conversion replay is idempotent, but arbitrary tracking-code attribution can distort campaign economics. Audit conversion events by user/tracking code before using ROI reports.
+9. **Treat marketing tables and ezyrating click/action history as behavioral personal data.** Conversion events, ad clicks, workflow logs and session attribution include user ids, IP/user-agent/referrer, behavioral events and timing. Establish consent/retention/deletion controls outside the plugin until upstream provides them.
+10. **Reconcile ERP contract charges against marketing daily costs.** Artifact evidence shows deterministic ERP charge keys but marketing cost mirroring does not independently dedupe by charge key, and sell-contract currency mismatch can suppress both ERP charge and fallback cost. Do not treat either side as complete billing evidence without comparing ERP charge rows, marketing daily costs, ad contract status and accounting vouchers.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).
