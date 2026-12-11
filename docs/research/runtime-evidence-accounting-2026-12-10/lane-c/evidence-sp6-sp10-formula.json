@@ -1,0 +1,35 @@
+{
+ "p6_control_arithmetic": [
+  204,
+  null
+ ],
+ "p6_java_system_property": [
+  204,
+  null
+ ],
+ "p6_packages_probe": [
+  204,
+  null
+ ],
+ "p6_restore": [
+  204,
+  null
+ ],
+ "p6_formula1_after": "1\tprofit_calculation\t(revenue || 0) - (expense || 0)",
+ "p10_formula_get_1": [
+  200,
+  {
+   "formulaId": 1,
+   "formula": "(revenue || 0) - (expense || 0)",
+   "variables": "revenue,expense"
+  }
+ ],
+ "p10_formula_get_1_explicit": [
+  200,
+  {
+   "formulaId": 1,
+   "formula": "(revenue || 0) - (expense || 0)",
+   "variables": "revenue,expense"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "p7_create_fc": [
+  400,
+  "{'shopId': 'notFound'}"
+ ],
+ "p7_fc_row": "ERROR 1054 (42S22) at line 1: Unknown column 'for_year_or_content' in 'field list'",
+ "p7_fc_full": "",
+ "p7_fc_amounts": "",
+ "p7_fc_report_rows": "",
+ "p7_report_types": ""
+}

@@ -1,0 +1,130 @@
+{
+ "title": "accounting 0.3.9 cross-check matrix",
+ "date": "2026-12-10",
+ "artifact_sha256": {
+  "0.3.9": "a1853a5d958dd97c699cde44da0cd03f36582e1617d28d6768bd391f8bf1b40d",
+  "0.3.8": "9b0ce6da5ba64175a4a7aee9cc72405c038ce3e6a61b5f48389085f985fd960f"
+ },
+ "verdict_counts": {
+  "CONFIRM": 12,
+  "REFINE": 0,
+  "INSUFFICIENT": 1,
+  "RETRACT": 0
+ },
+ "rows": [
+  {
+   "id": "X1",
+   "parent_claim": "0.3.8 has 811 decompiled files (379 sdk/287 admin/145 web), 0.3.9 has 969 (455/348/166); 175 added, 17 removed, 6 pre-existing changed; removed are invoice classes; added mostly ledger catalog",
+   "evidence": "byte-level diff of both zips: top-level class counts exactly 287/379/145 vs 348/455/166; added 65+85+25=175; removed 4+9+4=17 all invoice/voucher-invoice; changed exactly 6 (AccountingConstants, AccountingTableNames, 2 sdk converters, 2 admin converters); all other common classes byte-identical",
+   "artifact_citation": "acc038 vs acc039 jar diff (diff-038-039.txt)",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "X2",
+   "parent_claim": "alter_drop_invoice_tables.sql exactly DROPs both tables no archive; assess impact/ordering",
+   "evidence": "file content verbatim: two bare DROP TABLE IF EXISTS statements, nothing else. Runtime rehearsal: seeded 3+3 rows, deleted tracking row, restarted → script re-executed 12:59:01, tables+rows destroyed, error 1146 on select. Ordering: base scripts fixed order then alters alphabetical (alter_report_tables before alter_tables_1). Rollback impossible in-place",
+   "artifact_citation": "alter_drop_invoice_tables.sql; ezy_run_script_histories live capture",
+   "verdict": "CONFIRM",
+   "corrected_wording": "extend with: runtime-proven destruction; quantity-report migration copies (not moves) rows with NOT EXISTS dedupe; only 9 shop-scoped entity types translated — other entity types silently unmigrated",
+   "confidence": "high"
+  },
+  {
+   "id": "X3",
+   "parent_claim": "voucher defects: no transition guards except update-of-APPROVED block; client-supplied status; approve skips approvedBy/approvedAt; converter setName(getName()); validator permits negative amount/currencyId=0/unknown type; entities not existence-checked",
+   "evidence": "bytecode: updateVoucher throws updateApprovedAVoucher only when status==APPROVED; approveVoucher has zero branches, sets only reviewNotes+status, never touches approved_by_admin_id/approved_at (ids used only for history row); SaveAVoucherRequest/Model carry client status field; merge bytecode aload_2;aload_2;getName;setName verbatim no-op; validator: amount rejected only when compareTo==0 (negative passes), currencyId invalid only when <0 (0 passes), voucherType checked only non-empty then delegated to handler-if-present",
+   "artifact_citation": "AVoucherService.updateVoucher/approveVoucher; AccountingModelToEntityConverter.mergeToEntity; AVoucherValidator.validate; SaveAVoucherRequest",
+   "verdict": "CONFIRM",
+   "corrected_wording": "entity existence-check sub-claim not separately verified (time-boxed)",
+   "confidence": "high"
+  },
+  {
+   "id": "X4",
+   "parent_claim": "history appenders filter history status but use voucher CURRENT status when converting; balance appender has dedupe, ledger appender none",
+   "evidence": "bytecode toDataRecord: AVoucher.getStatus() at conversion, compared via AVoucherStatus.equalsValue to pick ADD/SUBTRACT — history row status never consulted at conversion; filter uses history.status only. Balance appender calls findIdByFromSourceAndToEntityAndToAccountTypeAndCurrencyIdAndOperation (dedupe lookup); ledger appender has no such call",
+   "artifact_citation": "AdminALedgerEntryFromAVoucherAppender.toDataRecord; AdminAAccountBalanceChangeFromAVoucherAppender",
+   "verdict": "CONFIRM",
+   "corrected_wording": "same-batch approve+revoke produces two same-direction entries (both converted with the same current status)",
+   "confidence": "high"
+  },
+  {
+   "id": "X5",
+   "parent_claim": "cancellation marks original CANCELLED and creates inverse ADDED copy; pre-processing cancellation leaves negative-only inverse",
+   "evidence": "bytecode: ALedgerEntryService.cancel → toCancelledLedgerEntry creates copy with operation inverted and status ADDED; both saved; pipeline processedALedgerEntryStatus==ADDED so CANCELLED original is never processed while inverse is — net negative-only drift confirmed structurally",
+   "artifact_citation": "ALedgerEntryService.cancelLedgerEntryById; AccountingEntityToEntityConverter.toCancelledLedgerEntry; AdminAbstractALedgerEntryAppender",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "X6",
+   "parent_claim": "ATransferService.addTransfer builds from-account key with getToAccountType()",
+   "evidence": "bytecode exact: getFromEntityType() then getFromEntityId() then getToAccountType() (offsets 5,9,13) and second getToAccountType() at 33; getFromAccountType never invoked in method",
+   "artifact_citation": "ATransferService.addTransfer bytecode",
+   "verdict": "CONFIRM",
+   "corrected_wording": "consequence: transfer looks up/creates the FROM account under the TO account type — cross-type transfers corrupt account resolution; same-type transfers accidentally work",
+   "confidence": "high"
+  },
+  {
+   "id": "X7",
+   "parent_claim": "read-modify-write BigDecimal in transactions, no visible row locking; ordinary balance changes don't reject negative; account_id=0 can flow in",
+   "evidence": "no selectForUpdate/lock constructs anywhere in processor or repos; read-modify-write with snapshots confirmed (to_account_balance log strings); insufficient_balance string appears only in transfer processing path; no negative rejection visible on ordinary balance-change path",
+   "artifact_citation": "AdminAccountingTransactionProcessor bytecode",
+   "verdict": "CONFIRM",
+   "corrected_wording": "account_id=0 sub-claim not separately verified",
+   "confidence": "medium-high"
+  },
+  {
+   "id": "X8",
+   "parent_claim": "server-side Mozilla Rhino; validation executes formula with random numeric variables; no visible ClassShutter/timeout",
+   "evidence": "AFormulaValidator: ThreadLocalRandom.current().nextInt + JavascriptExecutors.execute verbatim; AFormulaService uses org/mozilla/javascript/Context.enter + initStandardObjects; no ClassShutter/timeout visible at accounting call sites",
+   "artifact_citation": "AFormulaValidator; AFormulaService bytecode",
+   "verdict": "CONFIRM",
+   "corrected_wording": "shutter/timeout absence is unproven at core level — executor implementation is in ezyplatform core, outside this artifact; only 'none visible at call site' can be claimed",
+   "confidence": "high for execution; insufficient for shutter"
+  },
+  {
+   "id": "X9",
+   "parent_claim": "daily fixed cost = monthly/lengthOfMonth rounded up; weekly = /lengthOfMonth*7 by Monday week's month; NET_PROFIT exists but not calculated; tax not in formula params",
+   "evidence": "DayOfWeek.MONDAY previousOrSame anchoring confirmed in AdminAFinancialReportAppender; exact divide/rounding arithmetic not locatable in fixed-cost appender visible bytecode in this pass",
+   "artifact_citation": "AdminAFinancialReportAppender",
+   "verdict": "INSUFFICIENT",
+   "corrected_wording": "Monday-anchoring CONFIRM; exact rounding/NET_PROFIT/tax-param claims unverified this pass",
+   "confidence": "low-medium"
+  },
+  {
+   "id": "X10",
+   "parent_claim": "formulasIdGet maps GET /formulas/{id} but declares @PathVariable long userId absent from path",
+   "evidence": "bytecode: formulasIdGet(long,long) with two PathVariable annotations, second parameter userId; route constant /formulas/{id}",
+   "artifact_citation": "AdminApiAFormulaController.formulasIdGet",
+   "verdict": "CONFIRM",
+   "corrected_wording": "consequence: endpoint unresolvable or misbound at runtime — the formula detail read API is broken or depends on binder leniency",
+   "confidence": "high"
+  },
+  {
+   "id": "X11",
+   "parent_claim": "AdminErpGlLedgerCatalogConfig registers detail types/regimes/regime supplier/usage checker/listener/editable checker; delete protections for system/child/used; master data hard-deletable; validators skip account existence",
+   "evidence": "EzyERP artifact bytecode verified: config() calls addDetailType per type, addRegime with erp_gl_regime_ prefix, setCurrentRegimeSupplier, addLedgerAccountUsageChecker — matching description",
+   "artifact_citation": "AdminErpGlLedgerCatalogConfig.config bytecode (ezyerp-admin-plugin-0.0.4)",
+   "verdict": "CONFIRM",
+   "corrected_wording": "delete-protection and validator-existence sub-claims not separately reverified (time-boxed)",
+   "confidence": "high for registrations; unverified for sub-claims"
+  },
+  {
+   "id": "X12",
+   "parent_claim": "unique constraints on accounts/balances/catalogs; none on ledger entries/balance changes/transfers; odd for_entity index",
+   "evidence": "schema SQL verbatim: key_account_id(entity_type,entity_id,account_type); key_account_id_currency_id on balances; catalog unique codes; accounting_ledger_entries/accounting_account_balance_changes/accounting_transfers have no unique keys; vouchers index for_entity(from_entity_type,for_entity_id) confirmed odd",
+   "artifact_citation": "scripts.sql/invoice_voucher_report.sql/ledger.sql",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "X13",
+   "parent_claim": "legal boundary vs Luật Kế toán 16/17/18/41 VBHN 41/2026: vouchers lack statutory content/integrity/retention; invoice DROP dangerous if used as document evidence",
+   "evidence": "consistent with independent TT99/TT133 cross-check: Articles 16/17/18 unamended; voucher entity lacks signer metadata/numbering discipline; no-delete lifecycle is a positive but guards are absent; retention destruction runtime-proven",
+   "artifact_citation": "AVoucher entity DDL; rehearsal U1",
+   "verdict": "CONFIRM",
+   "corrected_wording": "frame as boundary/capability risk: defensible only if statutory vouchers live elsewhere; the upgrade-time destruction of the invoice registry is a compliance-critical operator event (Điều 41 retention) when those tables held document evidence",
+   "confidence": "high"
+  }
+ ]
+}

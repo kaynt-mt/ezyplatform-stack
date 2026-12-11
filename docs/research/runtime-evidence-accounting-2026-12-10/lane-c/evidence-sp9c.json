@@ -1,0 +1,30 @@
+{
+ "p9_drule_PARTNER": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_drule_OBJECT": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_taxrate_150pct": [
+  400,
+  "{'effectiveFrom': 'required'}"
+ ],
+ "p9_taxrate_10pct": [
+  400,
+  "{'effectiveFrom': 'required'}"
+ ],
+ "p9_taxrate_inverted_dates": [
+  200,
+  "{'id': 1, 'taxType': 'VAT', 'code': 'TINV', 'name': 't', 'rate': 10.0, 'rateKind': 'PERCENT', 'effectiveFrom': 1999987200000, 'effectiveTo': 999993600"
+ ],
+ "p9_pterm_disc_gt_due": [
+  200,
+  "{'id': 1, 'code': 'PT1', 'name': 'pt', 'dueDays': 10, 'discountDays': 30, 'discountRate': 5.0, 'creatorType': 'ezy_admins', 'creatorId': 1, 'status': "
+ ],
+ "p9_pterm_valid": [
+  200,
+  "{'id': 2, 'code': 'PT2', 'name': 'pt', 'dueDays': 30, 'discountDays': 10, 'discountRate': 5.0, 'creatorType': 'ezy_admins', 'creatorId': 1, 'status': "
+ ]
+}

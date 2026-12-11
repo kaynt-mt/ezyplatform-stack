@@ -1,0 +1,10 @@
+{
+ "p9_taxrate_150pct": [
+  200,
+  "{'id': 2, 'taxType': 'VAT', 'code': 'T150', 'name': 't', 'rate': 150.0, 'rateKind': 'PERCENT', 'effectiveFrom': 999993600000, 'effectiveTo': 0, 'creat"
+ ],
+ "p9_taxrate_negative": [
+  400,
+  "{'rate': 'invalid'}"
+ ]
+}
