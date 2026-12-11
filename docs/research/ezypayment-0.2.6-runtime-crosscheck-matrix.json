@@ -1,0 +1,165 @@
+{
+  "meta": {
+    "plugin": "ezypayment",
+    "version": "0.2.6",
+    "core": "1.6.3",
+    "artifact_sha256": "4911680ccb07f4a233c711d86cf498c6142027d896a0fd53a0ad75661e32c3ea",
+    "sandbox": "sandbox-acc compose, admin 19090 / web 18080, ecommerce 1.6.2 + graphql 0.3.3 + ezylogin 0.4.9",
+    "date": "2026-12-10"
+  },
+  "findings": [
+    {
+      "id": "P01",
+      "probe": "callback trust boundary — API key enforcement",
+      "verdict": "RUNTIME-CONFIRMED (positive control)",
+      "severity": "info",
+      "detail": "Missing/wrong/empty Authorization all rejected 400 {apiKey:incorrect}. Blank configured secret does NOT fail open: 'Apikey ', 'Apikey', 'Bearer ', empty, absent all 400 across variants. BOGUS provider 404."
+    },
+    {
+      "id": "P02",
+      "probe": "wrong-amount callback destroys order",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "high",
+      "detail": "Valid-key callback with transferAmount != order total → 400 {amount:invalid} AND order flips to PAYMENT_ERROR+PAYMENT_ERROR history (order 7 fixture). Any keyed-but-wrong/partial payment, or attacker who learns the secret, cancels customer orders. Legitimate partial payments also kill orders."
+    },
+    {
+      "id": "P03",
+      "probe": "callback success flips order PAID",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "info",
+      "detail": "POST /payment/verify/SEPAY {code:'YMSUser2Order6',transferAmount:100000} + correct key → 200 success; order PAID/PAID, paid_at set, actorless history (0/0), metadata audit (code/amount/ip/UA) saved; ecommerce_payment_histories EMPTY — no payment provenance row."
+    },
+    {
+      "id": "P04",
+      "probe": "replay",
+      "verdict": "RUNTIME-CONFIRMED (benign)",
+      "severity": "low",
+      "detail": "Replaying identical callback returns 200 success again, paymentVerifiedCount increments 1→2; no state corruption since order no longer payable. No replay rejection."
+    },
+    {
+      "id": "P05",
+      "probe": "unauthenticated reachability",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "info",
+      "detail": "verify endpoint @Authenticatable — anonymous callers reach verification logic; ownership not required (by design for webhooks). Rate-limiting not tested."
+    },
+    {
+      "id": "P06",
+      "probe": "memo prefix parsing",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "high",
+      "detail": "With custom prefix 'CUSTOM' configured, memos 'CUSTOMUser2Order8', 'TOMUser2Order8', AND 'CUser2Order8' ALL verified success. Extraction requires only 'User<id>Order<id>' anywhere in transfer content — the configured prefix provides zero namespacing/validation. Any bank transfer containing the pattern matches. Confirms parent's skip-3 artifact reading; effect broader than parsing: arbitrary garbage prefixes pass."
+    },
+    {
+      "id": "P07",
+      "probe": "PAYMENT_ERROR retry",
+      "verdict": "RUNTIME-CONFIRMED (positive)",
+      "severity": "info",
+      "detail": "Callback retry on PAYMENT_ERROR order with correct amount flips to PAID — recovery path works (order 7 fixture)."
+    },
+    {
+      "id": "P08",
+      "probe": "arbitrary admin statuses block payment",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "medium",
+      "detail": "Order in TOTALLY_BOGUS_STATUS (set via ecommerce arbitrary approve) is non-payable: callbacks never transition it. Cross-plugin hazard: ecommerce E04 arbitrary statuses permanently brick payment completion."
+    },
+    {
+      "id": "P09",
+      "probe": "bank-transferred checksum",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "info",
+      "detail": "PUT /api/v1/sepay/orders/{id}/bank-transferred: missing/wrong checksum 400 {checksum:invalid}; correct checksum = sha256(orderId+secret+clientKey+updatedAtEpochMillisUTC) as QUERY PARAM (JSON body ignored) → 204, order flips to WAITING_FOR_CONFIRMATION. Ownership enforced @Authenticated. Non-owner/anon probes returned 500 (error-handling defect, see P10)."
+    },
+    {
+      "id": "P10",
+      "probe": "500 error leakage",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "low",
+      "detail": "Non-owner bank-transferred, anon bank-transferred, unknown-order callback, PAYFS/VNPAY unconfigured callback, anon checkout page all return bare 500 null instead of 401/403/404."
+    },
+    {
+      "id": "P11",
+      "probe": "checkout page integrity",
+      "verdict": "INCONCLUSIVE (partial negative evidence)",
+      "severity": "medium",
+      "detail": "Attacker (probeuser) GET /checkout/sepay?orderId=<victim order>&checksum=wrong&amount=1 → 404 order notFound (ownership IS checked at least for cross-user). Owner probe inconclusive: victim owner also got 404 because order had already transitioned to WAITING_FOR_CONFIRMATION (page requires WAITING_FOR_PAYMENT). View controller uses cookie session — bearer-token test could not reproduce the owner flow. Client-controlled amount QR generation NOT confirmed NOR refuted."
+    },
+    {
+      "id": "P12",
+      "probe": "appender defaults",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "medium",
+      "detail": "All 3 ezypayment appenders (expired/process-order/request-payment) start OFF on fresh install; settings rows do not exist. Enabling via <name>_appender_started=true did NOT hot-start them within 70s — required container restart. After restart appenders run and page tokens appear."
+    },
+    {
+      "id": "P13",
+      "probe": "expired-subscription appender skip-historical",
+      "verdict": "RUNTIME-REFUTED (correction)",
+      "severity": "info",
+      "detail": "Artifact hypothesis was token-starts-at-now skips historical rows. Runtime: subscription expired BEFORE enablement WAS processed after restart (status ACTIVATED→EXPIRED, EXPIRE history row method_call AdminExpiredPaymentSubscriptionAppender). Scan token is expiry-time-based, not enablement-time."
+    },
+    {
+      "id": "P14",
+      "probe": "request-payment flow",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "info",
+      "detail": "EXPIRED subscription with auto_renew ENABLED + next_payment_notification_time in past: appender fires within one cycle — payment_request_count 0→1, REQUEST_PAYMENT history row, last_payment_notification_time set, next pushed +3 days. payment_request_order_id stays 0 — notification only, no renewal order created (payment_product_id=0 fixture; process-order appender never produced orders — deeper renewal flow INCONCLUSIVE)."
+    },
+    {
+      "id": "P15",
+      "probe": "admin plan CRUD validation",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "high",
+      "detail": "POST /payment-plans/add accepts negative periodValue (-5), unknown periodUnit FOREVER, bogus status BOGUS (ids 2,3,4 created). Empty body correctly 400. delete nonexistent id → 204 (no existence check). make-a-copy works (id 5); set-as-default sets status PUBLISHED. Creator admin id recorded (positive)."
+    },
+    {
+      "id": "P16",
+      "probe": "subscription admin create state integrity",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "medium",
+      "detail": "Admin can create subscription directly in ACTIVATED status with NO expiry, no started_at, period null/0 — inconsistent derived state the renewal machinery then operates on (fixture sub 1)."
+    },
+    {
+      "id": "P17",
+      "probe": "SQL integrity/privacy",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "low",
+      "detail": "ZERO foreign keys on ezypayment tables (information_schema). Indexes exist on subscription_type/payment_product_id. History rows have by_admin_id/by_user_id columns but appender-written rows are actorless (0/0) — notes column contains method_call provenance."
+    },
+    {
+      "id": "P18",
+      "probe": "subscription correlation ambiguity",
+      "verdict": "NOT-TESTED",
+      "severity": "unknown",
+      "detail": "Duplicate same user/product/plan subscription fixture not built in time budget."
+    },
+    {
+      "id": "P19",
+      "probe": "renewal order reuse/reset",
+      "verdict": "NOT-TESTED",
+      "severity": "unknown",
+      "detail": "Process-order appender produced no orders in fixture (payment_product_id 0); reuse/reset hypothesis unresolved."
+    },
+    {
+      "id": "P20",
+      "probe": "callback negative-input validation",
+      "verdict": "RUNTIME-CONFIRMED (positive)",
+      "severity": "info",
+      "detail": "Non-numeric transferAmount 400 {transferAmount:invalid}; missing/empty code 400 {code:required}; PAY2S requires apiKey+transactions; PAYPAL requires amount/orderId/paypalOrderId/currencyId. Invalid callbacks cause no state change (order8 untouched through negative battery)."
+    },
+    {
+      "id": "P21",
+      "probe": "payment provenance",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "medium",
+      "detail": "ecommerce_payment_histories EMPTY after successful PAID callbacks — no rail transaction ids stored. Provenance limited to ezy_data_meta (code/transferAmount/ip) + paymentVerifiedCount. Reconciliation across rails impossible from tables."
+    }
+  ],
+  "parent_integration_corrections": {
+    "P11": "Corrected by lane after spot-check: fully inconclusive on ownership and client-controlled amount/QR because order had already transitioned to WAITING_FOR_CONFIRMATION; 404 is explained by status.",
+    "P12": "Corrected by lane after spot-check: not observed within ~70s and restart caused execution within about one poll cycle; no hard restart requirement proven.",
+    "P15": "Exact payloads supplied after spot-check: all variants used subscriptionType=USER, which is not a SubscriptionType enum value. Therefore the decisive runtime defect is even broader than first worded: invalid subscriptionType vocabulary itself is accepted; negative periodValue was not validated because validation only runs for RECURRING. Unknown periodUnit and bogus status also persisted.",
+    "P13": "Accepted runtime correction: expiry-time token does not skip subscriptions already expired before enablement in the tested fixture."
+  }
+}

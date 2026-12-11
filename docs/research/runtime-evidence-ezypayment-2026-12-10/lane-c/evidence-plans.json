@@ -1,0 +1,83 @@
+{
+ "plans_list": [
+  200,
+  "{'items': [], 'pageToken': {'next': None, 'prev': None}, 'continuation': {'hasNext': False, 'hasPrevious': False}, 'count': 0, 'total': 0, 'timestamp': 1796911050112}"
+ ],
+ "plan_create": [
+  200,
+  {
+   "createdId": 1
+  }
+ ],
+ "plan_neg_price": [
+  405,
+  {
+   "error": "405"
+  }
+ ],
+ "plan_unknown_period": [
+  405,
+  {
+   "error": "405"
+  }
+ ],
+ "plan_bad_status": [
+  200,
+  "{'createdId': 4}"
+ ],
+ "plan_no_name": [
+  405,
+  {
+   "error": "405"
+  }
+ ],
+ "plan_extra_field": [
+  405,
+  {
+   "error": "405"
+  }
+ ],
+ "plans_table": "ERROR 1054 (42S22) at line 1: Unknown column 'name' in 'field list'",
+ "plan_id": 1,
+ "plan_rows": "1\tSUBSCRIPTION\tUSER\tMONTH\t1\tACTIVATED\t1\t0",
+ "plan_neg_period": [
+  200,
+  "{'createdId': 2}"
+ ],
+ "plan_unknown_unit": [
+  200,
+  "{'createdId': 3}"
+ ],
+ "plan_empty_body": [
+  400,
+  "{'subscriptionType': 'required', 'status': 'required'}"
+ ],
+ "plans_after_neg": "4",
+ "plan_deactivate": [
+  204,
+  "None"
+ ],
+ "plan_activate": [
+  204,
+  "None"
+ ],
+ "plan_copy": [
+  200,
+  "{'createdId': 5}"
+ ],
+ "plan_set_default": [
+  204,
+  "None"
+ ],
+ "plan_rows2": "1\tPUBLISHED\t1\n2\tACTIVATED\t1\n3\tACTIVATED\t1\n4\tBOGUS\t1\n5\tPUBLISHED\t1",
+ "plan_hist": "ERROR 1054 (42S22) at line 1: Unknown column 'payment_plan_id' in 'field list'",
+ "plan_delete": [
+  204,
+  "None"
+ ],
+ "plan_rows_after_delete": "1\tPUBLISHED\n2\tACTIVATED\n3\tACTIVATED\n5\tPUBLISHED",
+ "plan_delete_missing": [
+  204,
+  "None"
+ ]
+}
