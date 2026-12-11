@@ -413,5 +413,42 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Block public sitemap traversal immediately", maintenance)
 
 
+    def test_ezyrating_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyrating-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/ezyrating.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezyrating-deep-dive-2026-12-10.md", index)
+        for required in [
+            "zero normalized class-bytecode differences",
+            "48 admin method+URI routes",
+            "10 web method+URI routes",
+            "point=999",
+            "ratingType=BOGUS",
+            "ecommerce_products/99999999",
+            "document.body.dataset.ezyratingXss=1",
+            'victim\'s existing email returned `200 {"addedId":3}`',
+            "500 NullPointerException",
+            "immediate variants differing only `itemName`",
+            'PUT {"allowUserRateItems":true}',
+            "partially applied concurrent mutation",
+            "browser-side SheetJS fan-out",
+            "Non-default currency orders record zero",
+            "All 22 ezyrating appenders",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("unsafe for production-like public analytics/review use", plugin)
+        self.assertIn("trusted analytics sink for untrusted behavioral input", integration)
+        for number in range(267, 275):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat rating feedback as stored-XSS-capable", maintenance)
+        self.assertIn("Never sparse-PUT ezyrating settings", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

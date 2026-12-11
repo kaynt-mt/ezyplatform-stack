@@ -1,0 +1,80 @@
+[
+  {
+    "id": "A01",
+    "claim": "0.4.5 to 0.4.6 changes behavior-bearing bytecode",
+    "status": "REFUTED",
+    "evidence": "zero normalized class hash diffs in admin plugin, web plugin and SDK; stars template/inputType data-attribute plus metadata changed"
+  },
+  {
+    "id": "A02",
+    "claim": "0.4.4 to 0.4.5 exact bytecode delta",
+    "status": "CONFIRMED",
+    "evidence": "only sdk UserItemActionHistoryRepository class changed; findFirstIdByUserItemRatingId removed"
+  },
+  {
+    "id": "A03",
+    "claim": "exact route inventory",
+    "status": "CONFIRMED",
+    "evidence": "48 admin method+URI routes and 10 web method+URI routes from javap annotation inventory"
+  },
+  {
+    "id": "A04",
+    "claim": "server-side Excel import parser exists",
+    "status": "REFUTED",
+    "evidence": "no Excel parser classes; admin template uses browser SheetJS and sequential POST /user-item-ratings/add calls"
+  },
+  {
+    "id": "A05",
+    "claim": "Excel import is atomic/idempotent",
+    "status": "REFUTED",
+    "evidence": "client recursion continues after failures; no rollback/idempotency key/transaction"
+  },
+  {
+    "id": "A06",
+    "claim": "admin rating validator enforces public feedback rules",
+    "status": "REFUTED",
+    "evidence": "AdminItemRatingValidator has no feedback length/script/html validation, no point upper bound, no ratingType vocabulary"
+  },
+  {
+    "id": "A07",
+    "claim": "public rating validator enforces item existence/purchase entitlement",
+    "status": "REFUTED",
+    "evidence": "WebUserItemRatingValidator validates primitive shape/rateable type only; controller add flow performs no product existence or purchase lookup"
+  },
+  {
+    "id": "A08",
+    "claim": "trusted event ingestion mirrors web validation/cooldown",
+    "status": "REFUTED",
+    "evidence": "ezyrating_add_user_item_action converts map directly to save model without validator/cooldown and unboxes mandatory fromUserId"
+  },
+  {
+    "id": "A09",
+    "claim": "feedback pipeline output encoding",
+    "status": "REFUTED",
+    "evidence": "feedback becomes published ezyarticle RATING_FEEDBACK HTML post and public template inserts feedback raw through .html()"
+  },
+  {
+    "id": "A10",
+    "claim": "appender failure atomicity",
+    "status": "REFUTED",
+    "evidence": "core advances cursor only after addDataRecords, but no transaction wraps writes; processed flags are written after aggregate mutation in several appenders"
+  },
+  {
+    "id": "A11",
+    "claim": "ecommerce currency conversion in attribution",
+    "status": "REFUTED",
+    "evidence": "non-default currency yields zero paid amount; no conversion path"
+  },
+  {
+    "id": "A12",
+    "claim": "migration destructiveness",
+    "status": "BOUNDED_NEGATIVE",
+    "evidence": "no DROP TABLE/COLUMN found; obsolete index drops only; cross-plugin ecommerce_shopping_carts ALTER exists"
+  },
+  {
+    "id": "A13",
+    "claim": "retention pruning of raw tracking data",
+    "status": "REFUTED",
+    "evidence": "only active visitor rows have 7-day cleanup during appender processing; raw action/rating/session tables have no pruning path observed"
+  }
+]
