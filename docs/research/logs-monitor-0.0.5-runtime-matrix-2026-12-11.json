@@ -1,0 +1,136 @@
+{
+  "report": "logs-monitor-0.0.5-runtime-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": "none; child-session creation failed out_of_quota",
+  "environment": "disposable sandbox only; plugin manually installed/activated temporarily, then removed and container restarted; webhook target was loopback mock only",
+  "positive_controls": [
+    {
+      "probe": "super-admin GET log-files",
+      "result": "200 with real admin/web/socket current and rotated log names, sizes and modified timestamps",
+      "verdict": "log inventory works and includes console/server logs across lanes"
+    },
+    {
+      "probe": "super-admin logs tail ADMIN limit=3",
+      "result": "200 JSON lines plus firstLineNumber/lastLineNumber; query request itself appears in results",
+      "verdict": "tail works with exact parameter name limit"
+    },
+    {
+      "probe": "log file content admin-server.log offset=0 limit=80",
+      "result": "200 exact byte window plus offset/nextOffset/fileSize/hasMore",
+      "verdict": "paged content read works"
+    },
+    {
+      "probe": "logs before correct beforeLineNumber and limit=5",
+      "result": "200 five preceding physical lines and line-number range",
+      "verdict": "correct scrollback pagination works"
+    },
+    {
+      "probe": "seller-only admin list/tail/content/settings/console",
+      "result": "all returned 200 including real log content and rendered pages",
+      "verdict": "authorization failure confirmed: any authenticated admin role can use the sensitive surface"
+    },
+    {
+      "probe": "seller-only admin PUT arbitrary loopback webhook then POST test",
+      "result": "PUT 204; POST 204; mock later received two JSON POSTs, one plain WARN and one WARN with RuntimeException stack trace",
+      "verdict": "low-privilege configurable outbound webhook/test path confirmed"
+    },
+    {
+      "probe": "seller-only admin PUT numberOfLogFilesRetained=30",
+      "result": "204 and exact settings row written",
+      "verdict": "low-privilege destructive-retention configuration confirmed"
+    },
+    {
+      "probe": "socket startup with logs-monitor active",
+      "result": "socket-server log shows admin zone added plugin logs-monitor; socket-monitor zoneList shows logs-monitor commands:null",
+      "verdict": "socket module is present but exposes no socket request API"
+    }
+  ],
+  "negative_and_boundary_controls": [
+    {
+      "probe": "anonymous tail",
+      "result": "401 {token:invalid}",
+      "verdict": "authentication required"
+    },
+    {
+      "probe": "fileName ../settings/platform.properties",
+      "result": "500 IllegalArgumentException, no file content",
+      "verdict": "traversal blocked but error mapping is internal-server-error shaped"
+    },
+    {
+      "probe": "fileName encoded ..%2Fsettings%2Fplatform.properties",
+      "result": "500 IllegalArgumentException, no file content",
+      "verdict": "encoded traversal blocked"
+    },
+    {
+      "probe": "fileName no-such.log",
+      "result": "500 IllegalArgumentException",
+      "verdict": "missing/invalid files not cleanly mapped to 400/404"
+    },
+    {
+      "probe": "tail targetType=BOGUS",
+      "result": "400 {targetType:invalid}",
+      "verdict": "enum conversion validation works"
+    },
+    {
+      "probe": "tail missing targetType",
+      "result": "500 NullPointerException",
+      "verdict": "missing mandatory enum crashes instead of validation"
+    },
+    {
+      "probe": "before correct beforeLineNumber but wrong parameter maxLines=5/no limit",
+      "result": "200 exactly one line because absent primitive limit becomes zero then clamps to one",
+      "verdict": "prior maxLines interpretation corrected; missing limit silently degrades pagination"
+    },
+    {
+      "probe": "slackMinLogLevel INFO",
+      "result": "400 {slackMinLogLevel:invalid}",
+      "verdict": "log-level enum validation works"
+    },
+    {
+      "probe": "slackMaxStackTraceLength zero or omitted",
+      "result": "400 {slackMaxStackTraceLength:invalid}",
+      "verdict": "primitive zero validation; sparse form is not patch semantics"
+    },
+    {
+      "probe": "slackWebhookUrl=x with otherwise valid fields",
+      "result": "204",
+      "verdict": "webhook URL itself has no scheme/host validation"
+    },
+    {
+      "probe": "settings HTML after webhook write",
+      "result": "exact webhook URL appeared in seller-readable HTML input state",
+      "verdict": "webhook URL is not masked"
+    },
+    {
+      "probe": "first immediate test after webhook write",
+      "result": "no mock POST observed; a later repeat did send",
+      "verdict": "cached settings activation is delayed; test-send success does not mean immediate synchronous delivery"
+    }
+  ],
+  "security_shape": {
+    "read_surface": "seller-only admin read live logs that include request URIs, exception messages, IPs and operational metadata",
+    "write_surface": "seller-only admin can set arbitrary outbound webhook and destructive retention count",
+    "xss_control": "console/folder JavaScript escapes log/file content through ezyadmin.escapeHtml before insertion; no stored-XSS exploit claimed",
+    "socket_surface": "no live console socket streaming; socket module contributes only appender configuration"
+  },
+  "cleanup": {
+    "fixture_admin_deleted": true,
+    "fixture_tokens_deleted": true,
+    "fixture_role_assignments_deleted": true,
+    "logs_monitor_settings_deleted": true,
+    "plugin_dirs_removed": true,
+    "activation_entries_restored_absent": true,
+    "container_restarted_after_removal": true,
+    "socket_stopped_disabled_info_removed": true,
+    "mock_listener_stopped": true,
+    "post_cleanup_counts": {
+      "fixture_admins": 0,
+      "logs_monitor_settings_rows": 0,
+      "plugin_dirs_present": 0,
+      "activation_entries": 0,
+      "socket_processes": 0
+    },
+    "admin_health": 200,
+    "web_health": 200
+  }
+}
