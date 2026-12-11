@@ -1,76 +1,70 @@
 # ezyvector
 
-Vector collections and data management — embedded vector storage for the platform, backing ezyrag's `EZYVECTOR` service.
+Embedded vector collections and similarity search — the local vector store backing ezyrag's `EZYVECTOR` adapter.
 
-- **Marketplace version on core 1.6.1:** `0.0.5` (admin+web lanes) · **Verified:** 2026-11-30 on sandbox (no declared dependencies).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory plus table verification; no vector data loaded or queried. Earlier artifact scan (83/93 top-level classes per lane) folded in where marked.
-- **Maturity note:** `0.0.5` — young plugin; pilot required before production reliance.
+- **Marketplace version on core 1.6.1:** `0.0.5` (admin+web lanes) · **Verified:** 2026-12-11 on the disposable sandbox.
+- **Deep evidence:** [deep-dive](../research/ezyvector-deep-dive-2026-12-11.md) · [artifact cross-check](../research/ezyvector-parent-artifact-crosscheck-2026-12-11.md) · [runtime cross-check](../research/ezyvector-0.0.5-runtime-crosscheck-2026-12-11.md).
+- **Independent-lane status:** none — child lanes blocked by `out_of_quota`; parent artifact/runtime evidence only.
+- **Verdict:** **unsafe as an exposed or multi-tenant production vector database without compensating controls**. It is real vector storage/search, but not fail-closed, tenant-isolated, transaction-safe, erasure-complete or horizontally coherent.
 
-## Feature inventory
+## What is proven
 
-| Feature | Status | Evidence |
+| Capability | Status | Evidence |
 |---|---|---|
-| Vector collections admin | ✅ routes | 2 admin API routes — collection management plus `PUT /api/v1/settings/collections`; admin UI has collection list, details, **point list**, **segment list** templates — collections decompose into segments and points |
-| **Vector point operations on the web lane** | ✅ routes (runtime-verified 2026-11-30) | `PUT /ezyvector/collections/{collectionName}` + `/points`, `POST .../points/search`, `POST .../points/delete`, `GET /ezyvector/collections/{collectionName}` — **upsert / similarity-search / delete / read over HTTP on the web lane**, i.e. the embedded vector store is directly usable by web-side code without admin access. **All 5 confirmed registered in live web-server.log** |
-| Own state | ✅ measured | 3 tables in information_schema, exactly matching artifact DDL: `ezyvector_collections`, `ezyvector_collection_segments`, `ezyvector_collection_points` — a three-level storage model (collection → segment → point) |
-| Similarity-search implementation | 🫙 artifact | `WebEzyVectorSearchControllerService`, `EzyVectorService` classes exist; schema confirms per-collection configurable `distance` + `index_type` and segment-level `index_version` — real index architecture, but exact enum values (metrics/index algos) ❓ unextracted |
-| Optimistic concurrency on points | ✅ schema | `version` column on points table |
-| Scale | measured | 4 admin API routes; 83–93 top-level classes per lane — a deliberately small, self-contained store with no declared dependencies |
+| Collection create/read | ✅ runtime | `PUT/GET /ezyvector/collections/{name}`; existing collection creation does not update dimensions, matching docs |
+| Point upsert/update | ✅ runtime | duplicate same-id upsert last-write-wins, version increments as a mutation counter |
+| Cosine similarity search | ✅ runtime | exact direction score 1.0, orthogonal score 0.0; exact scan fallback and HNSW indexed path both exist |
+| Point delete visibility | ✅ runtime | deleted point disappears from search and DB row is removed |
+| Restart persistence | ✅ runtime | HNSW file reload preserves search behavior after restart |
+| Admin inspection | ✅ runtime | collections/points/segments list APIs and views; inspected templates escape names/payloads |
+| Ezyrag integration | ✅ runtime-corrected | ezyrag uses HTTP `/collections` API with `api-key` header, not direct DB access |
 
-## Entity model — 3 tables (extracted 2026-11-30)
+## Critical boundaries
 
-**`ezyvector_collections`** — the namespace: `id` PK, `name` (web routes address collections by name), **`vector_size` + `distance` + `index_type`** — the physics of the collection are configurable per collection (distance metric and index type are stored config, so multiple algorithms are anticipated — exact enum values ❓ unextracted), `points_count` rollup, free-form `config` text, status, timestamps.
+1. **Fresh install is open.** Before the first API key is saved, absent presented key equals absent configured key and runtime unauthenticated create/upsert/search succeed. Configure a strong key before exposing web lanes.
+2. **Query-string keys leak into logs.** `api-key`, `api_key` and `apikey` parameters authenticate, and runtime server logs captured the fake key plaintext. Use only `Authorization: Bearer` or `x-api-key`/`api-key` headers.
+3. **One global all-powerful key.** No per-collection scope, read/write split, expiry, audit identity or rate limit. `settings_management` can view/copy the decrypted key in the admin page.
+4. **IP allowlist depends on proxy hygiene.** A single spoofed `X-Forwarded-For` bypassed the loopback allowlist in sandbox. Strip untrusted forwarding headers at the edge; do not rely on the plugin parser alone.
+5. **Rotation is eventually consistent.** Old keys can remain valid through the 15-second settings cache window after rotation.
+6. **Sparse settings fail open.** Runtime proves `{}` preserves the key but clears a nonempty IP allowlist, silently disabling IP filtering. Never treat settings PUT as patch semantics.
+7. **No collection lifecycle enforcement.** `INACTIVATED` does not block upsert/search; there is no collection delete/resize/status-transition API.
+8. **Payload is always returned.** `with_payload:false` does not suppress payload; camel-case `withPayload` is rejected.
 
-**`ezyvector_collection_segments`** — partitions within a collection: `collection_id` logical parent, `segment_no` + `segment_type`, **`points_count` + `min_point_id`/`max_point_id` range bookkeeping + `index_version`** — segments are id-range-partitioned storage units with independent index versioning (consistent with a reindexable/compactable segment architecture à la Lucene — supports incremental index maintenance rather than whole-collection rebuilds).
+## Consistency and correctness boundaries
 
-**`ezyvector_collection_points`** — the vectors: composite-ish key (`collection_id` + `point_id`), **`vector mediumblob`** (raw vector bytes — dimension implied by the parent collection's `vector_size`), **`payload mediumtext`** (associated document/metadata — payload-bearing points, Qdrant-style), **`version`** (optimistic-concurrency versioning on points — answers the upsert-conflict question partially: versioning exists), status, timestamps.
+- Wrong-dimension upsert returns 400 **but persists the invalid row**. Backfill then fails repeatedly on that row and progress stalls, while HNSW build skips only the bad point.
+- Point id zero is accepted and omitted ids silently deserialize to zero; runtime proves the resulting divergence: exact file fallback omits it as a tombstone, HNSW indexes and returns it.
+- `version` is not optimistic locking; there is no `@Version` evidence. Concurrent/duplicate writes are last-write-wins.
+- Rollups are dead in 0.0.5: collection/segment `points_count` remains 0, min/max point ids null, indexVersion 1 despite writes.
+- Deletes remove DB rows/search visibility but retain vector bytes in `vectors.dat`; normal HNSW delete nodes remain serialized as deleted until a rebuild. There is no operator compaction or point-level byte-erasure API.
+- Writes are nontransactional across MySQL, vector files and HNSW. Reconcile after failures.
+- HNSW and write locks are JVM-local. Do not run multiple independent web writers and expect coherent vector state.
 
-Relationships: collections 1—N segments 1—N points, all by logical id reference (platform standard). Points carry their own versioning.
+## Storage model operators must back up
 
-## Integration surfaces
+MySQL rows contain metadata, plaintext JSON payload and Java-serialized original vectors. Filesystem state under `data/ezyvector/collections/<id>/segments/000001/` contains normalized vectors, point-id mappings/tombstones, backfill progress and HNSW graph. Deleted-node/vector residue persists. Backup/rollback must capture DB + settings + filesystem atomically; MySQL-only restore is incoherent.
 
-- **Admin APIs:** 4 routes under `/ezyvector/api/v1/` — collection admin + settings.
-- **Web APIs:** the full point-level surface (`/ezyvector/collections/{collectionName}` family) — the operational API other server-side code and authenticated clients use. Access-control posture (anonymous vs authenticated, per-collection scoping) ❓ unverified — security-relevant since vectors can embed sensitive content.
-- **Admin UI:** collection details screens expose points and segments browsing — operators can inspect stored vectors directly.
-- **Consumed as a service:** ezyrag's `EZYVECTOR` vector-database service is the primary consumer — retrieval pipelines reach these tables through ezyrag rather than calling ezyvector directly.
+## Safe-use checklist
 
-## Composable behaviors
+1. Set a long random API key before exposing the web lane; verify unauthenticated requests fail.
+2. Use header authentication only; block query-string key aliases at the reverse proxy if possible.
+3. Strip/sanitize `X-Forwarded-For` at a controlled edge and restrict network access to trusted callers.
+4. Restrict `rag`, `vector_database_management` and `settings_management` roles; understand their mismatch. Never sparse-PUT settings because omitted allowlist becomes empty.
+5. Validate positive point ids, correct dimensions, batch/dimension/payload/search-limit caps in the calling service.
+6. Treat every payload/vector as sensitive plaintext at rest in DB/files/index.
+7. Reconcile DB rows, file slots, backfill progress and HNSW visibility after failures or migrations.
+8. Do not represent deletion as privacy erasure until compaction/rebuild/erasure exists upstream.
+9. Use a single writer/web replica unless upstream documents a multi-node architecture.
+10. Rehearse backup/restore before production-like use.
 
-| Relationship | Detail |
-|---|---|
-| **Backing store for ezyrag** | ezyrag's connection-properties route addresses `EZYVECTOR` as a vector-database service — this plugin is the zero-external-dependency vector store for the RAG pipeline. Both plugins together remove any need for Pinecone/Qdrant/etc. at small-to-medium scale |
-| **Simpler/older sibling of ezyrag's vector machinery** | overlapping vocabulary (vector collections in both). Division of labor: ezyvector = storage engine, ezyrag = pipeline orchestration. Sites needing only embedding storage without the RAG pipeline can install ezyvector standalone (no declared dependencies) |
-| **Scale ceiling unknown** | no benchmarking done — suitability beyond small collections is a build-time verification item, not a given |
+## Integration notes
 
-## Known gaps + open questions
+Ezyrag's EZYVECTOR adapter uses this web HTTP API. Correct configuration creates both sides, but stale credentials leave an `ACTIVATED` ezyrag row without the backing ezyvector collection. Use private HTTPS/trusted service-network base URLs and reconcile cross-plugin rows after failures.
 
-- **No vector data was loaded or searched** — route inventory only; correctness of `points/search` responses unverified.
-- Vector dimensions/format, distance metric, indexing approach — all unextracted. These determine whether ezyvector is viable for real retrieval workloads or only small-scale use.
-- Segment semantics (manual partitioning? automatic sharding?) — unverified.
-- Whether ezyrag's EZYVECTOR adapter talks to these tables directly or through the web API — unverified (matters for deployment topology).
-- Concurrency behavior under parallel writes (upsert conflicts, per-point locking) — unverified; relevant for bulk-ingestion design.
-- Backup implications: vectors in MySQL are backup-covered by the standard data-backup plugin machinery, unlike an external vector store — an operational advantage of the embedded design, though unverified in practice.
+## Evidence log — 2026-12-11
 
-## Evidence log — 2026-11-30
-
-1. Installed ezyvector 0.0.5 on the sandbox compose project, activated, restarted; admin+web 200, migrations applied.
-2. Route inventory: **4 admin API routes** from live admin-server.log — vector-collections 2, settings + settings/collections.
-3. Tables: **3 `ezyvector_*` tables** in information_schema, matching artifact DDL exactly.
-4. **Web-lane runtime registration verified 2026-11-30:** all 5 point-operation routes (`PUT /ezyvector/collections/{name}`, `PUT .../points`, `POST .../points/search`, `POST .../points/delete`, `GET /ezyvector/collections/{name}`) confirmed in live web-server.log — the artifact-scan inference is now runtime-backed.
-5. Earlier artifact scan (supplemented): search controller service, entity classes, collection/point/segment admin templates.
+- Exact hashes/routes/schema/release delta: [artifact matrix](../research/ezyvector-parent-artifact-matrix-2026-12-11.json).
+- Positive/negative runtime probes, file-byte inspection, restart and cleanup evidence: [runtime matrix](../research/ezyvector-0.0.5-runtime-matrix-2026-12-11.json).
+- Full synthesis: [deep dive](../research/ezyvector-deep-dive-2026-12-11.md).
 
 [Back to the plugin index](README.md)
-
-## Deep storage/auth boundary verification — 2026-12-07
-
-Live sandbox evidence shows both real storage and operational inconsistency:
-
-- `operations_hub` contains 3 `LIVE` point rows with payloads for operations consulting, customer support setup and workflow automation. Thus point persistence is real, not merely schema support.
-- However `ezyvector_collections.points_count` and the mutable segment `points_count` both remain `0` despite those rows. Collection/segment cardinality rollups are stale or not maintained on this write path.
-- Initial auth probes were misleading: a freshly saved API key still returned `401` immediately, but the **same key later worked without another restart**. The correct operational explanation is settings/cache propagation delay, not a proven cross-lane encryption mismatch. Treat the earlier encrypted-cache hypothesis as superseded.
-- Real vector behavior is now verified: upserting point `10` with vector `[1,0,0]` persisted it, similarity search `[1,0,0]` returned exact matches with score `1.0`, `[0,1,0]` ranked the beta/customer-support point first, and delete with `{"points":[10]}` removed it from search results.
-- Two upstream defects are now precise: including the documented request field `withPayload` (true or false) makes search fail deserialization/validation as `400 {"fields":"invalid"}`, while omitting it still returns payloads; and a wrong-dimension upsert returned `400 {"request":"invalid"}` **but still persisted** the invalid point `11` as `LIVE` — another partial-write defect.
-- Delete requires `{"points":[id]}`; the guessed `{"ids":[id]}` shape correctly fails as `400 {"fields":"invalid"}`.
-- Collection/segment cardinality remains inconsistent: `points_count` stayed `0` despite live point rows.
-
-Conclusion: embedded vector similarity search is real and usable only with careful request-shape workarounds, but the API has material upstream defects: `withPayload` deserialization, partial persistence of invalid vectors, and stale cardinality rollups.

@@ -1,0 +1,226 @@
+{
+  "report": "ezyvector-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "not_created_out_of_quota",
+    "runtime": "not_created_out_of_quota"
+  },
+  "artifact_identity": {
+    "marketplace_name": "ezyvector",
+    "marketplace_latest": "0.0.5",
+    "price": "free",
+    "category": "ai",
+    "package_marketplace": "com.youngmonkeys.ezyvector",
+    "java_package": "org.youngmonkeys.ezyvector",
+    "java": "1.8",
+    "zip_sha256": "94283686a4b8df4ea2874f62f31a044fd054f5dad8b623434cae7345bb32842b",
+    "zip_size_bytes": 253303,
+    "zip_entry_count": 34,
+    "extracted_file_count": 18,
+    "zip_path_anomaly": "entries begin with absolute /ezyvector/... paths; unzip strips leading slash with warnings",
+    "jars": {
+      "admin_plugin": {
+        "sha256": "d2635f202965b74800088a1288d326c0bcb3481eb31b55d04a7073792450968b",
+        "class_count": 32,
+        "cfr_java_count": 28
+      },
+      "sdk": {
+        "sha256": "0af62d1746352a0e33ddbde3d5b09060bdffeb508bb946f9989de0ee77180ebc",
+        "class_count": 73,
+        "cfr_java_count": 55,
+        "identical_across_admin_web": true
+      },
+      "web_plugin": {
+        "sha256": "8436ce93d13b0c8206b059e2e35dbff404868c5c52aa9428b56127c64c90287c",
+        "class_count": 54,
+        "cfr_java_count": 38
+      }
+    },
+    "modules": {
+      "admin": {
+        "type": "admin-plugin",
+        "version": "0.0.5",
+        "declared_dependencies": "none"
+      },
+      "web": {
+        "type": "web-plugin",
+        "version": "0.0.5",
+        "declared_dependencies": "none"
+      },
+      "socket": "absent"
+    },
+    "dependency_posture": "no third-party dependency jars bundled; relies on provided platform/core libraries"
+  },
+  "release_delta": {
+    "source_reference": "public youngmonkeys/ezyvector git history, main commit 27e4def; no tags",
+    "0.0.4_to_0.0.5": "version bumps plus delete-vector service/API/storage/request validation with tests, buffered HNSW save/load, and gitleaks workflow metadata",
+    "schema_delta": "no schema-changing alter script observed; marketplace package carries install scripts.sql only"
+  },
+  "routes": {
+    "web": [
+      {
+        "method": "PUT",
+        "uri": "/ezyvector/collections/{collectionName}"
+      },
+      {
+        "method": "GET",
+        "uri": "/ezyvector/collections/{collectionName}"
+      },
+      {
+        "method": "PUT",
+        "uri": "/ezyvector/collections/{collectionName}/points"
+      },
+      {
+        "method": "POST",
+        "uri": "/ezyvector/collections/{collectionName}/points/search"
+      },
+      {
+        "method": "POST",
+        "uri": "/ezyvector/collections/{collectionName}/points/delete"
+      }
+    ],
+    "admin_api": [
+      {
+        "method": "GET",
+        "uri": "/ezyvector/api/v1/vector-collections"
+      },
+      {
+        "method": "GET",
+        "uri": "/ezyvector/api/v1/vector-collections/{collectionId}/points"
+      },
+      {
+        "method": "GET",
+        "uri": "/ezyvector/api/v1/vector-collections/{collectionId}/segments"
+      },
+      {
+        "method": "PUT",
+        "uri": "/ezyvector/api/v1/settings/collections"
+      }
+    ],
+    "admin_views": [
+      "/ezyvector/ (index)",
+      "/ezyvector/vector-collections",
+      "/ezyvector/vector-collections/{id}",
+      "/ezyvector/settings"
+    ],
+    "feature_split": {
+      "admin_collection_api": "rag",
+      "collection_views": "vector_database_management",
+      "settings": "settings_management",
+      "module_index": "ezyvector"
+    }
+  },
+  "schema": {
+    "tables": [
+      "ezyvector_collections",
+      "ezyvector_collection_segments",
+      "ezyvector_collection_points"
+    ],
+    "foreign_keys": "none",
+    "unique_keys": [
+      "collections.name",
+      "points(collection_id,point_id)",
+      "segments(collection_id,segment_no)"
+    ],
+    "point_vector_type": "mediumblob holding Java-serialized float[] at runtime",
+    "payload_type": "mediumtext JSON",
+    "version_column": "plain counter; no JPA @Version optimistic locking evidence"
+  },
+  "artifact_findings": [
+    {
+      "id": "A01",
+      "severity": "critical",
+      "claim": "web routes are not @Authenticated; manual Objects.equals(apiKey, configuredKey) permits absent-key/absent-config equality",
+      "evidence": "source validator + runtime"
+    },
+    {
+      "id": "A02",
+      "severity": "high",
+      "claim": "single global API key for all collections; query parameter aliases are accepted; no per-collection/read-write scope",
+      "evidence": "source validator + runtime"
+    },
+    {
+      "id": "A15",
+      "severity": "high",
+      "claim": "settings request treats absent allowed IPs as empty and controller always writes them, so sparse settings clear the IP allowlist fail-open while preserving the key",
+      "evidence": "source request/controller + supplemental runtime probe"
+    },
+    {
+      "id": "A03",
+      "severity": "high",
+      "claim": "upsert saves every DB row before validating/writing vector files; no transaction spans DB/file/HNSW",
+      "evidence": "source service ordering + runtime wrong-dimension probe"
+    },
+    {
+      "id": "A04",
+      "severity": "high",
+      "claim": "zero point ids are accepted on upsert and omitted ids silently deserialize to zero because id is primitive long, but delete validation rejects nonpositive ids; exact file scan treats pointId<=0 as tombstone while HNSW indexes id 0",
+      "evidence": "source validators/storage/HNSW + runtime exact-vs-index probe"
+    },
+    {
+      "id": "A05",
+      "severity": "high",
+      "claim": "collection and segment rollup fields are never written by service code; status is not enforced in upsert/search",
+      "evidence": "source grep + runtime SQL status probe"
+    },
+    {
+      "id": "A06",
+      "severity": "high",
+      "claim": "delete only zeroes point-id slots and marks HNSW nodes deleted; vector bytes and deleted HNSW nodes remain on disk/memory",
+      "evidence": "source storage/HNSW + runtime file inspection"
+    },
+    {
+      "id": "A07",
+      "severity": "high",
+      "claim": "one wrong-dimension DB row makes backfill throw and retry repeatedly, while HNSW build skips that row",
+      "evidence": "source backfill + runtime logs/progress"
+    },
+    {
+      "id": "A08",
+      "severity": "medium",
+      "claim": "no upper bound on collection vector size, batch size, payload size beyond DB constraints, or search limit; exact search allocates PriorityQueue(limit)",
+      "evidence": "source validators/storage; large-dimension metadata control"
+    },
+    {
+      "id": "A09",
+      "severity": "medium",
+      "claim": "ezyrag EZYVECTOR adapter is an HTTP client to /collections using api-key header, not direct DB/service access",
+      "evidence": "ezyrag source + runtime positive/stale-key controls"
+    },
+    {
+      "id": "A14",
+      "severity": "medium",
+      "claim": "search result conversion does not filter stale file/HNSW hits whose MySQL point row is missing; it emits the id with null payload",
+      "evidence": "source converter; artifact-only, not runtime-reproduced"
+    },
+    {
+      "id": "A10",
+      "severity": "medium",
+      "claim": "HNSW deleted nodes are serialized and loaded on the normal delete path; full rebuild can omit DB-deleted rows, but no operator compaction or point-level erasure API exists",
+      "evidence": "source HnswIndex save/load/remove"
+    },
+    {
+      "id": "A11",
+      "severity": "medium",
+      "claim": "initial-build/save race can omit concurrent upserts from persisted HNSW because update saves only after ready flag is set",
+      "evidence": "source service ordering; not runtime-reproduced"
+    },
+    {
+      "id": "A12",
+      "severity": "low",
+      "claim": "settings data-dir key is named ezyrag_vector_data_dir despite being consumed by ezyvector",
+      "evidence": "source constants"
+    },
+    {
+      "id": "A13",
+      "severity": "low",
+      "claim": "dead copied admin fragment references /chunk-data; admin API descriptions copy data-chunk wording",
+      "evidence": "templates/controllers"
+    }
+  ],
+  "official_documentation_baseline": [
+    "official docs already describe MySQL metadata/payload, filesystem vector data, HNSW memory/file index, exact-scan fallback, cosine normalization, memory sizing, API-key/IP model, existing-collection no-update behavior, and with_payload currently ignored",
+    "official REST table omits the delete endpoint even though 0.0.5 implements it",
+    "official docs do not settle blank-key bypass, query-key server logging, partial DB persistence, zero-id divergence, stale rollups, deletion retention, backfill poisoning, or feature-split mismatch"
+  ]
+}
