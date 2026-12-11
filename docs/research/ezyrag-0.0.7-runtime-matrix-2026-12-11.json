@@ -1,0 +1,132 @@
+{
+  "artifact": "ezyrag-0.0.7",
+  "status": "DONE_WITH_CONCERNS PARENT-ONLY",
+  "sandbox_cleanup": "verified zero fixture rows/settings; hosts/cacert/socket/processes restored",
+  "rows": [
+    {
+      "id": "R01",
+      "claim": "controlled fake OpenAI model catalog returned text-embedding-3-small/large with exact fake bearer auth",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R02",
+      "claim": "valid collection creation persisted then sent authenticated Qdrant create with vector size and hardcoded Cosine",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R03",
+      "claim": "adding a second collection overwrote default because if-absent helper is broken",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R04",
+      "claim": "BOGUS service collection add returned 200/persisted/no external create",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R05",
+      "claim": "malformed collection baseUrl returned 500 after row persistence and default hijack",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R06",
+      "claim": "vectorSize 0, bogus distance and bogus status persisted verbatim",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R07",
+      "claim": "arbitrary missing default collection accepted; direct search then 404 defaultVectorCollection",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R08",
+      "claim": "TEXT ingestion created published KNOWLEDGE_DATA post, exact content went to fake OpenAI, and Qdrant point payload was sourceType/sourceId/chunkIndex only",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R09",
+      "claim": "direct admin search returns score/payload, unlike final knowledge-context conversion",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R10",
+      "claim": "re-ingesting unchanged content into second collection reused embedding and left collection_id unchanged",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R11",
+      "claim": "after source edit, stale vectors diverged across collections while database content represented only latest ingestion",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R12",
+      "claim": "collection delete did not call vector backend and did not delete chunks",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R13",
+      "claim": "orphaned chunk deletion failed 404 because collection row missing",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R14",
+      "claim": "normal chunk deletion called vector point delete but left core metadata rows behind",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R15",
+      "claim": "sparse settings {} returned 204 but wrote blanks/zero",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R16",
+      "claim": "invalid chunker ingestion returned 500 yet left published KNOWLEDGE_DATA post with zero chunks",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R17",
+      "claim": "DRAFT post content was sent to fake OpenAI during ingestion",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R18",
+      "claim": "private DELETED media content was sent to fake OpenAI during ingestion",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R19",
+      "claim": "INACTIVATED collection still accepted ingestion and returned search results",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R20",
+      "claim": "zero/negative limits were forwarded to vector search; empty query was embedded/searched",
+      "verdict": "CONFIRM_PASS_THROUGH"
+    },
+    {
+      "id": "R21",
+      "claim": "masked-key baseUrl update redirected preserved fake Qdrant credential to a second controlled endpoint",
+      "verdict": "CONFIRM_FAKE_KEY_ONLY"
+    },
+    {
+      "id": "R22",
+      "claim": "ingestion into BOGUS-labeled collection used global QDRANT adapter and wrote points to Qdrant rtbogus",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R23",
+      "claim": "socket startup with correct CLI classpath loaded ezyrag in chat zone; direct PLUGIN_INFO returned ezyrag/ezyai ids",
+      "verdict": "CONFIRM_STARTUP_ONLY"
+    },
+    {
+      "id": "R24",
+      "claim": "Java serialized embedding prefix ACED0005 observed in mediumblob",
+      "verdict": "CONFIRM"
+    },
+    {
+      "id": "R25",
+      "claim": "provider 401 exception including the incorrect key text was written to admin logs when real OpenAI was accidentally reached with a fake key",
+      "verdict": "CONFIRM_FAKE_KEY_ONLY"
+    }
+  ]
+}
