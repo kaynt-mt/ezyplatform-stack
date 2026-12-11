@@ -789,5 +789,45 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Never sparse-PUT graphql settings", maintenance)
 
 
+    def test_ezydefence_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezydefence-deep-dive-2026-12-11.md")
+        runtime = self.read("research/ezydefence-0.1.6-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/ezydefence-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/ezydefence.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezydefence-deep-dive-2026-12-11.md", index)
+        for required in [
+            "48009174e81b2b72aafff6a45151765fefcc9a9769afbae771edbe34e8619573",
+            "27 admin API method+URI routes",
+            "exactly 7 plugin-owned tables",
+            "CIDR-shaped rows do not act as networks",
+            "200 200 406 406 406",
+            "Custom `trustedProxies` cannot protect the XFF path",
+            "<img src=x onerror=alert(1)>` was stored byte-for-byte",
+            "unsupported/absent region data fail open",
+            "HTTP 404 counts as UP",
+            "three separate read-modify-write transactions",
+            "No independent lane evidence exists",
+            "narrow: metadata/dependency versions plus admin-ip template hardening",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("coarse exact-IP emergency brake", plugin)
+        self.assertIn("COARSE SECURITY CONTROL / TRUST-BOUNDARY", integration)
+        row20 = next(line for line in open_questions.splitlines() if line.startswith("| 20 |"))
+        self.assertIn("ANSWERED-RUNTIME+ARTIFACT 2026-12-11", row20)
+        for number in range(326, 333):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Do not use monitored-service `restart`", maintenance)
+        self.assertIn("Treat ezydefence as an exact-string emergency brake", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

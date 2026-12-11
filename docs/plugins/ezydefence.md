@@ -1,130 +1,85 @@
 # ezydefence
 
-Security layer: IP policies, allowlists/blocklists, HTTP request filtering, regional IP rules, service monitoring — for every lane of the platform.
+Security layer: exact-IP policies, URI-scoped allowlists, fixed-window rate blocking, regional IP rules, admin-IP restriction, observed-traffic aggregates and active service monitoring.
 
-- **Marketplace version on core 1.6.1:** `0.1.6` (admin+web lanes) · **Verified:** 2026-11-30 on sandbox (no declared dependencies).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md) — runtime route inventory plus table verification; no blocking policy was exercised against live traffic. Earlier artifact scan (181/121 top-level classes per lane) folded in where marked.
+- **Marketplace version on core 1.6.3:** `0.1.6` (admin+web lanes) · **Deep-verified:** 2026-12-11 on disposable sandbox with exact artifact hashes.
+- **Method:** parent artifact bytecode/template/migration inspection plus runtime positive/negative probes; **no independent lane evidence exists** because child sessions were quota-blocked. Full evidence: [ezydefence deep dive](../research/ezydefence-deep-dive-2026-12-11.md).
+
+## Operational verdict
+
+Use ezydefence as a **coarse exact-IP emergency brake and admin-IP gate**, not as a comprehensive DDoS/WAF control plane. Proven useful controls: exact web blacklist entries, URI-scoped exact-IP ACLs, low-rate temporary bans, admin exact-IP restrictions and region-script enforcement after asynchronous load. Major qualifications: client-IP trust is proxy-fragile and the custom `trustedProxies` setting cannot protect XFF because Jetty pre-rewrites `remoteAddr`; policy entries are exact strings rather than CIDRs; rate limiting is fixed-window/local/non-atomic/default-1000rps; region enforcement is fail-open while data is absent and bypasses local/private addresses; traffic telemetry carries stored-XSS/privacy risk; monitored services are privileged SSRF/probing with dead `ok_condition` and a restart hang; migrations are noisy and pre-domain upgrades are unproven/potentially high risk.
 
 ## Feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
-| **Blacklist / whitelist** | ✅ routes | 4 admin API routes each (corrected from 3 by verbatim enumeration) — IP blocklists and allowlists are managed entities, backed by `ezydefence_blocking_ips` + `ezydefence_white_uri_ips` tables. Carried-forward probe: admin `/ezydefence/blacklist` and `/whitelist` → 200 |
-| **Admin-IP restrictions** | ✅ routes | 3 admin API routes + `ezydefence_admin_ips` table — **the admin panel itself can be IP-restricted**, the single highest-value hardening feature for internet-facing deployments |
-| **IP regions** | ✅ routes | 3 admin API routes (corrected from 2 — `GET /ip-regions` + GET/PUT `/selected`) — region-based IP rules (artifact scan shows `IpRegionScriptPostRepository` — region logic is script-extensible, likely the platform's Rhino mechanism ❓ unverified) |
-| **Monitored services — active health-checking** | ✅ routes+schema | `GET/POST /monitored-services` `[/add]` + `PUT/DELETE .../{id}` + **controllable appender** `PUT /settings/monitored-service-status-appender/start|stop|restart`; schema carries `health_check_url`, `ping_period_in_seconds`, `ok_condition`, `next_checking_time` — **active probing of external services with configurable success conditions**, shop/user-linkable |
-| Settings | ✅ routes | 6 admin API routes (incl. the 3 monitored-service-appender control routes) — filtering behavior is configuration-driven |
-| **Request-observation storage** | ✅ measured | `ezydefence_requested_ips`, `ezydefence_requested_uris`, `ezydefence_requested_ip_uris` tables — **the plugin records which IPs hit which URIs**, i.e. traffic-observation data feeding blocklist decisions, not just static rules |
-| Enforcement machinery | 🫙 artifact | `AdminEzyDefenceInterceptor` + `WebEzyDefenceInterceptor` + `WebEzyDefenceWatcherConfig` in artifact scan — **interceptors exist on both lanes**, so filtering is enforced in-process at the HTTP layer; actual block/allow behavior untested |
-| Scale | measured | 27 admin API routes, 7 tables — a substantial security subsystem, not a toy |
+| **Blacklist** | ✅ runtime | exact fake IP → bare web 406, neighboring IP 200, delete/expiry restore; invalid literals accepted; CIDR-shaped rows are literal strings only |
+| **URI whitelist** | ✅ runtime | configured URI allows exact listed IP and 406es others; absent URI config means open; edit retaining an existing IP fails 500 and does not apply |
+| **Rate limiting** | ✅ runtime+artifact | max=2/sec produced `200 200 406...`, expiry restored access; implementation is fixed one-second window/local non-atomic memory, default 1000/sec/IP and 60s block |
+| **Admin-IP restriction + defence token** | ✅ runtime | once any admin-IP row exists, nonmatching admin requests 406 before auth; correct token query/cookie bypasses; token plaintext, one-year cookie, no Secure/SameSite observed |
+| **Client-IP/proxy resolution** | ❌ high-risk | default deployment honors XFF/X-Real-IP; custom nonmatching `trustedProxies` did not stop spoofed XFF because Jetty rewrites `remoteAddr` before the plugin gate; X-Real-IP was correctly ignored in the same control |
+| **IP regions + scripts** | ✅ runtime+artifact | unsupported regions accepted/fail-open; custom Rhino-backed script hot-discovered and enforced after async fetch; local/private/CGNAT/ULA bypass region ranges |
+| **Monitored services** | ✅ runtime+artifact | loopback/private URLs accepted; dead endpoint DOWN; 404 endpoint UP despite `ok_condition`; condition is ignored; restart-after-stop can hang |
+| **Observed-traffic storage** | ✅ runtime+artifact | aggregate exact IP/domain/URI/count rows, three transactions per accepted item, queue cap 10000, no traffic-row pruning/anonymization/delete API |
+| **Admin rendering safety** | ❌ high-risk | unvalidated XFF HTML-like strings reach tables/API raw; request/blacklist/whitelist/monitoring templates concatenate values into HTML/template literals unescaped. 0.1.6 fixed only admin-ip list |
+| Scale | measured | 27 admin API routes, 7 tables, admin 88 classes / SDK 116 / web 24 |
 
 ## Complete endpoint inventory
 
-**Counting convention:** runtime-extracted route registrations, deduplicated by exact method+path. **27 admin API routes** under `/ezydefence/api/v1/` — matches the claimed count exactly. **Web lane: zero management routes** — enforcement is interceptor-based, so the web lane needs no API surface; nothing plugin-prefixed registers there.
+**27 admin API routes** under `/ezydefence/api/v1/`; **web lane: zero management routes** because enforcement is interceptor-based.
 
 ### Admin lane — `/ezydefence/api/v1/` (27)
 
-**Settings + appender control (6)**
-
-| Method+Path | Purpose |
+| family/feature | routes |
 |---|---|
-| `GET /settings` · `PUT /settings` | read/update filtering configuration (2) |
-| `PUT /settings/admin` | admin-lane-specific filtering settings |
-| `PUT /settings/monitored-service-status-appender/start` `/stop` `/restart` | **controllable appender** — the health-check scheduler can be started/stopped/restarted live (3) |
+| settings/appender (`defence_settings`) | `GET /settings` · `PUT /settings` · `PUT /settings/admin` · `PUT /settings/monitored-service-status-appender/start` `/stop` `/restart` |
+| blacklist (`black_list_management`) | `GET /blacklist` · `POST /blacklist/add` · `PUT /blacklist/{blockedIpId}` · `DELETE /blacklist/{blockedIpId}` |
+| whitelist (`white_list_management`) | `GET /whitelist` · `POST /whitelist/add` · `PUT /whitelist/edit-item` · `DELETE /whitelist/delete-item` |
+| admin IPs (`admin_ip_management`) | `POST /admin-ips/add` · `PUT /admin-ips/{ip}` · `DELETE /admin-ips/{ip}` |
+| IP regions (`white_list_management`) | `GET /ip-regions` · `GET /ip-regions/selected` · `PUT /ip-regions/selected` |
+| monitored services (`devops`) | `GET /monitored-services` · `POST /monitored-services/add` · `PUT /monitored-services/{id}` · `DELETE /monitored-services/{id}` |
+| observed traffic (`request_management`) | `GET /requested-ips` · `GET /requested-uris` · `GET /requested-ip-uris` |
 
-**Blacklist (4)**
+Authorization granularity caution: region selection is under `white_list_management`; SSRF-capable monitored-service control is under broad `devops`, not a dedicated defence-monitoring feature.
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /blacklist` | list blocked IPs |
-| `POST /blacklist/add` | block an IP (supports time-bounded blocks per schema) |
-| `PUT /blacklist/{blockedIpId}` · `DELETE /blacklist/{blockedIpId}` | edit/remove a block entry (2) |
+## Entity model — 7 tables
 
-**Whitelist (4)**
-
-| Method+Path | Purpose |
-|---|---|
-| `GET /whitelist` | list allowlisted URI×IP pairs |
-| `POST /whitelist/add` | add an allowlist entry |
-| `PUT /whitelist/edit-item` · `DELETE /whitelist/delete-item` | edit/remove entries — note the non-RESTful item addressing (2) |
-
-**Admin-IP restrictions (3)**
-
-| Method+Path | Purpose |
-|---|---|
-| `POST /admin-ips/add` | allowlist an admin-panel IP |
-| `PUT /admin-ips/{ip}` · `DELETE /admin-ips/{ip}` | edit/remove — **the admin panel itself can be IP-restricted** (2) |
-
-**IP regions (3)**
-
-| Method+Path | Purpose |
-|---|---|
-| `GET /ip-regions` | available region list |
-| `GET /ip-regions/selected` · `PUT /ip-regions/selected` | read/update which regions are selected for rules (2) |
-
-**Monitored services (4)**
-
-| Method+Path | Purpose |
-|---|---|
-| `GET /monitored-services` · `POST /monitored-services/add` | list/register external services to health-check (2) |
-| `PUT /monitored-services/{id}` · `DELETE /monitored-services/{id}` | edit/remove — probe config: `health_check_url`, `ping_period_in_seconds`, `ok_condition` (2) |
-
-**Observed-traffic query (3)**
-
-| Method+Path | Purpose |
-|---|---|
-| `GET /requested-ips` | which IPs have hit the site (aggregate counters) |
-| `GET /requested-uris` | which URIs have been hit |
-| `GET /requested-ip-uris` | IP×URI pair counters — the data behind blocklist decisions |
-
-**Reconciliation:** 6 settings + 4 blacklist + 4 whitelist + 3 admin-ips + 3 ip-regions + 4 monitored-services + 3 requested-* = **27** ✓ — matches the runtime extraction exactly. Note the feature-inventory's earlier per-family guesses ("3 each" for blacklist/whitelist/admin-ips, "2" for ip-regions) are corrected by this verbatim extraction: blacklist is 4 (GET list was undercounted), whitelist 4, ip-regions 3, monitored-services 4 (the appender control routes belong to the settings family, not monitored-services).
-
-## Entity model — 7 tables / 41 columns (extracted 2026-11-30)
-
-**Policy tables:**
-- **`ezydefence_admin_ips`** — `ip` + `note` — admin-panel allowlist.
-- **`ezydefence_blocking_ips`** — `ip`, **`blocked_by_admin_id`** (attribution — who blocked), **`blocked_at` + `blocked_until`** — **time-bounded blocks supported** (temporary bans auto-expire).
-- **`ezydefence_white_uri_ips`** — `uri` + `ip` — allowlisted IP-per-URI pairs.
-- **`ezydefence_monitored_services`** (12 cols) — **`service_name` + `health_check_url` + `ping_period_in_seconds` + `ok_condition` + `next_checking_time`** — active health-checking with configurable probe conditions; `shop_id`/`user_id` linkage (services can belong to shops/users — multi-tenant monitoring).
-
-**Observed-traffic fact tables** — `requested_ips` / `requested_uris` / `requested_ip_uris`: each carries `domain_name` (multi-domain aware — composes with ezysupport domain-settings), `request_count`, `last_requested_at` — **aggregate counters, not per-request logs** (mitigates the write-volume concern partially: upsert-increment rather than insert-per-request, though high-cardinality URI×IP pairs can still grow unbounded — pruning unverified).
+- `ezydefence_admin_ips` — exact admin IP plus note.
+- `ezydefence_blocking_ips` — exact IP string, blocking admin id, blocked-at/until; expired rows remain.
+- `ezydefence_white_uri_ips` — exact URI×IP rows.
+- `ezydefence_monitored_services` — service name, URL, ping period, dead `ok_condition`, status/next-checking-time.
+- `ezydefence_requested_ips`, `ezydefence_requested_uris`, `ezydefence_requested_ip_uris` — aggregate exact traffic telemetry with domain/count/last-requested-at.
 
 ## Integration surfaces
 
-- **Admin APIs:** 27 routes under `/ezydefence/api/v1/` — full policy management: settings, whitelist, blacklist, admin-ips, ip-regions, monitored-services.
-- **Admin UI:** blacklist/whitelist/admin-ips/requests/monitored-services screens — including a `requests` view over the observed-traffic tables.
-- **Enforcement point:** in-process interceptors on admin and web lanes — protection applies to every plugin served by those lanes without per-plugin integration. Artifact scan also shows `AdminEzyDefenceExceptionHandler` — blocked-request error rendering is part of the design, not an afterthought.
+- **Admin APIs/UI:** full policy management and traffic dashboards.
+- **Web interceptor:** exact blacklist, URI whitelist, region and rate enforcement before ordinary handlers.
+- **Admin interceptor:** exact admin-IP restriction plus defence-token bypass only; web blacklist/rate/region do not protect admin.
+- **Ezyarticle dependency:** region scripts are published posts of type `ezydefence_ip_region_fetcher_script` and execute through core Rhino. This makes ezyarticle an implicit dependency of the region-script feature despite absent module dependency metadata.
+- **APNIC:** built-in region data supports VN via outbound HTTPS download without independent checksum/signature verification.
 
 ## Composable behaviors
 
 | Relationship | Detail |
 |---|---|
-| **Security layer for all plugins** | because enforcement is interceptor-based, every other plugin's HTTP surface (storefront, APIs, webhook ingress endpoints like ezypayment's `/payment/verify/{code}` or ezychat's webhook lane) sits behind the same filtering — one policy plane for the whole site |
-| **Complements ezysupport host management** | ezysupport manages nginx/certbot at the host edge; ezydefence filters inside the application — defense in depth, non-overlapping layers |
-| **No declared dependencies** | installable on any site regardless of plugin stack; the natural first install on internet-facing deployments alongside ezylogin |
-| **Observed-traffic data** | the requested-IP/URI tables are a data source abuse-detection or analytics tooling could mine (no such consumer ships — build opportunity) |
+| **Coarse emergency brake for all web plugins** | exact client-IP blocks and URI ACLs run in-process before other web handlers |
+| **Complements ezysupport/nginx** | ezysupport manages host edge; ezydefence is application-lane filtering. Neither replaces correct proxy header sanitization/network ACLs |
+| **Composable with ezyarticle scripts** | region scripts are hot-published trusted code artifacts; backup/reinstall must account for them |
+| **Not a standalone DDoS solution** | default 1000/sec/IP, fixed-window local counters, per-request telemetry writes and fail-open region semantics mean high-volume attacks can stress the application/database before protection helps |
 
-## Known gaps + open questions
+## Known gaps + operational guidance
 
-- **No enforcement test executed:** no IP was blocked and then probed — interceptor presence is artifact-verified, blocking behavior is not. The critical experiment: add blacklist entry → confirm 403/deny from a matching client.
-- Default filtering posture on fresh install (fail-open vs fail-closed; whether admin-ips empty means "no restriction") — unverified, security-relevant. **Operational hazard if fail-closed: an empty or wrong admin-ips entry could lock operators out of the admin panel itself** — test ordering matters in any pilot.
-- Interaction with reverse proxies: whether enforcement reads remote socket addresses or `X-Forwarded-For` — unverified; decisive for deployments behind the ezysupport-managed nginx edge, where all remote addresses would otherwise be the proxy's.
-- Write volume and pruning of the requested-* tables under load — unverified; potential unbounded-growth table on busy sites.
-- Region-rule semantics (which region database? script evaluation order?) — unverified.
-- Monitored-services: what monitoring actually does (probe? alert? integrate with logs-monitor?) — unverified.
-- IPv6 handling — unknown.
+- Verify reverse-proxy behavior in the exact deployment before relying on any IP policy. Application `trustedProxies` cannot protect the XFF path in the stock runtime; enforce XFF sanitization at the edge.
+- Prefer VPN/network ACL/zero-trust access for admin; admin-IP rows are exact, fail-open on service errors, and wrong rows can lock operators out.
+- Treat defence tokens as credentials: rotate, avoid sharing query URLs, understand plaintext settings + long-lived cookie + browser-history leakage.
+- Do not use region blocking as a compliance boundary; unsupported/absent data is fail-open and private/local traffic bypasses ranges.
+- Monitor traffic-table cardinality/queue lag; define external retention/privacy controls.
+- Avoid routine monitored-service `restart`; use verified stop/start and never point it at sensitive internal services unless SSRF risk is accepted.
+- Rehearse upgrades from older schemas on backups; fresh install converges noisily but pre-domain migrations are unproven and index/PK rebuilds are potentially risky.
 
-## Evidence log — 2026-11-30
+## Evidence log — 2026-12-11
 
-1. Installed ezydefence 0.1.6 on the sandbox compose project, activated, restarted; admin+web 200, migrations applied.
-2. Route inventory: **27 admin API routes** from live admin-server.log — initial family estimate superseded by the verbatim enumeration 2026-11-30: settings 6 (incl. appender control) · blacklist 4 · whitelist 4 · admin-ips 3 · ip-regions 3 · monitored-services 4 · requested-* 3 = 27 ✓; web lane: 0 plugin routes (interceptor-based enforcement needs no API surface) — full enumeration in the inventory section above.
-3. Tables: **7 `ezydefence_*` tables** in information_schema, matching artifact DDL exactly.
-4. Carried forward from artifact-scan run: admin `/ezydefence/blacklist` + `/whitelist` → 200; interceptor classes on both lanes.
----
-
-## Lane-B artifact refresh — 2026-12-10 (artifact-only)
-
-`ezydefence 0.1.6` has high-risk migration and privacy surfaces: migrations rebuild/drop primary keys and indexes on high-volume traffic tables without rollback scripts, and region rules depend on an outbound download of APNIC delegation data (`ftp.apnic.net`) with no artifact-visible integrity/signature mechanism. Traffic logs accumulate IP×URI personal data with no visible retention worker. Most importantly, actual traffic denial/enforcement is still not runtime-proven; treat region/IP blocking as unverified until a positive/negative enforcement probe passes. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#7-ezydefence).
-
+- Exact zip/jar hashes, module inventory, class counts, release diff, route/feature map, schema, migrations and bytecode: [parent artifact cross-check](../research/ezydefence-parent-artifact-crosscheck-2026-12-11.md).
+- Positive/negative enforcement, proxy/header, whitelist edit, admin token, region script, monitoring, migration, telemetry-XSS and cleanup evidence: [runtime cross-check](../research/ezydefence-0.1.6-runtime-crosscheck-2026-12-11.md).
 
 [Back to the plugin index](README.md)

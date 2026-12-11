@@ -115,11 +115,11 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| IP blacklist/whitelist enforcement (**time-bounded blocks** with admin attribution) | ezydefence | ✅ routes+schema + interceptor artifact | partial — interceptors verified present; blocking behavior untested | [ezydefence](plugins/ezydefence.md) |
-| Admin-panel IP restriction | ezydefence | ✅ routes | full-looking — highest-value hardening feature | [ezydefence](plugins/ezydefence.md) |
-| Region-based IP rules | ezydefence | ✅ routes | ❓ script-extensible semantics unverified | [ezydefence](plugins/ezydefence.md) |
-| Observed-traffic recording (IP × URI aggregate counters, multi-domain aware) | ezydefence | ✅ schema | partial — pruning/volume behavior unverified | [ezydefence](plugins/ezydefence.md) |
-| **Active service health-checking** (probe URL + ok-condition + interval, shop/user-linkable) | ezydefence | ✅ routes+schema | full-looking — controllable appender | [ezydefence](plugins/ezydefence.md) |
+| IP blacklist/URI whitelist enforcement (**time-bounded blocks** with admin attribution) | ezydefence | ✅ runtime 2026-12-11 | partial — exact-string policies only; CIDR-shaped rows do not act as networks; whitelist edit defect; web-lane enforcement only | [ezydefence](plugins/ezydefence.md) |
+| Admin-panel IP restriction | ezydefence | ✅ runtime 2026-12-11 | partial — exact-IP gate works and token bypass works, but token custody is weak and backend errors fail open | [ezydefence](plugins/ezydefence.md) |
+| Region-based IP rules | ezydefence | ✅ runtime+artifact 2026-12-11 | partial — Rhino-backed custom scripts enforce after async load, but absent/unsupported regions fail open and local/private IPs bypass | [ezydefence](plugins/ezydefence.md) |
+| Observed-traffic recording (IP × URI aggregate counters, multi-domain aware) | ezydefence | ✅ runtime+artifact 2026-12-11 | partial — aggregate rows increment correctly but unvalidated client strings can carry stored-XSS input; 3 writes/request, no pruning, queue cap 10000 | [ezydefence](plugins/ezydefence.md) |
+| **Active service health-checking** (probe URL + nominal ok-condition + interval, shop/user-linkable) | ezydefence | ✅ runtime 2026-12-11 | partial — loopback/private URLs accepted, 404 counts as UP, `ok_condition` ignored, restart-after-stop can hang | [ezydefence](plugins/ezydefence.md) |
 | **Realtime backup client-fleet** (db snapshots + platform-file replication + S3 + multi-instance server) | data-backup | ✅ live-probed with operational caveat | snapshot+binlog+manual PITR replay verified after exact-version MySQL tooling; restore path still external/manual; container recreation loses ad-hoc tooling so deployment must bake it in | [data-backup](plugins/data-backup.md) |
 | Backup DB privilege provisioning (least-privilege backup accounts) | data-backup | ✅ live-probed | privileges were provisioned successfully in sandbox, but repeatable deployment must automate them together with exact-version client tools | [data-backup](plugins/data-backup.md) |
 | Log browsing/tail/search + Slack forwarding | logs-monitor | ✅ routes | full-looking | [logs-monitor](plugins/logs-monitor.md) |
