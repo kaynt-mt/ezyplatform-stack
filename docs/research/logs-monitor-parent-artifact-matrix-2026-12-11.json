@@ -1,0 +1,121 @@
+{
+  "report": "logs-monitor-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "not_created_out_of_quota",
+    "runtime": "not_created_out_of_quota"
+  },
+  "artifact_identity": {
+    "marketplace_name": "logs-monitor",
+    "display_name": "Logs Monitor",
+    "marketplace_latest": "0.0.5",
+    "price": "free",
+    "category": "devops",
+    "package": "org.youngmonkeys.logsmonitor",
+    "java": "1.8",
+    "module_types": ["admin-plugin", "web-plugin", "socket-plugin"],
+    "zip_sha256": "08f31777b1fb07e3465022762d32c63ac9efefd0929d40a2443eae364653b296",
+    "zip_size_bytes": 65091,
+    "zip_entry_count": 37,
+    "unique_class_count_across_lanes": 25,
+    "jar_sha256": {
+      "admin": "0396ffeec192dd0e98c6200ca384f65265f05208fb7729dc4aed62c5ab936e6b",
+      "sdk": "1925eddbd61ef3345b60f1000fd0687cec3889b7f45031580a5866c04bec095a",
+      "web": "ee53bf13ce55b130ccc408f7098f44bef4499d7613440b0457ba1f14bd311362",
+      "socket": "6cf621ad0644ab048c7bb621cec3120d2c3fc2b87898fc7e979335234d240c91"
+    }
+  },
+  "release_delta": {
+    "0.0.1": "settings/test Slack-only artifact; 31 relative zip entries; unique class union 16",
+    "0.0.2": "packaging regression: all 31 zip entries begin with a leading slash; otherwise still settings/test-only class surface",
+    "0.0.3": "still leading-slash packaging; adds module IndexController with logs-monitor feature, but API/view controllers remain only Authenticated",
+    "0.0.4": "still leading-slash packaging; adds the log browser/file APIs and console/folder pages, expanding from 4 routes to 12 request handlers (9 API + 3 view)",
+    "0.0.5": "relative zip packaging restored; class inventory unchanged at 25; sole bytecode diff found is AdminLogFileService.search switching byte-at-a-time backward reads to 64 KiB blocks"
+  },
+  "routes": {
+    "admin_api": [
+      "GET /logs-monitor/api/v1/log-files",
+      "GET /logs-monitor/api/v1/log-files/content",
+      "GET /logs-monitor/api/v1/log-files/content/search",
+      "GET /logs-monitor/api/v1/logs/search",
+      "GET /logs-monitor/api/v1/logs/before",
+      "GET /logs-monitor/api/v1/logs/tail",
+      "PUT /logs-monitor/api/v1/settings/log-files",
+      "PUT /logs-monitor/api/v1/settings/slack-logs",
+      "POST /logs-monitor/api/v1/slack-logs/test"
+    ],
+    "admin_views": [
+      "GET /logs-monitor/console",
+      "GET /logs-monitor/log-folder",
+      "GET /logs-monitor/settings"
+    ],
+    "web": "no controllers; only WebSlackLogbackAppenderConfig",
+    "socket": "no controllers; PluginEntry.allowRequest=false plus SocketSlackLogbackAppenderConfig"
+  },
+  "authorization": {
+    "annotation_fact": "Only the module IndexController carries @EzyFeature(logs-monitor). Every API and direct settings/console/folder view controller is merely @Authenticated.",
+    "correction": "This is not a least-privilege logs role. Runtime proves a seller-only admin can read logs and write monitor settings."
+  },
+  "filesystem_model": {
+    "read_root": "EzyPlatform home logs directory",
+    "listed_names": "only names starting with a TargetType prefix such as admin-, web-, socket-",
+    "read_controls": "fileName must be nonblank, contain no slash/backslash, resolve under logs/, begin with an allowed prefix and be a real file",
+    "read_limits": "content offset clamped to file size; content limit clamped 1..262144; search/tail/before limits clamped 1..2000",
+    "performance": "tail/before still scan from file start; content-keyword listing scans every candidate file; 0.0.5 improved only backward search block IO"
+  },
+  "slack_model": {
+    "settings": [
+      "logs_monitor_slack_web_hook_url",
+      "logs_monitor_slack_min_log_level",
+      "logs_monitor_slack_max_stack_trace_length",
+      "logs_monitor_number_of_log_files_retained"
+    ],
+    "appender_lanes": ["admin", "web", "socket"],
+    "webhook_validation": "none; arbitrary URL string accepted when other numeric/enum fields validate",
+    "log_levels": "WARN and ERROR only",
+    "delivery_errors": "all appender send exceptions swallowed",
+    "payload": "Slack-compatible JSON {text: nodeFullName + ' - ' + formatted log + truncated throwable}; nodeFullName uses cached web_url and optional node_name"
+  },
+  "schema": {
+    "plugin_owned_tables": [],
+    "migration_scripts": [],
+    "state": "generic ezy_settings rows plus live filesystem logs; scheduled deletion worker runs after 1 minute then every 1440 minutes"
+  },
+  "decisive_artifact_claims": [
+    {
+      "claim": "logs-monitor is an authenticated-any-admin sensitive log disclosure/configuration surface, not a logs-management least-privilege plugin.",
+      "verdict": "CONFIRM",
+      "evidence": "controller annotations plus seller runtime controls"
+    },
+    {
+      "claim": "Arbitrary webhook URL + test endpoint is an authenticated SSRF/exfiltration primitive because a low-privilege admin can configure the URL and force WARN log posts.",
+      "verdict": "CONFIRM",
+      "evidence": "SlackLogbackAppender plus seller mock-webhook runtime"
+    },
+    {
+      "claim": "Traversal outside logs/ is blocked before file reads.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminLogFileManager canonical checks plus ../ and encoded ../ 500 controls"
+    },
+    {
+      "claim": "socket module is not a live socket console API.",
+      "verdict": "CONFIRM",
+      "evidence": "PluginEntry.allowRequest=false plus runtime zoneList commands:null"
+    },
+    {
+      "claim": "Retention is a scheduler-driven destructive filesystem control.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminLogFilesDeletionScheduleConfig and deleteLogFiles implementation"
+    },
+    {
+      "claim": "No database schema/migration ships; state lives in shared settings and logs directory.",
+      "verdict": "CONFIRM",
+      "evidence": "zip inventory"
+    },
+    {
+      "claim": "0.0.5 is not a security fix for the authorization boundary; it only restores relative zip paths and optimizes search IO.",
+      "verdict": "CONFIRM",
+      "evidence": "0.0.4/0.0.5 class and bytecode diff"
+    }
+  ]
+}

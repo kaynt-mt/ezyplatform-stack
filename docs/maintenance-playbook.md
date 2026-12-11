@@ -1,3 +1,17 @@
+## Logs-monitor operational controls (added 2026-12-11)
+
+Before relying on logs-monitor:
+
+1. **Treat access as privileged operator access.** Runtime proves a seller-only admin can read live logs and write webhook/retention settings; do not assume feature authorization.
+2. **Control egress at the reverse proxy/network layer.** Arbitrary webhook URLs are accepted and test delivery is real; loopback positive control proved the mechanism without external egress.
+3. **Treat webhook URLs as visible secrets.** Settings HTML echoes the exact URL unmasked to users who can open the page.
+4. **Never treat test 204 as immediate delivery proof.** Settings are cached/polled; runtime observed delayed activation. Verify asynchronously.
+5. **Change-control retention reductions.** The scheduler deletes older matching log files after one minute and then every 1,440 minutes; deletion itself was not destructive-tested, but configuration is live.
+6. **Use exact query parameters.** Correct names are `limit` and `beforeLineNumber`; omitting `limit` silently collapses scrollback to one line.
+7. **Plan log backups separately.** Plugin state is settings plus files under `logs/`; database backup does not preserve log files and retention deletion has no plugin rollback.
+8. **Restart after package removal when security posture matters.** Deleting settings/directories does not unload already-running appenders/classloaders in the live JVM.
+
+
 # Maintenance playbook — upgrades, migrations, failure recovery
 
 > **Track A — how-to / using / operating** *(mixed — primary A)*. Primarily an operational playbook for upgrade/migration/recovery. Its **default-OFF appender census** (§1b) is also a verified Track B evidence finding — see the Track B docs in the [docs index](README.md#the-two-research-tracks).

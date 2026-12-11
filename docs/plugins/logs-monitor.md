@@ -1,79 +1,68 @@
 # logs-monitor
 
-Operational log visibility — admin-side log file browsing, tailing, searching, plus **Slack log forwarding**. Has a socket lane (live console streaming).
+Privileged operational log access — **not** a low-risk monitoring convenience. Runtime-corrected verdict: any authenticated admin role can browse live logs, see/configure the Slack webhook, trigger outbound log posts, and configure destructive retention. The socket module is only a Slack-appender lane; it does **not** expose a live socket console API.
 
-- **Marketplace version on core 1.6.1:** `0.0.5` · **Verified:** 2026-11-30 on sandbox (installed + activated).
-- **Method:** dev-first; complete endpoint extraction from runtime route registrations.
+- **Marketplace version on core 1.6.3:** `0.0.5` · **Verified:** 2026-12-11 in a disposable sandbox, then fully removed/restored.
+- **Method:** artifact diff 0.0.1–0.0.5 + controlled runtime positive/negative controls; parent-only because independent lanes could not be created (`out_of_quota`).
+- **Deep evidence:** [logs-monitor deep-dive](../research/logs-monitor-deep-dive-2026-12-11.md) · [artifact matrix](../research/logs-monitor-parent-artifact-matrix-2026-12-11.json) · [runtime matrix](../research/logs-monitor-0.0.5-runtime-matrix-2026-12-11.json).
 
 ---
 
-## Feature inventory
+## Corrected feature inventory
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Log file inventory | ✅ routes | `GET /log-files` — enumerate log files; `PUT /settings/log-files` — configure which files are tracked |
-| Log content access | ✅ routes | `GET /log-files/content` + `GET /log-files/content/search` — read and search within files |
-| Log streaming queries | ✅ routes | `GET /logs/tail` (live tail semantics) + `GET /logs/before` (scroll-back pagination) + `GET /logs/search` — a complete log-browser query model: tail/search/history |
-| **Slack forwarding** | ✅ routes | `PUT /settings/slack-logs` + `POST /slack-logs/test` — logs can forward to Slack webhooks, with a test-send endpoint to verify configuration |
-| Live console (socket lane) | 🫙 | socket-plugin lane exists (`AdminConsoleController` + `/console` page in artifact scan); live streaming unverified — socket lane not started in dev compose |
-| Admin UI | ✅ artifact | `/console`, `/settings`, `/log-folder` admin pages |
+| Log file inventory | ✅ runtime | seller-only admin could list real admin/web/socket rotated/current files |
+| Paged file-content read | ✅ runtime | byte-window response includes `offset`, `nextOffset`, `fileSize`, `hasMore` |
+| Tail/search/history | ✅ runtime | correct parameter is `limit`; correct scrollback parameter is `beforeLineNumber` |
+| Slack-compatible forwarding | ⚠️ runtime high-risk | arbitrary webhook accepted; test caused loopback server to receive two WARN posts |
+| Retention configuration | ⚠️ runtime high-risk | seller-only admin wrote retention count; scheduler deletion itself intentionally not destructive-tested |
+| Live socket console streaming | ❌ corrected | socket `allowRequest=false`; runtime inventory showed `commands:null` |
+| Least-privilege logs role | ❌ corrected | API/view controllers are only `@Authenticated`; seller role was enough |
+| Output encoding / XSS control | ✅ artifact positive | console/folder rendering escapes log/file strings through `ezyadmin.escapeHtml` |
 
-## Complete endpoint inventory — 9 admin API routes
+## Exact endpoint inventory — 9 admin API routes
 
 All under `/logs-monitor/api/v1/`:
 
-| Method+Path | Purpose |
+| Method+Path | Corrected boundary |
 |---|---|
-| `GET /log-files` | list tracked log files |
-| `GET /log-files/content` | read file content |
-| `GET /log-files/content/search` | search within file content |
-| `GET /logs/tail` | most-recent entries (tail semantics) |
-| `GET /logs/before` | paginate backwards through history |
-| `GET /logs/search` | cross-log search |
-| `PUT /settings/log-files` | configure tracked files |
-| `PUT /settings/slack-logs` | configure Slack forwarding |
-| `POST /slack-logs/test` | verify Slack webhook with a test message |
+| `GET /log-files` | list target-prefixed log files under EzyPlatform `logs/` |
+| `GET /log-files/content` | read byte window; traversal blocked but invalid input returns 500 |
+| `GET /log-files/content/search` | search within one file |
+| `GET /logs/tail` | tail with `targetType` and exact `limit` |
+| `GET /logs/before` | paginate backwards with exact `beforeLineNumber` and `limit` |
+| `GET /logs/search` | search matching lines |
+| `PUT /settings/log-files` | configure destructive retention count |
+| `PUT /settings/slack-logs` | configure arbitrary webhook URL/log level/stack length |
+| `POST /slack-logs/test` | trigger WARN test delivery; 204 is acceptance, not immediate synchronous delivery |
 
-## Entity model
+Direct views: `/logs-monitor/console`, `/logs-monitor/log-folder`, `/logs-monitor/settings`.
 
-**No own tables** — operational plugin reading filesystem logs; configuration in `ezy_settings`.
+## Entity/state model
 
-## Integration surfaces + composable behaviors
+No plugin-owned tables and no migration scripts. State is shared `ezy_settings` plus live log files. Relevant settings keys are `logs_monitor_slack_web_hook_url`, `logs_monitor_slack_min_log_level`, `logs_monitor_slack_max_stack_trace_length`, `logs_monitor_number_of_log_files_retained`.
 
-- **Admin APIs:** the inventory above — an external observability stack could pull logs through these authenticated APIs instead of shipping agents, or the Slack forwarding pushes alerts out.
-- Complements [data-backup](data-backup.md) (data protection) and [ezysupport](ezysupport.md) (host control) in the ops triangle.
-- Slack-logs test endpoint makes webhook misconfiguration detectable in setup, not at 3AM.
+## Operational cautions
 
-## Known gaps
+1. Treat every admin who can authenticate to this plugin as trusted with **log contents + outbound egress + retention deletion configuration**.
+2. The Slack webhook URL is echoed unmasked in settings HTML; treat it as secret-like.
+3. `slackWebhookUrl` has no scheme/host validation. Runtime proved arbitrary loopback webhook delivery; production egress must be controlled at network/proxy policy.
+4. First delivery after changing settings can be delayed by the five-second settings cache; do not infer success/failure from one immediate empty mock read.
+5. Plain and encoded traversal are blocked, but validation failures surface as 500 rather than clean 400/404.
+6. Tail/before scan from file start and content-keyword inventory scans candidate files; large logs are operator-sensitive.
+7. Retention is destructive and runs on a scheduler (after one minute, then every 1,440 minutes). Reducing retention is an irreversible filesystem change.
+8. Correct API usage uses `limit`; passing only `maxLines` silently degrades scrollback to one line because missing primitive `limit` clamps from zero to one.
 
-- Socket-lane live console unverified (no socket in dev compose).
-- Slack forwarding granularity (which log levels/categories forward) — settings content unextracted ❓.
-- Log rotation awareness — whether the file tracking survives rotation unverified ❓.
+## Release delta correction
 
-## Evidence log — 2026-11-30
+0.0.5 restores relative zip paths after 0.0.2–0.0.4 leading-slash packaging and optimizes backward search to 64 KiB blocks. It does **not** fix authorization, webhook validation, masking, or retention privilege separation.
 
-1. Complete route extraction: 9 admin API routes (listed in full above).
-2. Zero own tables in schema census.
-3. Artifact scan: admin UI pages `/console`, `/settings`, `/log-folder`; controllers `AdminApiLogFilesController`, `AdminApiLogsController`.
----
+## Integration surfaces
 
-## Lane-B artifact refresh — 2026-12-10 (artifact-only)
-
-The 0.0.5 artifact confirms the existing runtime findings and clarifies lane coverage: the Slack-compatible Logback appender is installed not only in admin but also through the web/socket modules, so socket-lane WARN/ERROR content can egress to the configured webhook. A scheduled log-file deletion worker exists, making retention misconfiguration irreversible. Exact retention defaults, flood/rate limiting, and deletion behavior remain unverified. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#3-logs-monitor).
-
+- External observability can pull logs over HTTP, but should use a tightly controlled operator integration account.
+- The socket lane contributes log forwarding only; do not design around websocket streaming.
+- Slack forwarding is generic HTTP POST shaped like Slack JSON, not restricted to Slack.
+- Database backup preserves settings but not log files; removed/deleted logs require separate filesystem backup.
 
 [Back to the plugin index](README.md)
-
-## Runtime query verification — 2026-12-07
-
-The log browser is not merely an inventory endpoint:
-
-- `GET /log-files` listed 9 real admin/web/socket log files with live sizes and modification timestamps.
-- `GET /logs/tail?targetType=ADMIN&maxLines=5` and `targetType=WEB` returned JSON line envelopes with line numbers; `targetType` is mandatory. Missing it causes `500 NullPointerException` instead of validation, while an invalid value correctly returns `400 {"targetType":"invalid"}`.
-- `GET /logs/search?targetType=ADMIN&keyword=ERROR` returned JSON lines, but live self-logging means the query request itself may appear in results.
-- `GET /log-files/content?targetType=ADMIN&fileName=admin-server.log` returned real interceptor/exception log content.
-
-Scroll-back pagination and Slack forwarding were verified in a dedicated pass:
-
-- `GET /logs/before` requires exact parameter name `beforeLineNumber`; guessed `lineNumber` or `lastLineNumber` return empty results without an error. With the correct parameter it walks backward one physical line at a time (even when `maxLines=5`) and returns monotonically decreasing line numbers. Pagination works but is inefficient for deep history and `maxLines` semantics are misleading in practice.
-- Slack forwarding is configurable rather than hard-coded to Slack. The test hook was pointed at a local mock webhook; `POST /slack-logs/test` returned `204` and the mock received two Slack-shaped JSON posts. Warn-only and warn+stack forwarding both work. The emitted text still uses the unconfigured `http://localhost:8080` origin, so alert usefulness depends on site/base-url configuration; production Slack remains credential-dependent.
