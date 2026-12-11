@@ -1,0 +1,8 @@
+id	status	avoucher_id
+4	POSTED	1
+c_avouchers
+1
+c_aentries
+0
+c_glentries
+2

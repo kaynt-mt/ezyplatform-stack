@@ -107,5 +107,11 @@ Extracted from sandbox `information_schema`. The entire plugin is one linked tri
 3. `GET /ezyaccount/api/v1/account` probe → 200 (authenticated web-lane).
 4. Key verification: double-polymorphic binding confirmed in column set — `account_type/account_id` + `member_type/member_id` + `entity_type/entity_id` all present on the same row; audit table confirmed to carry `method/uri/uri_type/parameters`.
 5. Web-lane evidence: `/account/meetings` + `/account/meetings/{roomName}` and `/account/orders` families present in route registrations — the account-area shell hosting meeting and ecommerce features.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+The 0.2.4 artifact confirms the generic polymorphic membership/role model and highlights a privacy boundary already implied by the schema: activity history stores request `uri` plus full `parameters` as `mediumtext`. Query strings and form-like parameters often contain PII or tokens, and no cleanup/retention worker is visible in the artifact. Operators needing Vietnamese personal-data or GDPR compliance must implement their own retention/redaction policy. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#9-ezyaccount).
+
 
 [Back to the plugin index](README.md)

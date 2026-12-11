@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<Form code="03/TNDN" period="2026" periodMonth="202601" periodType="YEAR" version="80/2021/TT-BTC">
+    <Header>
+        <taxpayerName/>
+        <taxpayerTaxCode/>
+        <taxpayerAddress/>
+        <taxpayerPhone/>
+        <periodType>YEAR</periodType>
+        <periodValue>2026</periodValue>
+        <declarationNo>0</declarationNo>
+        <createdDate>2026-12-10</createdDate>
+        <ctrevenue>110000000</ctrevenue>
+        <ctcogs>0</ctcogs>
+        <ctfinancialIncome>0</ctfinancialIncome>
+        <ctfinancialExpense>0</ctfinancialExpense>
+        <ctoperatingExpense>0</ctoperatingExpense>
+        <ctotherIncome>0</ctotherIncome>
+        <ctotherExpense>0</ctotherExpense>
+        <cttotalRevenue>110000000</cttotalRevenue>
+        <ctA1>110000000</ctA1>
+        <ctB1>0</ctB1>
+        <ctB8>0</ctB8>
+        <ctB12>110000000</ctB12>
+        <ctC1>110000000</ctC1>
+        <ctC2>0</ctC2>
+        <ctC3>0</ctC3>
+        <ctC4>110000000</ctC4>
+        <ctC5>0</ctC5>
+        <ctC6>110000000</ctC6>
+        <ctC7>110000000</ctC7>
+        <ctC8>15</ctC8>
+        <ctC9>16500000</ctC9>
+        <ctC10>0</ctC10>
+        <ctC11>0</ctC11>
+        <ctC15>16500000</ctC15>
+        <ctD>16500000</ctD>
+        <ctE>0</ctE>
+        <ctG>16500000</ctG>
+    </Header>
+    <Rows/>
+</Form>

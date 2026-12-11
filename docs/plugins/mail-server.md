@@ -293,5 +293,11 @@ username+password pair for both SMTP and IMAP logins. Username is the mailbox ad
    with Authentication-Results/Received headers, readable via webmail API); plaintext auth refused on both 587
    and IMAP; app-password confirmed bcrypt. Raw evidence in `D:\ezyplatform-sandbox\mailserver-artifact\` and
    probe scripts in `D:\ezyplatform-sandbox\`.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+`mail-server 0.0.1` is much deeper than a simple mailbox UI: artifact evidence shows a pure-Java SMTP + IMAP implementation in a custom socket zone, outbound direct-MX and relay transport providers, queue retry/test tooling, 14 mail tables, webmail APIs, aliases/mailing lists/app passwords, and a transport-credential `ReEncryptor`. Operationally this turns the deployment into a public-internet mail server: open relay, spam abuse, PTR/SPF/DKIM reputation, outbound port-25 blocking, and IMAP edge-case correctness are production liabilities. Runtime evidence remains limited to the sandbox install/TLS/authenticated probes already documented; do not expose it publicly without a dedicated mail-server security rehearsal. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#12-mail-server).
+
 
 [Back to the plugin index](README.md)

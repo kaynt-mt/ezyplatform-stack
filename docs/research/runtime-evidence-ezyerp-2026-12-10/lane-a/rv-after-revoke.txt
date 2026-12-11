@@ -1,0 +1,6 @@
+gl_docs
+5
+gl_entries
+6
+id	status
+3	REVOKE_APPROVAL

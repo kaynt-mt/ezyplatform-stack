@@ -223,5 +223,11 @@ Extracted from the shipped `resources/scripts/scripts.sql` and confirmed live in
 6. **Bytecode analysis (javap -p -c):** `FileManagerMediaService` (media reuse/transform), `FileManagerShareAccessService` (enforcement chain), `FileManagerShareService` (BCrypt/SecureRandom/MessageDigest), `FileManagerQuotaService` (atomic quota update), `FileManagerTransferService` (copy/move/cycle-check), `FileManagerSettingService` (settings vocabulary), `AdminFileManagerFeatures` (10 feature flags), `WebFileManagerShareLinkControllerService` (the view/download gap), `FileManagerPageFragmentConfig` (ezyarticle coupling), trash-cleanup worker/schedule, request-model contracts. Jars `file-manager-{admin,web}-plugin-0.0.1.jar`, `file-manager-sdk-0.0.1.jar`.
 7. Test artifacts: folder id 1, files id 1-4, media id 1/2/3/5, shares id 1-5, several `.png` files left in the dev DB + media storage (my/system spaces). Quota reset to unlimited afterward.
 8. **Dev-site state change:** file-manager installed+activated on both lanes; lane cmdline snapshots regenerated (originals backed up to `D:\ezyplatform-sandbox\lane-*-cmdline.bak`). freestyle/ezyarticle rendering confirmed intact afterward (`/` 200, `/posts` 200). MySQL (actually MySQL 8.4.13, not MariaDB as sometimes documented) had to be started — it was down, causing initial 500s.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (bytecode diff)
+
+`file-manager 0.0.2` is bytecode-proven to be nearly identical to 0.0.1: no class additions/removals or bytecode changes in sdk/web jars, and only the file/folder index appenders changed in admin. Existing 0.0.1 runtime findings therefore carry forward, including the `/view` versus `downloadAllowed` behavior and share/security model. The new artifact review also underscores that trash cleanup is irreversible deletion, public share links are capability URLs with optional passwords, and recent-access tracking has no privacy-retention worker. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#13-file-manager).
+
 
 [Back to the plugin index](README.md)

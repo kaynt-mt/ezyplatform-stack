@@ -120,5 +120,11 @@ Security layer: IP policies, allowlists/blocklists, HTTP request filtering, regi
 2. Route inventory: **27 admin API routes** from live admin-server.log — initial family estimate superseded by the verbatim enumeration 2026-11-30: settings 6 (incl. appender control) · blacklist 4 · whitelist 4 · admin-ips 3 · ip-regions 3 · monitored-services 4 · requested-* 3 = 27 ✓; web lane: 0 plugin routes (interceptor-based enforcement needs no API surface) — full enumeration in the inventory section above.
 3. Tables: **7 `ezydefence_*` tables** in information_schema, matching artifact DDL exactly.
 4. Carried forward from artifact-scan run: admin `/ezydefence/blacklist` + `/whitelist` → 200; interceptor classes on both lanes.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+`ezydefence 0.1.6` has high-risk migration and privacy surfaces: migrations rebuild/drop primary keys and indexes on high-volume traffic tables without rollback scripts, and region rules depend on an outbound download of APNIC delegation data (`ftp.apnic.net`) with no artifact-visible integrity/signature mechanism. Traffic logs accumulate IP×URI personal data with no visible retention worker. Most importantly, actual traffic denial/enforcement is still not runtime-proven; treat region/IP blocking as unverified until a positive/negative enforcement probe passes. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#7-ezydefence).
+
 
 [Back to the plugin index](README.md)

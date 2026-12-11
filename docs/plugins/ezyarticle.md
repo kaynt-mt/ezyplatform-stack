@@ -8,6 +8,12 @@ The platform's **content operating system** — not a blog plugin. Posts with ro
 
 ---
 
+## December 2026 release delta — `1.5.9` (mixed: 🫙 artifact-only + rendering smoke ✅)
+
+Marketplace latest is now `1.5.9`; the verified deep-dive below remains the `1.5.8` baseline. The artifact diff is intentionally narrow: `fetch_post_by_id` now includes `summary` in its result/schema, so integrations can read title+summary+content together. No migration file, template, static resource, route-bearing class, or other ezyarticle class changed. This should be schema-neutral and low-risk. The 2026-12-10 cockpit rehearsal verified existing PAGE/POST rendering still passes after upgrading to `1.5.9`, but it did not invoke `fetch_post_by_id`, so the new `summary` delivery and socket reachability remain unverified. See [../research/runtime-cockpit-release-verification-2026-12-10.md](../research/runtime-cockpit-release-verification-2026-12-10.md).
+
+---
+
 ## Feature inventory
 
 Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→ open-questions)
@@ -60,7 +66,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 > **Attribution (corrected 2026-12-02).** The *generic* catch-all behavior — a removed/unmatched page's
 > URL renders the theme's "not found" page with HTTP **200**, not a 404, so HTTP 200 + HTML can look
 > like success — was **documented first by the maintainer** as **gotcha #14** in
-> [`../../../skills/upstream/ezy-guide/references/platform-gotchas.md`](../../../skills/upstream/ezy-guide/references/platform-gotchas.md)
+> [`../../skills/upstream/ezy-guide/references/platform-gotchas.md`](../../skills/upstream/ezy-guide/references/platform-gotchas.md)
 > (verified on payfs.vn, 2026-10-11), and is reinforced in the `ezyplatform-vps` and `ezy-publish`
 > skills. **This corpus did not discover that trap; it is the maintainer's.** What follows is the
 > corpus's genuine addition, which the maintainer does *not* document: **why** content routes are

@@ -1,0 +1,1 @@
+after delete — payments: [('BR-002', '8000000')] debts: [('SALE-001', '20000000')]

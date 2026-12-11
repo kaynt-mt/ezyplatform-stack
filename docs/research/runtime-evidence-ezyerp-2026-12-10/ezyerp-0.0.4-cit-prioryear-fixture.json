@@ -1,0 +1,24 @@
+{
+  "fixture": "CIT rate tier basis: prior-year vs current-year revenue (decisive)",
+  "environment": "fresh parallel isolated sandbox instance (own compose project), core 1.6.3, ezyerp 0.0.4, TT99 initialized with startDate 2025-01-01; original sandbox untouched",
+  "setup": {
+    "doc_id_1": "SALES BH-2025-001 dated/posted 2025-06-15, amountOc 3,500,000,000, POSTED (documentId 1)",
+    "doc_id_2": "SALES BH-2026-001 dated/posted 2026-02-15, amountOc 100,000,000, POSTED (documentId 2)",
+    "declaration": "03/TNDN YEAR 2026, declaration id 1, exported XML preserved"
+  },
+  "result": {
+    "ctrevenue": "100000000",
+    "cttotalRevenue": "100000000",
+    "ctC4": "100000000",
+    "ctC7": "100000000",
+    "ctC8": "15",
+    "ctC9": "15000000"
+  },
+  "classification": "runtime-confirmed exact behavior — definite deviation from statutory basis",
+  "reasoning": "statutory tier basis is prior-year revenue (3.5ty here -> rate should be 17 per the 3-50ty band); engine produced 15, which matches only the current-year revenue of 100tr. The prior-year posted document was present in the same database and regime, so the engine demonstrably does not use prior-year revenue for tier selection.",
+  "caveats": [
+    "engine's current-year revenue computation itself is correct (ctrevenue shows only 2026 revenue) — the deviation is specifically in the TIER BASIS, not in revenue computation",
+    "reverse fixture (2025 low / 2026 high) not run: in this sandbox it would be non-discriminating after the first fixture; a fresh-DB reverse would show whether overpayment direction also deviates",
+    "no inference beyond the XML: annualization rules for short prior periods untested"
+  ]
+}

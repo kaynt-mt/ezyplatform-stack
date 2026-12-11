@@ -71,5 +71,11 @@ their input. GFM features (tables, strikethrough, fenced code) work.
 
 1. Complete route extraction: 1 API route per lane + 3 static asset routes.
 2. Zero tables.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+`markdown 0.2.6` is still a stateless converter with no tables. The artifact confirms web/admin controllers plus event-handler conversion contracts that other plugins can reuse instead of calling HTTP endpoints. The runtime-verified blacklist-only sanitization caveat remains the controlling security fact: treat rendered output as XSS-unsafe unless the consumer sanitizes again. Endpoint authentication/rate limiting and exact markdown extension support remain open. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#5-markdown).
+
 
 [Back to the plugin index](README.md)
