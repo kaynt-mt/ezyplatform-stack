@@ -1,0 +1,150 @@
+{
+  "status": "DONE_WITH_CONCERNS PARENT-ONLY",
+  "entries": [
+    {
+      "id": "R01",
+      "claim": "deployed artifact hashes match marketplace 0.2.0 and no ezyai_* tables are created",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R02",
+      "claim": "admin JSON routes are under /ezyai/api/v1 while bare /api/v1 is HTML catch-all",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R03",
+      "claim": "web JSON API is root-mounted /api/v1 while /ezyai/api/v1 is HTML catch-all",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R04",
+      "claim": "stock admin AI chat stream dereferences unresolved null profile and emits no useful chat answer",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R05",
+      "claim": "fake OpenAI-compatible CHATGPT profile can drive user-channel bot streaming end-to-end",
+      "status": "RUNTIME_CONFIRMED_POSITIVE_CONTROL"
+    },
+    {
+      "id": "R06",
+      "claim": "provider-emitted disallowed search_knowledge_data_by_type_and_id executes even though not advertised in tools",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R07",
+      "claim": "detail knowledge fetch returns published PAGE content outside default knowledge post-type allowlist",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R08",
+      "claim": "numeric string code fallback fails with knowledge data not found while slug fallback succeeds",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R09",
+      "claim": "server-controlled tool context reaches handler and structured knowledge metadata returns to final bot JSON",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R10",
+      "claim": "masked apiKey update preserves key while endpoint change redirects it to a new fake host bearing Authorization",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R11",
+      "claim": "seller creation requires both default-shop ADDED seller row and ai_skill_seller role",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R12",
+      "claim": "foreign seller access to owned skill returns 404 rather than object existence leakage",
+      "status": "RUNTIME_CONFIRMED_POSITIVE_CONTROL"
+    },
+    {
+      "id": "R13",
+      "claim": "paid package locks anonymous and author downloads with skill.notPurchased; controlled PAID order unlocks buyer",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R14",
+      "claim": "public /files preview remains accessible for paid package and exposes limited text preview",
+      "status": "RUNTIME_CONFIRMED_DESIGN_RISK"
+    },
+    {
+      "id": "R15",
+      "claim": "admin download token bypasses purchase, is skill-bound/expiry-signed, wrong/tampered token rejected",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R16",
+      "claim": "traversal, dot-dot segments, case-duplicate, empty and oversized zips rejected",
+      "status": "RUNTIME_CONFIRMED_POSITIVE_CONTROL"
+    },
+    {
+      "id": "R17",
+      "claim": "successful package is normalized in memory with fixed timestamps and no filesystem extraction",
+      "status": "RUNTIME_CONFIRMED_POSITIVE_CONTROL"
+    },
+    {
+      "id": "R18",
+      "claim": "zip without SKILL.md is accepted and generated content is used",
+      "status": "RUNTIME_CONFIRMED_DESIGN_RISK"
+    },
+    {
+      "id": "R19",
+      "claim": "seller-created skill starts REQUEST_APPROVAL; replacement creates revision; approval moves package/content and deletes revision",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R20",
+      "claim": "non-content public fields can change immediately while package/content revision is pending",
+      "status": "RUNTIME_CONFIRMED_DESIGN_RISK"
+    },
+    {
+      "id": "R21",
+      "claim": "rich HTML description renders active HTML publicly after direct admin publish or approval; markdown description remains escaped/unformatted",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R22",
+      "claim": "settings {} is rejected by package-size validation; valid sizes with omitted nullable collections cause 500 NPE; zero/negative numeric values can persist",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R23",
+      "claim": "socket service can start manually; valid admin/user login enter chat zone and invalid user token rejected",
+      "status": "RUNTIME_CONFIRMED_POSITIVE_CONTROL"
+    },
+    {
+      "id": "R24",
+      "claim": "mcpToolList is absent from ezyai chat plugin but live through socket-monitor admin zone and returns cross-plugin ezyai/ecommerce tools",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R25",
+      "claim": "profile metadata surface is limited to rag_collection_name plus configurable extra keys",
+      "status": "ARTIFACT_CONFIRMED_NOT_RUNTIME_EXPANDED"
+    },
+    {
+      "id": "R26",
+      "claim": "web seller-selected currency ignored because save path passes 0",
+      "status": "ARTIFACT_ONLY_DEFECT"
+    },
+    {
+      "id": "R27",
+      "claim": "script files are accepted and merely hidden from preview; no malware/content scanning exists",
+      "status": "ARTIFACT_ONLY_DESIGN_RISK"
+    },
+    {
+      "id": "R28",
+      "claim": "trash leaves live package file/meta behind",
+      "status": "ARTIFACT_ONLY_DESIGN_RISK"
+    },
+    {
+      "id": "R29",
+      "claim": "runtime cleanup removed fixture posts/products/orders/chat/profile/settings/users/files and restored fixture password exactly",
+      "status": "CLEANUP_VERIFIED"
+    }
+  ]
+}

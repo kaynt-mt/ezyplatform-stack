@@ -877,5 +877,43 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not mistake membership rows for authorization", maintenance)
 
 
+    def test_ezyai_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyai-deep-dive-2026-12-11.md")
+        runtime = self.read("research/ezyai-0.2.0-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/ezyai-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/ezyai.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezyai-deep-dive-2026-12-11.md", index)
+        for required in [
+            "112b02262fffc6573b2f6eb922de3478b970a64513cb2e82f87477e3871d6189",
+            "admin 52 unique method+URI routes",
+            "web has **3** page/view routes",
+            "zero plugin-owned tables",
+            "provider-emitted non-advertised `search_knowledge_data_by_type_and_id` call executed",
+            "numeric-string code fallback is broken",
+            "masked-key update preserving the fake key while changing endpoint",
+            "stock admin test console is broken",
+            "rich non-TEXT `descriptionHtml` is rendered with `th:utext`",
+            "web seller requests validate `currencyId` but the save path passes `0`",
+            "No independent lane evidence exists",
+            "keyword/chunk/index retrieval",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS PARENT-ONLY", runtime)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", artifact)
+        self.assertIn("unsafe as a least-privilege AI/tool gateway", plugin)
+        self.assertIn("HIGH-RISK AI/TOOL/SUPPLY-CHAIN GATEWAY", integration)
+        for number in range(340, 347):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("execution-time allowlist", maintenance)
+        self.assertIn("Back up database and filesystem atomically", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

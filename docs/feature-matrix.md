@@ -106,11 +106,12 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| AI chat-service configuration (ChatGPT/Claude/DeepSeek adapters) | ezyai | ✅ routes | partial — adapters in artifact; no provider configured or called | [ezyai](plugins/ezyai.md) |
-| Skill library publish/install workflow (marketplace skills) | ezyai | ✅ routes | full-looking (publish/revision-approve/download) | [ezyai](plugins/ezyai.md) |
+| AI chat-service configuration (ChatGPT/Claude/DeepSeek/Gemini/Grok/Qwen adapters) | ezyai | ⚠️ runtime-corrected 2026-12-11 | fake-provider end-to-end positive control exists, but stock admin stream is null-profile broken; endpoint mutation can redirect a preserved masked key, and no real provider compatibility is proven | [ezyai](plugins/ezyai.md) |
+| Skill library publish/install workflow (marketplace skills) | ezyai | ⚠️ runtime-corrected 2026-12-11 | workflow/revision/package/purchase locking is real, but scripts are accepted unsigned/unscanned, `/files` preview is public for paid packages, seller currency selection is artifact-defective, and rich descriptions can become active public HTML | [ezyai](plugins/ezyai.md) |
+| AI skill tool execution boundary | ezyai + cross-plugin MCP handlers | ⚠️ runtime-corrected 2026-12-11 | per-skill allowed-tool-names filters provider-advertised tools only; runtime proves non-advertised registered tools execute, so do not treat it as least privilege | [ezyai](plugins/ezyai.md) |
 | RAG pipeline (chunk → embed → vector store → retrieval) | ezyrag | ✅ routes | partial — pluggable embedding + vector services; no ingestion verified | [ezyrag](plugins/ezyrag.md) |
 | Embedded vector storage (collections/segments/points) | ezyvector | ✅ routes | partial — scale ceiling and search semantics unverified | [ezyvector](plugins/ezyvector.md) |
-| Chat-tool knowledge search over collections | ezyai + ezyrag socket lanes | 🫙 artifact | ❓ socket lane unexercised in dev compose | [ezyai](plugins/ezyai.md), [ezyrag](plugins/ezyrag.md) |
+| Chat-tool knowledge search over collections | ezyai + ezyrag socket lanes | ⚠️ partial runtime 2026-12-11 | stock ezyai retrieval is keyword/index/chunk based and runtime works through fake provider; exact ezyrag vector behavior remains unresolved | [ezyai](plugins/ezyai.md), [ezyrag](plugins/ezyrag.md) |
 
 ## Security and operations
 

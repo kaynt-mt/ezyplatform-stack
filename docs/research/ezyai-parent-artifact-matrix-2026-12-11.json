@@ -1,0 +1,94 @@
+{
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "version": "0.2.0",
+  "zip_sha256": "112b02262fffc6573b2f6eb922de3478b970a64513cb2e82f87477e3871d6189",
+  "zip_size": 1339032,
+  "marketplace": {
+    "project_id": 85,
+    "latest_version": "0.2.0",
+    "admin_plugin_id": 3353,
+    "web_plugin_id": 3351,
+    "socket_plugin_id": 3352,
+    "socket_app_id": null,
+    "package_name": "org.youngmonkesy.ezyai (marketplace spelling)",
+    "module_package": "org.youngmonkeys.ezyai",
+    "price": 0
+  },
+  "modules": {
+    "admin": {
+      "class_entries": 107,
+      "jar_sha256": "fceca1e182891e9319144f3d2cc23273924997ad2ddb5dd8e0d3011faeadcbfd",
+      "dependencies": "graphql,ezychat"
+    },
+    "web": {
+      "class_entries": 73,
+      "jar_sha256": "f0f7dfd44d71c732142faa59c2b0f4e60e5ecaeb76fd1a8151b339d4d7d2f7da",
+      "dependencies": "graphql,ezychat"
+    },
+    "socket": {
+      "class_entries": 41,
+      "jar_sha256": "ca71b7cd99afb857c51ab466dffe847ccb95527f50e505af1f8fe82701144e42",
+      "dependencies": "graphql,ezychat",
+      "zone": "chat",
+      "module_properties_anomaly": "file starts with literal [# before the license comment"
+    },
+    "sdk": {
+      "class_entries": 96,
+      "jar_sha256": "ee732d1bcd23366f731c6aced173935fc650c711c85a171127fdb9821eb9c4e9"
+    },
+    "socket_bundled_jsoup_sha256": "5be1ccd3228ae5fd6eed1bd6d827bac2bc65b91c20e9957d16ea65f739f15302"
+  },
+  "routes": {
+    "admin_total_method_uri": 52,
+    "admin_view_routes": 15,
+    "admin_api_routes": 37,
+    "web_total_method_uri": 16,
+    "web_view_routes": 3,
+    "web_api_routes": 13,
+    "admin_json_namespace": "/ezyai/api/v1 in deployed admin lane; bare /api/v1 is HTML catch-all",
+    "web_json_namespace": "/api/v1 in deployed web lane; /ezyai/api/v1 is HTML catch-all"
+  },
+  "tables_owned": [],
+  "persistence": [
+    "ezychat_chat_profiles rows for provider profiles",
+    "ezy_settings PASSWORD rows for per-profile API keys and LONG default profile setting",
+    "ezy_data_meta rows for profile skill_id and allowlisted metadata",
+    "ezyarticle_posts/post_meta/post_histories/terms for AI_SKILL, SKILL_LIBRARY and SKILL_LIBRARY_REVISION",
+    "ecommerce_products/product prices/descriptions/orders for paid skill unlocking",
+    "filesystem upload/ezyai/skill-library/<skillId>.zip",
+    "ezychat channels/messages/members/webhooks for chatbot use",
+    "core data indexes for knowledge search"
+  ],
+  "compile_dependency_surface": [
+    "graphql",
+    "ezychat (declared)",
+    "ecommerce",
+    "ezyaccount",
+    "ezyarticle",
+    "ezycrm",
+    "ezylogin",
+    "ezymail",
+    "ezysupport",
+    "socket-monitor",
+    "jsoup (dependencies.xml/system jars)"
+  ],
+  "key_artifact_facts": {
+    "provider_adapters": "CHATGPT/CLAUDE/DEEPSEEK/GEMINI/GROK/QWEN; CHATGPT-compatible subclasses adjust endpoint/token field; Claude uses /v1/messages and x-api-key",
+    "credential_custody": "per-profile API key stored through PASSWORD setting ezyai_<service>_profile_<id>_api_key; masked all-* input preserves existing ciphertext/plaintext; profile list response omits apiKey",
+    "endpoint_validation": "endpoint is required but has no scheme/host/IP validation; outbound calls use operator-configured arbitrary base URL",
+    "tool_allowlist": "skill metadata filters only the tools advertised to the provider; returned tool calls execute by name without a second server-side membership check",
+    "tool_context": "server-controlled context is merged after model arguments, so dataSource, parameters, profile/channel/user keys override model-supplied copies",
+    "admin_chat": "admin chat converter never resolves profileName into ChatProfileModel; success/error paths dereference null profile",
+    "knowledge_post_detail": "single post detail checks PUBLISHED but not configured knowledge post types; numeric string code path reuses null/original id instead of parsed postId; product detail goes through GraphQL published-product proxy",
+    "knowledge_search": "default source is keyword/data-index reciprocal-rank plus deterministic chunking, not an embedding/vector index by itself",
+    "skill_seller": "seller requires default-shop seller status ADDED and user role ai_skill_seller; owned-resource misses are hidden as 404",
+    "purchase_lock": "positive default-currency price without paid order locks everyone, including author; zero/free or absent product is unlocked",
+    "currency_bug": "web seller save path validates request currencyId but passes 0 into product save, so seller-selected currency is ignored artifactually",
+    "package_validation": "no filesystem extraction; path syntax/traversal/duplicate/empty/count/cumulative-size caps; normalized zip rewrite fixed timestamps/atomic move; scripts and no-SKILL.md packages are accepted",
+    "preview": "public files endpoint lists package metadata and first text lines without purchase enforcement; script/binary previews are suppressed",
+    "download_token": "HmacSHA256 over skillId.expiry using the user access-token encryption key; expiry/signature/skill binding checked; no single-use/revocation/audit",
+    "settings": "only package sizes and download expiry are range-validated; numeric knowledge/tool limits accept zero/negative; omitted collections can hit setArrayValue(null) NPE",
+    "socket_aggregation": "ezyai socket scans org.youngmonkeys.ezyai/ezyarticle/ecommerce and aggregates sibling *_mcp_tool_* handlers; socket-monitor controller physically bundled in jar lives in socket-monitor admin zone",
+    "lifecycle": "revision approval moves package atomically then deletes revision; trash does not delete the live package file or post meta"
+  }
+}
