@@ -1,0 +1,23 @@
+{
+  "status": "PARENT-ONLY",
+  "version": "0.4.2",
+  "zip_sha256": "25b1be77c6b752bcf6bd8079f2ea633360c55b59ecbaa73e05f0981cb133df3b",
+  "routes": {
+    "admin_api": 88,
+    "web_api": 28,
+    "socket_commands": 45
+  },
+  "schema": {
+    "tables": 31,
+    "columns": 361,
+    "distinct_index_names": 115,
+    "unique_constraints": 20,
+    "foreign_keys": 0
+  },
+  "corrected_claims": [
+    "mls-shaped orchestration not server-verified cryptography",
+    "socket startup packaging fragile",
+    "device lookup lacks channel scoping",
+    "unread notification claim-before-send can lose notifications"
+  ]
+}

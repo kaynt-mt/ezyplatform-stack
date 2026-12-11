@@ -536,3 +536,16 @@ Before relying on meeting for confidential or moderated sessions:
 8. **Treat notes/transcripts/chat as raw active content at rest.** Stock templates escape inspected fields, but exports/custom UIs must preserve output encoding and must not inject raw values as HTML.
 9. **Back up all eight `meeting_*` tables plus linked ezychat channels/members/messages and PASSWORD provider settings.** There are no foreign keys, and provider secrets are outside `meeting_provider_settings`.
 10. **Do not promise recording, breakout rooms, CMS-backed meeting content, or built-in speech-to-text in 0.0.1.** Recording is absent; breakout/content-post fields are dead surface; transcription is external/manual REST ingestion only.
+
+## Ezychat operations — do not skip before enabling realtime/support chat
+
+1. **Verify the socket lane actually loaded ezychat.** Stock compose does not manage it, and the stock script can start a socket process while ezychat controllers are missing. Require startup-log evidence for the ezychat plugin/app before health-checking realtime.
+2. **Never sparse-PUT ezychat settings.** Runtime proves an empty object returns 204 while materializing false/zero/blank replacement values. Always submit complete intentional settings or back up `ezy_settings` first.
+3. **Keep web device registration off unless token custody is controlled.** Enabling it makes global device-token reassignment possible; audit `ezychat_user_devices` before enabling Firebase/APNs traffic.
+4. **Treat webhook URLs as bearer capabilities.** Rotate after any leak, do not log full URLs/tokens, remember ingress is replayable and per-process rate-limited, and reconcile external send counts with persisted messages.
+5. **Do not claim E2EE confidentiality from schema or enabled flags.** The server stores opaque cryptographic metadata. Only client-side protocol validation can establish confidentiality, and `e2eeGetDevices` currently exposes cross-channel device metadata.
+6. **Reconcile message state after failures.** Message/mention/resource/status/counter writes are multi-step. After crashes or partial failures inspect message rows, statuses, channel counters, media rows and thread metadata together.
+7. **Back up all 31 `ezychat_*` tables plus linked `ezy_medias`, `ezy_users`, `ezy_data_meta`, settings and uploaded files.** There are no foreign keys; channel/member/media deletion can orphan state.
+8. **Treat support embedding as spam-sensitive.** Configure exact allowed origins, monitor guest user creation, and do not rely on Origin/Referer as anti-bot proof. The ezylogin `/users/contains` dependency is an anonymous account-existence oracle.
+9. **Clean up polymorphic identities carefully.** USER-like and ADMIN-like member types are grouped for authorization but not interchangeable. Deleting users/admins/channels requires matching exact member type/id rows.
+10. **Before upgrades, back up and expect destructive migration steps.** 0.4.x scripts drop anonymous users/unread counters and contain noisy legacy rename/index logic; rehearse fresh install and real version-to-version upgrade separately.
