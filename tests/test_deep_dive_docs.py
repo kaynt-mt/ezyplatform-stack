@@ -1001,5 +1001,49 @@ class DeepDiveDocsTests(unittest.TestCase):
 
 
 
+    def test_sites_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/sites-deep-dive-2026-12-11.md")
+        runtime = self.read("research/sites-0.0.4-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/sites-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/sites.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        self.assertIn("research/sites-deep-dive-2026-12-11.md", index)
+        for required in [
+            "0d30e9de99ba7066803bbb8ece78d0313c8d3759d6d47f665ac7146229c739d0",
+            "Exactly 15 admin API routes",
+            "shared-database self-registration",
+            "HEARTBEAT_LOST` is **read-time derived**",
+            "caller bearer token reaches such a URL",
+            "bounded two-hop nested proxy chain",
+            "socket-monitor `zoneList/settings/liveTime` succeeded",
+            "shared internal `sites_socket_connector` admin with the `devops` role",
+            "raw TCP 3005, not websocket 2208",
+            "sparse `PUT {}` returns 204",
+            "deletes all old `WEB`/`SOCKET` rows",
+            "No independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", artifact)
+        self.assertIn("not** a zero-trust or fully egress/loop-safe control plane", plugin)
+        self.assertIn("HIGH-RISK FLEET/LATERAL-MOVEMENT CONTROL PLANE", integration)
+        self.assertIn("arbitrary registered URLs receive caller tokens", feature)
+        row40 = next(line for line in open_questions.splitlines() if line.startswith("| 40 |"))
+        self.assertIn("local positive socket proxy works", row40)
+        for number in range(359, 363):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat node registration as credential-egress policy", maintenance)
+        self.assertIn("Back up control-plane state across stores", maintenance)
+
+
+
+
 if __name__ == "__main__":
     unittest.main()

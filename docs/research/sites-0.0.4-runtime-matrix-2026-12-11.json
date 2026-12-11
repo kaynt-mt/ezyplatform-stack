@@ -1,0 +1,171 @@
+{
+  "report": "sites-0.0.4-runtime-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": "none; child-session creation failed out_of_quota",
+  "environment": "disposable sandbox only; no production or real external node/provider",
+  "positive_controls": [
+    {
+      "probe": "anonymous server registry",
+      "result": "401 token:invalid",
+      "verdict": "authentication enforced"
+    },
+    {
+      "probe": "local HTTP proxy to protected server registry",
+      "result": "200 exact protected JSON",
+      "verdict": "local ADMIN proxy and bearer propagation work"
+    },
+    {
+      "probe": "heartbeat start",
+      "result": "lastHeartbeatAt advanced once immediately and again after about 15 seconds",
+      "verdict": "documented 15-second self-heartbeat confirmed"
+    },
+    {
+      "probe": "heartbeat stop",
+      "result": "lastHeartbeatAt unchanged after 17 seconds",
+      "verdict": "controllable heartbeat loop confirmed"
+    },
+    {
+      "probe": "SQL-aged RUNNING non-current fixture",
+      "result": "displayed HEARTBEAT_LOST while database value remained RUNNING",
+      "verdict": "read-time aging confirmed"
+    },
+    {
+      "probe": "socket proxy default empty rules",
+      "result": "403 socketProxy:forbidden",
+      "verdict": "default deny confirmed"
+    },
+    {
+      "probe": "socket process running + admin restart after target enable + socket-monitor zoneList/settings/liveTime",
+      "result": "200 responses; zoneList enumerated all zones/apps/commands, settings returned full socket topology with password/accessToken masked, liveTime returned uptime",
+      "verdict": "positive socket proxy confirmed locally"
+    },
+    {
+      "probe": "socket target enabled but socket not running / target cache not refreshed",
+      "result": "400 socket:disabled before restart",
+      "verdict": "target-enable state is cached in the admin process; use the core REST enable/start flow or restart after manual runtime-file edits"
+    },
+    {
+      "probe": "duplicate nodeId registration",
+      "result": "400 nodeId:duplicated",
+      "verdict": "duplicate control works"
+    },
+    {
+      "probe": "delete current server row",
+      "result": "400 server:currentServer",
+      "verdict": "current-node deletion blocked"
+    }
+  ],
+  "negative_and_boundary_controls": [
+    {
+      "probe": "add serverType WEB",
+      "result": "400 serverType:invalid",
+      "verdict": "only NODE registration is valid in 0.0.4"
+    },
+    {
+      "probe": "register url not-a-url then proxy",
+      "result": "registration 200 createdId; proxy later 500 java.net.MalformedURLException",
+      "verdict": "invalid/arbitrary URL accepted until use"
+    },
+    {
+      "probe": "literal /../x path",
+      "result": "400 path:invalid",
+      "verdict": "literal traversal blocked"
+    },
+    {
+      "probe": "encoded-traversal-shaped /%2e%2e/x",
+      "result": "404 server:notFound",
+      "verdict": "encoded text did not traverse in this runtime"
+    },
+    {
+      "probe": "protocol-relative //evil.example/x",
+      "result": "400 path:invalid",
+      "verdict": "protocol-relative path blocked"
+    },
+    {
+      "probe": "query string inside path",
+      "result": "200 paginated response honoring limit=1",
+      "verdict": "query forwarding works"
+    },
+    {
+      "probe": "fixture registered URL pointing at controlled loopback Perl listener",
+      "result": "listener received forwarded Authorization bearer header, marketAccessToken and x-fixture-test; token redacted in evidence",
+      "verdict": "caller credential egress to arbitrary registered URL runtime-confirmed"
+    },
+    {
+      "probe": "bounded two-hop nested remote-ADMIN proxy path using fixture node pointed back to same disposable admin",
+      "result": "200 inner protected server JSON returned",
+      "verdict": "proxy chaining re-entry confirmed; unbounded cyclic loop intentionally not executed"
+    },
+    {
+      "probe": "socket proxy invalid both app+plugin",
+      "result": "400 target:invalid",
+      "verdict": "exactly-one-target validation"
+    },
+    {
+      "probe": "socket proxy timeout 0 or 121",
+      "result": "400 timeout:invalid",
+      "verdict": "seconds range 1..120 enforced"
+    },
+    {
+      "probe": "socket proxy scalar data",
+      "result": "400 data:invalid",
+      "verdict": "object/array-only data validation"
+    },
+    {
+      "probe": "permission rule with nonexistent role",
+      "result": "204 accepted; matching request still 403",
+      "verdict": "invalid role names accepted but ineffective"
+    },
+    {
+      "probe": "permission rules sparse object {}",
+      "result": "204 and rules cleared",
+      "verdict": "destructive replacement semantics confirmed"
+    },
+    {
+      "probe": "settings sparse object {}",
+      "result": "204 and customized values reset to defaults",
+      "verdict": "destructive full-replacement settings semantics confirmed"
+    },
+    {
+      "probe": "publicHost set then omitted on next server update",
+      "result": "before fixture-public.example, after null",
+      "verdict": "omitted publicHost is cleared"
+    },
+    {
+      "probe": "update with changed nodeId",
+      "result": "204 but original nodeId unchanged",
+      "verdict": "nodeId immutable in practice"
+    }
+  ],
+  "socket_positive_details": {
+    "zoneList_sensitive_output": "complete zone/application/plugin command inventory, including chat/e2ee/chatBot/mcpToolList and lucky-wheel spin",
+    "settings_sensitive_output": "socket ports, zone/plugin/app topology, session limits, guest-login policy, thread pools and masked default admin username; password/accessToken values were masked by socket-monitor",
+    "service_identity": "artifact-proven shared sites_socket_connector devops account; runtime proof required creating it, then it was deleted in cleanup"
+  },
+  "prior_multinode_evidence_carried_forward": {
+    "date": "2026-12-07",
+    "status": "true shared-database two-node rehearsal in existing profile",
+    "confirmed": [
+      "second node self-registered distinctly in same database",
+      "cross-node protected admin HTTP proxy returned byte-identical JSON",
+      "target WEB proxy returned remote sitemap XML"
+    ],
+    "not_rerun_this_round": true
+  },
+  "cleanup": {
+    "fixture_server_deleted": true,
+    "permission_rules_cleared_then_setting_rows_deleted": true,
+    "heartbeat_stopped_and_flag_row_deleted": true,
+    "socket_stopped_and_runtime_socket_info_removed": true,
+    "loopback_listener_removed": true,
+    "sites_socket_connector_admin_roles_token_and_admin_deleted": true,
+    "socket_status_restored_null_for_pre-probe_state": true,
+    "post_cleanup_counts": {
+      "fixture_servers": 0,
+      "sites_settings_rows": 0,
+      "connector_admins": 0
+    },
+    "admin_health": "302 login redirect",
+    "web_health": 200
+  }
+}

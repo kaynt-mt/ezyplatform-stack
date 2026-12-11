@@ -126,7 +126,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Backup DB privilege provisioning (least-privilege backup accounts) | data-backup | ✅ live-probed | privileges were provisioned successfully in sandbox, but repeatable deployment must automate them together with exact-version client tools | [data-backup](plugins/data-backup.md) |
 | Log browsing/tail/search + Slack forwarding | logs-monitor | ✅ routes | full-looking | [logs-monitor](plugins/logs-monitor.md) |
 | PostgreSQL monitoring dashboard (active queries/connections/tables) | postgresql | ✅ routes | full-looking — read-only | [postgresql](plugins/postgresql.md) |
-| **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ✅ routes+schema | full-looking — **security-critical**, per-lane health | [sites](plugins/sites.md) |
+| **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ⚠️ runtime-corrected 2026-12-11 | partial/high-risk — shared-database heartbeat registry and real HTTP/socket proxying, but arbitrary registered URLs receive caller tokens, ADMIN/NODE proxy chaining works, and socket delegation uses shared devops service identity | [sites](plugins/sites.md) |
 | WordPress content migration (resumable) | wordpress | ✅ routes | partial — mapping detail unverified, needs fixture WP db | [wordpress](plugins/wordpress.md) |
 | Markdown→HTML rendering service + editor assets | markdown | ✅ routes | full | [markdown](plugins/markdown.md) |
 | **Multi-chain blockchain scanning** (processor lifecycle, per-business scan cursors) | ezyblockchain | ✅ routes+schema + live RPC probe | partial — scanner never run on sandbox; reorg handling ❓ OQ-30 | [ezyblockchain](plugins/ezyblockchain.md) |
