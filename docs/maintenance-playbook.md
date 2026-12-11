@@ -548,6 +548,20 @@ Before relying on ezyaccount for member-facing profile, inbox/media or membershi
 7. **Do not rely on phone-number verification.** It is self-asserted cookie state on a dormant HTML path, not OTP/proof and not an API control.
 8. **Back up correlated stores together.** Include `ezyaccount_*`, user meta, ezycrm customer/history, media, letters/notifications and settings; `ezyaccount_*` alone does not capture the real state.
 
+## Ezyai operational controls (added 2026-12-11)
+
+Before relying on ezyai for production-like AI chat, tool execution or paid skill distribution:
+
+1. **Treat per-skill tool whitelisting as provider-facing filtering only.** Add an execution-time allowlist/proxy or upstream fix before exposing tool-capable chat. Assume provider responses can invoke any registered cross-plugin MCP tool name.
+2. **Allowlist provider endpoints and audit endpoint updates.** Runtime proves masked-key updates can preserve a credential while redirecting it to an arbitrary endpoint. Rotate keys after endpoint/operator changes and block private/loopback egress unless explicitly required.
+3. **Do not rely on the stock admin chat stream as a health check in 0.2.0.** It is null-profile broken even when transport returns HTTP 200; use a controlled fake-provider user-channel rehearsal instead.
+4. **Treat published ezyarticle/ecommerce content as potential AI egress.** Detail fetch is not confined to configured knowledge post types. Do not place sensitive data in published content merely because the type is excluded from list search.
+5. **Never sparse-PUT settings or profile updates.** Send complete objects, verify rows afterward, and reject zero/negative knowledge/tool/chunk values operationally because validation does not.
+6. **Treat skill packages as unsigned executable supply-chain artifacts.** Server zip validation is strong against traversal/bombs but does not scan malware, reject scripts or require `SKILL.md`; scan/sign/review packages outside the plugin.
+7. **Treat rich descriptions as active HTML after privileged publish/approval.** Restrict `skill_library_management`, sanitize descriptions upstream, and prefer TEXT/MARKDOWN until output encoding is fixed.
+8. **Remember paid locking is download locking, not confidentiality.** Public `/files` previews remain available and even authors are locked until purchase. Do not place sensitive full content in previewable leading lines.
+9. **Back up database and filesystem atomically.** Include ezychat profile/settings/data-meta rows, ezyarticle skill/revision rows/meta/history/terms, ecommerce product/price/order rows and `upload/ezyai/skill-library/*.zip`; verify bot, catalog, download-token and buyer-unlock behavior after restore.
+
 ## EzyOA operational controls (added 2026-12-10)
 
 Before relying on ezyoa for real customer conversations or payment/order notifications:
