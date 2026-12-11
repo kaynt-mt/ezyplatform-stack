@@ -1,0 +1,200 @@
+{
+  "report": "sites-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "not_created_out_of_quota",
+    "runtime": "not_created_out_of_quota"
+  },
+  "artifact_identity": {
+    "marketplace_name": "sites",
+    "display_name": "Sites",
+    "marketplace_latest": "0.0.4",
+    "price": "free",
+    "category": "devops",
+    "package_marketplace": "org.youngmonkeys.sites",
+    "java_package": "org.youngmonkeys.sites",
+    "java": "1.8",
+    "zip_sha256": "0d30e9de99ba7066803bbb8ece78d0313c8d3759d6d47f665ac7146229c739d0",
+    "zip_size_bytes": 299752,
+    "zip_entry_count": 37,
+    "extracted_file_count": 18,
+    "jars": {
+      "admin_plugin": {
+        "sha256": "2ee720fcdbb5ecc914ff0a5b005986c1857f20fbd389856e6117c7193203cf66",
+        "class_count": 68
+      },
+      "sdk": {
+        "sha256": "f0e3291a54d565605df9956b4c2d12af48858922c60f93a748adfef6e5657127",
+        "class_count": 25,
+        "identical_across_admin_web": true
+      },
+      "web_plugin": {
+        "sha256": "1615516a6c8496481495712f0d6f16e977ddf1f3757ac43536e54d1cfc14cc85",
+        "class_count": 7
+      },
+      "ezyfox_server_java_client": {
+        "version": "1.3.2",
+        "sha256": "7739710f5893c9544568a9e4cacf8435cd49ed428bee307e92049ae6516aad21",
+        "class_count": 142
+      }
+    },
+    "modules": {
+      "admin": "admin-plugin 0.0.4",
+      "web": "web-plugin 0.0.4; service/repository shell only, zero controllers/templates/static resources",
+      "socket": "no sites socket module; admin bundles an ezyfox Java client to call the platform socket lane"
+    }
+  },
+  "release_delta": {
+    "0.0.1": {
+      "zip_sha256_prefix": "fad04bb0de56a2b5",
+      "modules": "admin only",
+      "routes": "same 15 admin API routes already present",
+      "schema": "single status column"
+    },
+    "0.0.2": {
+      "zip_sha256_prefix": "bbfea3f24e2d5caf",
+      "delta": "small admin/sdk changes; schema still single status"
+    },
+    "0.0.3": {
+      "zip_sha256_prefix": "248d8b4f179a2f6c",
+      "delta": "split status into admin/web/socket statuses, migration deletes legacy WEB/SOCKET rows and rewrites ADMIN rows to NODE"
+    },
+    "0.0.4": "adds public_host migration, first empty web-plugin shell, and ezyfox-server-java-client 1.3.2; route inventory remains 15 admin API routes"
+  },
+  "dependency_posture": {
+    "dependencies_xml_claims": [
+      "data-backup 0.0.9",
+      "logs-monitor 0.0.5",
+      "socket-monitor 0.0.3",
+      "ezyfox-server-java-client 1.3.2"
+    ],
+    "correction": "these are compile/system development references, not enforced runtime plugin dependencies; sites starts without data-backup/logs-monitor, and socket-monitor is only a hardcoded built-in permission target. No persistent audit integration was found despite logs-monitor metadata."
+  },
+  "routes": {
+    "admin_api": [
+      "GET /sites/api/v1/servers",
+      "POST /sites/api/v1/servers/add",
+      "PUT /sites/api/v1/servers/{id}",
+      "DELETE /sites/api/v1/servers/{id}",
+      "GET /sites/api/v1/nodes/{nodeId}/servers/{serverType}/proxy",
+      "POST /sites/api/v1/nodes/{nodeId}/servers/{serverType}/proxy",
+      "PUT /sites/api/v1/nodes/{nodeId}/servers/{serverType}/proxy",
+      "DELETE /sites/api/v1/nodes/{nodeId}/servers/{serverType}/proxy",
+      "POST /sites/api/v1/nodes/{nodeId}/socket-proxy",
+      "GET /sites/api/v1/socket-proxy/permissions",
+      "PUT /sites/api/v1/socket-proxy/permissions",
+      "GET /sites/api/v1/settings",
+      "PUT /sites/api/v1/settings",
+      "PUT /sites/api/v1/settings/server-heartbeat/start",
+      "PUT /sites/api/v1/settings/server-heartbeat/stop"
+    ],
+    "admin_views": [
+      "module index guarded by feature sites",
+      "GET /sites/servers guarded by server_monitoring",
+      "GET /sites/settings guarded by settings_management"
+    ],
+    "web": []
+  },
+  "auth_feature_boundaries": {
+    "servers_and_http_proxy": "devops",
+    "settings_and_permissions": "settings_management",
+    "server_view": "server_monitoring while backing API requires devops",
+    "socket_proxy_endpoint": "authenticated only; no EzyFeature; permission checkers/rules are the real boundary",
+    "socket_monitor_builtin": "admin/socket-monitor requests bypass custom rules for super_admin, devops or socket_management, regardless of command"
+  },
+  "schema": {
+    "tables": [
+      "sites_servers"
+    ],
+    "final_columns": [
+      "id",
+      "node_id",
+      "node_name",
+      "host",
+      "public_host",
+      "server_type",
+      "url",
+      "version",
+      "admin_status",
+      "web_status",
+      "socket_status",
+      "last_heartbeat_at",
+      "created_at",
+      "updated_at"
+    ],
+    "unique_key": "(node_id,server_type)",
+    "foreign_keys": []
+  },
+  "decisive_artifact_claims": [
+    {
+      "claim": "Self-registration writes the local node into the shared database at startup and heartbeats update only the local node row.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSiteServerConfigAfterApplicationReady, AdminSiteServerHeartbeatAppender, SiteServerService"
+    },
+    {
+      "claim": "HEARTBEAT_LOST is derived at response time for non-current RUNNING rows after 45 seconds; it is not centrally persisted.",
+      "verdict": "CONFIRM",
+      "evidence": "SiteServerStatuses.getServerStatus + AdminSitesModelToResponseConverter"
+    },
+    {
+      "claim": "Current server admin status is always rendered RUNNING regardless of heartbeat state; current web/socket use live local port checks.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSitesModelToResponseConverter"
+    },
+    {
+      "claim": "Registry accepts syntactically invalid/arbitrary host and URL values; only requiredness/length are validated.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSiteServerValidator"
+    },
+    {
+      "claim": "HTTP proxy path validation rejects literal traversal, leading //, backslash, whitespace/control and :// but does not restrict registered base URL host/scheme.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSiteServerProxyValidator"
+    },
+    {
+      "claim": "HTTP proxy forwards caller bearer token, selected standard headers and x-* custom headers except x-forwarded/x-real-ip/x-sites prefixes.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSiteServerProxyControllerService.forwardRequestHeaders"
+    },
+    {
+      "claim": "Remote ADMIN/NODE proxy branch does not set the anti-loop X-Sites-Proxy-Forwarded marker; only remote WEB forwarding does.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSiteServerProxyControllerService.proxy"
+    },
+    {
+      "claim": "serverType path variable is vestigial for remote URL selection: ADMIN/NODE validate, but lookup always reads the NODE row.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminApiSiteServerProxyController/AdminSiteServerService.getServerByNodeId"
+    },
+    {
+      "claim": "Socket proxy uses a shared internal service admin sites_socket_connector with devops role and a persisted SOCKET_TOKEN; caller identity is logged but not propagated as socket user identity.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSocketConnectorAdminService + AdminSocketConnector"
+    },
+    {
+      "claim": "Socket proxy serializes one outstanding request per target and matches responses by target+command; no end-to-end caller correlation exists.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSocketConnector.pendingRequestByTarget/lockByTarget"
+    },
+    {
+      "claim": "Custom rules with empty commands are wildcard command grants; roles/rules are normalized but not validated for existence or safety.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSocketProxyPermissionSettings.Rule.matches"
+    },
+    {
+      "claim": "The broad sites_settings object is dead stock configuration: no stock admin UI fields and no web consumer; PUT is full replacement after default reconstruction.",
+      "verdict": "CONFIRM",
+      "evidence": "templates/settings/index.html + web module class inventory + AdminSitesSettings"
+    },
+    {
+      "claim": "Updating a server always writes publicHost, so omitted publicHost clears it.",
+      "verdict": "CONFIRM",
+      "evidence": "AdminSitesRequestToModelConverter savePublicHost(true) + mergeToUpdateEntity"
+    },
+    {
+      "claim": "Migration is destructive for old WEB/SOCKET rows and has no down/rollback script.",
+      "verdict": "CONFIRM",
+      "evidence": "alter_servers_node_statuses.sql"
+    }
+  ]
+}
