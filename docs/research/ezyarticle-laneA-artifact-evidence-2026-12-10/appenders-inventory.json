@@ -1,0 +1,162 @@
+[
+  {
+    "class": "AdminAbstractCommentAppender",
+    "abstract": true,
+    "singleton": false,
+    "defaultStartedOverride": null,
+    "prefix": null,
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminAbstractCommentAppender.java"
+  },
+  {
+    "class": "AdminAbstractCommentLinkAppender",
+    "abstract": true,
+    "singleton": false,
+    "defaultStartedOverride": null,
+    "prefix": null,
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminAbstractCommentLinkAppender.java"
+  },
+  {
+    "class": "AdminAbstractPersonalizedFeedRefillAppender",
+    "abstract": true,
+    "singleton": false,
+    "defaultStartedOverride": null,
+    "prefix": null,
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminAbstractPersonalizedFeedRefillAppender.java"
+  },
+  {
+    "class": "AdminAbstractPostHistoryAppender",
+    "abstract": true,
+    "singleton": false,
+    "defaultStartedOverride": null,
+    "prefix": null,
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminAbstractPostHistoryAppender.java"
+  },
+  {
+    "class": "AdminEzyArticleCommentLinkAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_comment_link",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminEzyArticleCommentLinkAppender.java"
+  },
+  {
+    "class": "AdminPersonalizedFeedRefillAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_personalized_feed_refill",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPersonalizedFeedRefillAppender.java"
+  },
+  {
+    "class": "AdminPersonalizedGuestFeedCleanupAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_personalized_guest_feed_cleanup",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPersonalizedGuestFeedCleanupAppender.java"
+  },
+  {
+    "class": "AdminPersonalizedInvisiblePostCleanupAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_personalized_invisible_post_cleanup",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPersonalizedInvisiblePostCleanupAppender.java"
+  },
+  {
+    "class": "AdminPersonalizedSharedFeedRefillAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": true,
+    "prefix": "ezyarticle_personalized_shared_feed_refill",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPersonalizedSharedFeedRefillAppender.java"
+  },
+  {
+    "class": "AdminPostAdminAuthorLinkAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_post_admin_author_link",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPostAdminAuthorLinkAppender.java"
+  },
+  {
+    "class": "AdminPostAuthorIndexAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_post_author_index",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPostAuthorIndexAppender.java"
+  },
+  {
+    "class": "AdminPostLinkAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": true,
+    "prefix": "ezyarticle_post_link",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPostLinkAppender.java"
+  },
+  {
+    "class": "AdminPostTitleIndexAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": true,
+    "prefix": "ezyarticle_post_title_index",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPostTitleIndexAppender.java"
+  },
+  {
+    "class": "AdminPostUserAuthorAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_post_user_author",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPostUserAuthorAppender.java"
+  },
+  {
+    "class": "AdminPublishedPostChildrenCountAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_published_post_children_count",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminPublishedPostChildrenCountAppender.java"
+  },
+  {
+    "class": "AdminSchedulePostStatusAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_schedule_post_status_appender",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminSchedulePostStatusAppender.java"
+  },
+  {
+    "class": "AdminShortedPostContentAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_shorted_post_content",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminShortedPostContentAppender.java"
+  },
+  {
+    "class": "AdminTaggedSystemDataIndexAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": true,
+    "prefix": "ezyarticle_tagged_system_data_index",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminTaggedSystemDataIndexAppender.java"
+  },
+  {
+    "class": "AdminTermIndexAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": true,
+    "prefix": "ezyarticle_terms_index",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminTermIndexAppender.java"
+  },
+  {
+    "class": "AdminTermPublishedPostCountAppender",
+    "abstract": false,
+    "singleton": true,
+    "defaultStartedOverride": null,
+    "prefix": "ezyarticle_term_published_post_count",
+    "file": "work/decompiled/v159/admin/org/youngmonkeys/ezyarticle/admin/appender/AdminTermPublishedPostCountAppender.java"
+  }
+]

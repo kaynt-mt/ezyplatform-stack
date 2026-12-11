@@ -361,6 +361,25 @@ Before using ezymail for real transactional or marketing mail:
 
 ---
 
+## 8.8 Ezyarticle 1.5.9 operational emergency checks (2026-12-10)
+
+Before operating ezyarticle content, comments or template tooling:
+
+1. **Block or proxy-deny anonymous `POST /api/v1/convert-content` immediately** unless a verified upstream patch/filter rejects executable content types. Runtime confirmed exact `JAVASCRIPT` arithmetic executes server-side and exact `THYMELEAF` renders server-side. Treat the endpoint as a server-side code execution boundary, not a harmless formatting utility.
+2. **Treat `post_management`, page/template editing, conversion tooling and menu management as high-privilege roles.** Published raw HTML can execute in browsers; post/page `JAVASCRIPT`/`THYMELEAF` executes or renders server-side; background short-content indexing can also decorate content. Do not grant broad CMS permissions to low-trust authors.
+3. **Keep comments disabled unless required.** They default off and auth-required. If enabled, require authentication, avoid anonymous comments, narrow statuses, moderate before display, and audit/reset untrusted comment `contentType` values. Runtime confirmed anonymous `JAVASCRIPT`/`THYMELEAF` comments execute/render when anonymous commenting is explicitly enabled.
+4. **Audit existing content before previewing it.** Search posts/pages/comments/templates for exact `JAVASCRIPT`/`THYMELEAF` and active HTML. Do not use management preview as a safety boundary: authenticated preview itself renders active HTML and server-side decoration may already have occurred.
+5. **Do not expose management ports/routes publicly.** Runtime confirms unauthenticated preview redirects to SSO/login in a correctly separated cockpit; verify the actual proxy rather than relying on route registration.
+6. **Restrict extract-url/editor metadata tooling to trusted admins.** Direct localhost/private targets are rejected, but runtime proved redirect-to-loopback extraction through the authenticated admin route. Do not feed attacker-controlled URLs into it through automation.
+7. **Assume post-management actors can search all draft titles and may mutate cross-post associations/metadata until upstream fixes ownership inconsistencies.** Runtime confirmed cross-admin draft title/slug search; artifact evidence identifies missing validators on media, schedule, metadata, author, relationship and create-product mutation paths.
+8. **Treat scheduling as off until deliberately enabled.** `ezyarticle_schedule_post_status_appender` is default-off. If enabling it, understand that batches save post statuses before marking schedules processed without a visible transaction.
+9. **Back up and capture migration logs before upgrades.** Fresh 1.5.9 install converges to 14 tables/43 migration rows but with substantial tolerated SQL noise. Older-version upgrades are unverified; compare final tables/indexes/data on a copy before production rollout.
+10. **Audit custom links and menus for dangerous schemes.** `javascript:` URLs are accepted/persisted because validation is syntax-only. Rendering execution is theme-dependent and unresolved, so enforce scheme policy externally until upstream validation exists.
+11. **Verify personalized feeds before relying on them.** Shared feed refill is default-on and nontransactional delete-then-refill; guest identity depends on proxy/IP/user-agent semantics; cleanup is default-off. Runtime route availability is theme/setup-dependent.
+12. **Be careful with hard delete.** The trash-delete endpoint does not enforce current TRASH for owned ids and cleanup is nontransactional. The post row/meta are removed but a `DELETED` post-history tombstone retains content/password. Export/backup posts and associations before using it, and do not treat hard delete as erasure of historical content.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

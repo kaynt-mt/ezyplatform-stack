@@ -333,7 +333,19 @@ what changes is how much of the surrounding machinery no longer needs building.
 
 ---
 
-## 5. Verify-first list (cheapest verification per item)
+## 5. Plugin integration trust-boundary corrections (2026-12-10)
+
+These corrections matter before choosing an integration pattern:
+
+- **Ezyarticle rendering is shared trusted infrastructure, not passive content storage.** Ezymail template rendering, ecommerce product descriptions, GraphQL script posts and theme page composition all reuse ezyarticle content or system events. Exact `JAVASCRIPT`/`THYMELEAF` content types are server-side execution/rendering boundaries. Runtime 1.5.9 evidence additionally confirms anonymous normal-web `POST /api/v1/convert-content` executes exact `JAVASCRIPT`; do not treat content tooling as a safe public utility. See [plugins/ezyarticle.md](plugins/ezyarticle.md) and [research/ezyarticle-deep-dive-2026-12-10.md](research/ezyarticle-deep-dive-2026-12-10.md).
+- **Ezyarticle system events are trusted-server contracts with fragile exact keys.** `fetch_post_by_id` returns raw content/summary/status without visibility filtering; `ezyarticle_save_post` requires the misspelled `byAminId`, while ecommerce sends `byAdminId`; ecommerce existence checks call `fetch_post_by_id` but read `existed`, which only `check_post_exists_by_id` returns. Null event results collapse multiple failure modes together. Whitelist these events only for trusted callers and test exact payload keys end-to-end.
+- **Do not rely on event-handler exceptions for integration correctness.** Core `AbstractEventHandler` catches exceptions and returns null, so missing handlers, bad payload types, validation failures and internal errors can look identical to callers. Build reconciliation reads after writes.
+- **Feature permissions are broader than their names imply.** `post_management` can reach active HTML/server-side content and association mutations; `page_management` reaches template resources; menu management can persist scheme-valid dangerous links; `mail_compose`/`mail_template_management` are server-code-execution-equivalent through the ezyarticle rendering pipeline. System-account tokens should be scoped accordingly.
+- **Ezyarticle socket packaging is not evidence of a socket API.** The 1.5.9 socket jar is effectively empty and `allowRequest=false`; internal event handlers may still exist. Verify realtime exposure separately rather than assuming either presence or absence from the module list.
+
+---
+
+## 6. Verify-first list (cheapest verification per item)
 
 1. ~~**[VERIFY] ezypayment bank-transferred flow**~~ **DONE 2026-11-30** —
    answered in [plugins/ezypayment.md](plugins/ezypayment.md): buyer-side
@@ -360,7 +372,7 @@ what changes is how much of the surrounding machinery no longer needs building.
 
 ---
 
-## 6. What this document changes elsewhere in the repo
+## 7. What this document changes elsewhere in the repo
 
 - **federation-architecture-review.md** — revised: instance-to-instance event
   exchange exists today via system endpoints + system-event bridge (rungs 4+5);

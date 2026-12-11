@@ -1,0 +1,1712 @@
+[
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_column",
+    "object": [
+      "content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_content_type"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_post_id_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_author_user_id_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_parent_id_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_status_updated_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_updated_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_post_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_author_user_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_parent_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_comment_add_content_type.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_updated_at"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_comment_content.sql",
+    "table": "ezyarticle_comments",
+    "kind": "modify_column",
+    "object": [
+      "content"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_terms",
+    "kind": "modify_column",
+    "object": [
+      "featured_image_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_terms",
+    "kind": "modify_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "featured_image_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "parent_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "priority"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "modify_column",
+    "object": [
+      "featured_image_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "modify_column",
+    "object": [
+      "priority"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "modify_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_menus",
+    "kind": "modify_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_term_medias",
+    "kind": "modify_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_post_medias",
+    "kind": "modify_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_display_order_type.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "modify_column",
+    "object": [
+      "menu_item_level"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_menu.sql",
+    "table": "?",
+    "kind": "add_column",
+    "object": [
+      "parent_id"
+    ],
+    "exists_in_final": null
+  },
+  {
+    "file": "alter_menu.sql",
+    "table": "?",
+    "kind": "add_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": null
+  },
+  {
+    "file": "alter_menu.sql",
+    "table": "?",
+    "kind": "add_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": null
+  },
+  {
+    "file": "alter_menu.sql",
+    "table": "?",
+    "kind": "add_index",
+    "object": [
+      "index_parent_pagination"
+    ],
+    "exists_in_final": null
+  },
+  {
+    "file": "alter_menu.sql",
+    "table": "?",
+    "kind": "add_index",
+    "object": [
+      "index_status_pagination"
+    ],
+    "exists_in_final": null
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_index",
+    "object": [
+      "index_main_pagination"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_index",
+    "object": [
+      "index_secondary_pagination"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_index",
+    "object": [
+      "index_link_type_link_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "drop_index",
+    "object": [
+      "index_menu_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "drop_index",
+    "object": [
+      "index_parent_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "drop_index",
+    "object": [
+      "index_menu_item_level"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_menu_item_indexes.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "drop_index",
+    "object": [
+      "index_order_value"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_column",
+    "object": [
+      "summary"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_column",
+    "object": [
+      "parent_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_parent_status_priority_published_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_comment_count_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_post_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_comment_status"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_priority"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_status_published_at_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_comment_count"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_created_at"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_updated_at"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_published_at"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post.sql",
+    "table": "ezyarticle_posts",
+    "kind": "drop_index",
+    "object": [
+      "index_priority_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_add_content_type.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_column",
+    "object": [
+      "content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_content_type.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_index.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_status_priority_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_index_status_published_at_id.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_status_published_at_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_add_priority_status_index.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_priority_published_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_priority_status_index.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_status_priority_published_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_slug.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_column",
+    "object": [
+      "slug"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_slug.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "key_slug"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_slug_priority_id_index.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_slug_priority_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_type_to_id_index.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_status_priority_published_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_add_updated_at_id_index.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_updated_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "post_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "summary"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "updated_by_admin_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "updated_by_user_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "notes"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "slug"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history_add_post_parent.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "post_parent_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history_add_post_parent.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_column",
+    "object": [
+      "published_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_history_add_post_status_id_index.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_index",
+    "object": [
+      "index_parent_id_status_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_meta.sql",
+    "table": "ezyarticle_post_meta",
+    "kind": "add_column",
+    "object": [
+      "meta_text_value"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_meta_key.sql",
+    "table": "ezyarticle_post_meta",
+    "kind": "modify_column",
+    "object": [
+      "meta_key"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_meta_size.sql",
+    "table": "ezyarticle_post_meta",
+    "kind": "modify_column",
+    "object": [
+      "meta_value"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "modify_column",
+    "object": [
+      "post_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "drop_primary",
+    "object": [],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "add_column",
+    "object": [
+      "id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "drop_index",
+    "object": [
+      "index_processed_issue_at_post_status_post_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "drop_index",
+    "object": [
+      "index_issue_at_post_status_post_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "add_index",
+    "object": [
+      "index_post_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "add_index",
+    "object": [
+      "index_status_pagination"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_schedule.sql",
+    "table": "ezyarticle_post_schedules",
+    "kind": "add_index",
+    "object": [
+      "index_issue_pagination"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_terms",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_comments",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_menus",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_index",
+    "object": [
+      "index_main_pagination"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_index",
+    "object": [
+      "index_secondary_pagination"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_post_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_display_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_term_add_status.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_pagination"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_term_index_pagination.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_pagination"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_term_index_pagination.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_index",
+    "object": [
+      "index_pagination"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_type_status.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "post_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "modify_column",
+    "object": [
+      "post_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status_indexes.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_term_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status_indexes.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_post_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status_indexes.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_post_type_status_indexes.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_content_type"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_post_type_status_indexes.sql",
+    "table": "ezyarticle_comments",
+    "kind": "drop_index",
+    "object": [
+      "index_created_at"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_posts_i18n.sql",
+    "table": "ezyarticle_posts_i18n",
+    "kind": "add_column",
+    "object": [
+      "summary"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_rename_post_history_parent_id.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "drop_index",
+    "object": [
+      "index_parent_id_language"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_rename_post_history_parent_id.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "drop_index",
+    "object": [
+      "index_parent_id_status_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_rename_post_history_parent_id.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "change_column",
+    "object": [
+      "parent_id",
+      "post_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_rename_post_history_parent_id.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_index",
+    "object": [
+      "index_post_id_language"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_rename_post_history_parent_id.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "add_index",
+    "object": [
+      "index_post_id_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_display_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_id_display_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_term_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "change_column",
+    "object": [
+      "term_order",
+      "display_order"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_index",
+    "object": [
+      "index_display_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_tables.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_index",
+    "object": [
+      "index_pagination"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "creator_admin_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "creator_user_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_creator_user_id_term_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_column",
+    "object": [
+      "author_admin_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_column",
+    "object": [
+      "menu_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_column",
+    "object": [
+      "creator_admin_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_column",
+    "object": [
+      "creator_user_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_index",
+    "object": [
+      "index_menu_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_column",
+    "object": [
+      "creator_admin_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_1.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_column",
+    "object": [
+      "creator_user_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_type_status_display_order_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_type_display_order_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_type_name"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_parent_status_display_order_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_status_published_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_priority"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_type_published_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_2.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_author_user_id_type_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_3.sql",
+    "table": "ezyarticle_posts",
+    "kind": "add_index",
+    "object": [
+      "index_featured_image_id_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_posts_i18n",
+    "kind": "drop_primary",
+    "object": [],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_posts_i18n",
+    "kind": "add_column",
+    "object": [
+      "id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_posts_i18n",
+    "kind": "add_index",
+    "object": [
+      "key_post_id_language"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "drop_primary",
+    "object": [],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_column",
+    "object": [
+      "id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_post_terms",
+    "kind": "add_index",
+    "object": [
+      "key_post_id_term_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_term_medias",
+    "kind": "drop_primary",
+    "object": [],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_term_medias",
+    "kind": "add_column",
+    "object": [
+      "id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_term_medias",
+    "kind": "add_index",
+    "object": [
+      "key_term_id_feature_media_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_post_medias",
+    "kind": "drop_primary",
+    "object": [],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_post_medias",
+    "kind": "add_column",
+    "object": [
+      "id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_post_medias",
+    "kind": "add_index",
+    "object": [
+      "key_post_id_feature_media_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_personalized_feeds",
+    "kind": "drop_primary",
+    "object": [],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_personalized_feeds",
+    "kind": "add_column",
+    "object": [
+      "id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_tables_4.sql",
+    "table": "ezyarticle_personalized_feeds",
+    "kind": "add_index",
+    "object": [
+      "key_for_entity_type_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_term.sql",
+    "table": "ezyarticle_terms",
+    "kind": "change_column",
+    "object": [
+      "description",
+      "description"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_term_add_status_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_slug_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_name"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_slug"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_term_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_parent_id"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_display_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_id_display_order"
+    ],
+    "exists_in_final": false
+  },
+  {
+    "file": "alter_term_index.sql",
+    "table": "ezyarticle_terms",
+    "kind": "drop_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "featured_image_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "created_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_column",
+    "object": [
+      "updated_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_type_parent_status_display_order_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_terms",
+    "kind": "add_index",
+    "object": [
+      "index_updated_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_column",
+    "object": [
+      "created_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_column",
+    "object": [
+      "updated_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_menus",
+    "kind": "add_index",
+    "object": [
+      "index_updated_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_column",
+    "object": [
+      "created_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_column",
+    "object": [
+      "updated_at"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_to_add_time.sql",
+    "table": "ezyarticle_menu_items",
+    "kind": "add_index",
+    "object": [
+      "index_updated_at_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_terms",
+    "kind": "modify_column",
+    "object": [
+      "term_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_terms",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_comments",
+    "kind": "modify_column",
+    "object": [
+      "content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_comments",
+    "kind": "modify_column",
+    "object": [
+      "comment_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_comments",
+    "kind": "add_index",
+    "object": [
+      "index_comment_type_status_id"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_posts",
+    "kind": "modify_column",
+    "object": [
+      "comment_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "modify_column",
+    "object": [
+      "content_type"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_post_histories",
+    "kind": "modify_column",
+    "object": [
+      "comment_status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_menus",
+    "kind": "modify_column",
+    "object": [
+      "status"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_term_medias",
+    "kind": "modify_column",
+    "object": [
+      "feature"
+    ],
+    "exists_in_final": true
+  },
+  {
+    "file": "alter_varchar_25_to_50.sql",
+    "table": "ezyarticle_post_medias",
+    "kind": "modify_column",
+    "object": [
+      "feature"
+    ],
+    "exists_in_final": true
+  }
+]
