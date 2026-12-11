@@ -915,5 +915,47 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Back up database and filesystem atomically", maintenance)
 
 
+    def test_ezyrag_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyrag-deep-dive-2026-12-11.md")
+        runtime = self.read("research/ezyrag-0.0.7-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/ezyrag-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/ezyrag.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        self.assertIn("research/ezyrag-deep-dive-2026-12-11.md", index)
+        for required in [
+            "712eabc5343147b2b35d9fc2a23b5a365ea1a05efa9542aa01d91bf6750a953b",
+            "admin 25 unique method+URI routes = 19 API + 6 view",
+            "exactly 2 plugin-owned tables",
+            "`collection_id` remained the first collection",
+            "draft-only text to the fake embedding provider",
+            "Private DELETED media ingestion succeeded",
+            "BOGUS`-labeled collection used the globally configured QDRANT adapter",
+            "masked-key Qdrant update can preserve the existing credential while changing `baseUrl`",
+            "provider 401 body echoing the incorrect **fake** key was written to admin logs",
+            "inactive collection still ingests and searches",
+            "Exact invocation of `SocketEzyAIRagKnowledgeDataSource`",
+            "No independent lane evidence exists",
+            "Java-serialized float arrays",
+            "no distributed transaction",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS PARENT-ONLY", runtime)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", artifact)
+        self.assertIn("unsafe as an unattended production RAG/memory layer", plugin)
+        self.assertIn("HIGH-RISK RETRIEVAL/PROVIDER-EGRESS BOUNDARY", integration)
+        self.assertIn("controlled-provider pipeline works end-to-end", feature)
+        for number in range(347, 354):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never sparse-PUT settings", maintenance)
+        self.assertIn("Back up all stores atomically", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()

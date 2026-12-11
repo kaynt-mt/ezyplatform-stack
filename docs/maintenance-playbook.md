@@ -562,6 +562,19 @@ Before relying on ezyai for production-like AI chat, tool execution or paid skil
 8. **Remember paid locking is download locking, not confidentiality.** Public `/files` previews remain available and even authors are locked until purchase. Do not place sensitive full content in previewable leading lines.
 9. **Back up database and filesystem atomically.** Include ezychat profile/settings/data-meta rows, ezyarticle skill/revision rows/meta/history/terms, ecommerce product/price/order rows and `upload/ezyai/skill-library/*.zip`; verify bot, catalog, download-token and buyer-unlock behavior after restore.
 
+## Ezyrag operational controls (added 2026-12-11)
+
+Before relying on ezyrag for production-like retrieval or memory:
+
+1. **Treat `rag` as a provider-egress and vector-lifecycle capability.** Do not index drafts, private/deleted media, personal data or regulated content into third-party embedding providers without explicit approval and provider-retention review.
+2. **Allowlist and audit vector endpoints.** Runtime proves masked-key updates can preserve a credential while redirecting Qdrant/EzyVector traffic to a new endpoint; rotate keys after endpoint/operator changes.
+3. **Treat admin logs as credential-bearing after provider failures.** OpenAI authentication errors can echo the incorrect key in the logged provider response.
+4. **Never sparse-PUT settings.** Runtime `{}` returned 204 but wrote blanks/zero. Read/merge/send complete objects and validate chunker/retriever/builder names before ingestion.
+5. **Do not rely on collection state as enforcement.** INACTIVATED collections still ingest/search; collection deletion is internal-row-only; the collection row's service label does not choose the execution backend.
+6. **Reconcile after every failure or lifecycle operation.** Compare `ezyrag_vector_collections`, `ezyrag_data_chunks`, `ezy_data_meta` and external vector points; orphaned vectors/chunks/metadata are expected failure modes.
+7. **Back up all stores atomically.** Include both ezyrag tables, core chunk metadata, source posts/products/media/files, settings metadata and external vector backend state. MySQL-only rollback is incoherent.
+8. **Do not claim chat vector RAG until the exact EzyAI/socket invocation is verified.** Socket startup/plugin visibility is only partial integration evidence.
+
 ## EzyOA operational controls (added 2026-12-10)
 
 Before relying on ezyoa for real customer conversations or payment/order notifications:
