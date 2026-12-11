@@ -189,6 +189,35 @@ class DeepDiveDocsTests(unittest.TestCase):
                 self.assertIn("OPEN", row)
         self.assertIn("Treat `ezycrm_customer_histories` as credential-bearing", maintenance)
 
+    def test_omnichannel_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/omnichannel-deep-dive-2026-12-10.md")
+        plugin = self.read("plugins/omnichannel.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        self.assertIn("research/omnichannel-deep-dive-2026-12-10.md", index)
+        for required in [
+            "Facebook and TikTok attribution lookup uses the wrong cookie key",
+            "first enablement does not backfill historical rows",
+            "no response within 8 seconds twice",
+            "not integrated as a proven deadlock",
+            "measurementId/apiSecret` rather than exact `ga4MeasurementId/ga4ApiSecret",
+            "post-id cursor advances in a `finally` block even if every posting path failed",
+            "exactly 16 unique admin API method+URI routes",
+            "dead packaging weight removal",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("Facebook Pixel and GA4 put credentials in URL query strings", plugin)
+        self.assertIn("Rhino removal is dead packaging cleanup", plugin)
+        self.assertIn("unsafe for production-like marketing-data export", plugin)
+        for number in range(204, 212):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat Facebook/GA4 URLs as secret-bearing", maintenance)
+        self.assertIn("Do not casually probe the send-user-action stop/restart endpoints", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()

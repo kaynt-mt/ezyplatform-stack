@@ -310,6 +310,22 @@ Before using ezycrm for real customer data, subscriber intake or event operation
 
 ---
 
+## 8.5 Omnichannel 0.0.4 operational emergency checks (2026-12-10)
+
+Before enabling external publishing or marketing-event exports:
+
+1. **Keep both background loops off until credentials/consent/recovery are decided.** Fresh-install channel booleans default false and both loops default off. Enabling a channel with blank or invalid credentials can consume and permanently drop conversion events because provider failures are swallowed per row while the cursor advances.
+2. **Do not expect historical backfill.** First enablement initializes user-action/order cursors at the current maximum ids; existing rows are skipped. New rows during downtime are picked up later from the persisted cursor.
+3. **Treat Facebook/GA4 URLs as secret-bearing.** Facebook pixel and GA4 collection credentials travel in URL query strings. Audit reverse-proxy, access-log, APM and error-reporting redaction before storing real tokens.
+4. **Create strong platform encryption keys before saving tokens.** Omnichannel uses password-setting interfaces for Facebook/TikTok/GA4 secrets, but no omnichannel re-encryptor is visible; protection and rotation depend on core key custody.
+5. **Do not casually probe the send-user-action stop/restart endpoints in production.** Artifact evidence shows a blocking stop-future design, and runtime observed restart produce no response within 8 seconds twice while the server stayed responsive. Test only in a sandbox with client-side timeouts/thread dumps until the exact mechanism is fixed or characterized.
+6. **Assume failed conversion sends and failed auto-posts are skipped, not retried.** Monitor logs/provider delivery externally; manually replay or repost if business continuity matters.
+7. **Treat attribution as degraded until the cookie defect is fixed.** Facebook/TikTok read `_ga` rather than `_fbp`/`_ttp`; correct browser click cookies are not consumed.
+8. **Implement consent/data-minimization outside the plugin or keep exports disabled.** Email/phone are hashed, but IP, user agent, behavior/order data and TikTok user UUID still leave the platform, and plugin handlers do not populate available opt-out/limited-data-use fields.
+9. **Validate auto-publish date configuration externally.** Status/cron are validated but published-from date is not; an invalid date blocks auto-publication in scheduler logs. Sparse settings PUTs can also clear secrets or disable booleans because they are replacement-style writes.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).

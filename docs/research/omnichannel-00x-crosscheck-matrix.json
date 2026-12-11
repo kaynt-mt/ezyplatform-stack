@@ -1,0 +1,141 @@
+{
+ "title": "omnichannel 0.0.3→0.0.4 cross-check matrix",
+ "date": "2026-12-10",
+ "artifact_sha256": {
+  "0.0.3": "2b06f2533a112763a4244ffd85939c6af4be1bb1630b4c24b684f9f61c8b5d55",
+  "0.0.4": "b248299b7e1216ce9fe8a721da64f8546f9af8e55dffbcb68cac8f0feb66401c"
+ },
+ "verdict_counts": {
+  "CONFIRM": 9,
+  "INSUFFICIENT": 4
+ },
+ "rows": [
+  {
+   "id": "O1",
+   "claim": "0.0.4 packaging delta: rhino removed",
+   "evidence": "rhino-1.7.15.jar present x2 lanes in 0.0.3, absent in 0.0.4; zero classes in EITHER version reference mozilla/rhino; dependencies.xml still declares rhino in 0.0.4",
+   "citation": "zip inventory + constant-pool scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "rhino was dead packaging weight never used by omnichannel code — removal is cleanup not feature removal; any corpus claim of omnichannel JS execution should be RETRACTED"
+  },
+  {
+   "id": "O2",
+   "claim": "release purpose",
+   "evidence": "sdk 27→37 admin 28→57 web 12 unchanged; nothing removed; added classes entirely Facebook page-management cluster (oauth/page/feed/photos callers, developer-app CRUD, scheduler, UI)",
+   "citation": "class diff",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "0.0.4 = Facebook page administration + manual/auto publishing of ezyarticle posts to pages"
+  },
+  {
+   "id": "O3",
+   "claim": "no SQL/migrations",
+   "evidence": "zero .sql in both versions",
+   "citation": "zip scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "plugin owns no tables — settings/data-service storage only"
+  },
+  {
+   "id": "O4",
+   "claim": "Facebook email/phone hashing claim",
+   "evidence": "DataHashes.hashText=EzySHA256.cryptUtfToLowercase on non-blank input; invoked INSIDE FacebookGraphAdsPixelEventsRequest$UserData$Builder itself — self-hashing at construction",
+   "citation": "DataHashes + UserData$Builder bytecode",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "decisive proof: hashing baked into request builders — same pattern in GA4 and TikTok builders"
+  },
+  {
+   "id": "O5",
+   "claim": "Facebook token custody",
+   "evidence": "pixel events endpoint /events?access_token= — token as URL query param; graph base /v24.0/",
+   "citation": "constant pool",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "token-in-URL leaks into proxy/access logs — custody weakness"
+  },
+  {
+   "id": "O6",
+   "claim": "OAuth CSRF protection",
+   "evidence": "AdminOmnichannelFacebookOauthStateManager addState/takeFacebookAppId — state validation exists",
+   "citation": "state manager methods",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "medium",
+   "corrected_wording": "take-once semantics inferred; exact invalidation partial"
+  },
+  {
+   "id": "O7",
+   "claim": "OAuth scopes",
+   "evidence": "pages_manage_posts pages_read_engagement pages_show_list exact",
+   "citation": "constant pool",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "O8",
+   "claim": "inbound sources",
+   "evidence": "order-status event handlers (FB pixel + GA4 twins), user-action handler, ezyarticle post extraction in scheduler",
+   "citation": "handler class inventory",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "medium",
+   "corrected_wording": "ezysupport usage untraced; exact field mapping beyond hashed identity insufficient"
+  },
+  {
+   "id": "O9",
+   "claim": "scheduler model",
+   "evidence": "AdminAutoPublishPostToSocialPageScheduler extends EzyLoggable — custom start/stop scheduler w/ AtomicBoolean + AdminScheduler, not a checkpoint data appender",
+   "citation": "class declaration",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "different operational model — no page-token semantics; default start state insufficient"
+  },
+  {
+   "id": "O10",
+   "claim": "secrets custody encryption",
+   "evidence": "no encryption/password-setting-service references found in scanned service classes",
+   "citation": "scan negative",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-",
+   "corrected_wording": "no protection evidence but plaintext not definitively proven"
+  },
+  {
+   "id": "O11",
+   "claim": "consent gating outbound events",
+   "evidence": "no consent-check logic visible in scanned pixel/GA4 paths",
+   "citation": "scan negative",
+   "classification": "artifact-inferred",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-",
+   "corrected_wording": "privacy-review priority — flagged not concluded"
+  },
+  {
+   "id": "O12",
+   "claim": "GA4 exact endpoint/payload",
+   "evidence": "ga4_measurement_id setting key found; URL construction not literal in constant pool",
+   "citation": "partial scan",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "O13",
+   "claim": "full route/auth inventory",
+   "evidence": "partially extracted (/api/v1, /social-networks/post-to-pages)",
+   "citation": "partial scan",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  }
+ ]
+}

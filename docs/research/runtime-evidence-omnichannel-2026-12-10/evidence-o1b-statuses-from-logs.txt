@@ -1,0 +1,17 @@
+Exact HTTP outcomes for the settings/scheduler matrix — captured from docker compose logs post-handle interceptor records (probe script was killed at the restart hang before writing its own JSON; each line verified against the log stream):
+
+PUT /omnichannel/api/v1/settings/ga4                              {}                                  -> 400
+PUT /omnichannel/api/v1/settings/ga4                              {"measurementId":"x","apiSecret":"y"} -> 204
+PUT /omnichannel/api/v1/settings/tiktok                           {}                                  -> 204
+PUT /omnichannel/api/v1/settings/facebook-ads                     {}                                  -> 204
+PUT /omnichannel/api/v1/settings/auto-publish-to-social-page-posts {}                                 -> 204
+PUT /settings/send-user-action-to-channels-appender/start         -> 204
+PUT /settings/send-user-action-to-channels-appender/start (again) -> 204
+PUT /settings/send-user-action-to-channels-appender/stop          -> 204
+PUT /settings/send-user-action-to-channels-appender/restart       -> NO RESPONSE (client timeout 8s, twice; first attempt hung minutes; no post-handle completion log)
+PUT /settings/auto-publish-post-to-social-page-scheduler/start    -> 204
+PUT /settings/auto-publish-post-to-social-page-scheduler/stop     -> 204
+PUT /settings/send-user-action-to-channels-appender/start (after) -> 204
+
+Unauthenticated PUT /settings/ga4 -> 401 (3ms)
+SQL after (settings rows, lengths only): omnichannel_ga4_api_secret len 0, omnichannel_ga4_measurement_id len 0, omnichannel_allow_sending_user_action_to_ga4=false, same pattern tiktok/facebook=false.
