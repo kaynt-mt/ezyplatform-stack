@@ -1,0 +1,4 @@
+services:
+  ezyplatform:
+    environment:
+      WORK_MANAGEMENT_COMPATIBILITY_PROBE_ENABLED: "true"
