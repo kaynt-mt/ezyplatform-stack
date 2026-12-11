@@ -1127,5 +1127,46 @@ class DeepDiveDocsTests(unittest.TestCase):
 
 
 
+    def test_freestyle_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/freestyle-deep-dive-2026-12-11.md")
+        runtime = self.read("research/freestyle-0.3.0-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/freestyle-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/freestyle.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        plugins_index = self.read("plugins/README.md")
+        self.assertIn("research/freestyle-deep-dive-2026-12-11.md", index)
+        for required in [
+            "e8f5f621c979f1abac12f2cf1c800da02b67543fd4d2ead1daaa3557a6031986",
+            "Public metadata disclosure",
+            "Stored DOM XSS in comments",
+            "Executable menu links",
+            "nonexistent post ids/menu ids",
+            "Sparse global settings write is destructive/partial",
+            "Active HTML is intentional",
+            "seller-only admin was denied 403",
+            "five function event handlers plus one schema fetcher",
+            "no tables and no migration scripts",
+            "does **not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("public id-based metadata disclosure", plugin)
+        self.assertIn("freestyle` (behavioral theme/status-filter/output-encoding/menu-link evidence)", plugins_index)
+        self.assertIn("behavioral rendering boundary", integration)
+        self.assertIn("public id-based draft/internal metadata disclosure", feature)
+        for number in range(369, 372):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Assume numeric post ids are public capabilities", maintenance)
+        self.assertIn("Audit menu items for active URL schemes", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()
