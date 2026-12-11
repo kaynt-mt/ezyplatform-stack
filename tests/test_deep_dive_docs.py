@@ -75,14 +75,14 @@ class DeepDiveDocsTests(unittest.TestCase):
             93: "ANSWERED-ARTIFACT 2026-12-04",
             95: "PARTIALLY-REFUTED-ARTIFACT 2026-12-04",
             98: "PARTIALLY-ANSWERED-LIVE 2026-12-04",
-            99: "PARTIALLY-ANSWERED-ARTIFACT 2026-12-04",
+            99: "ANSWERED-RUNTIME 2026-12-11",
         }
         for number, status in rows.items():
             row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
             with self.subTest(open_question=number):
                 self.assertIn(status, row)
         self.assertIn("Encryption keys are mandatory, not optional", hardening)
-        self.assertIn("Treat admin MCP as root-shell-equivalent", hardening)
+        self.assertIn("Treat admin MCP as potentially root-shell-equivalent", hardening)
 
     def test_ecommerce_deep_dive_records_corrected_runtime_verdicts(self):
         index = self.read("README.md")
@@ -742,6 +742,51 @@ class DeepDiveDocsTests(unittest.TestCase):
                 self.assertIn("OPEN", row)
         self.assertIn("Put external rate limiting/bot controls in front of identity endpoints", maintenance)
         self.assertIn("revoke existing access tokens/sessions", maintenance)
+
+
+    def test_graphql_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/graphql-deep-dive-2026-12-11.md")
+        runtime = self.read("research/graphql-0.3.3-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/graphql-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/graphql.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/graphql-deep-dive-2026-12-11.md", index)
+        for required in [
+            "a23a869c5398974a9a3f931aebdf9bb4c1bc7902243a7641842a02cea3a88c86",
+            "45 admin API method+URI routes",
+            "exactly 1 plugin-owned table",
+            "ai_tools` as a least-privilege machine-account boundary",
+            "Direct `POST /graphql/api/v1/graphql-fetcher/save` returned 403",
+            "Anonymous `/graphql` executed it",
+            "get_page_fragment` for a deliberately missing fragment created",
+            "userId null`/no roles",
+            "eventData.get(\"value\")` returned 7",
+            "PUT {}` returned 204 but wrote false booleans/empty whitelist",
+            "native SQL selects worked",
+            "Web MCP is default-off and public when enabled",
+            "exactly one normalized class-bytecode change",
+            "No independent lane evidence exists",
+            "concrete controller subclass does not inherit",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("Do not treat `ai_tools` as least-privilege", plugin)
+        self.assertIn("low-code runtime", integration)
+        row72 = next(line for line in open_questions.splitlines() if line.startswith("| 72 |"))
+        self.assertIn("PARTIALLY-CORRECTED-RUNTIME 2026-12-11", row72)
+        row99 = next(line for line in open_questions.splitlines() if line.startswith("| 99 |"))
+        self.assertIn("ANSWERED-RUNTIME 2026-12-11", row99)
+        for number in range(319, 325):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat admin MCP as potentially root-shell-equivalent in 0.3.3", maintenance)
+        self.assertIn("Never sparse-PUT graphql settings", maintenance)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,231 @@
+{
+  "artifact": "graphql",
+  "version": "0.3.3",
+  "date": "2026-12-11",
+  "mode": "parent-only artifact cross-check; no independent lane because child-session creation was quota-blocked",
+  "download": {
+    "url_pattern": "https://ezyplatform.com/api/v1/released-projects/graphql/0.3.3/download",
+    "zip_sha256": "a23a869c5398974a9a3f931aebdf9bb4c1bc7902243a7641842a02cea3a88c86",
+    "prior_0_3_2_zip_sha256": "acf8bf625deda6f9c748bdd01742e1c19e11b10db2122a2d5962c433d68b5be5"
+  },
+  "modules": {
+    "admin": {
+      "jar": "graphql-admin-plugin-0.3.3.jar",
+      "sha256": "b6bad462e4c42f1ffe3a5992a3c357f7d297f48246fddf7d4f8deca17b39e819",
+      "class_count": 277,
+      "dependencies_declared": "ezyarticle,ecommerce"
+    },
+    "web": {
+      "jar": "graphql-web-plugin-0.3.3.jar",
+      "sha256": "54bf4d57e0991408d46b67f8a2415fc408a1b75ddcd7fa539f2fbf8b62bb0d9d",
+      "class_count": 68,
+      "dependencies_declared": "ezyarticle,ecommerce"
+    },
+    "socket": {
+      "jar": "graphql-socket-plugin-0.3.3.jar",
+      "sha256": "56786091629394a558f0dad6fbc8d40394837e6c1eaf2655427488c8bb018432",
+      "class_count": 13,
+      "dependencies_declared": "ecommerce",
+      "zone_name": "chat",
+      "entry_loader": "org.youngmonkeys.graphql.socket.plugin.PluginEntryLoader"
+    },
+    "sdk": {
+      "jar": "graphql-sdk-0.3.3.jar",
+      "sha256": "b59161021c21af8b6bd67d09254ff0c6e0f552816d55227c3981660ca7b7cb20",
+      "class_count": 93,
+      "note": "byte-identical copies ship in admin, web and socket"
+    },
+    "shared_graphql_library": {
+      "jar": "ezyhttp-server-graphql-1.6.7.jar",
+      "sha256": "9245335cdfd7baa5e40e602118716c5b6a62374d4550119f1b8442e97adc864a",
+      "class_count": 41
+    }
+  },
+  "release_delta_0_3_2_to_0_3_3": {
+    "normalized_class_bytecode_delta": "exactly one changed admin class; zero added/removed classes and zero changed web/socket/sdk classes",
+    "changed_class": "org/youngmonkeys/graphql/admin/encryption/AdminGraphQLWebhookReEncryptor.class",
+    "meaning": "0.3.3 implements core AdminEncryptedDataReEncryptor and uses AdminEncryptedValueReEncryptor; 0.3.2 accepted a raw Function<String,String> and was not wired to the core interface",
+    "packaging_delta": "module/dependency metadata version strings changed; dependency behavior otherwise unchanged"
+  },
+  "schema": {
+    "owned_tables": [
+      "graphql_webhooks"
+    ],
+    "table_count": 1,
+    "columns": 9,
+    "indexes": [
+      "PRIMARY",
+      "index_event_name_status_id",
+      "index_event_name_id",
+      "index_webhook_type_status_id"
+    ],
+    "foreign_keys": 0,
+    "storage_correction": "fetchers and event handlers are not stored in graphql-prefixed tables or ezy_data; they are ezyarticle_posts rows plus post meta/term associations",
+    "post_types": [
+      "EVENT_HANDLER_SCRIPT",
+      "ADMIN_GRAPHQL_FETCHER_SCRIPT",
+      "WEB_GRAPHQL_FETCHER_SCRIPT"
+    ],
+    "term_types": [
+      "ADMIN_GRAPHQL_FETCHER_GROUP",
+      "WEB_GRAPHQL_FETCHER_GROUP"
+    ]
+  },
+  "dependency_metadata": {
+    "compile_pins": {
+      "ecommerce": "1.6.0",
+      "ezyarticle": "1.5.8",
+      "ezylogin": "0.4.8",
+      "ezymail": "0.3.4",
+      "ezysupport": "0.6.3",
+      "javax.mail": "1.6.2",
+      "jsoup": "1.18.3",
+      "zxing": "3.5.3",
+      "ezyhttp-server-graphql": "1.6.7"
+    },
+    "note": "the sandbox runtime was already on ecommerce 1.6.2/ezyarticle 1.5.8/ezylogin 0.4.9/ezysupport 0.6.4, so tested paths were binary-compatible but compile pins lag the runtime wave"
+  },
+  "routes": {
+    "admin_api_method_uri_routes": 45,
+    "admin_dynamic_graphql_routes": [
+      "GET /graphql",
+      "POST /graphql"
+    ],
+    "admin_mcp_routes": [
+      "GET /graphql/mcp",
+      "POST /graphql/mcp"
+    ],
+    "management_api_method_uri_routes": 11,
+    "management_view_routes": [
+      "GET /management/graphql/schema"
+    ],
+    "web_dynamic_and_doc_routes": [
+      "GET /graphql",
+      "POST /graphql",
+      "GET+POST /graphql/mcp",
+      "GET /graphql/schema",
+      "GET /rest/swagger",
+      "GET /api/v1/graphql/schema.graphql",
+      "GET /api/v1/rest/swagger.yaml"
+    ],
+    "route_shape_corrections": [
+      "public swagger UI is /rest/swagger, not /graphql/swagger",
+      "GET /graphql returns a JSON GraphQL response shape, not the swagger UI",
+      "management APIs are mounted on the web lane under /management/api/v1"
+    ],
+    "admin_api_grouped_counts": {
+      "authoring": 3,
+      "system_endpoints_and_events": 6,
+      "data_sql_settings": 3,
+      "mcp_metadata": 2,
+      "admin_schema_introspection": 9,
+      "web_schema_introspection": 7,
+      "graphql_schema_documents": 4,
+      "rest_swagger": 2,
+      "enum_i18n_metadata": 9
+    },
+    "admin_api_routes": [
+      "POST /graphql/api/v1/graphql-fetcher/save",
+      "POST /graphql/api/v1/admin-graphql-fetcher/save",
+      "POST /graphql/api/v1/event-handler/save",
+      "GET /graphql/api/v1/system-endpoints",
+      "POST /graphql/api/v1/system-endpoints/add",
+      "GET /graphql/api/v1/system-endpoints/{id}",
+      "PUT /graphql/api/v1/system-endpoints/{id}",
+      "DELETE /graphql/api/v1/system-endpoints/{id}",
+      "POST /graphql/api/v1/system-event",
+      "POST /graphql/api/v1/fetch-data",
+      "GET /graphql/api/v1/sql-scripts",
+      "PUT /graphql/api/v1/settings",
+      "GET /graphql/api/v1/mcp/tools",
+      "GET /graphql/api/v1/mcp/web/tools",
+      "GET /graphql/api/v1/schemas/admin/classes",
+      "GET /graphql/api/v1/schemas/admin/entity-class",
+      "GET /graphql/api/v1/schemas/admin/event",
+      "GET /graphql/api/v1/schemas/admin/event/by-name",
+      "GET /graphql/api/v1/schemas/admin/ezy-function",
+      "GET /graphql/api/v1/schemas/admin/singletons",
+      "GET /graphql/api/v1/schemas/admin/template-parameters",
+      "GET /graphql/api/v1/schemas/admin/view",
+      "GET /graphql/api/v1/schemas/admin/view/by-uri",
+      "GET /graphql/api/v1/schemas/web/classes",
+      "GET /graphql/api/v1/schemas/web/event",
+      "GET /graphql/api/v1/schemas/web/event/by-name",
+      "GET /graphql/api/v1/schemas/web/ezy-function",
+      "GET /graphql/api/v1/schemas/web/singletons",
+      "GET /graphql/api/v1/schemas/web/view",
+      "GET /graphql/api/v1/schemas/web/view/by-uri",
+      "GET /graphql/api/v1/graphql/admin/schema.graphql",
+      "GET /graphql/api/v1/graphql/admin/fetcher/schema.graphql",
+      "GET /graphql/api/v1/graphql/web/schema.graphql",
+      "GET /graphql/api/v1/graphql/web/fetcher/schema.graphql",
+      "GET /graphql/api/v1/rest/admin/swagger.yaml",
+      "GET /graphql/api/v1/rest/web/swagger.yaml",
+      "GET /graphql/api/v1/content-type-descriptions",
+      "GET /graphql/api/v1/page-type-descriptions",
+      "GET /graphql/api/v1/post-status-descriptions",
+      "GET /graphql/api/v1/post-type-descriptions",
+      "GET /graphql/api/v1/product-status-descriptions",
+      "GET /graphql/api/v1/product-type-descriptions",
+      "GET /graphql/api/v1/product-category-status-descriptions",
+      "GET /graphql/api/v1/product-category-type-descriptions",
+      "GET /graphql/api/v1/template-type-descriptions"
+    ]
+  },
+  "security_boundaries": [
+    {
+      "id": "A01",
+      "claim": "MCP dispatch is event-suffix dynamic and has no central per-tool authorization",
+      "evidence": "GraphQLMcpToolsCallMethodEventHandler indexes singletons ending _mcp_tool_event and directly invokes the matching handler",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A02",
+      "claim": "central no-authz does not mean every tool is unprotected; individual handlers optionally check AdminRolesProxy",
+      "evidence": "admin_graphql_data_fetching checks /graphql/api/v1/fetch-data POST; template/mail/term/search handlers check their feature URIs",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A03",
+      "claim": "multiple high-impact checks use URIs that are not registered feature URIs and are therefore effectively ungated because AdminRolesProxy returns true when no feature exists",
+      "evidence": "artifact check strings omit /api/v1 and the concrete fragment controller subclass does not inherit @EzyFeature; runtime matrix R21 confirms the resulting live feature-registry mismatches",
+      "status": "ARTIFACT+RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "A04",
+      "claim": "script fetchers/event handlers execute through the core Rhino JavascriptService with standard objects, beanContext/getBean/properties/logger and no sandboxing layer in the execution path",
+      "evidence": "JavascriptGraphQLDataFetcher/JavascriptEventHandler call javascriptService.execute; core JavascriptService uses Context.initStandardObjects and exposes application objects",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A05",
+      "claim": "custom web fetcher posts have no automatic authentication annotation; built-in fetchers can be protected individually with @Authenticated",
+      "evidence": "WebJavascriptGraphQLDataFetcher has no @Authenticated; WebUserUnreadNotificationCountFetcher does",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A06",
+      "claim": "fetch-data is validated but intentionally broad read access",
+      "evidence": "repository enforces select-only shape, comments/semicolon rejection, forbidden/dangerous keyword patterns, max length 8192, limit 0..1000, nonnegative skip and a 30s query-timeout hint; native SQL uses createNativeQuery and JPQL createQuery",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A07",
+      "claim": "sparse settings PUT can destroy scanner configuration",
+      "evidence": "primitive booleans default false and Strings.emptyIfNull(configFileContent) is written; writeConfigFile appends packages_to_scan_changed=true; WebGraphQLControllerConfig returns without scanning when packages_to_scan is blank and changed=true",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A08",
+      "claim": "webhook tokens are encrypted at rest and responses omit them, but dispatch is fire-and-forget",
+      "evidence": "service encrypts nonblank tokens with settingService.encryptValue and decrypts for dispatch; handler loops activated rows and catches Throwable without retry/queue/status validation; validator requires token and only length-checks URL",
+      "status": "ARTIFACT_CONFIRMED"
+    },
+    {
+      "id": "A09",
+      "claim": "socket plugin is not a socket request surface",
+      "evidence": "PluginEntryLoader allowRequest returns false; it scans org.youngmonkeys.graphql/ecommerce and registers shared MCP commerce handlers in the socket context",
+      "status": "ARTIFACT_CONFIRMED"
+    }
+  ]
+}

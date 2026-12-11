@@ -502,9 +502,25 @@ Before using task for real delivery or KPI decisions:
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).
 - Response access tokens in ezylogin `/login` are returned **in cleartext** (`accessToken` field, 128 chars — verified 2026-11-30). Automation CAN capture them directly from the JSON API response (this is the documented web-lane pattern in verification-playbook). **Security consequence: any party that can complete a login holds a usable bearer token — protect credentials and treat login responses as secrets. The earlier note here claiming tokens are "masked" was wrong** — masking applies only in server-rendered HTML page contexts, not the JSON API.
-- `graphql.packages_to_scan` default covers ezyarticle+ecommerce web controllers — adding graphql to an instance **changes the exposed web API surface** (storefront APIs appear). Treat installing graphql as an attack-surface-relevant change, not just an additive feature.
+- `graphql.packages_to_scan` default covers ezyarticle+ecommerce web controllers — adding graphql to an instance **changes the exposed web API surface** (storefront APIs appear). Treat installing graphql as an attack-surface-relevant change, not just an additive feature. Runtime 0.3.3 additionally proves a sparse settings save can write a malformed scanner config and unmount scanned controllers after restart.
 - ecommerce migrations chain is 100+ scripts — long migration chains mean first-boot-after-upgrade takes minutes; do not kill the container during it.
 - Web-user activation requires email by default; on instances without working mail, users cannot activate — mail configuration is a prerequisite for user-facing launch, verified in the sandbox (testuser stayed INACTIVATED until manually activated).
+
+## Graphql operational controls (added 2026-12-11)
+
+Before relying on graphql for integrations, headless APIs, webhooks, or agent automation:
+
+1. **Treat admin MCP as potentially root-shell-equivalent in 0.3.3.** Runtime proves an `ai_tools`-only admin can use MCP to publish a public Rhino fetcher despite being denied the direct REST authoring endpoint. Network-restrict/proxy-filter `/graphql/mcp`; do not issue broad ai_tools tokens to lower-trust agents.
+2. **Do not model MCP authorization as uniform.** Central dispatch has no authz; some tools check correctly while several high-impact checks use unregistered URIs. Maintain a per-tool allowlist at a proxy until upstream fixes the mappings.
+3. **Audit script posts as code, not content.** `WEB_GRAPHQL_FETCHER_SCRIPT`, `ADMIN_GRAPHQL_FETCHER_SCRIPT`, and `EVENT_HANDLER_SCRIPT` rows execute as server-side Rhino when published/whitelisted. Include them in code review, backup, and incident response.
+4. **Assume custom web fetchers are anonymous unless the script checks `userId`/`userRoles`.** Runtime proves custom fetcher scripts execute for anonymous visitors with null user context.
+5. **Never sparse-PUT graphql settings.** `{}` returns 204 while writing false toggles/empty whitelist and a scanner file containing only `graphql.packages_to_scan_changed=true`; after restart scanned ezyarticle/ecommerce controllers can disappear. Always submit complete settings including full `graphql.packages_to_scan`.
+6. **After every settings save or upgrade, restart-check scanner health.** Verify a known scanned JSON endpoint such as `/api/v1/products`; themed Not-found HTML can return HTTP 200 and must not be mistaken for success.
+7. **Keep web MCP disabled unless anonymous utility access is intended.** Runtime proves explicit enablement allows anonymous ping/tools/list/product lookup.
+8. **Restrict webhook egress deliberately.** Tokens are encrypted-shaped at rest and omitted from API responses, but artifact dispatch is fire-and-forget with no retry/ledger/status validation and no URL scheme/host restriction. Use allowlisted receiver networks and reconcile delivery externally.
+9. **Backup `graphql_webhooks` plus generic ezyarticle script content/meta/term/index rows and `web/settings/graphql-config.properties`.** Script posts persist independently of the plugin-owned table.
+10. **Rehearse 0.3.3 encryption-key rotation before rotating production keys.** The 0.3.3 delta wires webhook tokens into core re-encryption, but actual rotation behavior/mixed-row failure mode is still an open question.
+11. **Restart after manual direct-SQL fragment cleanup.** Runtime cleanup showed direct SQL deletion can leave a page/fragment registration in memory until restart; use application delete paths when possible and verify/restart after manual cleanup.
 
 
 ## EzyOA operational controls (added 2026-12-10)

@@ -19,7 +19,7 @@ what the application itself does once traffic reaches it.
 ## 0. Round-2 operational hardening additions
 
 - **Encryption keys are mandatory, not optional:** artifact cross-review found no install/boot path that auto-creates `encryption-keys.txt`; only manual key rotation writes it. Every fresh deployment must create a strong random key file or perform rotation before storing secrets. Rotation keeps values it cannot decrypt (`can not decrypt value by old encryption key, keep it`), so rotation is not a repair mechanism for already-misencrypted rows.
-- **Treat admin MCP as root-shell-equivalent network surface:** MCP is graphql-plugin-hosted in both lanes at `/graphql/mcp`. Web MCP has an artifact-level enable switch (`isEnableWebMcpServer`); no equivalent admin enable validator was found. Network-restrict the admin lane and do not expose `/graphql/mcp` broadly. Live probes confirmed authenticated admin sessions can initialize the admin MCP endpoint.
+- **Treat admin MCP as potentially root-shell-equivalent network surface:** MCP is graphql-plugin-hosted at `/graphql/mcp` on the admin lane and, when explicitly enabled, on the web lane. Admin MCP is authenticated but runtime proves inconsistent per-tool authorization can still chain an `ai_tools`-only principal into public script deployment. Network-restrict the admin lane and do not expose `/graphql/mcp` broadly.
 - **Websocket TLS is configurable but not secure-by-default:** websocket SSL is disabled and keyless in stock settings. It only becomes available after operators provision JKS key material and enable the socket SSL setting. Plaintext websocket and plaintext MQTT may remain available even when TLS is enabled.
 
 ---
@@ -358,32 +358,23 @@ minimum-cost circuit breaker:
 
 ---
 
-## 7f. The MCP endpoint is effectively a root shell — network-protect it
+## 7f. Treat the MCP endpoint as potentially root-shell-equivalent — network-protect it
 
-Artifact-verified 2026-12-03 (worker mail-mcp + security deep-dives; settles OQ-72). The graphql
-plugin's MCP server (`POST /graphql/api/v1/mcp` on admin, `/graphql/mcp` on web) is a low-code,
-agent-operable surface — **by design**. Methods/tools/fetchers are all event handlers discovered by
-naming suffix; the admin lane exposes **~80 tools** including fetcher-authoring
-(`create_admin_graphql_fetcher_draft`/`save_admin_fetcher`).
+Runtime-verified 2026-12-11 on graphql 0.3.3 (correcting the older absolute wording while preserving the operational verdict). The graphql plugin's admin MCP server is `GET/POST /graphql/mcp` on the admin lane; the web lane has a separate default-off `/graphql/mcp` endpoint. Admin 0.3.3 exposes **78 tools**, including schema discovery, database reads, content/template writes, fetcher authoring and event-handler authoring.
 
-**Two structural facts make it a root-shell-equivalent:**
-- **No per-tool authorization (OQ-72 settled).** `tools/call` performs zero authorization — it never
-  inspects the injected `userId`/`userRoles`/`accessToken`. Once past the all-or-nothing transport
-  auth, **every one of the ~80 admin tools is callable**. There is no read-vs-write split, no per-tool
-  ACL, no rate limiting in dispatch.
-- **Fetcher-authoring = remote code deployment.** The `save_fetcher`/`save_admin_fetcher` tools persist
-  JavaScript as a `WEB_GRAPHQL_FETCHER_SCRIPT` post that executes through unsandboxed Rhino (7d) on
-  every request. So MCP access chains directly into the Rhino RCE — a remote, authenticated
-  code-deployment channel.
+**Structural facts:**
+- **Central dispatch has no authorization layer.** `tools/call` dispatches `<tool>_mcp_tool_event` handlers directly.
+- **Per-tool authorization is inconsistent, not uniformly absent.** Some handlers correctly check registered feature URIs; runtime proved `admin_graphql_data_fetching` and `search_posts` denied an ai_tools-only fixture. But several high-impact authoring checks use unregistered URIs missing `/api/v1`, and core `AdminRolesProxy` allows when no feature exists.
+- **Runtime privilege escalation is proven.** A fixture whose only permission was `ai_tools` on `/graphql/mcp` was denied direct REST fetcher authoring, yet MCP `save_graphql_fetcher` saved/published a public Rhino fetcher and anonymous `/graphql` executed it. MCP therefore chains directly into remote public code deployment even for a narrowly scoped transport principal.
+- **Read-shaped tools can mutate or disclose content.** Runtime proved fragment lookup can create published content, and fetcher lookup returns full script source.
 
-**Operational consequence:** treat the admin MCP endpoint exactly as you would a root shell.
-- **Network-restrict it** — IP allow-list, a separate admin host, or mTLS. Do not expose it to the
-  general admin-user population's network.
-- ezydefence provides only a thin per-IP flood limit + geo filter + admin IP allow-list — nothing
-  MCP-specific, and nothing that mitigates Rhino/fallback-key/CORS/CSRF.
-- A scoped least-privilege machine account is **not achievable at the framework level** — if you need
-  per-tool scoping, put a filtering proxy in front that allows only specific tool names.
-- The web-lane MCP (`/graphql/mcp`) is narrower (5 tools) but the same no-per-tool-authz model applies.
+**Operational consequence:** treat the admin MCP endpoint as potentially root-shell-equivalent.
+- **Network-restrict it** — IP allow-list, a separate admin host, mTLS, or a filtering proxy that allows only specific tool names.
+- Do not issue broad `ai_tools` tokens to lower-trust agents in 0.3.3; `ai_tools` is a transport grant, not a least-privilege capability boundary.
+- ezydefence provides only generic IP/flood/geo controls — nothing MCP-specific and nothing that mitigates Rhino/fallback-key/CORS/CSRF.
+- The web-lane MCP is narrower (5 commerce/skill tools) but is intentionally anonymous-accessible when explicitly enabled. Keep it disabled unless that public utility surface is intended.
+
+See [research/graphql-deep-dive-2026-12-11.md](research/graphql-deep-dive-2026-12-11.md) for the exact matrix.
 
 ---
 
@@ -414,7 +405,7 @@ Verified correct on a default deployment:
 | 7c | no password reconfirmation on host-control | HIGH | platform defect | upstream; protect devops tokens as root-equivalent |
 | 7d | unsandboxed Rhino script engine + `getBean` bridge → arbitrary Java via formulas/marketing/graphql scripts | **CRITICAL** | platform defect | upstream (sandbox Rhino); mitigate by treating script-authoring as code-execution-equivalent |
 | 7e | compromise cascade — Rhino → DB read → fallback-key decrypt → token-forge = total compromise from ONE script-authoring account | **CRITICAL** | chain of defects | break it: create `encryption-keys.txt` (cheapest), restrict MCP, minimize script authors |
-| 7f | MCP endpoint = root shell — no per-tool authz + fetcher-authoring is remote code deployment | **CRITICAL** | platform design | network-restrict the endpoint; no framework-level least-privilege possible |
+| 7f | MCP endpoint = potential root-shell-equivalent — inconsistent per-tool authz + fetcher-authoring is remote code deployment | **CRITICAL** | platform design | network-restrict the endpoint; no framework-level least-privilege possible |
 | OQ-93 | hardcoded fallback encryption key — encryption-keys.txt absent by default; encrypts SMTP/mail-provider keys, TOTP, token-encryption keys | HIGH (CRITICAL in cascade) | platform defect | create `<ezyHome>/settings/encryption-keys.txt` with a strong random key on every deployment |
 | 1a | JWT private key unencrypted at rest | CRITICAL | platform defect | upstream; mitigate via DB/backup protection |
 | 1b | Access tokens cleartext at rest | HIGH | platform defect | upstream; mitigate via DB/backup protection + short TTL |
@@ -430,8 +421,8 @@ unsandboxed Rhino (7d) → DB read → fallback-key decrypt (OQ-93) → forge ac
 makes severity multiplicative. The cheapest, highest-value circuit breaker is a single file: **create
 `<ezyHome>/settings/encryption-keys.txt` with a strong random key on every deployment** — the sandbox
 does not have it, and without it the entire secret chain is protected by a world-known key. Second,
-**network-restrict the MCP admin endpoint (7f)** — it is a root-shell-equivalent remote code-deployment
-channel with no per-tool authorization. Third, the two standing CRITICALs: never grant ezysupport
+**network-restrict the MCP admin endpoint (7f)** — it is a potentially root-shell-equivalent remote code-deployment
+channel with inconsistent/ineffective per-tool authorization. Third, the two standing CRITICALs: never grant ezysupport
 host-control (7a), and treat all script-authoring access as code-execution-equivalent (7d). The
 at-rest credential findings (1a/1b) mean protecting the database and backups as if they were the keys
 themselves. Everything in sections 3–6 can be meaningfully improved at a reverse proxy you control.
