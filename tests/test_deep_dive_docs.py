@@ -956,6 +956,50 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Never sparse-PUT settings", maintenance)
         self.assertIn("Back up all stores atomically", maintenance)
 
+    def test_ezyvector_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyvector-deep-dive-2026-12-11.md")
+        runtime = self.read("research/ezyvector-0.0.5-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/ezyvector-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/ezyvector.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        self.assertIn("research/ezyvector-deep-dive-2026-12-11.md", index)
+        for required in [
+            "94283686a4b8df4ea2874f62f31a044fd054f5dad8b623434cae7345bb32842b",
+            "web 5 routes; admin 8 routes = 4 API + 4 view",
+            "exactly 3 plugin-owned tables",
+            "Fresh install is unauthenticated",
+            "query-string keys leak",
+            "Wrong-dimension upsert returns 400",
+            "exact fallback omitted id 0",
+            "after asynchronous HNSW rebuild, search returned id 0",
+            "deletion is visibility removal, not byte erasure",
+            "backfill.progress` remained 2",
+            "points_count=0",
+            "INACTIVATED` is not enforced",
+            "Ezyrag's EZYVECTOR adapter is now exact: it is an HTTP client",
+            "No independent lane evidence exists",
+            "Java-serialized `float[]`",
+            "not horizontally coherent",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS PARENT-ONLY", runtime)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", artifact)
+        self.assertIn("unsafe as an exposed or multi-tenant production vector database", plugin)
+        self.assertIn("HIGH-RISK VECTOR STORAGE/AUTH BOUNDARY", integration)
+        self.assertIn("fresh-install blank-key bypass", feature)
+        for number in range(354, 359):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Back up database and filesystem atomically", maintenance)
+        self.assertIn("Run a single writer/web replica", maintenance)
+
+
 
 if __name__ == "__main__":
     unittest.main()

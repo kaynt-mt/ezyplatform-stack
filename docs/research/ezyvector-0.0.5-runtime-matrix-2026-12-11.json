@@ -1,0 +1,162 @@
+{
+  "report": "ezyvector-0.0.5-runtime-matrix-2026-12-11",
+  "status": "DONE_WITH_CONCERNS PARENT-ONLY",
+  "sandbox": "disposable compose sandbox only; fake keys/fixture vectors; plugin deactivated and fixtures removed afterward",
+  "positive_controls": [
+    {
+      "id": "P01",
+      "result": "install/activation succeeded; web route census exactly 5; admin API/view census matched artifact"
+    },
+    {
+      "id": "P02",
+      "result": "with configured key, header api-key, x-api-key and Bearer all returned HTTP 200; no-key returned 401"
+    },
+    {
+      "id": "P03",
+      "result": "cosine search returned exact score 1.0 and orthogonal score 0.0; update/delete persisted across restart through HNSW file"
+    },
+    {
+      "id": "P04",
+      "result": "duplicate same-id batch upsert ended as one row version=2 with the second payload"
+    },
+    {
+      "id": "P05",
+      "result": "GET nonexistent collection returned clean 404 vectorCollection:notFound"
+    },
+    {
+      "id": "P06",
+      "result": "admin templates escape collection names and payload text in inspected list rendering"
+    },
+    {
+      "id": "P07",
+      "result": "API key setting row was ciphertext-like, not plaintext"
+    },
+    {
+      "id": "P08",
+      "result": "ezyrag created an ezyvector collection through the HTTP integration path when configured correctly"
+    }
+  ],
+  "negative_controls": [
+    {
+      "id": "N01",
+      "severity": "critical",
+      "probe": "fresh install with no configured key",
+      "result": "unauthenticated create collection, upsert and search all HTTP 200"
+    },
+    {
+      "id": "N02",
+      "severity": "high",
+      "probe": "key passed as api-key/api_key/apikey query parameters",
+      "result": "all accepted and plaintext fake key appeared in web-server/web-console request logs"
+    },
+    {
+      "id": "N03",
+      "severity": "high",
+      "probe": "key rotation",
+      "result": "old key remained valid and new key invalid immediately after save; after 16 seconds old key 401/new key 200"
+    },
+    {
+      "id": "N04",
+      "severity": "high",
+      "probe": "allowlist 127.0.0.1 plus single spoofed X-Forwarded-For",
+      "result": "correct-key request succeeded in sandbox; exact behavior depends on core proxy/XFF handling"
+    },
+    {
+      "id": "N05",
+      "severity": "high",
+      "probe": "wrong-dimension upsert",
+      "result": "HTTP 400 request:invalid but DB row persisted LIVE with vectorSize 2 in a size-3 collection"
+    },
+    {
+      "id": "N06",
+      "severity": "high",
+      "probe": "point id zero",
+      "result": "upsert HTTP 200; exact fallback omitted id 0 while rebuilt HNSW returned id 0 with payload"
+    },
+    {
+      "id": "N07",
+      "severity": "high",
+      "probe": "delete point",
+      "result": "DB row removed and search hid it; vectors.dat retained vector bytes and point_ids.dat was zeroed. Source evidence proves normal HNSW delete nodes are serialized as deleted; unchanged file size is consistent but not a parsed deleted-flag proof"
+    },
+    {
+      "id": "N08",
+      "severity": "high",
+      "probe": "collection manually INACTIVATED",
+      "result": "search and upsert still HTTP 200"
+    },
+    {
+      "id": "N09",
+      "severity": "high",
+      "probe": "wrong-dimension row present",
+      "result": "backfill warning repeated on requests; backfill.progress remained 2; HNSW build skipped only that bad point"
+    },
+    {
+      "id": "N10",
+      "severity": "medium",
+      "probe": "missing vectors object in collection create",
+      "result": "HTTP 500 java.lang.NullPointerException instead of clean 400"
+    },
+    {
+      "id": "N11",
+      "severity": "medium",
+      "probe": "lowercase cosine",
+      "result": "HTTP 200 and lowercase distance persisted verbatim"
+    },
+    {
+      "id": "N12",
+      "severity": "medium",
+      "probe": "existing collection recreated with different size",
+      "result": "HTTP 200 and original size retained, as official docs describe"
+    },
+    {
+      "id": "N13",
+      "severity": "medium",
+      "probe": "negative point id",
+      "result": "HTTP 500 PersistenceException due unsigned schema; zero accepted"
+    },
+    {
+      "id": "N14",
+      "severity": "medium",
+      "probe": "with_payload false",
+      "result": "payload still returned; camelCase withPayload caused 400 fields:invalid"
+    },
+    {
+      "id": "N15",
+      "severity": "medium",
+      "probe": "vector size 100000 collection metadata",
+      "result": "HTTP 200; no upper-bound validation"
+    },
+    {
+      "id": "N16",
+      "severity": "medium",
+      "probe": "ezyrag with stale ezyvector credential",
+      "result": "ezyrag collection row persisted ACTIVATED, external ezyvector create returned 401, no ezyvector collection created"
+    },
+    {
+      "id": "N17",
+      "severity": "medium",
+      "probe": "admin list after writes",
+      "result": "collection and segment points_count remained 0; min/max point ids null; wrong-dimension row visible in admin API"
+    },
+    {
+      "id": "N18",
+      "severity": "high",
+      "probe": "seed allowlist 127.0.0.1 then sparse settings {}",
+      "result": "HTTP 204 preserved encrypted key but rewrote allowed IPs to empty, disabling IP filtering"
+    }
+  ],
+  "file_evidence": {
+    "layout": "data/ezyvector/collections/<collectionId>/segments/000001/{vectors.dat,point_ids.dat,backfill.progress,hnsw.dat}",
+    "vectors_dat": "little-endian float32 normalized vectors at sparse slots",
+    "point_ids_dat": "little-endian int64 point ids; deletion writes zero",
+    "hnsw_dat": "magic EZHW/version 1; deleted flags serialized",
+    "restart": "search results persisted after container restart; deleted point stayed hidden; zero-id inconsistency reproduced after exact/index comparison"
+  },
+  "cleanup": {
+    "rows": "ezyvector collections/points/segments counts all zero; ezyrag vragit/vragunauthorized rows deleted; fake settings deleted",
+    "files": "/app/ezyplatform/data/ezyvector absent",
+    "activation": "ezyvector admin/web plugins deactivated; sandbox admin 302/web 200; ezyvector route HTTP 404 after cleanup",
+    "settings": "supplemental fake key/allowlist rows deleted after sparse fail-open proof; final ezyvector settings count zero"
+  }
+}

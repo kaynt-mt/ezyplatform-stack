@@ -575,6 +575,21 @@ Before relying on ezyrag for production-like retrieval or memory:
 7. **Back up all stores atomically.** Include both ezyrag tables, core chunk metadata, source posts/products/media/files, settings metadata and external vector backend state. MySQL-only rollback is incoherent.
 8. **Do not claim chat vector RAG until the exact EzyAI/socket invocation is verified.** Socket startup/plugin visibility is only partial integration evidence.
 
+## Ezyvector operational controls (added 2026-12-11)
+
+Before exposing ezyvector or using it as an ezyrag backend:
+
+1. **Configure a strong API key before exposure.** Fresh 0.0.5 state with no configured key accepts unauthenticated create/upsert/search. Verify a no-key negative control after every install/restore.
+2. **Use header authentication only.** Query aliases `api-key`, `api_key` and `apikey` authenticate but are written to server request logs. Prefer controlled reverse-proxy rules that reject those parameters.
+3. **Terminate untrusted forwarding headers at the edge.** Runtime shows a single spoofed XFF can bypass a loopback allowlist in sandbox/proxy posture; do not treat plugin IP rules as a substitute for network control.
+4. **Treat the key as all-powerful and rotation as eventually consistent.** One key reads/writes every collection; `settings_management` can view it; old keys may live through the 15-second cache window. Never sparse-PUT settings: runtime proves `{}` preserves the key but clears a nonempty IP allowlist.
+5. **Validate before calling the plugin.** Require positive point ids, exact dimensions, bounded vector size/batch/payload/search limit in the caller. Wrong-dimensional rows persist after a 400 and poison backfill.
+6. **Do not trust status or rollups.** INACTIVATED does not block operations; points_count/min/max/indexVersion are stale display fields in 0.0.5.
+7. **Do not treat delete as byte erasure.** DB rows disappear, but vector bytes and deleted HNSW nodes remain on disk/memory until an upstream compaction/erasure mechanism exists.
+8. **Back up database and filesystem atomically.** Include all three ezyvector tables, settings and `data/ezyvector/collections/...`; reconcile rows, file slots, backfill progress and HNSW visibility after restore.
+9. **Run a single writer/web replica unless upstream proves multi-node coherence.** HNSW indexes, build flags and write locks are JVM-local.
+10. **Reconcile ezyrag/ezyvector collections after credential or endpoint failures.** Runtime proves ezyrag can persist an ACTIVATED row while ezyvector creation fails 401.
+
 ## EzyOA operational controls (added 2026-12-10)
 
 Before relying on ezyoa for real customer conversations or payment/order notifications:
