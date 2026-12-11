@@ -668,6 +668,19 @@ Before using PostgreSQL as the platform datasource:
 9. **Watch dashboard connection overhead.** Auto-refresh defaults to 10 seconds and can fan out into five direct JDBC connections per refresh on PostgreSQL.
 
 
+## Wordpress migration controls (added 2026-12-11)
+
+Before evaluating or operating the wordpress plugin:
+
+1. **Use a copied source database and read-only least-privilege credentials.** Never point first rehearsal at production WordPress and never write to the source.
+2. **Treat `MIGRATED` as a starting hypothesis, not completion.** Reconcile row counts, users/admins, authors, terms, post-term links, comments, media and rendered pages independently because row failures can be swallowed.
+3. **Do not blindly select `wp_users_to_ezy_admins`.** Artifact control flow does not inspect WordPress roles/capabilities and can create privileged admin rows for ordinary users.
+4. **Plan password reset.** Copied hashes are not a reliable login migration and are duplicated into metadata.
+5. **Transform content externally.** The plugin does not implement wpautop, blocks, shortcodes, link/media rewrites or real sanitization; active HTML can survive.
+6. **Do not treat in-place media serving as migration.** Copy media deliberately into controlled storage; if compatibility serving is temporarily required, constrain the root, filesystem permissions and settings roles.
+7. **Rotate source credentials after rehearsal.** Disconnect and clear settings before changing them; a second connect while connected does not revalidate/update.
+8. **Require browser comparison and redirects before completion.** This aligns with the official migration skill and catches missing relationships/content transformation failures the plugin state cannot represent.
+
 ## Sites operational controls (added 2026-12-11)
 
 Before relying on Sites as a fleet control plane:

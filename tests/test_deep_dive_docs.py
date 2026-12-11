@@ -1289,5 +1289,46 @@ class DeepDiveDocsTests(unittest.TestCase):
 
 
 
+    def test_wordpress_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/wordpress-deep-dive-2026-12-11.md")
+        runtime = self.read("research/wordpress-0.1.4-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/wordpress-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/wordpress.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        plugins_index = self.read("plugins/README.md")
+        self.assertIn("research/wordpress-deep-dive-2026-12-11.md", index)
+        for required in [
+            "2cd8b1abefb2877e02129f7a75530a46fc1feff53d9c7ad39cceabf874417c8f",
+            "not a turnkey WordPress migration",
+            "silent partial migration",
+            "term_taxonomy_id != term_id",
+            "every non-federated WordPress user into `ezy_admins`",
+            "PasswordHasher` exists in `jwordpress` but is unused",
+            "exact mixed-case `POSt`",
+            "14 mappings",
+            "arbitrary configured-root exposure",
+            "does not claim independent verification",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("not a turnkey WordPress migration", plugin)
+        self.assertIn("wordpress` (WordPress migration-control/media-boundary evidence)", plugins_index)
+        self.assertIn("migration-control and public filesystem boundary", integration)
+        self.assertIn("WordPress content migration (resumable)", feature)
+        for number in range(384, 389):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat `MIGRATED` as a starting hypothesis, not completion", maintenance)
+        self.assertIn("Do not blindly select `wp_users_to_ezy_admins`", maintenance)
+
+
+
 if __name__ == "__main__":
     unittest.main()

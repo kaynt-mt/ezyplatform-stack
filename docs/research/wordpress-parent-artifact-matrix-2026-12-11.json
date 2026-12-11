@@ -1,0 +1,227 @@
+{
+  "plugin": "wordpress",
+  "version": "0.1.4",
+  "date": "2026-12-11",
+  "evidenceClass": "exact-artifact",
+  "independentCrossCheck": "not available: child-session creation failed with out_of_quota on 2026-12-11",
+  "officialMarketplace": {
+    "price": 0.0,
+    "latestVersion": "0.1.4",
+    "javaVersion": "1.8",
+    "updatedAtUtc": "2026-11-13T01:45:17Z",
+    "includeModuleTypes": [
+      "web-plugin",
+      "admin-plugin"
+    ],
+    "moduleIds": {
+      "adminPluginId": 3189,
+      "webPluginId": 3190,
+      "socketPluginId": 0,
+      "webThemeId": 0,
+      "socketAppId": 0
+    },
+    "category": "Utilities",
+    "tags": [
+      "migration",
+      "wordpress"
+    ],
+    "maintainerClaims": [
+      "connect to a WordPress database and sync data into EzyArticle",
+      "serve migrated media through WordPress-compatible URLs",
+      "API login"
+    ],
+    "claimCorrections": [
+      "No login controller or API-login route exists in the 0.1.4 artifact; PasswordHasher exists in jwordpress but is not referenced by the plugin",
+      "Media is not copied into the EzyPlatform media library; it is served in place from a configured filesystem folder",
+      "The plugin copies raw post content and does not implement the official migration skill content transform, role selection, comment approval filtering, or complete browser comparison workflow"
+    ]
+  },
+  "zip": {
+    "sha256": "2cd8b1abefb2877e02129f7a75530a46fc1feff53d9c7ad39cceabf874417c8f",
+    "sizeBytes": 145455,
+    "zipEntries": 30,
+    "files": 16
+  },
+  "releaseZips": {
+    "0.1.0": {
+      "sha256": "1711e9104e0447e25035776e61f1f5f9bd0d520b2747fbf0d9522e995b906639",
+      "sizeBytes": 145004,
+      "zipEntries": 29
+    },
+    "0.1.1": {
+      "sha256": "44a3ff0ed7e0ef314ef32551997d4c144d755c55f983939d9dc065e85a457e8a",
+      "sizeBytes": 144757,
+      "zipEntries": 29
+    },
+    "0.1.2": {
+      "sha256": "b176b193e66129acb62a40a5612dfb55c2319693c69ebe114c78ca88982eb09d",
+      "sizeBytes": 144759,
+      "zipEntries": 29
+    },
+    "0.1.3": {
+      "sha256": "a863867a189fa10bdda3df1a1fa47f3f257df97bdd5171382359405e9f0d458b",
+      "sizeBytes": 145177,
+      "zipEntries": 29
+    },
+    "0.1.4": {
+      "sha256": "2cd8b1abefb2877e02129f7a75530a46fc1feff53d9c7ad39cceabf874417c8f",
+      "sizeBytes": 145455,
+      "zipEntries": 30
+    }
+  },
+  "jars": {
+    "wordpress-admin-plugin-0.1.4.jar": {
+      "sha256": "8c918da38dcac1ab26941cbfbf23055de28ca86f7246ffab0e4e164d1755fecc",
+      "sizeBytes": 71873,
+      "decompiledJavaFiles": 34
+    },
+    "wordpress-web-plugin-0.1.4.jar": {
+      "sha256": "eaf5208e92a94497a556c8c4822922595ab3283bc439d556f80f1fb8706a50a5",
+      "sizeBytes": 5620,
+      "decompiledJavaFiles": 2
+    },
+    "wordpress-sdk-0.1.4.jar": {
+      "sha256": "abb641d1aa3cb6aee82a5d31733e2627e93c0ab0fe587cdc2655e84c554eac72",
+      "sizeBytes": 3996,
+      "decompiledJavaFiles": 2,
+      "identicalInAdminAndWeb": true
+    },
+    "jwordpress-1.0.5.jar": {
+      "sha256": "b446d5d82ca3950cfb3266f4f9484b5c2ab05596b898ad236288bba697cd8716",
+      "sizeBytes": 36272,
+      "decompiledJavaFiles": 31,
+      "identicalInAdminAndWeb": true
+    }
+  },
+  "module": {
+    "adminType": "admin-plugin",
+    "webType": "web-plugin",
+    "package": "org.youngmonkeys.wordpress",
+    "dependency": "ezyarticle",
+    "hasOwnSqlMigrationScripts": false,
+    "menus": [
+      "top.wordpress=/",
+      "top.wordpress.migration=/migration",
+      "top.wordpress.settings=/settings"
+    ],
+    "stateStorage": [
+      "wordpress_datasource_properties setting object",
+      "wordpress_migration_state setting object",
+      "wordpress_upload_folder_path scalar setting"
+    ]
+  },
+  "releaseDelta": {
+    "0.1.0_to_0.1.1": [
+      "WpAdminMigrator stores status as String.valueOf(...)",
+      "WpPostTermMigrator uses long displayOrder constructor",
+      "web/sdk class bytes unchanged"
+    ],
+    "0.1.1_to_0.1.2": [
+      "plugin class bytes unchanged",
+      "jwordpress jar changes 1.0.4 to 1.0.5 but all 31 class entries have identical CRC/size"
+    ],
+    "0.1.2_to_0.1.3": [
+      "migration view now passes full migrator objects instead of names",
+      "migration template expands from 11716 to 13836 bytes",
+      "web/sdk class bytes unchanged"
+    ],
+    "0.1.3_to_0.1.4": [
+      "WpPostTermMigrator now reuses an existing PostTerm row before save instead of always inserting",
+      "zip paths changed from leading-slash absolute-style entries to relative entries",
+      "wordpress/info.properties added",
+      "web/sdk/jwordpress class bytes unchanged",
+      "the term_taxonomy_id-as-term_id defect remains"
+    ]
+  },
+  "routes": {
+    "adminApi": {
+      "migration": {
+        "controller": "ApiMigrationController",
+        "authenticated": true,
+        "feature": "devops",
+        "methods": [
+          "POST /wordpress/api/v1/connect-database",
+          "PUT /wordpress/api/v1/disconnect-database",
+          "DELETE /wordpress/api/v1/clear-database-information",
+          "POST /wordpress/api/v1/start-data-migration",
+          "PUT /wordpress/api/v1/stop-data-migration",
+          "PUT /wordpress/api/v1/restart-data-migration"
+        ]
+      },
+      "settings": {
+        "controller": "ApiWordpressSettingController",
+        "authenticated": true,
+        "feature": "settings_management",
+        "methods": [
+          "PUT /wordpress/api/v1/settings"
+        ]
+      },
+      "media": {
+        "controller": "AdminWpMediaController",
+        "authenticated": true,
+        "feature": "none",
+        "methods": [
+          "GET /wordpress/api/v1/media/download/..."
+        ]
+      }
+    },
+    "adminViews": {
+      "/": "wordpress feature",
+      "/migration": "devops feature",
+      "/settings": "settings_management feature"
+    },
+    "webPublicMediaMappings": [
+      "/public/media/{fileName}",
+      "/public/media/{year}/{fileName}",
+      "/public/media/{year}/{month}/{fileName}",
+      "/public/media/{year}/{month}/{day}/{fileName}",
+      "/public/media/{year}/{month}/{day}/{hour}/{fileName}",
+      "/public/media/{year}/{month}/{day}/{hour}/{minute}/{fileName}",
+      "/public/media/{year}/{month}/{day}/{hour}/{minute}/{second}/{fileName}",
+      "/wp-content/uploads/{fileName}",
+      "/wp-content/uploads/{year}/{fileName}",
+      "/wp-content/uploads/{year}/{month}/{fileName}",
+      "/wp-content/uploads/{year}/{month}/{day}/{fileName}",
+      "/wp-content/uploads/{year}/{month}/{day}/{hour}/{fileName}",
+      "/wp-content/uploads/{year}/{month}/{day}/{hour}/{minute}/{fileName}",
+      "/wp-content/uploads/{year}/{month}/{day}/{hour}/{minute}/{second}/{fileName}"
+    ]
+  },
+  "migrationFacts": {
+    "tablesToMigrateNames": [
+      "wp_users",
+      "wp_users_to_ezy_admins",
+      "wp_posts",
+      "wp_admin_posts",
+      "wp_user_posts",
+      "wp_terms",
+      "wp_comments",
+      "wp_post_terms",
+      "wp_post_comment_count",
+      "wp_dirty_posts",
+      "wp_options"
+    ],
+    "execution": "single-thread executor; batch state advances after processing even when individual rows throw; exceptions are logged and swallowed",
+    "persistence": "progress is persisted to wordpress_migration_state by event handlers after each migrator finishes; restart deletes state and starts again",
+    "credentialCustody": "driverClassName/jdbcUrl/username/password stored in wordpress_datasource_properties object; connect writes before migration and only inside !isConnected branch",
+    "noTransactionAcrossTables": true,
+    "noRollbackOrBackup": true,
+    "sourceWrites": false
+  },
+  "entityMappingCorrections": {
+    "users": "wp_users migrates to ezy_users and, when wp_users_to_ezy_admins is selected, every non-federated imported row is also inserted as an Admin without reading wp_usermeta capabilities or roles",
+    "posts": "published wp_posts are copied to ezyarticle_posts with raw content and original hash in password fields where applicable; content is not transformed for blocks, wpautop, shortcodes, or internal URLs",
+    "terms": "wp_terms/wp_term_taxonomy map into ezyarticle terms or menus, but post-term migration uses term_taxonomy_id as wp_terms.term_id and then slug-only target lookup",
+    "comments": "comments are copied without filtering approval/trash/spam status and become ACCEPTED",
+    "media": "media rows are not migrated; upload folder files are served in place",
+    "options": "only blogname/blogdescription are imported to Site title/description"
+  },
+  "securityFacts": {
+    "filePathValidation": "segments containing .. are rejected, but configured upload root itself is unconstrained and can point at arbitrary readable host paths",
+    "contentSanitization": "only a literal <script id='globalsway'> tail is truncated; general active HTML survives",
+    "templateDefect": "stock migration JS uses exact mixed-case POSt for start action",
+    "credentialExposure": "stored datasource password is rendered into authenticated migration page source and persisted as plaintext object data",
+    "passwordHasherUnused": true,
+    "mcpOrSocketSurface": false
+  }
+}
