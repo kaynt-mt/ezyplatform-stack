@@ -1,146 +1,137 @@
 # lucky-wheel
 
-Prize-wheel gamification demo — **the ecosystem's reference implementation of all five module types in one package** (admin-plugin, web-plugin, theme, socket-plugin, socket-app); one of only two free plugins shipping a `socket-app` (the other is ezychat). Functionally a skeleton: the wheel logic, prizes, and gameplay live entirely in the socket lane + a Phaser.js theme, with effectively no admin surface.
+Prize-wheel gamification demo — **the ecosystem's reference implementation of all five module types in one package** (admin-plugin, web-plugin, theme, socket-plugin, socket-app). The 2026-12-10 deep dive confirms that it is a developer reference, **not a production-ready promotion engine**: no persistence, no prize fulfillment, no spin audit, no account/wallet integration, no per-user spin budget and no meaningful admin configuration.
 
-- **Marketplace version on core 1.6.1:** `0.0.1` — first-and-only release, unchanged since the 1.5.9 era. · **Verified:** 2026-11-30 on sandbox core 1.6.1 (all five lanes installed).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); route extraction from runtime registrations; live page/API probes; artifact inspection inside the container (socket lanes cannot run in the sandbox — no socket server process).
+- **Marketplace version:** `0.0.1` — first-and-only release.
+- **Artifact:** sha256 `de60d9716ce324ef933fa288e529357958f1f8cf270ecb984782705c11817c20`.
+- **Deep dive:** [../research/lucky-wheel-deep-dive-2026-12-10.md](../research/lucky-wheel-deep-dive-2026-12-10.md), parent artifact/runtime matrices beside it.
+- **Verification:** core 1.6.3 disposable sandbox, all five lanes installed; manual socket-lane start. Parent-only because independent lanes hit `out_of_quota`.
 
-> **Packaging note:** `javassist-3.20.0-GA.jar` (2015) ships in both admin and web lib directories. On core 1.6.3 the theme activates and `/` redirects to `/index.html` rather than rendering a normal content home.
+> **Do not use as-is for real prizes.** The stock counter is global, in-memory, reset on restart, and **decremented twice per non-empty win**. The demo also cannot work unchanged outside localhost because the browser client hardcodes `ws://127.0.0.1:2208/ws` and the shared username `Guest`.
 
 ---
 
 ## Feature inventory
 
-Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→ open-questions)
+Status: ✅ runtime-verified · 🫙 artifact-only · ❌ absent · ❓ unresolved
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Admin settings page exists but is an **empty shell** | ✅ | `GET /lucky-wheel/settings` → 200, 134KB page — but form analysis shows **zero wheel-specific inputs**: no prize/slice/spin/probability fields at all, only the standard admin chrome (media library modals, notifications). The page renders pure scaffolding |
-| Admin index/dashboard navigation | ✅ | `/lucky-wheel` → 200: a bare two-link index (`Settings`, `Dashboard`); `/lucky-wheel/dashboard` → 200 equally content-free. Menu keys `lucky_wheel`, `settings`, `dashboard` |
-| Web API probe endpoint | ✅ | `GET /api/v1/lucky-wheel` → 200 live: **`{"name":"lucky-wheel"}`** — a name-echo health/probe endpoint, nothing more |
-| **Socket-app — the actual game** | ✅ dev-verified (2026-12-01) | `socket/apps/lucky-wheel/`: `type=socket-app`, `zone.name=lucky-wheel`, `AppEntryLoader`, classes `RequestController` + `WheelService`. **Live boot confirmed:** `zone: lucky-wheel added app: lucky-wheel`, `start apps: [lucky-wheel]`. Spin flow verified end-to-end with a real websocket client (see below). Only ezychat and lucky-wheel ship socket-apps in the entire free catalog |
-| **Socket-plugin — zone infrastructure** | ✅ dev-verified (2026-12-01) | `zone.setting_file=lucky-wheel-zone-settings.xml` — ships and registers its own zone (max-users 10000, streaming enabled, **guest login allowed with `Guest#` prefix**, 15 sessions/user). **Live boot confirmed:** `zone: lucky-wheel added plugin: lucky-wheel`, `start plugins: [lucky-wheel]`, `UserLoginController` registered on USER_LOGIN. Guest login verified working (anonymous `Guest` user accepted) |
-| **Prize wheel configuration — wheel.json** | ✅ dev-verified (2026-12-01) | `socket/plugins/lucky-wheel/resources/wheel.json`: 8 fragments — **KEY** (×1000), **STAR** (50/100/150/200/500), **EMPTY** — per-fragment `quantity` (stock) + `ratio` (spin-weight). **Stock-depletion prize management CONFIRMED live:** only `quantity>0` fragments ever win (see spin verification). Loaded once into memory at `postInit` via `EzyAnywayInputStreamLoader("wheel.json")` — in-memory only, reset on every socket-lane restart, never persisted |
-| Theme — Phaser.js game client | ✅ mechanism verified-artifact (2026-12-01) | theme ships `index.html` + `js/phaser.min.js` + `js/game.js` + `js/socket.js` + `js/ezyclient-1.0.3.min.js` — a Phaser HTML5 client connecting via ezyclient websocket. **Takeover mechanism bytecode-confirmed:** `HomeController` is `@Controller` (no path prefix) + `@DoGet("/")` → `Redirect.to("/index.html")` — a hardcoded root redirect. Static assets referenced by absolute root paths `/js/...` `/images/...`. NOT activated on the working dev-site (artifact-only for the takeover itself) |
-| Five-module-type packaging | ✅ | all five lanes physically deployed in sandbox container: `admin/plugins/lucky-wheel`, `web/plugins/lucky-wheel`, `web/themes/lucky-wheel`, `socket/plugins/lucky-wheel`, `socket/apps/lucky-wheel` — verified in container filesystem |
+| Five-lane packaging | ✅ | admin/web/theme/socket-plugin/socket-app all installed and activated; socket boot dynamically added zone+plugin+app |
+| Admin settings page | ✅ | `GET /lucky-wheel/settings` anonymous → `302 /login`; authenticated → `200` with only `<h3>Reward Table</h3>` and zero controls |
+| Admin index/dashboard | ✅ corrected | `/lucky-wheel` and `/lucky-wheel/dashboard` return anonymous/admin `200` generated shells with titles only; they are not implemented dashboard features |
+| Web probe endpoint | ✅ | `GET /api/v1/lucky-wheel` → `{"name":"lucky-wheel"}` |
+| Theme root takeover | ✅ | active theme: `GET /` → `302 /index.html`; assets served at absolute `/js/` and `/images/` paths |
+| Socket zone/app | ✅ | boot logs `zone: lucky-wheel added plugin`, `added app`, `start apps: [lucky-wheel]`; full websocket spin flow works |
+| Prize-wheel game logic | ✅ corrected | ratio-weighted in-memory selection, EMPTY fallback, shared stock; **double decrement confirmed** |
+| Admin prize/probability editor | ❌ | static `wheel.json` only |
+| Persistence/audit/fulfillment | ❌ | zero tables, zero repositories, zero spin history/winner/wallet integration |
+| Production deployment configuration | ❌ | hardcoded localhost plaintext websocket endpoint and shared guest identity |
 
-### What lucky-wheel does NOT do
+## Exact endpoint inventory
 
-| Gap | Status |
-|---|---|
-| Persistence | ❌ **zero database tables** — verified live: no `lucky%`/`%wheel%` tables in `information_schema`. Prize stock, spin history, user winnings are either in-memory (socket zone), file-based (`wheel.json`), or unimplemented. **Spin results survive neither restarts nor audit** |
-| Admin configuration of prizes/probabilities | ❌ — wheel.json is a static resource inside the socket-plugin; the admin settings page exposes nothing. Changing prizes means editing files inside the deployment |
-| Spin history / winner management / prize fulfillment | ❌ — no tables, no routes, no UI |
-| Integration with user wallets/points | ❌ — KEY/STAR prize types imply a reward economy, but nothing connects them to platform users or any points system (ezygame metrics would be the natural target — no evidence of wiring) |
-| HTTP API beyond the probe | ❌ — single GET echo endpoint |
+### HTTP
 
----
+| Lane | Method+Path | Behavior |
+|---|---|---|
+| admin | `GET /lucky-wheel/settings` | authenticated empty settings page |
+| web | `GET /api/v1/lucky-wheel` | echo/probe JSON |
+| theme | `GET /` | redirect `/index.html` when active |
 
-## Complete endpoint inventory
+`/lucky-wheel` and `/lucky-wheel/dashboard` are generated extension shells, not controller-backed feature pages. There are no state-changing HTTP endpoints.
 
-**1 admin-lane route** + **1 web-lane route** — the thinnest HTTP surface in the entire catalog. This is correct-by-design for a socket-game: gameplay never touches HTTP.
+### Socket
 
-### Admin lane (1)
+- zone `lucky-wheel`, guest login enabled, `Guest#` generated-name prefix, max 10,000 users, 15 sessions/user;
+- socket-plugin registers only a USER_LOGIN logger and disallows direct plugin requests;
+- socket-app exposes command `spin` and returns `{result: fragmentIndex}`.
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /lucky-wheel/settings` | settings page shell (200-verified, no functional fields) |
+The app id is dynamic. Use the id returned by `APP_ACCESS`; in the 1.6.3 sandbox it was `3`, not the older clean-runtime `2`.
 
-The `/lucky-wheel` index and `/lucky-wheel/dashboard` paths render (200-probed) but **do not appear in the runtime route extraction** — exactly how they resolve (view-controller fallback, menu mechanism) is undetermined; the artifact shows only a single `SettingsController` class in the admin lane.
+## Corrected socket security semantics
 
-### Web lane (1)
+Runtime login matrix:
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /api/v1/lucky-wheel` | probe/echo — returns `{"name":"lucky-wheel"}` (200-verified) |
-
-### Theme lane (artifact)
-
-`GET /` → serves `index.html` when the theme is active (HomeController) — inactive in sandbox.
-
-### Socket lanes (artifact, runtime-unverified)
-
-- **socket-plugin** zone `lucky-wheel`: `UserLoginController` on USER_LOGIN — presumably initializes the player's wheel state on connect.
-- **socket-app**: `RequestController` receives client requests (spin!), `WheelService` executes wheel logic against `wheel.json` — prize selection by ratio weights, stock decrement, result broadcast.
-
----
-
-## Entity model — zero tables
-
-Verified live: `SELECT table_name ... LIKE 'lucky%' OR LIKE '%wheel%'` → empty. Also no `CREATE TABLE` in any packaged SQL (artifact scan concurs).
-
-**The entire state model is `wheel.json`:**
-
-```json
-{ "id": "wheel", "fragments": [
-  {"index": 0, "prizeType": "KEY",   "quantity": 1000, "ratio": 10},
-  {"index": 1, "prizeType": "STAR",  "prizeValue": 50,  "quantity": 1000, "ratio": 10},
-  {"index": 2, "prizeType": "STAR",  "prizeValue": 500, "quantity": 1000, "ratio": 10},
-  {"index": 3, "prizeType": "EMPTY", "quantity": 0,    "ratio": 20},
-  {"index": 4, "prizeType": "STAR",  "prizeValue": 200, "quantity": 0,    "ratio": 10},
-  {"index": 5, "prizeType": "STAR",  "prizeValue": 100, "quantity": 0,    "ratio": 10},
-  {"index": 6, "prizeType": "STAR",  "prizeValue": 150, "quantity": 0,    "ratio": 10},
-  {"index": 7, "prizeType": "EMPTY", "ratio": 20}
-]}
+```text
+Guest / correct password -> anonymous success
+Guest / wrong password   -> anonymous success
+Attacker1 / x            -> anonymous success as Attacker1
+ab / x                   -> anonymous success as generated Guest#1
+bad!name / x             -> anonymous success as generated Guest#2
+blank / x                -> anonymous success as generated Guest#3
+unknown zone             -> zone not found
 ```
 
-Eight wheel slices; `ratio` is the spin-weight (EMPTY slices total 40 of 100 weight); `quantity` is prize stock — KEY and two STAR prizes stocked at 1000, the rest zero (demo configuration). Whether the running socket-app mutates these quantities or treats them as static display is artifact-indeterminate.
+Fifteen concurrent sessions for one username succeed; sessions 16–20 fail with `has gotten maximum sessions`. The shipped browser client hardcodes exact username `Guest`, so unmodified visitors all share that identity and can hit the cap globally. This is an availability defect for legitimate use, not a useful anti-abuse control: attackers can choose many distinct valid usernames up to zone capacity.
 
----
+`spin` accepts `{}`, null, string, array and a 20,000-byte object payload. Payload shape is ignored; every accepted request still spins and can consume stock. Unknown commands/apps produced no response in the probe window.
 
-## Integration surfaces
+A 120-request burst triggers inherited platform rate limiting (`max request per second`, then disconnect). Slower spins continue. There is no spin-specific budget, captcha, device limit or account linkage.
 
-- **HTTP:** none functionally — the probe endpoint only.
-- **Socket:** the entire integration surface. Zone `lucky-wheel` with guest access means **anonymous marketing-campaign usage** (the guest-login pattern: visitors spin without accounts — lead-generation shaped).
-- **Theme:** the Phaser client (`game.js` + `ezyclient`) shows how browser games connect: websocket → zone login (guest) → socket-app requests.
+## Corrected stock semantics
 
-## Composable behaviors
+Default `wheel.json` has 8 slices. KEY and STAR 50/500 have quantity 1000; STAR 200/100/150 have quantity 0; EMPTY slices have quantity 0 and total ratio 40.
 
-- **Depends on** nothing declared — standalone demo.
-- **Reference architecture value** (why this plugin matters despite being a shell): it demonstrates the platform's answer to "where does interactive real-time gameplay live" — the **socket-app pattern**: game logic in a socket application inside its own zone, thick client in a theme, zero HTTP. Any promotional game (spin-to-win, scratch cards, mini-games) copies this structure.
-- **Relationship to ezygame:** lucky-wheel is what a game looks like *without* ezygame — no persistence, no metrics, no achievements. The natural composition: wheel spins recorded as ezygame events → metrics → achievements; prizes granted through a real wallet. None of that wiring exists in 0.0.1 — the two plugins are currently independent universes.
-- **Zone-per-game topology:** combined with game-master-server shipping its own zone too, the pattern is clear — each game/real-time subsystem isolates itself in its own socket zone with its own user-management rules (guests allowed here, not allowed in the game-master zone).
+Direct bytecode plus controlled runtime prove:
 
-## Socket runtime — VERIFIED-DEV 2026-12-01 (resolves OQ-50 part 1)
+1. `WheelService.spin()` decrements a positive non-empty quantity once inside a lock;
+2. `RequestController.spin()` calls `decreaseQuantity(result)` again;
+3. therefore each non-empty win consumes two units;
+4. stock is one global mutable object shared by every anonymous user;
+5. restart reloads the file and resets stock;
+6. nothing is written back or audited.
 
-Verified live on the dev-site (native, core 1.6.1) with a correct socket-lane start (modules classpath over every `socket/plugins/*/lib/*` + `socket/apps/*/lib/*`). Boot evidence: `start zones: [game, chat, game-master-server, admin, lucky-wheel, user, iot]`, `zone: lucky-wheel added plugin: lucky-wheel` AND `zone: lucky-wheel added app: lucky-wheel`, `start plugins: [lucky-wheel]`, `start apps: [lucky-wheel]`.
+Controlled proof: quantity `2`, forced ratio `100` on index 0 produced one `result:0` then EMPTY results. Two independent users then reproduced the same behavior: user A received index 0, user B immediately received EMPTY. If stock were consumed once, quantity 2 should have produced two index-0 wins.
 
-**A real websocket client connected and played the game** (Python `websocket-client` against `ws://127.0.0.1:2208/ws`). The wire protocol is JSON `[commandId, data]` (JacksonCodec per `ezy-settings.xml`); command ids HANDSHAKE=11, LOGIN=20, APP_ACCESS=30, APP_REQUEST=31. Verified flow:
+## Browser client boundary
 
-1. **Handshake** `[11,[clientId,"","JAVASCRIPT","1.0.0",false,""]]` → server returns its encryption key + session id.
-2. **Guest login WORKS** — `[20,["lucky-wheel","Guest","123456",[]]]` → `[20,[7,"lucky-wheel",1,"Guest",{"socketUserType":"ANONYMOUS"}]]`. The zone's `allow-guest-login:true` is honored: an anonymous `Guest` user is created (userId 1) with no account. This confirms the anonymous marketing-campaign usage pattern (visitors spin without accounts).
-3. **App access** `[30,["lucky-wheel"]]` → `[30,[2,"lucky-wheel",[]]]` (appId 2).
-4. **Spin flow WORKS** — `[31,[2,["spin",{}]]]` → `[31,[2,["spin",{"result":N}]]]` where N is the winning fragment index.
-5. **Quantity/stock logic verified behaviorally** — 60 spins produced distribution `{0:7, 1:13, 2:6, 3:15, 7:19}`: ONLY the in-stock slices (0=KEY q1000, 1=STAR50 q1000, 2=STAR500 q1000) ever win; the zero-quantity STAR slices (4/5/6) NEVER win; EMPTY slices (3/7) absorb all losses and the out-of-stock fallback. Bytecode corroborates `WheelService.spin()`: picks a fragment by ratio-weighted random ranges (`ratio/100*1000000` cumulative), returns immediately for EMPTY, decrements `setQuantity(q-1)` only when `quantity>0`, and falls back to `randomEmptyIndex()` (a random EMPTY slice) when the picked fragment is out of stock. So `quantity:0` means **out-of-stock (never selectable as a win)**, NOT display-only. Quantities are in-memory only — they reset to the `wheel.json` values on every socket-lane restart and are never written back.
+`socket.js` hardcodes:
 
-## Theme coexistence — VERIFIED-ARTIFACT 2026-12-01 (resolves OQ-50 part 2)
+```js
+return [ZONE_NAME, "Guest", "123456", []];
+client.connect("ws://127.0.0.1:2208/ws");
+```
 
-**All-or-nothing homepage replacement confirmed; there is NO path-mounting or coexistence nuance.** `HomeController` is a plain `@Controller` (no path prefix) with `@DoGet("/")` returning `Redirect.to("/index.html")` — a hardcoded root redirect to the static Phaser game. The game assets are referenced by absolute root paths `/js/ezyclient-1.0.3.min.js`, `/js/phaser.min.js`, `/js/game.js`, `/js/socket.js`, `/images/wheel.png`, `/images/pin.png` — served from the theme's `static/` resources (`web.properties resources.locations=static`), so they occupy the **shared root static namespace** `/js/` `/images/` (collision-prone with any other theme/plugin using the same paths). No configurable base path exists anywhere in the theme.
+Consequences:
 
-**Coexistence answer:** the demo CANNOT share a hostname root with a real site. To run it alongside a real site you must either (a) run it as the sole active theme on a separate instance/domain/subdomain, or (b) front it with a reverse proxy that routes a specific hostname (or a path prefix the proxy rewrites) to a lucky-wheel-only instance. Path-mounting within one instance is unsupported. Empirical corroboration of theme-collision fragility: the dev-site had `freestyle`+`welcome` both `active:true`, and `/` rendered non-deterministically across restarts (welcome once, freestyle after correcting to sole-active) — multiple active themes colliding at `/` resolve by scan order, not by any mounting logic. **Not activated on the working dev-site** — the takeover itself is artifact-verified only, by design.
+- no use of the platform `ezyweb.websocketUrl` setting;
+- plaintext `ws://`, no `wss://` behavior;
+- impossible unchanged deployment on a real domain because `127.0.0.1` is the visitor's machine;
+- HTTPS mixed-content failure;
+- default Docker compose does not publish host port 2208.
 
-## Remaining known gaps
+`game.js` sends a server spin on every click without checking `canSpin`; that flag only gates animation. Overlapping responses overwrite one global `prize` variable, so fast clicks consume extra stock and can corrupt the displayed result mapping.
 
-- **Everything except rendering + the socket game is unimplemented:** no prizes admin, no persistence, no spin audit, no reward fulfillment. Treat lucky-wheel as a **developer reference implementation**, not a usable marketing feature. Any production spin-wheel requires building the persistence + admin layer (or wiring ezygame metrics). Prize stock survival across restarts is impossible (in-memory).
-- 0.0.1 unchanged across two core versions — no maintenance signal; treat as frozen demo code.
+## Startup/operational trap
 
-## Evidence log — 2026-11-30
+The compose service does not manage the socket lane. Manual startup must include plugin/app jars **and the exact resource directory**:
 
-1. Route extraction: exactly 1 admin + 1 web route in live runtime registrations — confirmed against the "0 routes" hypothesis from raw route counts: routes DO exist, just nearly zero. `GET /` theme route absent because theme inactive.
-2. Live probes: `/lucky-wheel/settings` → 200 (134KB, form analysis: zero wheel-specific inputs — only media-modal chrome); `/lucky-wheel` + `/lucky-wheel/dashboard` → 200 content-free shells; `GET /api/v1/lucky-wheel` → `{"name":"lucky-wheel"}` 200.
-3. Database verification: zero `lucky%`/`%wheel%` tables in live `information_schema`.
-4. Container filesystem verification: all five lanes deployed (`admin/plugins`, `web/plugins`, `web/themes`, `socket/plugins`, `socket/apps` — lucky-wheel present in each; socket/apps contains ONLY ezychat + lucky-wheel platform-wide).
-5. `wheel.json` verified in container at `socket/plugins/lucky-wheel/resources/wheel.json` (full content quoted above); `lucky-wheel-zone-settings.xml` verified (guest login enabled, `Guest#` prefix, streaming, 10000 max users).
-6. Web process classpath inspection: themes `welcome`+`freestyle` only — lucky-wheel theme inactive.
-7. Socket processes absent in sandbox (`ps` shows only AdminStartup + WebStartup) — socket lanes marked artifact-only accordingly.
+```text
+socket/plugins/lucky-wheel/lib/*
+socket/apps/lucky-wheel/lib/*
+socket/plugins/lucky-wheel/resources
+```
 
-## Evidence log — 2026-12-01 (dev-site live verification)
+`resources/*` is not enough because Java classpath wildcards do not expose non-jar files as classpath resources. Without the exact resource directory, boot still says the app started, but `WheelService` and `RequestController` are skipped because `wheel.json` is null.
 
-1. Socket lane boot with correct modules classpath: `start zones` includes `lucky-wheel`; `zone: lucky-wheel added plugin: lucky-wheel` + `zone: lucky-wheel added app: lucky-wheel`; `start apps: [lucky-wheel]` (socket-server.log).
-2. Real websocket client (Python websocket-client, `ws://127.0.0.1:2208/ws`): handshake → guest login (`[20,[7,"lucky-wheel",1,"Guest",{socketUserType:ANONYMOUS}]]`) → app access (appId 2) → 6+60 spins all returning `{"result":N}`.
-3. 60-spin distribution `{0:7, 1:13, 2:6, 3:15, 7:19}` — only in-stock slices 0/1/2 win; zero-quantity 4/5/6 never win; EMPTY 3/7 absorb losses. Client test scripts at dev-site `logs/ezyfox_client_test.py` + `logs/spin_dist.py`.
-4. Artifact scan: `WheelService.spin()`/`postInit`/`loadWheelFromJsonFile` bytecode — in-memory wheel, ratio-weighted random, quantity decrement `setQuantity(q-1)` when `quantity>0`, `randomEmptyIndex()` fallback. `wheel.json` reload per boot.
-5. Theme artifact scan: `HomeController` `@Controller`+`@DoGet("/")` → `Redirect.to("/index.html")`; `web.properties resources.locations=static`; index.html references absolute `/js/...` `/images/...`.
-6. Web lane restart on dev-site: `/api/v1/lucky-wheel` → `{"name":"lucky-wheel"}` (web probe live); `/` renders freestyle `Trang chủ` after welcome deactivated (freestyle sole-active) — lucky-wheel theme NOT activated.
+Using the demo publicly also means exposing/reproxying the realtime lane. In the sandbox the same websocket port answers `/management/health-check` unauthenticated; review the core socket management plane before exposure.
+
+## Packaging/supply-chain findings
+
+- duplicated `javassist-3.20.0-GA.jar` in admin/web/theme lanes;
+- Phaser 2.4.2 (2015) and ezyclient 1.0.3 in the browser client; no exact CVE matrix established;
+- module jars do not include third-party license/notice files;
+- admin jar contains 439 entries but only one Lucky Wheel class, including core AdminLTE/static scaffolding and a copy of core `scripts/ezyplatform-tables.sql`;
+- admin/web/theme jars embed generated skeleton `encryption-keys.txt`, `platform-key.txt`, datasource defaults and server properties. They are not the sandbox deployment keys and were not exposed as files in the standard runtime, but they are packaging contamination and must not be copied into embedded deployments;
+- no Lucky Wheel-owned SQL migration exists. The copied core schema did not run as a plugin migration.
+
+## Integration meaning
+
+Lucky Wheel is architecturally important because it shows the socket-app pattern: realtime game logic in a socket application, thick client in a theme, no HTTP gameplay. It is not integrated with ezygame/ecommerce/wallets. KEY and STAR are labels only; no prize is granted. A production spin-wheel requires a new persistence/audit/fulfillment layer, configurable identity/rate limits, TLS/proxy design, admin configuration and reward accounting.
+
+## Evidence anchors
+
+- Parent runtime/artifact details and matrices: [../research/lucky-wheel-deep-dive-2026-12-10.md](../research/lucky-wheel-deep-dive-2026-12-10.md)
+- Prior 2026-12-01 evidence remains useful for basic flow, but its “single decrement” interpretation and lib-only classpath guidance are superseded by the 2026-12-10 correction.
 
 [Back to the plugin index](README.md)

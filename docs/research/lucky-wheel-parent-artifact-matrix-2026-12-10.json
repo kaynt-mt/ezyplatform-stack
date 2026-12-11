@@ -1,0 +1,66 @@
+{
+  "artifact": "lucky-wheel-0.0.1",
+  "status": "PARENT-ONLY",
+  "rows": [
+    {
+      "id": "A01",
+      "claim": "five lanes and exact class counts",
+      "verdict": "CONFIRM",
+      "evidence": "zip/jar inventory"
+    },
+    {
+      "id": "A02",
+      "claim": "double decrement bytecode",
+      "verdict": "CONFIRM",
+      "evidence": "WheelService.spin plus RequestController.decreaseQuantity javap"
+    },
+    {
+      "id": "A03",
+      "claim": "wheel.json outside jar/resource classpath dependency",
+      "verdict": "CONFIRM",
+      "evidence": "zip layout plus loadWheelFromJsonFile"
+    },
+    {
+      "id": "A04",
+      "claim": "hardcoded ws localhost/Guest client",
+      "verdict": "CONFIRM",
+      "evidence": "theme static/js/socket.js"
+    },
+    {
+      "id": "A05",
+      "claim": "no persistence/integration",
+      "verdict": "CONFIRM",
+      "evidence": "artifact-wide class/resource scan"
+    },
+    {
+      "id": "A06",
+      "claim": "embedded skeleton keys are production server keys",
+      "verdict": "REFUTED_OVERCLAIM",
+      "evidence": "values differ from sandbox key; standard static exposure not observed"
+    },
+    {
+      "id": "A07",
+      "claim": "copied core schema is a lucky-wheel migration",
+      "verdict": "REFUTED_OVERCLAIM",
+      "evidence": "no module run-script row; filename/content are core scaffold"
+    },
+    {
+      "id": "A08",
+      "claim": "third-party dependency exact CVEs",
+      "verdict": "INSUFFICIENT",
+      "evidence": "versions identified; no CVE lookup matrix"
+    },
+    {
+      "id": "A09",
+      "claim": "root takeover/static collision",
+      "verdict": "CONFIRM",
+      "evidence": "HomeController and absolute asset paths"
+    },
+    {
+      "id": "A10",
+      "claim": "dashboard controller exists",
+      "verdict": "REFUTED",
+      "evidence": "only one admin controller class exists"
+    }
+  ]
+}
