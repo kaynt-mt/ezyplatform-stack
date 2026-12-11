@@ -115,163 +115,77 @@ API?"** If yes, your integration work may be configuration + scripting, not Java
 
 ---
 
-## 2. The GraphQL plugin — the platform's low-code engine (free, 0.3.2)
+## 2. The GraphQL plugin — the platform's low-code engine (free, 0.3.3)
 
-This is the most under-documented major surface in the ecosystem. The graphql
-plugin is not a GraphQL server in the usual sense — it is a **low-code runtime**
-with five distinct capabilities. Install: `dependencies=ezyarticle,ecommerce`
-(declared); free on the marketplace.
+The graphql plugin is not a standards-complete GraphQL server. It is a **low-code runtime** combining script fetchers, event handlers, outbound webhooks, an inbound event bridge, controlled database reads, dynamic REST exposure, and MCP tooling. Deep-dive evidence: [research/graphql-deep-dive-2026-12-11.md](research/graphql-deep-dive-2026-12-11.md).
+
+**Security posture first:** in 0.3.3, treat admin MCP and script publication as privileged code/database capability. Runtime proves an `ai_tools`-only admin can use MCP to publish a public server-side JavaScript fetcher even when denied direct REST authoring. Do not use `ai_tools` as a least-privilege machine-account boundary until upstream fixes the mismapped per-tool checks.
 
 ### 2a. Script fetchers — admin-authored API logic without Java
 
-- **What they are**: GraphQL fields whose logic is **Mozilla Rhino JavaScript
-  stored as CMS posts** (slug = field name, summary = JSON schema of args/response,
-  content = the script). This is why the plugin depends on ezyarticle — posts
-  give it storage, draft/publish lifecycle, and versioning-adjacent workflows.
-- **Served at** `POST /graphql` on the web runtime (body: `query`, `variables`;
-  custom parser — use `{ my_fetcher(id: $id) { * } }` form, no typed variable
-  declarations). Web authentication is the normal session/cookie context;
-  per-fetcher login-required flags exist as query metadata, and scripts can
-  check `userId`/`userRoles` themselves.
-- **Script environment**: `queryArguments` (Java Map — `.get('name')`), `query`,
-  `requestArguments`, `userId`, `userRoles`, `getBean(name)` — **this is the
-  power and the danger: scripts can call any bean in the JVM they can name**,
-  including all plugin services. Admin fetchers additionally get `adminId`/`adminRoles`.
-  `properties`, `logger` available. No npm/require/async.
-- **Hot reload**: scripts re-read from DB per request — no build/deploy/restart
-  cycle. Iteration speed is orders of magnitude faster than Java plugin dev.
-- **Segregation**: web fetchers (public `/graphql`) vs admin fetchers (separate
-  post type, admin context, never exposed publicly). Use web-scoped beans in web
-  fetchers, admin-scoped in admin fetchers.
-- **Not read-only**: official docs demonstrate CRUD fetchers (a full task app in
-  the Chapter 9 example). The read-only restrictions apply only to the separate
-  data-fetching MCP tool (2d), not to fetcher scripts.
-- **Governance**: authoring requires admin permission; drafts never execute;
-  publication is the deployment gate. Treat published fetchers as production code:
-  review them, because they are effectively unprivileged inside the JVM.
-
-**When this replaces a custom plugin:** thin read APIs over existing data, glue
-endpoints for a frontend, form handlers, simple write operations composed from
-existing plugin services, template-time server functions. When it does not:
-correctness-critical state machines, concurrency-sensitive writes, heavy domain
-logic, anything needing real transactions or tests — see §7.
+- Script logic is Mozilla Rhino JavaScript stored as ezyarticle posts: slug = field name, summary = custom schema JSON, content = script. Post types are `WEB_GRAPHQL_FETCHER_SCRIPT` and `ADMIN_GRAPHQL_FETCHER_SCRIPT`.
+- Served through `POST /graphql` on the web runtime and authenticated `/graphql` on the admin runtime. The parser is a custom subset: use `{ my_fetcher(id: $id) { * } }` and pass `variables` separately; typed variable declarations are unsupported.
+- Script environment includes `queryArguments`, `query`, `requestArguments`, nullable `userId`/`userRoles`, `getBean(name)`, `beanContext`, `properties`, `logger`, and `console`. Java maps require `.get('name')`, not dot access.
+- **Custom web fetchers are public by default.** Runtime proves anonymous execution with null user context. Built-in fetchers can opt into authentication individually; custom scripts must explicitly enforce `userId`/`userRoles`.
+- Hot lifecycle: draft posts return 404; publishing makes the same field executable immediately without restart.
+- Runtime proves Rhino can reach Java classes with a benign property probe; artifact shows no sandbox/timeout/memory/instruction governance in the core execution path. Review published scripts as production code.
+- The maintainer-authored `get_graphql_fetcher_runtime_catalog` MCP tool is canonical usage guidance: bean naming, schema format, examples, data-meta rules, and Rhino warnings. Use it instead of inventing conventions.
+- Reuse boundary: script fetchers fit thin read APIs, frontend glue, form handlers, and simple orchestration over existing services. Do not use them for correctness-critical state machines, concurrency-sensitive writes, heavy domain logic, or code that needs real tests/transactions; build a Java plugin for those.
 
 ### 2b. Event handler scripts — logic triggered inside the platform, no Java
 
-- Same post-based authoring for **event handlers**: `eventName` + Rhino script
-  with `eventData` (Java Map). Handlers fire when platform/modules fire the event
-  internally — they are **not** HTTP endpoints by themselves.
-- Resolution: first non-null result wins; return null/undefined to defer.
-- Events are enumerable: MCP tools `get_admin_event_schema`/`get_web_event_schema`
-  list what exists (module-registered events like ecommerce's order-notification
-  events, pre-registration validation hooks, media hooks...).
-- **Ezy Functions** special case: handlers named `ezy_function_*` callable from
-  Thymeleaf templates server-side (`ezyfunctions.call('short_name')`) — server-
-  rendered dynamic data in pages without Java.
+- Event handlers are `EVENT_HANDLER_SCRIPT` posts with `event_name` metadata. They are not HTTP endpoints by themselves.
+- Published handlers execute hot once their event is whitelisted/invoked. Runtime proof: `eventData.value` returned null; `eventData.get("value")` returned the correct value.
+- Resolution uses first non-null result; return null/undefined to defer to the next handler.
+- Ezy Functions (`ezy_function_*`) are callable from trusted server-side templates. Naming a script alone does not execute it.
 
-### 2c. System endpoints — OUTBOUND webhooks to other systems
+### 2c. System endpoints — outbound webhooks
 
-**Correcting the most common misreading of this feature**: system endpoints are
-not configurable inbound APIs. They are **outbound webhook targets** — URLs of
-*other* systems that this instance POSTs events to.
+System endpoints are outbound webhook targets, not configurable inbound APIs.
 
-- Data model (0.3.2 artifact, `graphql_webhooks` table): `event_name`,
-  `webhook_type`, `endpoint_url`, `bearer_token` (**encrypted at rest** since
-  0.3.2), `description`, `status` (ACTIVATED/inactivated — 0.3.2 replaced the
-  older visible/hidden semantics; **endpoints created pre-0.3.2 do not migrate —
-  re-add after upgrade**, per release notes).
-- Flow: business modules fire the internal `ezy_system_event` with payload
-  `{"eventName": ..., "data": {...}}` → the relay enumerates active endpoints of
-  type `SYSTEM_ENDPOINT` → POSTs the payload to each with
-  `Authorization: Bearer <token>` → failures log warnings and the relay continues
-  with the others (no retry, no durable queue — fire-and-forget).
-- Documented intent: "**Đây là một trong những tính năng cần thiết để EzyPlatform
-  hoạt động trong môi trường microservices**" — this is the platform's built-in
-  inter-instance/system event-push mechanism. The canonical receiver is another
-  EzyPlatform instance's `/graphql/api/v1/system-event` (see 2d) or any compatible endpoint.
-- Real example: ecommerce fires order-notification events with
-  `eventName = ezy_sytem_event_user_order_notification` — **the typo `sytem` is
-  in the actual constant; use exact strings**, the docs warn explicitly.
-- Reliability posture: **this is not a durable eventing system** — no outbox, no
-  retries, no delivery guarantees. For money-critical flows you still need your
-  own durable pattern. For notifications, sync hints, cache invalidation, audit
-  mirrors — it is exactly the right weight.
+- Storage: one plugin-owned table `graphql_webhooks` with event name/type/URL/bearer token/description/status/timestamps.
+- Token custody: nonblank bearer tokens are encrypted through core settings encryption and omitted from API responses. Runtime row inspection confirmed ciphertext-shaped storage. 0.3.3 wires re-encryption into the core key-rotation interface.
+- Dispatch is artifact-confirmed fire-and-forget: internal `ezy_system_event` payloads are POSTed with `Authorization: Bearer <decrypted-token>` to activated endpoints; errors are caught/logged; no retry queue, delivery ledger, response-status validation or dead-letter state exists. Runtime delivery semantics remain open.
+- Ecommerce emits order-notification events whose payload event-name constant contains the upstream typo `ezy_sytem_event_user_order_notification`; use exact strings.
+- Endpoint validation requires a token and length-checks the URL but does not constrain scheme/host. Treat configuration as privileged egress/SSRF-capable control.
 
 ### 2d. Inbound event bridge — `/graphql/api/v1/system-event`
 
-- External systems (or other instances) POST `{"eventName": ..., "data": {...}}`
-  → the platform looks up handlers (Java singletons first, then published script
-  handlers) → first non-null result becomes the response (204 if none).
-- **Whitelist-gated**: only event names in the `allowing_handling_system_event_names`
-  admin setting are accepted; everything else gets 403.
-- **Authentication — verified 2026-11-30** ([plugins/graphql.md](plugins/graphql.md)):
-  the endpoint lives on the **admin lane only** (web lane 404 both anonymous and
-  token). Anonymous POST → `401 {"token":"invalid"}`; valid admin token + a
-  non-whitelisted event → `403` with the `eventName` error key. **Both auth AND
-  the whitelist are enforced** — secure by default. Federation implication:
-  instance-to-instance event exchange requires the receiving instance's admin
-  token + whitelisted event names — configuration-only.
-- **This pair (2c+2d) is the federation-relevant discovery**: two instances can
-  exchange events with zero custom code — outbound system endpoints on one side,
-  inbound whitelisted event bridge on the other. See the federation doc's reuse
-  revision for how much of the custom work this absorbs.
+- External systems POST `{"eventName": ..., "data": {...}}` to the **admin lane**. The bridge looks up Java handlers then published script handlers and returns the first non-null result.
+- Runtime confirms anonymous 401 and valid-admin/non-whitelisted 403. Whitelisting a custom event allowed immediate script execution.
+- Reserved internal `ezy_system_event` cannot be invoked through this endpoint.
+- Federation pair: outbound system endpoints on one instance + inbound whitelisted bridge on another can exchange events configurationally, but transport uses the receiving instance's admin token and lacks durable delivery guarantees.
 
-### 2e. Data fetching — controlled read-only SQL/JPQL
+### 2e. Data fetching — controlled read-only JPQL and native SQL
 
-- Through the MCP tool `admin_graphql_data_fetching` (admin-authenticated,
-  feature-permission-checked): `queryType` SQL|JPQL, `queryString` must be a
-  single SELECT — enforced: no multi-statements, no comments, no DDL/DML, no
-  lock clauses, no system schemas (`information_schema`, `mysql`, etc.), no
-  dangerous functions (`sleep`, `benchmark`, `load_file`...), length-limited,
-  execution timeout, `limit` max 1000. Rows return as arrays in SELECT order
-  (no column metadata — alias explicitly).
-- Companion: `GET /graphql/api/v1/sql-scripts` returns concatenated migration SQL from
-  all active modules — the schema-discovery mechanism (agents read real table
-  names instead of guessing; `information_schema` is blocked by design).
-- The direct (non-MCP) admin HTTP API **`POST /graphql/api/v1/fetch-data`** is
-  **probe-verified** — see [plugins/graphql.md](plugins/graphql.md). Body
-  `{"queryType":"JPQL","queryString":"SELECT ...","limit":N}` → `{"success":true,"rowCount":N,"rows":[[...]]}`.
-  **Important:** queries are JPQL against entity names, not raw SQL against table
-  names — raw SQL fails with SQLGrammarException. Rows return as arrays with no
-  column metadata (alias explicitly). Correct mount is `/graphql/api/v1/`, not
-  `/api/v1/`.
+- `POST /graphql/api/v1/fetch-data` and MCP `admin_graphql_data_fetching` support JPQL and native SQL. Runtime confirms both select modes return rows.
+- Correction: raw native SQL is not broken; use `queryType=SQL` for tables and `queryType=JPQL` for entities.
+- Validation requires a single normalized leading `select`, rejects comments/semicolons/multiple statements, many DDL/DML/transaction/locking/dangerous patterns, negative skip, invalid limits, and overlong queries. Artifact caps length 8192, limit 1000, timeout hint 30s.
+- Validation failures return HTTP 200 with structured `success:false`. This is still broad cross-plugin database read power; scope the `graphql` feature accordingly.
+- `GET /graphql/api/v1/sql-scripts` exposes concatenated module migration SQL for schema discovery.
 
 ### 2f. MCP server — the platform as an AI-agent toolset
 
-- JSON-RPC 2.0 at `POST /graphql/mcp` (plus `/mcp` alias; a separate web-runtime
-  MCP server setting exists in 0.3.2). Auth: admin bearer token; the server
-  injects `adminId`/roles/token into tool params — agents never pass adminId.
-- **Event-driven adapter**: every MCP capability is an event handler named by
-  convention (`<tool>_mcp_tool_event` + schema) — extensible without touching
-  the controller. Registry cached in memory; new MCP handlers need a plugin restart.
-- Shipped tool families: schema discovery (class/event/view/swagger/ezy-function
-  schemas for both admin+web), `get_sql_scripts`, data fetching, **fetcher
-  authoring** (create draft → validate → preview schema → save/publish),
-  **event-handler authoring**, server info, ecommerce helpers (checkout-link
-  prompt, product price), skill library. Guide resources teach agents safe
-  authoring workflows.
-- **Why this matters for this repo's agents**: an agent connected to an instance's
-  MCP server can inspect live schemas, read real data, author fetchers/handlers,
-  and iterate — the feedback loop that Java plugin development entirely lacks.
-  Treat it as the primary agent-integration channel.
+- Admin MCP JSON-RPC: `GET/POST /graphql/mcp`, authenticated admin lane, feature `ai_tools`; 78 tools on 0.3.3. Tool metadata is also exposed through `GET /graphql/api/v1/mcp/tools` and `/mcp/web/tools`.
+- Central dispatch has no authz. Individual tools inconsistently perform their own checks. Correct enforcement exists for data fetching and `search_posts`, but save/authoring/page-fragment checks use unregistered URIs and are bypassable through MCP.
+- Runtime proof: `ai_tools`-only fixture could publish public fetcher scripts and mutate/create page fragments while being denied direct REST access. `get_graphql_fetcher_by_name` also returned full script source.
+- Web MCP is default-off. When enabled it is intentionally anonymous-accessible and exposes five commerce/skill utilities (`ping`, `get_skill`, `search_skills`, `create_product_checkout_link`, `fetch_product_price`).
+- Management introspection (`/management/api/v1/...`) exposes schemas/swagger/singleton/event/view metadata. Runtime confirms invalid/anonymous tokens get 401 and valid admin bearer/custom management header get 200.
+
+### 2g. Dynamic REST/docs and scanner coupling
+
+- `graphql.packages_to_scan` dynamically exposes ezyarticle/ecommerce web controllers as web REST APIs. Runtime positive control: `/api/v1/products` returned JSON. Default packages: `org.youngmonkeys.ezyarticle.web.controller.view`, `org.youngmonkeys.ezyarticle.web.controller.api`, `org.youngmonkeys.ecommerce.web.controller.view`, `org.youngmonkeys.ecommerce.web.controller.api`.
+- Sparse settings writes are destructive: `PUT {}` returns 204 but writes false toggles/empty whitelist and a config file containing only `graphql.packages_to_scan_changed=true`; after restart scanned controllers can disappear while post-backed fetchers still execute.
+- Docs are default-off. Explicit true settings enable `/api/v1/graphql/schema.graphql`, `/api/v1/rest/swagger.yaml`, `/graphql/schema` without restart. Public swagger UI path is `/rest/swagger`; `/graphql` GET is GraphQL execution, not swagger UI.
+- Disabled/missing views may render themed Not-found HTML with HTTP 200; inspect content type/body rather than trusting status.
 
 ### GraphQL plugin honest limits
 
-- The GraphQL API does NOT auto-expose plugin entities — schema = registered
-  fetchers only. REST exposure of existing plugin controllers is a separate
-  mechanism: `graphql.packages_to_scan` config lists controller packages
-  (defaults cover ezyarticle+ecommerce web controllers), applied at web restart.
-  This is the **low-code way to turn on REST APIs for installed plugins** —
-  central to the official low-code workflow.
-- No hardening/rate-limit documentation for public fetcher invocation
-  **[VERIFY before exposing write-fetchers publicly]**.
-- `graphql.enable` / `graphql.authenticated` keys exist in `graphql.properties` —
-  **verified 2026-11-30** ([plugins/graphql.md](plugins/graphql.md)):
-  `graphql.enable=true` on both lanes (gates the lane); `graphql.authenticated=true`
-  on the admin lane — admin GraphQL requires auth, consistent with the observed
-  401 enforcement.
-- Version caveat: the stack's plugin catalog documents 0.3.1; marketplace now
-  serves **0.3.2** (2026-11-30) with the webhook-table migration. Pin knowingly.
+- GraphQL schema = registered fetchers only; no automatic entity exposure, no standard introspection proof, no mutation/subscription implementation in the inspected artifact.
+- Exact snake_case fetcher names matter. `get_user_unread_notification_count` works; camelCase names 404.
+- Script/event content is stored in generic ezyarticle post/meta/term machinery and persists independently of `graphql_webhooks`; backup/review it as code.
+- Socket plugin `allowRequest=false`; it contributes shared commerce/MCP handlers but no external socket request surface. Socket-host runtime behavior is unproven.
+- Compile metadata lags the current release wave (ecommerce 1.6.0/ezylogin 0.4.8/ezysupport 0.6.3 pins); tested paths worked on newer runtime artifacts but this is not a broad compatibility guarantee.
 
 ---
 
