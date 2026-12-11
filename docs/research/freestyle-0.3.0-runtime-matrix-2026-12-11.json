@@ -1,0 +1,109 @@
+{
+  "report": "freestyle-0.3.0-runtime-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "sandbox": {
+    "kind": "disposable ezyblog sandbox compose",
+    "method": "manual artifact install/activation, HTTP probes, SQL non-secret fixture queries, browser DOM controls",
+    "cleanup": "verified absent: freestyle dirs absent, activation entries zero, seller fixture zero, freestyle/copyright settings zero, draft fixture zero, nonexistent-post meta zero; admin/web health 200/200"
+  },
+  "controls": [
+    {
+      "id": "FS-R001",
+      "claim": "root renders as freestyle homepage",
+      "method": "GET / after activation",
+      "verdict": "POSITIVE",
+      "evidence": "200, freestyle CSS/assets present; ${content}/${title} occurrences are JavaScript template literals, not unresolved Thymeleaf"
+    },
+    {
+      "id": "FS-R002",
+      "claim": "shorted-posts returns published posts",
+      "method": "GET /freestyle/api/v1/shorted-posts?limit=2",
+      "verdict": "POSITIVE",
+      "evidence": "200 JSON containing PUBLISHED fixture EZB Positive Post"
+    },
+    {
+      "id": "FS-R003",
+      "claim": "shorted-posts-by-ids exposes arbitrary post metadata regardless of status",
+      "method": "unauthenticated GET postIds=1,11 then postIds=<fresh DRAFT fixture id>",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "200 for INTERNAL_PUBLISHED SKILL_LIBRARY id 11 and fresh DRAFT fixture; response contained title, shortedContent, slug and author uuid",
+      "impact": "draft/internal metadata disclosure through a public freestyle endpoint"
+    },
+    {
+      "id": "FS-R004",
+      "claim": "posts/{slug}/children returns published children only",
+      "method": "GET /freestyle/api/v1/posts/home/children?limit=2",
+      "verdict": "POSITIVE",
+      "evidence": "200 with published child post"
+    },
+    {
+      "id": "FS-R005",
+      "claim": "seller-only admin cannot write freestyle settings or page menu settings",
+      "method": "seller fixture PUT /freestyle/api/v1/settings and PUT /freestyle/api/v1/pages/8/settings",
+      "verdict": "POSITIVE CONTROL",
+      "evidence": "403 permission denied on both"
+    },
+    {
+      "id": "FS-R006",
+      "claim": "super-admin valid settings write succeeds",
+      "method": "PUT layoutStyle/menu ids/siteCopyright",
+      "verdict": "POSITIVE",
+      "evidence": "204 and six settings rows written"
+    },
+    {
+      "id": "FS-R007",
+      "claim": "sparse settings write is destructive/partial rather than patch semantics",
+      "method": "super-admin PUT {}",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "HTTP 500 RxException while ezyarticle_site_copyright became empty and freestyle menu positions became empty; layout/menu ids retained prior values due partial operation ordering"
+    },
+    {
+      "id": "FS-R008",
+      "claim": "siteCopyright is active HTML in public rendering",
+      "method": "restore valid settings then render /posts/ezb-positive-post",
+      "verdict": "CONFIRMED TRUST BOUNDARY",
+      "evidence": "footer contained literal fs-canary <b>copyright</b>, not entity-encoded"
+    },
+    {
+      "id": "FS-R009",
+      "claim": "per-post menu write requires post/page/menu existence",
+      "method": "super-admin PUT /freestyle/api/v1/posts/999999/settings with valid-looking enum/menu id 999999",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "204 and ezyarticle_post_meta rows for post_id 999999 were created; bogus enum rejected 400 separately",
+      "impact": "orphan metadata / referential integrity failure"
+    },
+    {
+      "id": "FS-R010",
+      "claim": "menu customLink is emitted as executable javascript: href",
+      "method": "browser open /ezb-page-menu, inspect anchors, click link, read window marker",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "two .post-menu anchors had javascript:window.__EZB_MENU_LINK=1; clicking set window.__EZB_MENU_LINK=1"
+    },
+    {
+      "id": "FS-R011",
+      "claim": "comment content executes as stored DOM XSS in freestyle post page",
+      "method": "browser open /posts/ezb-post-html-script and read window/DOM",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "window.__EZB_COMMENT_XSS=1 after comment render; raw API comment template insertion chain observed"
+    },
+    {
+      "id": "FS-R012",
+      "claim": "author rendering shape is consistent",
+      "method": "same browser comment control",
+      "verdict": "NEGATIVE FUNCTIONAL",
+      "evidence": "visible author labels rendered undefined because template reads comment.authorName but API exposes authorUser/displayName/name"
+    },
+    {
+      "id": "FS-R013",
+      "claim": "page-menu client fallback is operable",
+      "method": "browser inspect /ezb-page-menu",
+      "verdict": "NEGATIVE FUNCTIONAL",
+      "evidence": "menuItems JSON is emitted but no #menuList element exists in the freestyle page DOM, so the fallback renderer cannot attach safely"
+    }
+  ],
+  "not_proven": [
+    "function-event invocation through an actual external ezyfunctions client",
+    "published/default menu behavior on mobile breakpoints beyond desktop DOM inspection",
+    "whether every inherited ezyarticle subtype API duplicates or overrides stock routing when ezyarticle theme remains active elsewhere"
+  ]
+}

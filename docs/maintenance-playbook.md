@@ -388,7 +388,7 @@ Before operating ezyarticle content, comments or template tooling:
 7. **Assume post-management actors can search all draft titles and may mutate cross-post associations/metadata until upstream fixes ownership inconsistencies.** Runtime confirmed cross-admin draft title/slug search; artifact evidence identifies missing validators on media, schedule, metadata, author, relationship and create-product mutation paths.
 8. **Treat scheduling as off until deliberately enabled.** `ezyarticle_schedule_post_status_appender` is default-off. If enabling it, understand that batches save post statuses before marking schedules processed without a visible transaction.
 9. **Back up and capture migration logs before upgrades.** Fresh 1.5.9 install converges to 14 tables/43 migration rows but with substantial tolerated SQL noise. Older-version upgrades are unverified; compare final tables/indexes/data on a copy before production rollout.
-10. **Audit custom links and menus for dangerous schemes.** `javascript:` URLs are accepted/persisted because validation is syntax-only. Rendering execution is theme-dependent and unresolved, so enforce scheme policy externally until upstream validation exists.
+10. **Audit custom links and menus for dangerous schemes.** `javascript:` URLs are accepted/persisted because validation is syntax-only. Rendering execution is no longer theoretical: runtime confirms executable `javascript:` custom links in both ezyblog and freestyle. Enforce scheme policy at authoring/import and proxy/render boundaries until upstream validation exists.
 11. **Verify personalized feeds before relying on them.** Shared feed refill is default-on and nontransactional delete-then-refill; guest identity depends on proxy/IP/user-agent semantics; cleanup is default-off. Runtime route availability is theme/setup-dependent.
 12. **Be careful with hard delete.** The trash-delete endpoint does not enforce current TRASH for owned ids and cleanup is nontransactional. The post row/meta are removed but a `DELETED` post-history tombstone retains content/password. Export/backup posts and associations before using it, and do not treat hard delete as erasure of historical content.
 
@@ -406,6 +406,21 @@ Before activating ezyblog or importing content into it:
 6. **Align search behavior before relying on footer search.** Footer search omits `encodeURIComponent`; keywords containing `&` split into extra query parameters.
 7. **Review third-party frontend asset policy.** CDN CSS/JS/fonts load without visible SRI; self-host or add integrity/crossorigin after compatibility testing.
 8. **Remember comment guest data persists in localStorage.** On shared browsers, saved guest name/email/url remain until cleared; the stock theme also collects authorUrl without visibly rendering it.
+
+---
+
+## 8.10 Freestyle 0.3.0 operational emergency checks (2026-12-11)
+
+Before activating freestyle or reusing it as a reference theme:
+
+1. **Treat post/page/fragment/copyright editing as trusted-operator-only.** These fields are intentionally rendered as active HTML through `th:utext`/`ezy:utext`; runtime confirms copyright HTML is emitted unencoded.
+2. **Assume numeric post ids are public capabilities for metadata disclosure.** Unauthenticated `shorted-posts-by-ids` returns draft/internal post metadata by id in freestyle 0.3.0; do not place sensitive drafts on a freestyle site without an upstream fix or reverse-proxy constraint.
+3. **Audit menu items for active URL schemes.** Server-side menu rendering emits stored `customLink` verbatim into `href`; browser click execution of `javascript:` is confirmed. Enforce `http`, `https`, and `/` schemes externally.
+4. **Treat comments as untrusted active DOM input.** Freestyle concatenates raw comment content into `.html()`; stored comment XSS executed in a real browser. Disable comments or sanitize/render defensively until upstream fixes the sink.
+5. **Never sparse-patch freestyle settings.** A `{}` PUT can return 500 while clearing copyright/menu-position state. Send the complete intended payload and verify settings afterward.
+6. **Validate post/page/menu ids before settings writes.** Freestyle accepts nonexistent ids and persists orphan post meta.
+7. **Expect functional breakage in stock comment/menu rendering.** Comment authors can render as `undefined`, and the page-menu fallback JS has no `#menuList` target in the stock page DOM.
+8. **Keep exactly one compatible ezyarticle-aware theme active and restart after changes.** Freestyle is behavioral subtype scanning plus shared state, not only templates.
 
 ---
 

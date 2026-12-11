@@ -1,0 +1,141 @@
+{
+  "report": "freestyle-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "not_created_out_of_quota",
+    "runtime": "not_created_out_of_quota"
+  },
+  "artifact_identity": {
+    "marketplace_name": "freestyle",
+    "display_name": "Freestyle",
+    "marketplace_latest": "0.3.0",
+    "price": "free",
+    "category": "blog",
+    "package": "org.youngmonkeys.freestyle",
+    "java": "1.8",
+    "module_types": ["admin-plugin", "theme"],
+    "dependency": "ezyarticle",
+    "zip_sha256": "e8f5f621c979f1abac12f2cf1c800da02b67543fd4d2ead1daaa3557a6031986",
+    "zip_size_bytes": 1208613,
+    "zip_entry_count": 68,
+    "class_counts": {
+      "admin_plugin": 13,
+      "sdk": 8,
+      "theme": 48
+    },
+    "jar_sha256": {
+      "admin": "6839dbb1fc50db42b310f9d0e83d8445abedefa7ea22d988e79b4a1810f582c0",
+      "sdk": "570c58569d3ed2d04f8f5099b6b00e44dbb40604eed97c4fcd032bd1a5ff9aab",
+      "theme": "e903d9c76be8cc1437ea52e6beae092664449a733ab2fadec3460a8114a4d930"
+    }
+  },
+  "release_delta": {
+    "available_versions": ["0.2.5", "0.2.6", "0.3.0"],
+    "0.2.5_to_0.2.6": "all class bytes identical; only metadata/dependencies and account reset/register-success templates changed; leading-slash zip paths remain",
+    "0.2.6_to_0.3.0": "relative zip paths restored; admin and sdk class bytes remain identical; theme adds one schema fetcher plus postTypes filtering/random-selection changes, Arabic messages, RTL CSS and template/message/CSS updates",
+    "correction": "0.3.0 is packaging/i18n/function-surface expansion, not an XSS/status-filter/security hardening release"
+  },
+  "routes": {
+    "admin_api": [
+      "PUT /freestyle/api/v1/settings",
+      "PUT /freestyle/api/v1/pages/{pageId}/settings",
+      "PUT /freestyle/api/v1/posts/{postId}/settings"
+    ],
+    "admin_views": [
+      "GET /freestyle/settings",
+      "module index view gated by freestyle_theme"
+    ],
+    "direct_theme_api": [
+      "GET /freestyle/api/v1/posts/{slug}/children",
+      "GET /freestyle/api/v1/shorted-posts",
+      "GET /freestyle/api/v1/shorted-posts-by-ids",
+      "GET /freestyle/api/v1/users/{uuid}/shorted-posts"
+    ],
+    "inherited_public_controllers": [
+      "FreestyleApiPostController extends ezyarticle ApiPostController at /api/v1",
+      "FreestyleApiCommentController extends ezyarticle ApiCommentController at /api/v1",
+      "FreestyleApiTermController extends ezyarticle ApiTermController at /api/v1",
+      "Page/Post/Search/Error view controllers extend ezyarticle controllers"
+    ]
+  },
+  "authorization": {
+    "admin_api_features": {
+      "/settings": "freestyle_theme_settings",
+      "/posts/{postId}/settings": "post_management",
+      "/pages/{pageId}/settings": "page_management"
+    },
+    "public_apis": "no authentication by design",
+    "runtime": "seller-only fixture admin received 403 on settings and per-page settings PUT"
+  },
+  "rendering_model": {
+    "trusted_active_content": [
+      "post.content th:utext",
+      "page.content th:utext",
+      "common/page fragment content and additionalHead/Foot via ezy:utext",
+      "ezyarticle_site_copyright via th:utext"
+    ],
+    "unsafe_dom_sinks": [
+      "comments buildCommentListHtml interpolates comment.content and author fields then inserts via .html()",
+      "pages/details fallback renderListItemContent interpolates customLink/linkText then assigns menuList.innerHTML",
+      "post-menu server-side th:href emits stored customLink verbatim"
+    ],
+    "functional_mismatches": [
+      "comment template reads comment.authorName but API returns authorUser/displayName/name, rendering undefined",
+      "pages/details fallback calls renderMenu with menuItems but stock page supplies no menuList element"
+    ]
+  },
+  "data_model": {
+    "plugin_owned_tables": [],
+    "migration_scripts": [],
+    "settings": [
+      "freestyle_layout_style",
+      "freestyle_main_navbar_menu_id",
+      "freestyle_default_post_menu_id",
+      "freestyle_default_post_menu_position",
+      "freestyle_default_post_menu_position_on_mobile",
+      "ezyarticle_site_copyright"
+    ],
+    "post_meta": ["menu_id", "menu_position", "menu_position_on_mobile"]
+  },
+  "function_events": {
+    "handler_count": 5,
+    "schema_fetcher_count": 1,
+    "names": [
+      "get_children_list_by_slug_sort_by_priority_asc_id_asc",
+      "get_post_title_and_children_by_menu_name",
+      "get_most_view_posts_by_author_user_id",
+      "get_most_view_posts_by_author_user_uuid",
+      "random_same_terms_posts_by_post_id"
+    ],
+    "0.3.0_new": "random_same_terms_posts_by_post_id schema fetcher and postType/postTypes filtering"
+  },
+  "decisive_artifact_claims": [
+    {
+      "claim": "Freestyle is a behavioral theme: it re-exposes inherited ezyarticle public controllers and adds its own public post APIs, not just templates.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "shorted-posts-by-ids lacks status filtering at controller/service boundary.",
+      "verdict": "CONFIRM",
+      "evidence": "artifact path plus runtime DRAFT/INTERNAL_PUBLISHED responses"
+    },
+    {
+      "claim": "Admin API is feature-gated unlike logs-monitor.",
+      "verdict": "CONFIRM",
+      "evidence": "annotations plus seller 403 controls"
+    },
+    {
+      "claim": "Settings are replace semantics, not patch semantics; sparse PUT can 500 while clearing other settings.",
+      "verdict": "CONFIRM",
+      "evidence": "Reactive.multiple bytecode plus runtime sparse PUT"
+    },
+    {
+      "claim": "Menu customLink and comments are stored active-content/privacy boundaries; no sanitization is applied by freestyle.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "No plugin tables or migrations exist; state lives in ezy_settings and ezyarticle_post_meta.",
+      "verdict": "CONFIRM"
+    }
+  ]
+}
