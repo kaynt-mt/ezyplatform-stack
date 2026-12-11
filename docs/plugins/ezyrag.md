@@ -89,7 +89,7 @@ Admin views cover module index, chunk list, embedding-service list/detail, vecto
 - **EzyAI:** ezyrag supplies a `KnowledgeDataSource` and high-priority `KnowledgeSearchStrategy`; `rag_collection_name` is artifact-backed. Exact chat/tool invocation remains unverified.
 - **Socket:** socket plugin depends on ezyai and loads in zone `chat` only when started through the CLI with generated plugin classpath. Manual startup without that classpath produces plugin `ClassNotFoundException`s.
 - **EzyArticle/ecommerce/media:** post/product/media loaders ingest content. Runtime proves draft posts and private/deleted media are not blocked before provider egress.
-- **Vector backends:** Qdrant and EzyVector only. MySQL stores serialized embeddings but is not a vector-search adapter.
+- **Vector backends:** Qdrant and EzyVector only. MySQL stores serialized embeddings but is not a vector-search adapter. **2026-12-11 correction/addition:** the EZYVECTOR adapter is an HTTP client to ezyvector `/collections` using an `api-key` header, not direct DB/service access; stale credentials can leave an ezyrag row without the backing ezyvector collection.
 
 ## Security/privacy notes for operators
 

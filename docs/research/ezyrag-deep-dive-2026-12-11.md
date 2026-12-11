@@ -189,6 +189,10 @@ Rollback must restore those stores atomically. Restoring MySQL alone can resurre
 
 Registered in [../open-questions.md](../open-questions.md) as 347–353: exact EzyAI/socket invocation and collection isolation, missing-dependency startup behavior, malformed chunker regex/zero-length safety matrix, browser XSS matrix, real older-schema migration/reconciliation, product/localization ingestion privacy matrix, and upstream remediation contract for credential redirection/log sanitization/backend consistency.
 
+## 14a. Post-publication EZYVECTOR transport correction — 2026-12-11
+
+The follow-on ezyvector deep dive settled the adapter transport: ezyrag's `EZYVECTOR` service is an HTTP client to ezyvector `{baseUrl}/collections/...` and sends the configured key in an `api-key` header. Correct configuration created both sides in runtime. After ezyvector key rotation without an ezyrag settings update, ezyrag returned 401 but still persisted its local ACTIVATED collection row while no backing ezyvector collection existed. This strengthens — rather than changes — the nontransactional credential/lifecycle verdict above.
+
 ## 15. Bottom line
 
 Ezyrag is a promising but young retrieval plugin whose official documentation is honest about many limitations. The runtime evidence shows the core pipeline works, but production use needs compensating controls before indexing sensitive content: strict `rag` role membership, provider egress allowlists, explicit content allowlisting/redaction, collection/backend consistency checks, reconciliation of MySQL/core metadata/vector stores, audit/rotation of credentials, sanitized logs, fixed execution-time EzyAI integration tests, and backup/rollback rehearsals covering all stores. Do not treat collection deletion, inactive status or post/media publication state as confidentiality controls in 0.0.7.
