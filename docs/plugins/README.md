@@ -38,7 +38,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [ezyerp](ezyerp.md) | `0.0.3` live baseline; `0.0.4` artifact + partial runtime (not in manifest) | admin-plugin, web-plugin | Broad ERP suite: contract lifecycle + PDF digital signing, HR/employees, leave/attendance/overtime, payroll/insurance/PIT, generic approval workflow, inventory/stock, GL accounting, and integration SPI for e-invoice/e-filing/bank/tax-certificate services |
 | [ezygame](ezygame.md) | `0.1.1` | admin-plugin, web-plugin, socket-plugin | Metrics, events, achievements, game accounts, guilds, and a Socket module |
 | [ezyiot](ezyiot.md) | `0.0.4` | admin-plugin, web-plugin, socket-plugin | Devices, configuration, and a Socket module |
-| [ezylogin](ezylogin.md) | `0.4.9` | admin-plugin, web-plugin | Sign-in, provider configuration, and sessions |
+| [ezylogin](ezylogin.md) | `0.4.9` | admin-plugin, web-plugin | Registration/login/reset, 2FA, sessions, CLI device authorization, inbound OAuth/SSO, OIDC-shaped provider lanes |
 | [ezymail](ezymail.md) | `0.3.4` | admin-plugin, web-plugin | Email templates, drafts, and delivery tracking |
 | [ezymarketing](ezymarketing.md) | `0.3.8` | admin-plugin, web-plugin | Advertising, campaigns, and shortened links |
 | [ezyoa](ezyoa.md) | `0.4.4` | admin-plugin, web-plugin | Official Accounts, workflows, and notifications |

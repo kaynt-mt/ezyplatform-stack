@@ -1,0 +1,33 @@
+{
+  "status": "PARENT-ONLY",
+  "artifact": {
+    "zip049_sha256": "2d4f94798232a8f3ddb087cd48202e840e73f07fdaed6de8eb24503b8ba9a642",
+    "zip048_sha256": "8864640d686301d676b64bc94eca01e8f10dc50252df9a6c99c7f58bb5c96283",
+    "zip047_sha256": "7e228c8232a23104a8f54b80ee9b0995f85dd320bf48a83af7bc2d34a5cc0f81",
+    "admin_jar_sha256": "de3b0dfebd361d46e79d1b227ac03be0f7da82218dcdd2d0202ce1017e0642d6",
+    "web_jar_sha256": "f1a4ae89954cbb1fb9bd2194577f83e2cf61b0ecb8b50a30c75ea46746c665c1",
+    "sdk_jar_sha256": "fda2e9dc4d2785b5594858ce0aeb9dfb053b77f16eca1cc01849e3d934bee805",
+    "classes": {"admin": 154, "web": 144, "sdk": 163}
+  },
+  "release_delta": {
+    "047_to_048": "zero normalized class-bytecode differences",
+    "048_to_049": "three admin classes added: two meta repositories plus TOTP secret re-encryptor"
+  },
+  "schema": {"tables": 6, "columns": 66, "foreign_keys": 0},
+  "decisive": [
+    "browser OIDC auth codes persistent/reusable/plaintext/no expiry column",
+    "browser OIDC access/refresh tokens plaintext at rest and refresh grant does not rotate",
+    "PAR response-type validation inverted and expiry comparison makes PAR immediately expired",
+    "CLI device flow enforces loopback/S256/single-use/constant-time/expiry",
+    "TOTP secrets encrypted at rest with anti-reuse design",
+    "forgot-password tokens plaintext/no expiry in ezylogin model",
+    "session geo/device schema exists but normal writer fills only IP/user-agent",
+    "users/contains is anonymous exact account-existence oracle"
+  ],
+  "not_runtime_proven": [
+    "external inbound OAuth provider behavior",
+    "encryption key-rotation trigger/failure blast radius",
+    "admin-lane OIDC symmetry",
+    "distributed/session edge cases"
+  ]
+}

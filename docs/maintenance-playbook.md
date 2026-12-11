@@ -549,3 +549,16 @@ Before relying on meeting for confidential or moderated sessions:
 8. **Treat support embedding as spam-sensitive.** Configure exact allowed origins, monitor guest user creation, and do not rely on Origin/Referer as anti-bot proof. The ezylogin `/users/contains` dependency is an anonymous account-existence oracle.
 9. **Clean up polymorphic identities carefully.** USER-like and ADMIN-like member types are grouped for authorization but not interchangeable. Deleting users/admins/channels requires matching exact member type/id rows.
 10. **Before upgrades, back up and expect destructive migration steps.** 0.4.x scripts drop anonymous users/unread counters and contain noisy legacy rename/index logic; rehearse fresh install and real version-to-version upgrade separately.
+
+## Ezylogin identity operations — do not skip before production-like use
+
+1. **Put external rate limiting/bot controls in front of identity endpoints.** `/users/contains` is an exact anonymous enumeration oracle, default wrong-password lockout was not observed after seven attempts, and the optional per-account lockout is a tradeoff because it leaks counters/thresholds and can be abused for account-lockout DoS. Prefer reverse-proxy/IP-aware rate limiting.
+2. **Keep open/anonymous registration off unless intentional.** Both modes create durable ACTIVATED users when enabled; open-register bypasses activation by design and anonymous registration returns usable credentials directly.
+3. **Do not expose browser OIDC as a public-client identity provider in 0.4.9.** Codes are persistent/replayable/plaintext/non-expiring, tokens are plaintext at rest, refresh tokens are reused rather than rotated, PKCE is absent, and PAR is broken.
+4. **Treat OAuth database rows as credential-bearing.** Auth codes, access tokens, refresh tokens and client secrets are plaintext-equivalent; restrict dumps/backups and rotate after disclosure.
+5. **When enforcing 2FA, revoke existing access tokens/sessions.** Runtime proves pre-enablement activated tokens remain valid even though new password logins require TOTP.
+6. **Do not treat session rows as proof of live tokens.** Token deletion can leave ACTIVATED session residue; reconcile `ezy_user_access_tokens` and `ezylogin_user_sessions` during incident response.
+7. **Do not claim geo/device session tracking in 0.4.9.** Normal login writes IP/user-agent only, despite schema columns for device/country/location.
+8. **Serve only over HTTPS and harden cookies externally where possible.** Runtime cookies lack Secure/SameSite; socket token cookies are non-HttpOnly by artifact design.
+9. **Before upgrades/key rotation, back up OAuth/session/meta/settings state.** Migration performs primary-key/index/column surgery, and 0.4.9 TOTP-secret re-encryption must be rehearsed before rotating encryption keys.
+10. **Submit complete settings forms.** Primitive boolean/long fields reset when omitted in otherwise valid settings writes; never treat settings PUT as patch semantics.
