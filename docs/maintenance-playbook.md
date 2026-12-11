@@ -590,6 +590,23 @@ Before exposing ezyvector or using it as an ezyrag backend:
 9. **Run a single writer/web replica unless upstream proves multi-node coherence.** HNSW indexes, build flags and write locks are JVM-local.
 10. **Reconcile ezyrag/ezyvector collections after credential or endpoint failures.** Runtime proves ezyrag can persist an ACTIVATED row while ezyvector creation fails 401.
 
+
+## Sites operational controls (added 2026-12-11)
+
+Before relying on Sites as a fleet control plane:
+
+1. **Treat node registration as credential-egress policy.** Runtime proves the caller bearer token is forwarded to whatever URL is registered, including an arbitrary controlled listener. Restrict `devops`, validate URLs outside the plugin, and review registry changes.
+2. **Do not trust official loop protection for ADMIN/NODE chains.** Bounded nested proxying is runtime-proven; block proxy-shaped nested paths at the edge or wait for an upstream fix before exposing automation.
+3. **Treat fleet health as heartbeat-derived, not live truth.** Remote admin/web/socket states are last self-reported values; heartbeat-loss is read-time display derivation, not a persisted central transition.
+4. **Never sparse-PUT Sites settings or permission rules and never sparse-update servers.** `{}` clears permission rules or resets broad settings; omitted `publicHost` is cleared. Send complete desired state.
+5. **Scope socket proxy rules narrowly.** Empty commands are wildcard grants, socket-monitor bypasses command granularity for privileged roles, and execution uses the shared `sites_socket_connector` devops identity rather than the original caller.
+6. **Use the core target enable/start flow for socket.** Manual `.runtime/socket/info.txt` edits may not refresh the admin process cache; restart admin if manual edits are unavoidable. Remember Sites uses raw TCP 3005, not websocket 2208.
+7. **Snapshot before upgrade.** 0.0.3 migration deletes legacy WEB/SOCKET rows and rewrites ADMIN rows to NODE; no rollback script ships.
+8. **Back up control-plane state across stores.** Include `sites_servers`, `sites_*` rows in `ezy_settings`, each node's `settings/server.properties`, and connector admin/token rows if socket proxy was used.
+9. **Regenerate duplicate node identities after cloning.** Nodes sharing `server.id` overwrite/update the same registry row and cannot be distinguished.
+10. **Remove connector credentials during incident cleanup.** Socket proxy use can create `sites_socket_connector`, a devops role binding and persistent SOCKET_TOKEN rows; plugin removal alone does not prove they are gone.
+
+
 ## EzyOA operational controls (added 2026-12-10)
 
 Before relying on ezyoa for real customer conversations or payment/order notifications:

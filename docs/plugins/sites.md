@@ -1,11 +1,11 @@
 # sites
 
-Multi-node/multi-server fleet management — a registry of EzyPlatform server nodes with heartbeat monitoring, lane-level health status, and **HTTP + socket proxying** across nodes.
+Multi-node fleet control plane — shared-database node registration, heartbeat-derived lane status, cross-node HTTP proxying, and socket command proxying.
 
-- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
-- **Method:** dev-first; complete endpoint extraction + schema analysis.
+- **Marketplace version on core 1.6.3:** `0.0.4` (admin-plugin + web-plugin shell) · **Verified:** 2026-12-11 artifact + disposable-sandbox runtime.
+- **Method:** parent-only deep evidence pass; independent lanes were blocked by `out_of_quota`. Full evidence: [sites deep-dive](../research/sites-deep-dive-2026-12-11.md), [artifact cross-check](../research/sites-parent-artifact-crosscheck-2026-12-11.md), [runtime cross-check](../research/sites-0.0.4-runtime-crosscheck-2026-12-11.md).
 
-> **Web-module clarification:** `sites-web-plugin-0.0.4` exists but contains zero controllers; it is an empty web shell. Consequently “no web functionality” is functionally correct, but operators may still see a web module installed.
+> **Operational verdict:** real and useful for trusted small fleets, but **not** a zero-trust or fully egress/loop-safe control plane. Treat proxying as credential-forwarding to whatever URL is registered, and socket permissions as high-privilege delegation through a shared devops service account.
 
 ---
 
@@ -13,86 +13,68 @@ Multi-node/multi-server fleet management — a registry of EzyPlatform server no
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Server/node registry | ✅ routes+schema | `GET /servers` + `POST /servers/add` + `PUT/DELETE /servers/{id}`; table `sites_servers` with `node_id`, `node_name`, `host`/`public_host`, `server_type` (default `NODE`), `url`, `version` |
-| **Per-lane health tracking** | ✅ schema | separate `admin_status`/`web_status`/`socket_status` columns + `last_heartbeat_at` — the registry tracks each lane of each node independently (a node can be admin-up but socket-down) |
-| **Heartbeat monitoring loop** | ✅ routes | `PUT /settings/server-heartbeat/start` + `.../stop` — a controllable background heartbeat scheduler |
-| **Cross-node HTTP proxying** | ✅ routes | `GET/POST/PUT/DELETE /nodes/{nodeId}/servers/{serverType}/proxy` — **the admin can proxy arbitrary HTTP calls to another node** — cross-node operations from one admin surface |
-| **Socket proxying** | ✅ routes | `POST /nodes/{nodeId}/socket-proxy` + `GET/PUT /socket-proxy/permissions` — socket traffic can route across nodes, with a permission model controlling what's allowed |
-| Settings | ✅ routes | `GET/PUT /settings` |
+| Server/node registry | ✅ runtime | `GET/POST/PUT/DELETE /sites/api/v1/servers*`; one `sites_servers` table; duplicate node IDs rejected; current node deletion blocked |
+| Shared-database self-registration | ✅ runtime+artifact | each admin node upserts its own `NODE` row at startup using `settings/server.properties` `server.id`; not a central discovery service |
+| Heartbeat monitoring | ✅ runtime | optional per-node loop updates only the local row every 15 seconds; stop/start confirmed |
+| Heartbeat-loss display | ✅ runtime corrected | non-current rows stored as `RUNNING` display `HEARTBEAT_LOST` after `now-lastHeartbeatAt>45s`; this is read-time derivation, not a persisted central transition |
+| Per-lane status | ⚠️ partial | admin/web/socket columns exist; current web/socket use local TCP connect probes; remote lanes are only last self-reported heartbeat state |
+| Cross-node HTTP proxying | ✅ runtime | protected admin JSON proxying works locally and was previously proven byte-identical across a true second shared-database node |
+| Socket proxying | ✅ runtime local | socket-monitor `zoneList`, `settings`, `liveTime` returned real data after socket startup; remote positive socket proxying remains untested |
+| Web user interface | ❌ absent | web plugin shell has services/repositories only, zero controllers/routes/templates/static assets |
+| Stock broad site settings | ⚠️ dead/legacy-looking | `GET/PUT /settings` exposes game/shop/landing/blog settings, but neither stock admin UI nor stock web consumes them |
 
 ## Complete endpoint inventory — 15 admin API routes
 
 All under `/sites/api/v1/`:
 
-| Cluster | Method+Path | Purpose |
+| Cluster | Method+Path | Feature boundary |
 |---|---|---|
-| Servers | `GET /servers` · `POST /servers/add` · `PUT/DELETE /servers/{id}` | fleet registry CRUD |
-| HTTP proxy | `GET/POST/PUT/DELETE /nodes/{nodeId}/servers/{serverType}/proxy` | forward any HTTP verb to a node+lane |
-| Socket proxy | `POST /nodes/{nodeId}/socket-proxy` | forward socket messages |
-| Proxy security | `GET/PUT /socket-proxy/permissions` | what socket-proxying may do — **security boundary config** |
-| Heartbeat | `PUT /settings/server-heartbeat/start` `/stop` | monitoring loop control |
-| Settings | `GET/PUT /settings` | plugin configuration |
+| Servers | `GET /servers` · `POST /servers/add` · `PUT/DELETE /servers/{id}` | `devops` |
+| HTTP proxy | `GET/POST/PUT/DELETE /nodes/{nodeId}/servers/{serverType}/proxy` | `devops` |
+| Socket proxy | `POST /nodes/{nodeId}/socket-proxy` | `@Authenticated` only + sites permission checkers/rules |
+| Proxy security | `GET/PUT /socket-proxy/permissions` | `settings_management` |
+| Heartbeat | `PUT /settings/server-heartbeat/start` `/stop` | `settings_management` |
+| Settings | `GET/PUT /settings` | `settings_management` |
 
-Admin-only; no web lane.
+Admin views: module index (`sites` feature), `/sites/servers` (`server_monitoring`, though backing API is `devops`), `/sites/settings` (`settings_management`). No web routes.
 
 ## Entity model — 1 table (14 cols)
 
-**`sites_servers`**: `id` PK · `node_id` (indexed) + `node_name` (indexed) — node identity · `host`/`public_host` — internal vs external addressing · `server_type` (indexed, default `NODE`) — node role taxonomy · `url` · `version` — running core version per node · **`admin_status`/`web_status`/`socket_status`** — per-lane health · `last_heartbeat_at` · timestamps.
+**`sites_servers`**: `id` PK · `node_id`+`server_type` unique · `node_name` · `host`/`public_host` · `server_type` default `NODE` · `url` · `version` · `admin_status`/`web_status`/`socket_status` · `last_heartbeat_at` · timestamps. No foreign keys.
 
-Relationships: standalone registry — no FK-style links to other plugins; nodes are external platform instances.
+Migration caution: 0.0.3's `alter_servers_node_statuses.sql` **deletes legacy `WEB`/`SOCKET` rows** and rewrites `ADMIN` rows to `NODE`; 0.0.4 adds `public_host`. No rollback/down script ships.
+
+## Critical boundaries operators must understand
+
+1. **Registered URLs are unvalidated egress destinations.** Runtime proved `url:"not-a-url"` is accepted and fails only when proxied. A controlled loopback listener registered as a node received the caller's bearer token, `marketAccessToken`, and `x-*` custom header. Never let untrusted operators register/edit node URLs.
+2. **Loop protection is incomplete.** Literal traversal and protocol-relative paths are rejected, but remote ADMIN/NODE proxying does not set the anti-loop marker. A bounded two-hop nested proxy chain returned protected JSON in the sandbox. Unbounded cyclic proxying was intentionally not executed; treat it as a resource-exhaustion risk.
+3. **Heartbeat is health evidence, not live truth.** Nodes self-report into the shared database. There is no central active poller. Clean shutdown status is best-effort; crash/kill leaves `RUNNING` until read-time heartbeat-loss aging.
+4. **Socket proxy is powerful delegation.** Custom rules default-deny, but empty `commands` means all commands for that target. Built-in socket-monitor access allows every monitor command for `super_admin`, `devops` or `socket_management`.
+5. **Socket execution is not end-to-end caller identity.** Sites creates/uses internal admin `sites_socket_connector` with the `devops` role and a persistent socket token. The target socket lane sees this shared service identity, not the original admin.
+6. **Sensitive socket reconnaissance is exposed to authorized operators.** Runtime `zoneList` returned the full zone/app/plugin command inventory; `settings` returned detailed socket topology/limits/ports/thread pools with password/token values masked.
+7. **Sparse writes are destructive.** `PUT /settings {}` resets customized broad settings to defaults; `PUT /socket-proxy/permissions {}` clears rules; omitting `publicHost` in a server update clears it. Send complete desired state.
+8. **Raw TCP vs websocket:** sites socket connector/health uses raw TCP port 3005 in stock settings, not websocket 2208. Socket target state is cached in the admin process; prefer the core REST enable/start flow or restart admin after manual runtime-file edits.
 
 ## Integration surfaces + composable behaviors
 
-- The proxy endpoints make this the **control plane for multi-instance deployments**: central admin can reach any node's admin/web/socket lanes through one authenticated surface.
-- **Security-critical:** cross-node proxying with configurable permissions — the permission settings are the boundary preventing lateral movement if one node is compromised. Treat `/socket-proxy/permissions` as sensitive as [ezysupport](ezysupport.md)'s nginx control.
-- Composes with [data-backup](data-backup.md)'s client-fleet backup model: sites manages the fleet live, data-backup protects it.
+- Sites is the control plane for a **shared-database multi-node** deployment, complementary to [data-backup](data-backup.md): Sites operates the fleet live; data-backup protects database/files.
+- It can reach admin/web lanes across nodes, but response proxying is incomplete for generic web browsing (redirect `Location` and most standard headers are not forwarded). Prefer it for JSON API operations.
+- Socket proxy can operate socket-monitor and potentially other socket apps/plugins. Treat it with the same caution as [graphql](graphql.md) MCP/script delegation and [socket-monitor](socket-monitor.md) itself: command-level authorization is the real boundary.
+- `dependencies.xml` mentions `data-backup`, `logs-monitor` and `socket-monitor`, but these are compile/system development references, not enforced runtime dependencies. No persistent logs-monitor audit integration was found.
 
-## Known gaps
+## Operational guidance
 
-- Server-type taxonomy beyond `NODE` — unextracted ❓.
-- Heartbeat mechanism detail (does the central node ping, or do nodes self-report?) — `last_heartbeat_at` exists but direction unverified ❓.
-- Proxy auth propagation — how credentials flow when proxying (does the target node trust the proxying node? token forwarding?) — security-critical, unverified ❓ OQ-40.
-- Socket-proxy permission granularity — unextracted ❓.
+1. Install Sites on every admin node that shares the same database; ensure every node has a unique `server.id` before joining. Cloned images must regenerate node identity.
+2. Lock node CRUD/proxy features to a very small DevOps group. Review `settings_management` separately because it can rewrite socket delegation rules.
+3. externally validate registry URLs before saving: expected scheme/host/port, private network, no userinfo/fragments, exact node ownership.
+4. Keep custom socket rules narrow: exact zone+target+explicit command list+small role set. Avoid empty `commands` wildcards.
+5. Back up `sites_servers`, `sites_*` rows in `ezy_settings`, each node's `settings/server.properties`, and any `sites_socket_connector` admin/token state if socket proxy was used.
+6. Snapshot before upgrade because old `WEB`/`SOCKET` rows are destructive-migrated away and no down migration exists.
 
-## Evidence log — 2026-11-30
+## Evidence log — 2026-12-11
 
-1. Complete route extraction: 15 admin API routes, 0 web-lane.
-2. Schema extraction: `sites_servers` 14 columns (full column list above) from sandbox information_schema.
-3. Zero fatal startup errors.
----
-
-## Lane-B artifact refresh — 2026-12-10 (artifact-only)
-
-`sites 0.0.4` still serves core 1.6.3 and confirms the fleet-control architecture, including a bundled ezyfox Java socket client for cross-node socket proxying. Upgrade risk is now concrete: `alter_servers_node_statuses.sql` renames status/index columns and **silently deletes all `WEB`/`SOCKET` rows from `sites_servers`**; no rollback/down-migration ships. Snapshot before upgrade and expect to re-register affected node lanes. Socket-proxy permission depth, credential forwarding, and real multi-node positive proxying remain unverified. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#2-sites).
-
+- Runtime confirmed auth, local HTTP proxying, 15-second heartbeat control, read-time heartbeat-loss display, malformed URL acceptance, credential forwarding to arbitrary registered URL, bounded nested proxy chaining, default-deny socket proxy, positive socket-monitor proxying, sparse destructive writes, immutable nodeId, duplicate/current-node protections.
+- Cleanup completed: fixture server, permission/settings rows, loopback listener, socket runtime state, and auto-created connector admin/token were removed; admin/web remained healthy.
+- Independent cross-check lanes were not created because of `out_of_quota`; use the linked evidence matrices for exact confidence separation.
 
 [Back to the plugin index](README.md)
-
-## Local-node proxy/heartbeat verification — 2026-12-07
-
-The plugin is now verified beyond registry CRUD on the operations-hub sandbox:
-
-- Local-node HTTP proxying works: proxying `/api/v1/settings/data-appenders` through `/sites/api/v1/nodes/{nodeId}/servers/NODE/proxy` returned exact protected admin JSON. Explicit `target=ADMIN` produced identical bytes. Since the target endpoint requires authentication, this also proves Authorization propagation in the local-node path.
-- Cross-lane web proxying works: `target=WEB&path=/api/v1/sitemaps` returned the exact XML sitemap document from the web lane.
-- Validation rejects traversal-shaped paths with `400 {"path":"invalid"}` and invalid server types with `400 {"serverType":"invalid"}`.
-- Heartbeat control is live: stop/start returned `204`; after start, `lastHeartbeatAt` advanced and lane status correctly showed admin/web `RUNNING` with socket `STOPPED` at that moment.
-
-This was initially **local-node mechanics only**. A later true multi-node rehearsal below closes the remote HTTP-proxy part but exposes important heartbeat/socket limits.
-
-## True shared-database multi-node rehearsal — 2026-12-07
-
-A second sandbox node was created by cloning the platform volume, assigning a distinct `settings/server.properties` `server.id`, and connecting it to the **same MySQL database**. This matches the bytecode architecture: `AdminSiteServerHeartbeatAppender` writes only the local node's status into the shared `sites_servers` table, while `AdminSiteServerNodeManager` reads `server.id` and derives host/name/url locally. Sites is therefore a shared-database cluster control plane, not a central active health poller for independent databases.
-
-Verified live:
-
-- The second node self-registered as a distinct row (`node2-multinode-test`, unique UUID, Docker-network host `172.18.0.4`) alongside the original node; both rows' `lastHeartbeatAt` advanced independently.
-- Cross-node HTTP proxying works across the network boundary: node 1 proxied node 2's protected `/api/v1/settings/data-appenders` response and returned byte-identical JSON to a direct node 2 call (same size and SHA-256). Because that endpoint requires authentication, this also proves cross-node Authorization forwarding. `target=WEB` proxying returned the node 2 sitemap XML.
-- Socket proxy is default-deny: with empty rules, a valid request returned `403 {"socketProxy":"forbidden"}`. Timeout validation uses seconds (`1..120`), not milliseconds.
-- After adding an explicit `super_admin` rule for `zone=chat/app=ezychat/command=ping`, the request reached the remote admin and the remote log recorded the proxy attempt, but the socket request still returned `500 {"socket":"unavailable"}`. Positive socket proxying therefore remains unverified; do not claim it works merely because the route and permission model exist.
-
-Important negative/failover boundary:
-
-- After stopping node 2, the registry still showed its admin/web lanes as `RUNNING`; only `lastHeartbeatAt` stopped advancing. A subsequent proxy call returned `500 java.net.SocketTimeoutException`. This proves the central node does **not** actively poll or age out stale nodes; registry status is last self-reported state, not live health.
-- Node 2's `socketStatus` remained `STOPPED` even while its TCP socket port accepted connections, so lane status is not yet trustworthy evidence of actual socket availability.
-
-Net: true multi-node shared-database registration and HTTP proxying are real. Socket proxying and failover/health semantics remain operational concerns requiring further root-cause or upstream hardening.
