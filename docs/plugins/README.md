@@ -52,7 +52,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [file-manager](file-manager.md) | `0.0.1` | admin-plugin, web-plugin | Document management on the platform media library: folder hierarchy, link sharing (public/login/specific-users + password + expiry), per-space trash, storage quotas — a semantic layer over `ezy_medias`, not a separate blob store |
 | [freestyle](freestyle.md) | `0.3.0` | admin-plugin, theme | General-purpose Web theme and interface settings |
 | [game-master-server](game-master-server.md) | `0.0.8` | admin-plugin, web-plugin, socket-plugin | Game master and instance management |
-| [graphql](graphql.md) | `0.3.3` | admin-plugin, web-plugin, socket-plugin | GraphQL endpoint and schema configuration |
+| [graphql](graphql.md) | `0.3.3` | admin-plugin, web-plugin, socket-plugin | Low-code Rhino fetchers/event handlers, controlled SQL/JPQL, dynamic REST scanning, system-event webhooks, admin/web MCP — high-privilege integration engine; ai_tools is not least-privilege in 0.3.3 |
 | [logs-monitor](logs-monitor.md) | `0.0.5` | admin-plugin, web-plugin, socket-plugin | Console, log directory, and Socket module |
 | [lucky-wheel](lucky-wheel.md) | `0.0.1` | admin-plugin, web-plugin, theme, socket-plugin, socket-app | Prize wheel with Admin, Web, theme, and Socket modules |
 | [mail-server](mail-server.md) | `0.0.1` | admin-plugin, web-plugin, socket-plugin | Full mail server: SMTP/submission/IMAP with STARTTLS, DKIM/SPF/DMARC, multi-domain, aliases, mailing lists, webmail — VERIFIED end-to-end authenticated TLS |

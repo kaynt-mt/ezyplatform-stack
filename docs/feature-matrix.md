@@ -244,12 +244,13 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
 | System-account bearer automation over all admin APIs | core + all plugins | ✅ | full — 1000+ admin routes measured across plugins | [integration-surfaces](integration-surfaces.md) |
-| Outbound webhooks (platform → external) | graphql plugin | 🫙 artifact | config (fire-and-forget, no retry) | integration-surfaces §2c — deep-dive pending |
+| Outbound webhooks (platform → external) | graphql plugin | 🫙 artifact custody/dispatch | config — encrypted-shaped token custody verified; fire-and-forget/no retry artifact-only | [graphql](plugins/graphql.md) |
 | Inbound event bridge `/graphql/api/v1/system-event` | graphql plugin | ✅ | config — auth + whitelist both enforced | [graphql](plugins/graphql.md) |
-| Low-code Rhino fetchers/handlers | graphql plugin | ✅ authoring API verified | partial — hardening ❓ OQ-008 | [graphql](plugins/graphql.md) |
-| MCP server for agent operation | graphql plugin | ✅ | full — 78 admin tools enumerated | [graphql](plugins/graphql.md) |
-| Controlled read-only JPQL data fetching | graphql plugin | ✅ | full — JPQL-against-entities is the practical mode | [graphql](plugins/graphql.md) |
-| REST exposure of plugin web controllers (packages_to_scan) | graphql plugin | ✅ | automatic — default scan covers ezyarticle+ecommerce; override for custom packages | [graphql](plugins/graphql.md) |
+| Low-code Rhino fetchers/handlers | graphql plugin | ✅ | full execution lifecycle — published post-backed scripts run hot; unsandboxed trusted-code boundary | [graphql](plugins/graphql.md) |
+| MCP server for agent operation | graphql plugin | ✅ | full surface — 78 admin tools; **authz inconsistent, ai_tools is not least-privilege in 0.3.3** | [graphql](plugins/graphql.md) |
+| Controlled read-only JPQL/native-SQL data fetching | graphql plugin | ✅ | full select-only reads across plugin schema — validator hardened, power remains broad | [graphql](plugins/graphql.md) |
+| REST exposure of plugin web controllers (packages_to_scan) | graphql plugin | ✅ | automatic — sparse settings/config can silently unmount scanned controllers on restart | [graphql](plugins/graphql.md) |
+| Public web MCP utility server | graphql plugin | ✅ | default-off; when enabled intentionally anonymous ping/tools/commerce lookup surface | [graphql](plugins/graphql.md) |
 | Host infrastructure management (nginx/certbot/cron) | ezysupport | ✅ routes | full — **security-critical surface** | [ezysupport](plugins/ezysupport.md) |
 | Runtime i18n message editing | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 
