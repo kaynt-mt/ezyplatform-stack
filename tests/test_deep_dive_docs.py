@@ -705,6 +705,44 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not claim E2EE confidentiality", maintenance)
 
 
+    def test_ezylogin_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezylogin-deep-dive-2026-12-10.md")
+        runtime = self.read("research/ezylogin-0.4.9-runtime-crosscheck-2026-12-10.md")
+        artifact = self.read("research/ezylogin-parent-artifact-crosscheck-2026-12-10.md")
+        plugin = self.read("plugins/ezylogin.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/ezylogin-deep-dive-2026-12-10.md", index)
+        for required in [
+            "2d4f94798232a8f3ddb087cd48202e840e73f07fdaed6de8eb24503b8ba9a642",
+            "53 admin API method handlers, 22 admin view handlers, 49 web API method handlers, 16 web view handlers",
+            "exactly 6 `ezylogin%` tables / 66 columns",
+            "`/users/contains` is an exact anonymous account-existence oracle",
+            "Seven wrong attempts did not block",
+            "TOTP 2FA is substantially stronger",
+            "pre-existing token remains valid after TOTP enablement",
+            "same code exchanged successfully twice",
+            "plaintext at rest",
+            "PAR is not a working security feature in 0.4.9",
+            "400 {\"requestUri\":\"expired\"}",
+            "Geo-aware session management",
+            "no independent lane evidence exists",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY", artifact)
+        self.assertIn("not safe to treat as a production-grade OAuth/OIDC provider", plugin)
+        self.assertIn("identity trust boundary", integration)
+        for number in range(313, 319):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Put external rate limiting/bot controls in front of identity endpoints", maintenance)
+        self.assertIn("revoke existing access tokens/sessions", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()
