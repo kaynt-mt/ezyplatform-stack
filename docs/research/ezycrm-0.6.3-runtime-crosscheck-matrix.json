@@ -1,0 +1,96 @@
+{
+ "meta": {
+  "plugin": "ezycrm",
+  "version": "0.6.3",
+  "core": "1.6.3",
+  "artifact_sha256": "90892997e404534b1045d7ac30ae851b0086a6a76e21770d800403f365736663",
+  "sandbox": "sandbox-acc, ecommerce 1.6.2, ezypayment 0.2.6, ezydelivery 0.7.9, accounting 0.3.9",
+  "date": "2026-12-10"
+ },
+ "findings": [
+  {
+   "id": "C01",
+   "probe": "password/activation-key replication into CRM history",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "critical",
+   "detail": "ezycrm_customer_histories snapshots include the user's bcrypt password hash (length 60) and activation_key (length 64) plus email/phone on EVERY history write \u2014 including UPDATE_ADDRESS events triggered by ecommerce order flows (hist rows 1-2 user 3) and admin SAVE_CUSTOMER events. Any actor with CRM history read access obtains credential material for every CRM-tracked user. Artifact confirms columns exist by design."
+  },
+  {
+   "id": "C02",
+   "probe": "empty-body PUT wipes customer fields",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "high",
+   "detail": "PUT /ezycrm/api/v1/customers/{username} with {} \u2192 204 and full-overwrite semantics: previously written values null-wiped. No partial-update, no empty-body rejection. Sequence proof: bogus PUT persisted customer_status=BOGUS_STATUS+tax/company into history row 3; subsequent empty PUT null-wiped main row (verified via SQL)."
+  },
+  {
+   "id": "C03",
+   "probe": "arbitrary vocabularies in customer update",
+   "verdict": "RUNTIME-CONFIRMED (partial)",
+   "severity": "medium",
+   "detail": "BOGUS_STATUS accepted (204) and persisted into history snapshot; customerType/customerStage not persisted anywhere (dropped silently). Mixed/undefined semantics: no validation error, partial persistence, divergence between history snapshot and main row."
+  },
+  {
+   "id": "C04",
+   "probe": "auto-provisioning corpus claim",
+   "verdict": "RUNTIME-CONFIRMED with nuance",
+   "severity": "info",
+   "detail": "probeuser/victimuser registered, ordered AND paid (PAID orders exist) \u2014 NO CRM customer rows. Quick-order-created user 3 DOES have a row (via UPDATE_ADDRESS event path) and unknown_customer 5 via manual admin save. Claim confirmed: registration/order/payment completion does NOT auto-provision; only specific address-bearing order events do."
+  },
+  {
+   "id": "C05",
+   "probe": "subscribe endpoint",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "low",
+   "detail": "POST /api/v1/ezycrm/subscribe always 500 \u2014 root cause ForbiddenActionException 'subscribe's forbidden' (feature gate disabled by default) mis-mapped to bare 500 instead of 403. Positive aspect: intake gated off by default; negative: error mapping. No validation/duplicate behavior testable while gated."
+  },
+  {
+   "id": "C06",
+   "probe": "customer metadata boundary",
+   "verdict": "RUNTIME-CONFIRMED (mostly positive)",
+   "severity": "info",
+   "detail": "Authenticated victim incrementing own meta \u2192 403 increaseMetaValue forbidden (feature-gated positive control). Cross-user increments impossible (self-scoped endpoint shape). Reads return 404 notFound for absent keys. Anonymous POST \u2192 bare 500 (error boundary defect). No cross-user PII/meta exposure demonstrated."
+  },
+  {
+   "id": "C07",
+   "probe": "admin auth boundary",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "Anonymous admin API \u2192 401 token invalid. Customer list accessible with valid admin token includes PII by design (admin surface)."
+  },
+  {
+   "id": "C08",
+   "probe": "events/groups validation",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "medium",
+   "detail": "events/add + user-groups/add empty body \u2192 500 NullPointerException (should be 400); bogus status/type \u2192 400 fields invalid (positive); minimal-valid also 400 (strict required fields, positive). Lifecycle/check-in/orphans not exercised \u2014 fixture cost."
+  },
+  {
+   "id": "C09",
+   "probe": "appenders default state",
+   "verdict": "RUNTIME-CONFIRMED",
+   "severity": "medium",
+   "detail": "No ezycrm appender settings keys exist post-install \u2014 off-by-default pattern for all 11 appenders (portrait/RFM/backfill/index/subscriber/user-event-from-order). Enablement/hot-start/backfill behavior NOT exercised in budget."
+  },
+  {
+   "id": "C10",
+   "probe": "RFM/portrait aggregation correctness",
+   "verdict": "NOT-TESTED",
+   "severity": "unknown",
+   "detail": "Portrait/statistic/backfill appenders never enabled; order-status assumptions and recompute idempotency unverified."
+  },
+  {
+   "id": "C11",
+   "probe": "PII in list endpoints",
+   "verdict": "ARTIFACT-ONLY + partial runtime",
+   "severity": "medium",
+   "detail": "Admin customer list exposes displayName/identifier etc by design (admin surface). History endpoint PII (password hash) exposure depends on history read permissions \u2014 not probed with limited-role tokens (none available)."
+  },
+  {
+   "id": "C12",
+   "probe": "actor attribution",
+   "verdict": "RUNTIME-CONFIRMED (positive)",
+   "severity": "info",
+   "detail": "SAVE_CUSTOMER history rows carry by_admin_id=1 correctly; automated UPDATE_ADDRESS rows actorless (0/0) consistent with system events."
+  }
+ ]
+}

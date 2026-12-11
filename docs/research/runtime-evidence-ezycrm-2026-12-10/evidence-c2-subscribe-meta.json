@@ -1,0 +1,69 @@
+{
+ "sub_empty": [
+  500,
+  "None",
+  {}
+ ],
+ "sub_junk_email": [
+  500,
+  "None",
+  {
+   "email": "notanemail"
+  }
+ ],
+ "sub_valid": [
+  500,
+  "None",
+  {
+   "email": "sub1@example.com"
+  }
+ ],
+ "sub_dup": [
+  500,
+  "None",
+  {
+   "email": "sub1@example.com"
+  }
+ ],
+ "sub_sqlish": [
+  500,
+  "None",
+  {
+   "email": "x@x.com' OR '1'='1"
+  }
+ ],
+ "subs_rows": "ezymail_unsubscribed_emails\nezypayment_payment_subscription_histories\nezypayment_payment_subscriptions",
+ "meta_inc_anon": [
+  404,
+  "None"
+ ],
+ "meta_read_anon": [
+  404,
+  "{'customerMeta': 'notFound', 'metaKey': 'score'}"
+ ],
+ "inc_POST": [
+  500,
+  "None"
+ ],
+ "inc_PUT": [
+  404,
+  "None"
+ ],
+ "inc_auth": [
+  403,
+  "{'increaseMetaValue': 'forbidden', 'metaKey': 'score'}"
+ ],
+ "read_own": [
+  404,
+  "{'customerMeta': 'notFound', 'metaKey': 'score'}"
+ ],
+ "read_other": [
+  404,
+  "{'customerMeta': 'notFound', 'metaKey': 'score'}"
+ ],
+ "inc_other": [
+  404,
+  "None"
+ ],
+ "meta_rows": "no table"
+}
