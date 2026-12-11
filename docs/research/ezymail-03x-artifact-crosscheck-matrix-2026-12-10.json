@@ -1,0 +1,538 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-10T17:05:00+07:00",
+  "scope": "artifact-only cross-check of ezymail 0.3.3/0.3.4 for platformVersion 1.6.3; no real providers contacted; no deployed runtime probe",
+  "classification_definitions": {
+    "CONFIRMED_ARTIFACT_FACT": "directly established from shipped bytecode/resources/SQL/metadata",
+    "POSITIVE_CONTROL": "locally executed exact-artifact classes in a controlled harness; not deployed runtime proof",
+    "ARTIFACT_CONFIRMED_HYPOTHESIS": "strong artifact chain but deployed runtime exploit/behavior still unproven",
+    "INSUFFICIENT_EVIDENCE": "artifact inspection insufficient for the claim",
+    "REFUTED_CORPUS_EXPECTATION": "previously expected claim contradicted or retracted by evidence"
+  },
+  "rows": [
+    {
+      "id": "artifact-001",
+      "title": "Marketplace artifact identity and hashes",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Independently downloaded official artifacts match parent hashes exactly: 0.3.3 sha256 97870348d9613eadf531c098ee8f48e1f777503b82614b4d74c2c1d97cf4fa94 (1,968,205 bytes); 0.3.4 sha256 af8ddaa038da9bafce8941f8bf4f1f5fc1c4727c27b1ea35af3520a86f290e8d (1,968,330 bytes).",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/sha256sums.txt",
+        "evidence/artifact-sizes.txt",
+        "evidence/download-headers-0.3.3.txt",
+        "evidence/download-headers-0.3.4.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "artifact-002",
+      "title": "0.3.3 to 0.3.4 release classification",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "No .class entry was added, removed, or changed in admin, web, or either duplicated sdk jar. Changed payload is version/dependency metadata plus one admin HTML template change; ezyarticle dependency moves 1.5.5 to 1.5.8. Therefore there is no ezymail Java behavioral or security-code change in 0.3.4 itself.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/file-content-diff-summary.txt",
+        "evidence/jar-entry-diff-admin.txt",
+        "evidence/jar-entry-diff-web.txt",
+        "evidence/jar-entry-diff-sdk-admin.txt",
+        "evidence/nonclass-resource-diffs.txt"
+      ],
+      "correction_for_parent": "Do not describe 0.3.4 as a Java behavior/security fix; call it metadata/dependency compatibility plus the delivery-service list template change."
+    },
+    {
+      "id": "schema-001",
+      "title": "Schema shape",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Admin lane owns all SQL; web lane has none. Six tables, 63 columns total: ezymail_mails(31), mail_actions(9), mail_histories(7), mail_participants(6), unsubscribed_emails(6), click_tracks(4). No foreign keys. Only hard uniqueness is mail_participants(mail_id,participant_type,participant_email). ezymail_mails.content_id is indexed but nonunique. unsubscribed_email+for_template_id is indexed but nonunique.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "analysis/sql-inventory.json",
+        "evidence/sql-inventory.tsv",
+        "evidence/sql-files-full.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "schema-002",
+      "title": "Migration execution and fresh-install convergence",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "Base CREATE scripts already contain final columns and final indexes duplicated by alter scripts. Core migration execution runs non-alter scripts first, splits ALTER scripts at semicolons, catches/logs fragment exceptions and continues, and may still record migration history. Fresh installs therefore likely converge despite duplicate ALTER fragments failing noisily inside the swallowed path; the real hazard is silent partial migration or hidden upgrade failure, not proven fresh-install schema divergence.",
+      "impact": "",
+      "runtime_status": "artifact-only control-flow proof; database behavior not executed",
+      "evidence": [
+        "evidence/sql-files-full.txt",
+        "evidence/sql-inventory.tsv",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_controller_api_AdminApiProjectsController.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_jdbc_AdminSqlScriptsRunner.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_jdbc_AdminJdbcProxy.javap.txt"
+      ],
+      "correction_for_parent": "Narrow migration claims: do not assert fresh-install divergence. Assert non-atomic/swallowed ALTER fragment risk and possible false migration-history convergence."
+    },
+    {
+      "id": "schema-003",
+      "title": "Tracking identity uniqueness",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "content_id is not unique, read tracking updates read_at and appends a READ history row on every tracked read, and mail deletion is a soft status update to DELETED. Exact duplicate-row selection behavior is ORM/framework dependent.",
+      "impact": "",
+      "runtime_status": "duplicate selection untested",
+      "evidence": [
+        "evidence/sql-inventory.tsv",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.MailService.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "route-001",
+      "title": "Route/auth inventory",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "48 controller routes were inventoried: 30 admin API, 12 admin view, 5 web API, 1 web view. Admin classes are annotated @Authenticated and carry features mail_compose, mail_settings, or mail_template_management. Web read/click/unsubscribe/resubscribe routes have no @Authenticated annotation. External admin artifact paths are the internal paths prefixed /ezymail, corroborated by shipped templates.",
+      "impact": "",
+      "runtime_status": "annotation inventory only; framework enforcement not runtime-tested",
+      "evidence": [
+        "analysis/route-inventory-enriched.json",
+        "evidence/route-inventory-enriched.tsv",
+        "evidence/route-inventory-summary.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "route-002",
+      "title": "Delete-template-by-name structural defect",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "DELETE /ezymail/api/v1/templates/delete-by-name has zero URI variables while its parameter uses a valueless @PathVariable. Positional lookup therefore has no variable to supply. Parent framework analysis says the null name becomes template id 0; exact error/no-op response remains runtime-pending.",
+      "impact": "",
+      "runtime_status": "runtime lane pending",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.controller.api.AdminApiTemplateController.javap.txt",
+        "evidence/javap-core/com_tvd12_ezyhttp_server_core_util_PathVariableAnnotations.javap.txt",
+        "evidence/javap-core/com_tvd12_ezyhttp_server_core_request_SimpleRequestArguments.javap.txt"
+      ],
+      "correction_for_parent": "Other valueless @PathVariable name mismatches are not defects because binding is positional; this zero-variable route is the only structural one."
+    },
+    {
+      "id": "route-003",
+      "title": "Delete-mail unannotated primitive adminId",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "DELETE /ezymail/api/v1/mails/{id} signature is mailsIdDelete(long adminId, long mailId); parameter 0 has no annotations and parameter 1 has @PathVariable. Actual ezyhttp artifact RequestParameters.getArgumentKeyString maps an unannotated primitive long parameter to key long.class; SimpleRequestArguments returns null when absent. A primitive generated cast/unbox may fail before the controller body, but no generated handler/runtime probe was executed.",
+      "impact": "",
+      "runtime_status": "runtime lane pending",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.controller.api.AdminApiMailController.javap.txt",
+        "evidence/javap-core/com_tvd12_ezyhttp_server_core_reflect_RequestParameters.javap.txt",
+        "evidence/javap-core/com_tvd12_ezyhttp_server_core_request_SimpleRequestArguments.javap.txt",
+        "evidence/javap-core/com_tvd12_ezyhttp_server_core_asm_RequestHandlerImplementer.javap.txt"
+      ],
+      "correction_for_parent": "Do not conflate this with positional @PathVariable binding; it is a separate unannotated-argument lookup issue."
+    },
+    {
+      "id": "route-004",
+      "title": "Click redirect and analytics forgery",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Public GET /ezymail/api/v1/mail/click redirects whenever url passes DefaultValidator, regardless of blank/unknown contentId or whether the URL appeared in the mail. With any known contentId, a caller can forge click rows for arbitrary accepted destinations. Upstream/artifact validator evidence rejects control chars, protocol-relative/userinfo/fragment/non-http(s) absolute URLs, but accepts relative and absolute http/https including localhost/IP; exact deployed scheme/host matrix remains runtime/core pending.",
+      "impact": "",
+      "runtime_status": "deployed validator matrix pending",
+      "evidence": [
+        "evidence/javap/web--org.youngmonkeys.ezymail.web.controller.api.WebApiMailController.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_validator_DefaultValidator.javap.txt"
+      ],
+      "correction_for_parent": "Security claim is unauthenticated open redirect to arbitrary external HTTP(S) plus click analytics forgery, not javascript:/data: execution."
+    },
+    {
+      "id": "queue-001",
+      "title": "In-memory queue durability",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Mail queue is LinkedBlockingQueue capacity 3000 with fixed worker count Runtime.availableProcessors(). send(MailModel) uses nonblocking offer. If offer fails, the mail is persisted and marked QUEUE_FULL; if accepted, no persistent row exists until a worker dequeues it. JVM stop/crash in that window loses the queued send. There is no durable queue or restart recovery scan.",
+      "impact": "",
+      "runtime_status": "crash/restart not tested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "queue-002",
+      "title": "Retry/backoff semantics",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "saveAndSend is one attempt: save SENDING, doSend, then mark SENT or SEND_ERROR. Catch-all logging does not requeue. No retry/backoff policy exists in ezymail bytecode. InterruptedException permanently exits that worker; other Throwable logs and the loop continues.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "queue-003",
+      "title": "Provider status semantics",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Provider success means transport accepted the request/no exception and provider-specific HTTP 2xx (or sandbox configured success); it does not mean delivered, opened, or non-bounced. Empty recipient lists skip transport and return success. Missing exact provider key throws IllegalStateException. Exact provider codes: SMTP, MAILGUN, MAILCHIMP_API, MICROSOFT_GRAPH_API, SIMPLE_EMAIL_SERVICE, GMAIL_API, SANDBOX.",
+      "impact": "",
+      "runtime_status": "no real provider contacted",
+      "evidence": [
+        "evidence/provider-send-method-extracts.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliveryServiceManager.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "queue-004",
+      "title": "Batch send-all-users executor",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "sendToAllUsers starts an unmanaged ezymail-send-to-all-users thread and returns immediately. It scans user IDs in batches of 100, clones with sendToEachPerson=true, retries offer after 100ms sleeps while full, and has no durable scan checkpoint/resume. Interruption can drop the current batch.",
+      "impact": "",
+      "runtime_status": "large-batch behavior untested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "recipient-001",
+      "title": "Templated multi-recipient grouping and recipient exposure",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "TemplatedMailModel and its event schema have no sendToEachPerson field. EzyMailModelToModelConverter never sets sendToEachPerson, so the MailModel builder default false remains. Multi-recipient templated mail is therefore grouped into one logical mail rather than per-person fanout; recipient visibility depends on provider payload semantics, but structurally to/cc/bcc lists are preserved in the same MailModel.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.model.TemplatedMailModel.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.event.SendTemplatedMailEventSchemaFetcher.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailModelToModelConverter.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.model.MailModel_INNER_Builder.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt"
+      ],
+      "correction_for_parent": "Direct AdminSendMailRequest defaults sendToEachPerson=true; templated event mail is the opposite/default grouped path. Keep these distinct."
+    },
+    {
+      "id": "recipient-002",
+      "title": "Participant entity IDs are metadata, not recipients",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "toParticipantEntityTypes/Ids are copied through the templated model into MailModel participant metadata and persisted as participant metadata, but no ezymail service resolves them into email addresses before sending. Actual recipient source is toEmails/to. No hidden ezymail resolver was found in any lane. External preprocessors outside ezymail cannot be excluded artifactually.",
+      "impact": "",
+      "runtime_status": "external plugin preprocessors not enumerated",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.event.SendTemplatedMailEventHandler.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailModelToModelConverter.javap.txt",
+        "evidence/cross-plugin-reference-scan-clean.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "recipient-003",
+      "title": "toEmails list shape",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "toEmails is structurally List<String>: schema declares dataType List/valueType String and example [\"user@example.com\"]; handler checkcasts the value to java.util.List. A list of strings is valid; a scalar string is not coerced and will fail the checkcast. Integer-like numeric fields likewise require boxed Long in the exact handler and are not JSON-coerced there.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.event.SendTemplatedMailEventSchemaFetcher.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.event.SendTemplatedMailEventHandler.javap.txt"
+      ],
+      "correction_for_parent": "Correct older corpus overclaim: bare-email failure is a scalar/type-contract failure, not because multi-recipient lists are unsupported."
+    },
+    {
+      "id": "recipient-004",
+      "title": "Resend/reload conversion loss",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Initial per-person fanout occurs before persistence, but entity-to-model reload uses scalar .to/.cc/.bcc overloads without splitting or blank filtering. Empty persisted cc/bcc reload as singleton empty-string recipient lists, polluting participant/metadata; grouped comma recipients remain one logical recipient and fanout/suppression do not recover; participant entity linkage is not reconstructed; mergeToEntity resets createdAt on every save/resend. Provider failure from blank cc/bcc is unproven/likely absent because joining [empty-string] still yields an empty string and JavaMail may parse it as zero addresses.",
+      "impact": "",
+      "runtime_status": "provider payload behavior not executed",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailEntityToModelConverter.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailModelToEntityConverter.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.model.MailModel_INNER_Builder.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.MailService.javap.txt"
+      ],
+      "correction_for_parent": "Use the narrow parent refinement; do not claim resend always loses originally separate per-person rows or that blank cc/bcc necessarily breaks providers."
+    },
+    {
+      "id": "recipient-005",
+      "title": "Suppression scope",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "Suppression precheck runs only when to.size()==1 and templateId is nonzero; it inspects that single to recipient, never cc/bcc. Grouped multi-recipient templated mail therefore bypasses unsubscribe suppression entirely for every recipient. Per-recipient clones preserve cc/bcc lists, so duplicate cc/bcc deliveries are structurally possible; provider/runtime deduplication was not tested.",
+      "impact": "",
+      "runtime_status": "provider dedup untested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.UnsubscribedEmailService.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "recipient-006",
+      "title": "Shared List-Unsubscribe header mutation",
+      "classification": "REFUTED_CORPUS_EXPECTATION",
+      "verdict": "Refuted. MailModel.Builder.headers(Map) copies entries with putAll; clones do not share the same mutable headers map. Do not report a wrong-recipient List-Unsubscribe header defect on that basis.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.model.MailModel_INNER_Builder.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "render-001",
+      "title": "Direct compose attachment null NPE",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "/send and /save immediately call request.getAttachmentMediaIds() then MailAttachmentService.getMailAttachments(Collection), whose first operation is Collection.stream(). The actual JSON field is attachmentMediaIds; omitting it leaves null and causes this artifact-visible NPE. Explicit [] avoids this specific null dereference by bytecode, but runtime response behavior was not tested. Unknown attachments:[] is ignored by @JsonIgnoreProperties(ignoreUnknown=true).",
+      "impact": "",
+      "runtime_status": "HTTP response not tested",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.controller.api.AdminApiMailController.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.request.AdminSendMailRequest.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.MailAttachmentService.javap.txt"
+      ],
+      "correction_for_parent": "Corpus must name attachmentMediaIds, not attachments, and distinguish omitted-field NPE from explicit empty list."
+    },
+    {
+      "id": "render-002",
+      "title": "Direct/template JAVASCRIPT evaluation boundary",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "contentType validation is absent in direct compose and template save validators. Direct conversion synchronously translates caller-controlled title/content with caller-controlled contentType. EzyArticle uppercase JAVASCRIPT conversion reaches core JavascriptService.execute, whose scope includes beanContext/getBean/properties and registered JS beans; decorator exceptions are swallowed and original content returned. This is a strong server-side-JS artifact boundary, but deployed end-to-end execution was not proven here.",
+      "impact": "",
+      "runtime_status": "deployed decorator registration/path not runtime-proven",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.validator.AdminMailValidator.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.validator.AdminTemplateValidator.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.converter.AdminEzyMailRequestToModelConverter.javap.txt",
+        "evidence/javap-ezyarticle/org_youngmonkeys_ezyarticle_sdk_converter_EzyArticleJavascriptToHtmlConverter.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_service_JavascriptService.javap.txt",
+        "evidence/javap-ezyarticle/org_youngmonkeys_ezyarticle_sdk_decorator_ValueMapPostDecorator.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "render-003",
+      "title": "Inline Thymeleaf/OGNL static-call boundary",
+      "classification": "POSITIVE_CONTROL",
+      "verdict": "Exact-artifact positive control using shipped Thymeleaf 3.1.7/OGNL/core jars and an HTML-mode StringTemplateResolver rendered <div th:text=\"${@org.youngmonkeys.ezyplatform.util.JavascriptExecutors@execute('1+1',#{})}\"></div> as <div>2</div>. Artifact bytecode also confirms ezyhttp processes postText as an inline Thymeleaf StringTemplateResolver template, HTML th:text uses NORMAL execution context, and org.youngmonkeys is not in the blocked package-prefix set. Deployed end-to-end exploitability remains unproven; th:utext control errored under RESTRICTED parsing.",
+      "impact": "",
+      "runtime_status": "local exact-jar control only; not deployed runtime",
+      "evidence": [
+        "evidence/thymeleaf-reachability-positive-control-notes.txt",
+        "evidence/ThymeleafReachabilityControl.java",
+        "evidence/javap-ezyarticle/org_youngmonkeys_ezyarticle_sdk_converter_EzyArticleThymeleafToHtmlConverter.javap.txt",
+        "evidence/javap-core/com_tvd12_ezyhttp_server_thymeleaf_ThymeleafViewContext.javap.txt",
+        "evidence/javap-core/org_thymeleaf_standard_processor_AbstractStandardExpressionAttributeTagProcessor.javap.txt",
+        "evidence/javap-core/org_thymeleaf_standard_expression_StandardExpressionExecutionContext.javap.txt",
+        "evidence/javap-core/org_thymeleaf_util_ExpressionUtils.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_util_JavascriptExecutors.javap.txt"
+      ],
+      "correction_for_parent": "The correct OGNL form requires a variable expression wrapper such as ${@Class@method(...)}; a bare @...@ attribute value does not parse as the same expression. Even without static reachability, direct user-property access is confirmed."
+    },
+    {
+      "id": "render-004",
+      "title": "Injected user object exposes credential material",
+      "classification": "POSITIVE_CONTROL",
+      "verdict": "EzyMailUserService returns core UserService.getUserByEmail output directly. DefaultUserService maps through DefaultEntityToModelConverter.toModel(User), which delegates to toModel(entity,true,true), including password and activationKey. Ezymail inserts this object into template parameters as user for the first recipient when parameters lack user; admin wrapper does not sanitize it. Positive control using exact jars rendered ${user.password} and ${user.activationKey} sentinel values. No real hashes/keys were printed.",
+      "impact": "",
+      "runtime_status": "deployed template exploit not executed",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.EzyMailUserService.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_service_DefaultUserService.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_converter_DefaultEntityToModelConverter.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_model_UserModel.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailModelToModelConverter.javap.txt",
+        "evidence/thymeleaf-reachability-positive-control-notes.txt"
+      ],
+      "correction_for_parent": "This is the most important rendering correction: server-side code execution is not required to expose credential material when a template can read user.password/user.activationKey."
+    },
+    {
+      "id": "render-005",
+      "title": "Render-once first-recipient data to later recipients",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Templated conversion renders title/content once before delivery expansion/grouping. It injects contentId placeholder, toEmail as the first recipient, and the first recipient user object when absent. Because templated multi-recipient mail is grouped by default, all recipients receive the same rendered content; first-recipient personalization or credential-bearing properties are not recomputed per recipient.",
+      "impact": "",
+      "runtime_status": "mail client/provider rendering untested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailModelToModelConverter.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.mail.MailDeliver.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "render-006",
+      "title": "Template/admin XSS and tracking-pixel auto-load boundary",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "Admin mail detail passes full MailModel into details.html and renders mail.content using iframe srcdoc without a sandbox attribute. Embedded recipient tracking pixels in stored mail content can therefore be auto-requested when an admin opens detail, subject to browser/CSP/runtime behavior. This is artifact-confirmed HTML structure, not a browser execution proof.",
+      "impact": "",
+      "runtime_status": "browser/CSP untested",
+      "evidence": [
+        "evidence/template-admin-mail-details.html",
+        "evidence/template-mail-links-generator.html",
+        "evidence/javap-AdminMailController-view.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "settings-001",
+      "title": "SMTP auth=false omitted password NPE",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "SMTP validation permits omitted password when authentication is false, converter copies null, then settings save path unconditionally invokes settings.getPassword().matches(\"[*]+\"). Artifact-visible NPE. This is independent of send behavior.",
+      "impact": "",
+      "runtime_status": "HTTP response untested",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.service.AdminEzyMailSettingsService.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.validator.AdminSettingValidator.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "settings-002",
+      "title": "Provider endpoint plus masked secret trust boundary",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "Provider endpoints/regions/client identifiers are operator-configurable while submitted secrets consisting only of asterisks preserve existing stored secrets. Mailgun/Mailchimp reusable API keys or SES signing material can therefore be sent to a subsequently configured endpoint by a send/test path. This is an artifact trust boundary for privileged mail_settings actors, not proof of exploit or external transmission.",
+      "impact": "",
+      "runtime_status": "no external endpoint contacted",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.service.AdminEzyMailSettingsService.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.EzyMailSettingsService.javap.txt",
+        "evidence/provider-send-method-extracts.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "settings-003",
+      "title": "Secret custody and crypto fallback",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Ezymail stores provider secrets through AdminEzyMailSettingsService -> AdminSettingService.setPasswordValue. AdminSettingService extends MutableSettingService; setPasswordValue stores DataType.PASSWORD after encryptValue. MutableSettingService encryptValue AES/Base64-encrypts but catches Exception and silently returns original plaintext input; DefaultSettingService decryptValue catches Exception and silently returns original input. Key material is read from the first line of encryption-keys.txt, with a hardcoded default fallback when missing/blank. AdminSettingService disables the inherited file watcher but provides synchronized service-level changeEncryptionKey(newKey,reEncrypt,reEncryptors), optionally re-encrypting password rows and registered encrypted data before writing the new and old keys. Thus a rotation mechanism exists; however encryption/decryption failure fallback is silent. During rotation, values that cannot be decrypted with the old key are kept unchanged, while encryption failure still falls back to plaintext input. Actual key values are deliberately omitted.",
+      "impact": "",
+      "runtime_status": "file presence/permissions not inspected runtime",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.service.AdminEzyMailSettingsService.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_service_MutableSettingService.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_service_DefaultSettingService.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_service_AdminSettingService.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_service_SettingService.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "template-001",
+      "title": "Template lifecycle/status enforcement",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "MailTemplateService.getTemplateByIdOrName selects by positive id else name and performs no visible status check before sending. Template validator validates title/content/template name duplication, not contentType/status/attachment semantics. Exact implications depend on how template posts/status are managed in ezyarticle/core.",
+      "impact": "",
+      "runtime_status": "lifecycle behavior untested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.MailTemplateService.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.validator.AdminTemplateValidator.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "appender-001",
+      "title": "Recipient backfill appender gaps",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "AdminUpdateMailRecipientAppender inherits defaultStarted=false. It scans IDs in batches of 100 but filters only rows with numberOfToEmails==1, toEntityId==0, and nonblank mail_to. Legacy rows whose count columns remain default 0 are skipped, and no count-column backfill was found. Core appenders run in one data-operation loop and persist page tokens as settings.",
+      "impact": "",
+      "runtime_status": "appender enablement/runtime scan untested",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.appender.AdminUpdateMailRecipientAppender.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_appender_AdminDataAppender.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_appender_AdminDataOperationScheduler.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "appender-002",
+      "title": "Other background executors",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Gmail access-token refresh appender is a singleton but inherits default-off and catches/logs refresh exceptions. Core data-operation scheduler uses one thread, sorts appenders by priority, calls all appenders in a loop up to every 1500ms, exits permanently on interruption, and logs/continues after general exceptions.",
+      "impact": "",
+      "runtime_status": "not tested",
+      "evidence": [
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.appender.AdminGmailApiAccessTokenRefreshAppender.javap.txt",
+        "evidence/javap-core/org_youngmonkeys_ezyplatform_admin_appender_AdminDataOperationScheduler.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "unsub-001",
+      "title": "Unsubscribe storage and enforcement",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "Public unsubscribe requires nonblank contentId, an existing mail, nonblank scalar mail_to, and mail_to not containing comma. It stores exact-case mail_to, templateId, and mail id; checks are exact (unsubscribedEmail,forTemplateId) with no normalization visible. Resubscribe hard-deletes the suppression row then writes RESUBSCRIBE action. One-click POST and GET confirmation view/API are unauthenticated.",
+      "impact": "",
+      "runtime_status": "case/behavior probes untested",
+      "evidence": [
+        "evidence/javap/web--org.youngmonkeys.ezymail.web.controller.service.WebMailUnsubscribeControllerService.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.UnsubscribedEmailService.javap.txt",
+        "evidence/javap/web--org.youngmonkeys.ezymail.web.controller.api.WebApiMailController.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "privacy-001",
+      "title": "Personal-data exposure boundaries",
+      "classification": "ARTIFACT_CONFIRMED_HYPOTHESIS",
+      "verdict": "Admin detail view receives the full MailModel, including content/recipient/attachment metadata, behind class-level mail_compose feature annotations. Read/click/unsubscribe endpoints are public and keyed only by nonunique contentId. Template injection can expose first-recipient user model fields including credential material. These are artifact trust boundaries; authorization hardening and information disclosure impact depend on deployment/feature assignment/runtime.",
+      "impact": "",
+      "runtime_status": "feature enforcement and browser behavior untested",
+      "evidence": [
+        "evidence/route-inventory-enriched.tsv",
+        "evidence/javap-AdminMailController-view.txt",
+        "evidence/javap/web--org.youngmonkeys.ezymail.web.controller.api.WebApiMailController.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.converter.EzyMailModelToModelConverter.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "integration-001",
+      "title": "Cross-plugin integration surface",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "No ezymarketing class/string references were found in any ezymail lane. No org.youngmonkeys.ezysupport class references were found; only setting key ezysupport_allow_search_template_by_like_keyword is read with default true. Direct integration is ezyarticle for template post types/editors/translation/skill-library content, plus core services for settings/media/users/templates/events. ezymail exposes event ezymail_send_templated_mail for other plugins; abstract unsubscribed/history/click appenders are extension points but have no concrete ezymail implementations.",
+      "impact": "",
+      "runtime_status": "other installed plugins not enumerated",
+      "evidence": [
+        "evidence/cross-plugin-reference-scan-clean.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.EzyMailSettingsService.javap.txt",
+        "evidence/javap/admin--org_youngmonkeys_ezymail_admin_config_AdminEzyMailPostTypeConfig.javap.txt",
+        "evidence/javap/admin--org_youngmonkeys_ezymail_admin_config_AdminEzyMailSkillLibraryConfig.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.appender.AdminAbstractUnsubscribedMailAppender.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "attachment-001",
+      "title": "Attachment media authorization/ownership",
+      "classification": "INSUFFICIENT_EVIDENCE",
+      "verdict": "Ezymail resolves arbitrary supplied media IDs through core MediaService and converts them into file path/file URL/mime metadata with no ownership check in ezymail itself. Whether AdminMediaService or media upload authorization constrains cross-user/private media access was not established in this lane. Do not overclaim attachment path exposure through the list API: AdminMailResponse has no content or attachment fields.",
+      "impact": "",
+      "runtime_status": "core media authorization not verified",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.MailAttachmentService.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.response.AdminMailResponse.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "event-001",
+      "title": "Templated event raw type contract",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "SendTemplatedMailEventHandler directly casts Map/Locale/String/List values and direct-checkcasts numeric Long after getOrDefault(...,0L); it performs no Integer/String-to-Long coercion. Event schema documents required types, but the handler itself is brittle to raw JSON numeric types unless upstream event deserialization normalizes them, which this lane did not prove.",
+      "impact": "",
+      "runtime_status": "event bus deserialization untested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.event.SendTemplatedMailEventHandler.javap.txt",
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.event.SendTemplatedMailEventSchemaFetcher.javap.txt"
+      ],
+      "correction_for_parent": null
+    },
+    {
+      "id": "resend-001",
+      "title": "Resend state machine",
+      "classification": "CONFIRMED_ARTIFACT_FACT",
+      "verdict": "getSendableMailsByIds excludes DRAFT, SENDING, and DELETED; resend reuses the same row/id/contentId and mutates status. A crash after SENDING persistence can strand a row with no normal resend path. Actual crash behavior untested.",
+      "impact": "",
+      "runtime_status": "crash untested",
+      "evidence": [
+        "evidence/javap/sdk-admin--org.youngmonkeys.ezymail.service.MailService.javap.txt",
+        "evidence/javap/admin--org.youngmonkeys.ezymail.admin.controller.api.AdminApiMailController.javap.txt"
+      ],
+      "correction_for_parent": null
+    }
+  ]
+}

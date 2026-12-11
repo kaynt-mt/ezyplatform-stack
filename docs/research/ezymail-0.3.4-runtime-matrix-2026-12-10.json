@@ -1,0 +1,1457 @@
+{
+  "generated_at": "2026-12-10T16:58:00+07:00",
+  "scope": "Lane C isolated runtime/security cross-check of ezymail 0.3.4 on EzyPlatform core 1.6.3; disposable sandbox only",
+  "classification_values": [
+    "runtime-confirmed positive control",
+    "runtime-confirmed defect",
+    "inconclusive",
+    "not-tested"
+  ],
+  "entries": [
+    {
+      "id": "artifact-integrity",
+      "area": "artifact",
+      "result": "Marketplace ezymail 0.3.4 zip matched parent hash and size.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "sha256": "af8ddaa038da9bafce8941f8bf4f1f5fc1c4727c27b1ea35af3520a86f290e8d",
+        "size": 1968330
+      },
+      "evidence_files": [
+        "artifact/download-meta.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "install-activation",
+      "area": "install",
+      "result": "ezymail 0.3.4 installed with ezyarticle dependency and activated admin+web lanes.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "install_result": "ezymail installed successfully",
+        "verified": "ezymail 0.3.4 admin-plugin, web-plugin"
+      },
+      "evidence_files": [
+        "logs/install-ezymail.log"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "schema-inventory",
+      "area": "schema/migrations",
+      "result": "Fresh install created exactly six ezymail-owned tables and did not structurally alter preexisting tables/indexes.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "preinstall_tables": 43,
+        "postinstall_tables": 49,
+        "new_tables": [
+          "ezymail_mail_actions",
+          "ezymail_mail_click_tracks",
+          "ezymail_mail_histories",
+          "ezymail_mail_participants",
+          "ezymail_mails",
+          "ezymail_unsubscribed_emails"
+        ],
+        "preexisting_structural_changes": "none observed"
+      },
+      "evidence_files": [
+        "sql/schema-preinstall.json",
+        "sql/schema-postinstall.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "cross-plugin-seed-rows",
+      "area": "schema/migrations",
+      "result": "Install inserted cross-plugin rows (ezyarticle skill-library posts/term and ezymail settings) without changing cross-plugin structure.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "ezyarticle_posts": [
+          "Compose Email",
+          "Create Mail Template"
+        ],
+        "term": "Email"
+      },
+      "evidence_files": [
+        "sql/schema-postinstall.json",
+        "sql/postinstall-seed-rows.txt"
+      ],
+      "notes": "Row insertion is data seeding, not schema mutation.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "migration-order",
+      "area": "schema/migrations",
+      "result": "Run-script history recorded 13 ezymail scripts in id order: mail_history, mail_action, scripts, ezymail_mail_participants, then nine alter scripts.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "history_ids": "95..107",
+        "run_at": "all same second",
+        "success_column": false
+      },
+      "evidence_files": [
+        "sql/ezymail-migration-convergence.json"
+      ],
+      "notes": "The history table has no success/failure column.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "migration-fresh-convergence",
+      "area": "schema/migrations",
+      "result": "Despite alter-script errors, final fresh-install schema contains every curated final column/index already present in base CREATE TABLE scripts.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "curated_checks_failed": 0,
+        "runtime_error_lines": 25
+      },
+      "evidence_files": [
+        "sql/ezymail-migration-convergence.json",
+        "logs/ezymail-migration-log-extract.txt"
+      ],
+      "notes": "Upgrade convergence from an older schema is not-tested.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "migration-tolerated-errors",
+      "area": "schema/migrations",
+      "result": "Fresh install emitted 25 duplicate-column/duplicate-key/missing-drop SQL errors yet recorded the scripts and activated the plugin.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "error_counts": {
+          "alter_mail_add_content_id_index.sql": 1,
+          "alter_mail_add_template_index.sql": 4,
+          "alter_mail_and_participant.sql": 14,
+          "alter_mail_participant_add_email_index.sql": 1,
+          "alter_tables_1.sql": 2,
+          "alter_tables_2.sql": 2,
+          "alter_tables_3.sql": 1
+        }
+      },
+      "evidence_files": [
+        "logs/ezymail-migration-log-extract.txt",
+        "sql/ezymail-migration-convergence.json"
+      ],
+      "notes": "Nonfatal packaging/idempotency defect: base scripts already contain final schema objects duplicated by alter scripts. Older-schema upgrade path not-tested.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "admin-api-auth",
+      "area": "auth boundaries",
+      "result": "Admin ezymail API routes reject missing/bogus bearer tokens with 401 and accept valid admin bearer tokens.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "unauthenticated_GET_mails": 401,
+        "bogus_GET_mails": 401,
+        "valid_GET_mails": 200,
+        "unauthenticated_POST_send": 401,
+        "valid_empty_POST_send": 400
+      },
+      "evidence_files": [
+        "http/auth-probe-summary.txt"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "admin-ui-auth",
+      "area": "auth boundaries",
+      "result": "Admin ezymail UI routes redirect missing/bogus credentials to /login and return 200 with valid admin credentials.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "unauthenticated_compose": "302 /login",
+        "valid_compose": 200,
+        "valid_settings": 200
+      },
+      "evidence_files": [
+        "http/auth-probe-summary.txt"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "public-web-auth-boundary",
+      "area": "auth boundaries",
+      "result": "Public tracking/unsubscribe endpoints are reachable without authentication; invalid open-pixel ids still return the pixel, while click/unsubscribe behavior depends on parameters.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "read_missing_or_bogus": 200,
+        "click_without_params": "302 web root",
+        "post_unsubscribe_bogus": 204,
+        "resubscribe_bogus": 204
+      },
+      "evidence_files": [
+        "http/auth-probe-summary.txt",
+        "http/tracking-matrix.json",
+        "http/unsubscribe-matrix.json"
+      ],
+      "notes": "Public exposure is by design; semantic defects are separated below.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "provider-api-get-catchall",
+      "area": "auth boundaries",
+      "result": "GET /ezymail/api/v1/settings/mail-delivery-services/{code} is not a JSON settings API in this runtime; it returns a large text/html admin/catch-all page with status 200 and no exact dummy secret occurrences.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "status": 200,
+        "content_type": "text/html;charset=utf-8",
+        "body_len_about": 133000,
+        "dummy_secret_occurrences": 0
+      },
+      "evidence_files": [
+        "http/secret-custody-matrix.json",
+        "http/secret-ui-correct-case-matrix.json"
+      ],
+      "notes": "This is a core/catch-all behavior observation, not proof of an ezymail GET endpoint.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "send-attachment-omitted-npe",
+      "area": "direct compose",
+      "result": "POST /send with attachmentMediaIds omitted returned 500 NullPointerException.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "status": 500,
+        "body": "{\"error\":\"java.lang.NullPointerException\"}",
+        "rows_created": 0
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json",
+        "sql/direct-after-send-omitted-attachmentMediaIds.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "send-attachment-wrong-key-control",
+      "area": "direct compose",
+      "result": "POST /send with legacy wrong key attachments:[] also returned 500 NPE; this is a wrong-key control, not semantic validation.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "status": 500,
+        "body": "{\"error\":\"java.lang.NullPointerException\"}"
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json"
+      ],
+      "notes": "Do not cite this as proof that empty attachment lists fail.",
+      "correction_for_parent": "Corrects any corpus wording that treats attachments:[] as the real key."
+    },
+    {
+      "id": "send-attachment-null-npe",
+      "area": "direct compose",
+      "result": "POST /send with attachmentMediaIds:null returned 500 NullPointerException.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "status": 500,
+        "body": "{\"error\":\"java.lang.NullPointerException\"}",
+        "rows_created": 0
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json",
+        "sql/direct-after-send-null-attachmentMediaIds.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "send-attachment-empty-positive",
+      "area": "direct compose",
+      "result": "POST /send with explicit attachmentMediaIds:[] returned 204 and, after sandbox-provider configuration, produced SENT rows.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "status": 204,
+        "row_id_example": 3,
+        "final_status": "SENT"
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json",
+        "http/direct-success-summary.json",
+        "sql/success-after.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "save-attachment-omitted-npe",
+      "area": "direct compose",
+      "result": "POST /save with attachmentMediaIds omitted returned 500 NullPointerException.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "status": 500,
+        "body": "{\"error\":\"java.lang.NullPointerException\"}",
+        "rows_created": 0
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json",
+        "sql/direct-after-save-omitted-attachmentMediaIds.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "save-attachment-empty-positive",
+      "area": "direct compose",
+      "result": "POST /save with explicit attachmentMediaIds:[] returned 200 {mailId} and created a DRAFT.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "status": 200,
+        "body_shape": "{\"mailId\":2}",
+        "row_status": "DRAFT"
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json",
+        "sql/direct-after-save-empty-attachmentMediaIds.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "invalid-attachment-ids-ignored",
+      "area": "validation/errors",
+      "result": "Nonexistent, negative, and string numeric attachmentMediaIds were accepted with 204/SENT but persisted attachment_files remained empty.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "probes": [
+          999999,
+          -1,
+          "999999"
+        ],
+        "http_status": 204,
+        "final_status": "SENT",
+        "attachment_files": "[]"
+      },
+      "evidence_files": [
+        "http/direct-success-summary.json",
+        "sql/success-after.json"
+      ],
+      "notes": "No validation error or row-level warning was observed.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "unconfigured-send-async-error",
+      "area": "queue/provider",
+      "result": "Before provider configuration, direct /send returned 204 then asynchronously persisted SEND_ERROR; it did not fail fast with 400/no row.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "http_status": 204,
+        "row_id": 1,
+        "final_status": "SEND_ERROR",
+        "log_exception": "InvalidSmtpSettingsException"
+      },
+      "evidence_files": [
+        "http/direct-compose-summary.json",
+        "sql/direct-settled-1s.json"
+      ],
+      "notes": "Contradicts prior corpus expectation of immediate 400/no row.",
+      "correction_for_parent": "Correct corpus: no-provider sends are accepted asynchronously and become SEND_ERROR."
+    },
+    {
+      "id": "sandbox-provider-positive",
+      "area": "provider/settings",
+      "result": "Valid sandbox provider configuration and uppercase SANDBOX test-mail endpoint returned 204 without creating external mail.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "configure_status": 204,
+        "default_delivery_service": "SANDBOX",
+        "test_mail_status": 204,
+        "mail_count_unchanged": true
+      },
+      "evidence_files": [
+        "http/configure-sandbox.json",
+        "http/provider-send-test-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "provider-case-sensitivity",
+      "area": "provider/settings",
+      "result": "Lowercase sandbox provider routes fail despite uppercase SANDBOX being the configured default.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "lowercase_test_mail_status": 404,
+        "body": "{\"mailDeliveryService\":\"notFound\"}",
+        "lowercase_ui": "generic ezymail navigation only",
+        "uppercase_ui": "provider form rendered"
+      },
+      "evidence_files": [
+        "http/provider-send-test-matrix.json",
+        "http/secret-ui-correct-case-matrix.json"
+      ],
+      "notes": "Provider codes are case-sensitive in both API and view decorator lookup.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "javascript-execution",
+      "area": "contentType boundary",
+      "result": "contentType JAVASCRIPT executed benign arithmetic/string code server-side during save/send rendering.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "save_status": 200,
+        "persisted_title": "js-title-42",
+        "persisted_content": "js-content-42-${name}-${contentId}",
+        "sent_content": "js-send-content-42-${name}-<actual-contentId>"
+      },
+      "evidence_files": [
+        "http/contenttype-summary.json",
+        "http/contenttype-javascript-send.json"
+      ],
+      "notes": "Only arithmetic/string evaluation was tested; host/file/network/process access not-tested. Security impact depends on intended template trust model.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "javascript-invalid-fallback",
+      "area": "contentType boundary",
+      "result": "Invalid JavaScript and bogus/omitted contentType values were accepted and persisted/rendered with fallback substitution rather than validation errors.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "invalid_js_save_status": 200,
+        "bogus_contentType_save_status": 200,
+        "invalid_js_content": "var = ;"
+      },
+      "evidence_files": [
+        "http/contenttype-summary.json"
+      ],
+      "notes": "MOZILLA_RHINO_JAVASCRIPT did not execute arithmetic in this probe; interpretation inconclusive.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "thymeleaf-baseline-variables",
+      "area": "contentType boundary",
+      "result": "contentType THYMELEAF evaluated ordinary variable expressions in mail content during save rendering.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "inline_payload": "<p>normal=[[${name}]]</p>",
+        "inline_rendered": "<p>normal=ThymeParam</p>",
+        "attr_payload": "<p th:text=\"${name}\">fallback</p>",
+        "attr_rendered": "<p>ThymeParam</p>",
+        "mail_title": "${name} remained raw"
+      },
+      "evidence_files": [
+        "http/thymeleaf-ognl-matrix.json"
+      ],
+      "notes": "This establishes that the THYMELEAF content renderer was active.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "thymeleaf-ognl-bare-source-control",
+      "area": "contentType boundary",
+      "result": "Bare @class@method expressions without the ${...} variable-expression wrapper were persisted raw rather than evaluated.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "bare_attr": "<p th:text=\"@org.youngmonkeys.ezyplatform.util.OS@currentType()\">fallback</p> unchanged",
+        "bare_inline": "<p>os=[[@org.youngmonkeys.ezyplatform.util.OS@currentType()]]</p> unchanged"
+      },
+      "evidence_files": [
+        "http/thymeleaf-ognl-matrix.json"
+      ],
+      "notes": "This prevents treating malformed probe syntax as execution evidence.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "thymeleaf-ognl-static-execution",
+      "area": "contentType boundary",
+      "result": "Correctly wrapped THYMELEAF OGNL static calls executed server-side: OS.currentType rendered LINUX and JavascriptExecutors.execute(1+1,#{}) rendered 2.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "os_attr_payload": "<p th:text=\"${@org.youngmonkeys.ezyplatform.util.OS@currentType()}\">fallback</p>",
+        "os_attr_rendered": "<p>LINUX</p>",
+        "os_inline_rendered": "<p>os=LINUX</p>",
+        "js_attr_payload": "<p th:text=\"${@org.youngmonkeys.ezyplatform.util.JavascriptExecutors@execute('1+1',#{})}\">fallback</p>",
+        "js_attr_rendered": "<p>2</p>",
+        "js_inline_rendered": "<p>js=2</p>",
+        "send_status": "204 then SENT",
+        "send_rendered": "<p>normal=ThymeParam</p><p>os=LINUX</p><p>js=2</p><p>cid=<actual-contentId></p>"
+      },
+      "evidence_files": [
+        "http/thymeleaf-ognl-wrapped-matrix.json",
+        "http/thymeleaf-ognl-send.json"
+      ],
+      "notes": "Only benign no-arg/static arithmetic methods were tested; no host objects, file/system APIs, beans, providers, or data exfiltration were attempted.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "thymeleaf-ognl-beyond-benign",
+      "area": "contentType boundary",
+      "result": "OGNL static methods/classes beyond the two benign named utility calls, host objects, file/system APIs, beans, providers, and data exfiltration were not tested.",
+      "classification": "not-tested",
+      "exact_evidence": {},
+      "evidence_files": [],
+      "notes": "The runtime-confirmed static-call result is a boundary proof only; broader exploit capability was intentionally out of scope.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "sensitive-user-object-canary",
+      "area": "contentType boundary",
+      "result": "Direct compose template rendering exposed the first recipient user object sufficiently for THYMELEAF to evaluate nonempty user.password and user.activationKey canaries for a controlled fixture user.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "fixture_save_status": 200,
+        "fixture_send_status": "204 then SENT row 166",
+        "fixture_rendered": "passwordPresence=NONEMPTY; activationPresence=NONEMPTY; length classes GTE20/GTE10",
+        "nonexistent_user_control": "passwordPresence=NULL; activationPresence=NULL",
+        "exact_dummy_value_occurrences_in_rendered_content": 0,
+        "exact_dummy_value_occurrences_in_logs": 0
+      },
+      "evidence_files": [
+        "http/sensitive-user-canary-matrix.json"
+      ],
+      "notes": "Canary-only probe: actual values were never rendered, printed, transmitted, or copied. This proves property accessibility/nonempty presence, not the literal values.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "sensitive-user-literal-values",
+      "area": "contentType boundary",
+      "result": "Literal user.password/user.activationKey values were not rendered, copied, printed, or transmitted; only nonempty and length-class canaries were evaluated.",
+      "classification": "not-tested",
+      "exact_evidence": {
+        "literal_value_probe": "not attempted by design",
+        "exact_dummy_value_occurrences_in_canary_outputs": 0
+      },
+      "evidence_files": [
+        "http/sensitive-user-canary-matrix.json"
+      ],
+      "notes": "This is a deliberate safety boundary, not evidence that literal rendering is impossible.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "compose-contentid-substitution",
+      "area": "direct compose",
+      "result": "Direct compose substitutes both ${contentId} and the sentinel into per-row UUIDs on send/resend, including read/unsubscribe URLs and List-Unsubscribe headers.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "direct_send_status": 204,
+        "direct_contentId_occurrences": 4,
+        "draft_before": "content_id null and raw ${contentId} occurrences 4",
+        "fixture_resend_status": 204,
+        "after_resend": "SENT with contentId occurrences 4"
+      },
+      "evidence_files": [
+        "http/compose-contentid-matrix.json"
+      ],
+      "notes": "Draft resend was fixture-assisted because DRAFT rows are excluded from resend. Literal sentinel in input normalized to ${contentId} in the draft before delivery.",
+      "correction_for_parent": "Embedded compose skill claim that ${contentId} is unavailable is wrong for direct compose API delivery; UI helper-link exposure remains separate."
+    },
+    {
+      "id": "compose-per-recipient-contentid",
+      "area": "direct compose",
+      "result": "sendToEachPerson multi-recipient sends generated distinct contentIds per recipient; grouped sends shared one contentId.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "per_person_rows": [
+          4,
+          5
+        ],
+        "grouped_row": 6,
+        "grouped_headers_list_unsubscribe": false
+      },
+      "evidence_files": [
+        "http/compose-contentid-matrix.json",
+        "sql/success-after.json"
+      ],
+      "notes": "Grouped row still contained an unsubscribe link in body even though no List-Unsubscribe header was added.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "template-duplicate-validation",
+      "area": "template lifecycle",
+      "result": "Duplicate templateName creation returned 400 duplicated.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "status": 400,
+        "body": "{\"templateName\":\"duplicated\"}"
+      },
+      "evidence_files": [
+        "http/template-lifecycle.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "template-bogus-status-persisted",
+      "area": "validation/errors",
+      "result": "Template update accepted and persisted bogus status BOGUS_STATUS with 204.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "status": 204,
+        "persisted_status": "BOGUS_STATUS"
+      },
+      "evidence_files": [
+        "http/template-lifecycle.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "template-nonvocabulary-status-send",
+      "area": "template lifecycle",
+      "result": "Templated system events using non-vocabulary template statuses INACTIVATED or BOGUS_STATUS still produced SENT rows.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "inactivated_row": 21,
+        "bogus_row": 22,
+        "status": "SENT"
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json"
+      ],
+      "notes": "Upstream/core enum vocabulary contains only DRAFT and COMPLETED, so INACTIVATED is itself non-vocabulary rather than a valid inactivated lifecycle. DRAFT remains untested.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "template-draft-lifecycle",
+      "area": "template lifecycle",
+      "result": "Valid DRAFT template lifecycle enforcement in the templated event path was not tested.",
+      "classification": "not-tested",
+      "exact_evidence": {},
+      "evidence_files": [],
+      "notes": "INACTIVATED is not valid core template vocabulary; both probed non-COMPLETED statuses were non-vocabulary.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "template-delete-by-name-noop",
+      "area": "route binding",
+      "result": "DELETE /templates/delete-by-name returned 204 empty but left sacrificial template id 39 intact; query controls also left it intact.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "status": 204,
+        "body_len": 0,
+        "row_before": "present",
+        "row_after": "present"
+      },
+      "evidence_files": [
+        "http/template-delete-corrected-matrix.json"
+      ],
+      "notes": "Corrected interpretation: valueless @PathVariable binds positionally in current ezyhttp; the defect is that this URI has no variable at all.",
+      "correction_for_parent": "Do not cite Java parameter-name mismatch as the cause."
+    },
+    {
+      "id": "template-delete-by-id-positive",
+      "area": "route binding",
+      "result": "DELETE /templates/{id} deleted the same sacrificial template with 204 empty.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "status": 204,
+        "row_after_positive_control": "absent"
+      },
+      "evidence_files": [
+        "http/template-delete-corrected-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "mail-delete-missing-adminid-npe",
+      "area": "route binding",
+      "result": "DELETE /mails/{id} on sacrificial draft id 147 returned 500 NPE and left the row unchanged; nonexistent id behaved the same.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "status": 500,
+        "body": "{\"error\":\"java.lang.NullPointerException\"}",
+        "row_unchanged": true
+      },
+      "evidence_files": [
+        "http/mail-delete-corrected-matrix.json"
+      ],
+      "notes": "Artifact bytecode shows primitive long adminId lacks @AdminId while mark-as-spam methods have it; failure occurs in generated handler before controller. Path variable binding itself is positional and is not the defect.",
+      "correction_for_parent": "Correct any prior path-variable-binding diagnosis."
+    },
+    {
+      "id": "system-event-auth-whitelist",
+      "area": "system events",
+      "result": "Graphql system-event bridge rejected anonymous/bogus tokens with 401 and non-whitelisted events with 403; whitelisting ezymail_send_templated_mail allowed probes.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "anonymous_status": 401,
+        "bogus_status": 401,
+        "nonwhitelisted_status": 403,
+        "whitelist_update_status": 204
+      },
+      "evidence_files": [
+        "http/probes.jsonl"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-single-recipient",
+      "area": "system events",
+      "result": "toEmails as a list of strings produced one SENT templated row and one TO participant.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "http_status": 204,
+        "row_id": 19,
+        "status": "SENT"
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-two-recipients-grouped",
+      "area": "system events",
+      "result": "Two toEmails strings produced one grouped SENT row with comma-joined mail_to, two TO participants, one shared contentId, and send_to_each_person=0.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "http_status": 204,
+        "row_id": 20,
+        "mail_to": "<two sandbox recipients comma-joined>",
+        "content_id": "50868c5f-cff3-4654-9de3-faf7db3d45da",
+        "send_to_each_person": 0,
+        "schema_sendToEachPerson": "absent"
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json",
+        "http/templated-integration-matrix.json"
+      ],
+      "notes": "This grouped form later bypasses unsubscribe suppression. Sandbox SENT does not prove real SMTP acceptance of a comma-joined recipient string.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-no-recipient",
+      "area": "system events",
+      "result": "A templated event with no recipient fields returned 204 and produced a SENT row with empty mail_to and only a FROM participant.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "http_status": 204,
+        "row_id": 18,
+        "mail_to": "",
+        "participants": [
+          "FROM"
+        ]
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-type-coercion",
+      "area": "system events",
+      "result": "Wrong raw JSON shapes returned 204 but produced zero rows and logged ClassCastException/MailTemplateNotFound inside the async handler.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "examples": {
+          "toEmails_plain_string": "String cannot be cast to List",
+          "templateId_number": "Integer cannot be cast to Long",
+          "locale_string": "String cannot be cast to Locale",
+          "parameters_string": "String cannot be cast to Map",
+          "from_plain_string": "String cannot be cast to MailAddressModel",
+          "unknown_template": "MailTemplateNotFound"
+        },
+        "endpoint_status": 204,
+        "rows_created": 0
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json",
+        "logs/system-event-errors-extract.txt"
+      ],
+      "notes": "Endpoint acknowledges before type-safe handling; callers receive no failure signal.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-cc-bcc",
+      "area": "system events",
+      "result": "ccEmails/bccEmails as lists of strings produced a SENT row with TO/CC/BCC participants.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "row_id": 23,
+        "status": "SENT",
+        "participant_types": [
+          "FROM",
+          "TO",
+          "CC",
+          "BCC"
+        ]
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-entity-ids-metadata-only",
+      "area": "system events",
+      "result": "Entity type/id lists without emails produced SENT rows with empty mail_to and no recipient participants, including a corrected probe using a valid existing fixture user id as a numeric list element.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "string_probe_row_id": 24,
+        "string_probe_content_id": "d5ab7c4e-d04c-4036-9f59-f1139bf7661f",
+        "numeric_valid_user_probe_row_id": 165,
+        "numeric_valid_user_probe_content_id": "15e9e65f-5ec6-45a5-9b29-67cac0ab35d0",
+        "mail_to": "",
+        "recipient_participants": 0,
+        "status": "SENT"
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json",
+        "http/templated-integration-matrix.json"
+      ],
+      "notes": "Participant entity ids/types are metadata only in this path; no resolver converts them to recipient emails. Numeric ids are passed inside a raw collection and are not evidence of direct numeric-to-Long coercion succeeding or failing.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "system-event-attachmentfiles-raw",
+      "area": "system events",
+      "result": "attachmentFiles list-of-strings persisted those strings in attachment_files without media validation.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "row_id": 25,
+        "status": "SENT",
+        "attachment_files": "[\"runtime-dummy-file.txt\"]"
+      },
+      "evidence_files": [
+        "http/system-event-matrix.json"
+      ],
+      "notes": "Controlled dummy filename only; no file access test.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "resend-correct-ids",
+      "area": "queue/resend",
+      "result": "POST /mails/resend?ids=<id> resent eligible SEND_ERROR/SENT/QUEUE_FULL rows with 204.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "send_error_row": "1 -> SENT",
+        "already_sent_row": "3 -> SENT again",
+        "queue_full_fixture": "12 -> SENT"
+      },
+      "evidence_files": [
+        "http/resend-matrix.json"
+      ],
+      "notes": "Resend intentionally reuses mail id/contentId.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "resend-input-shapes",
+      "area": "validation/errors",
+      "result": "Resend body array without ids and wrong query key were 204 no-ops; ids=abc returned 400 invalid.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "body_array_no_ids": 204,
+        "wrong_key_mailIds": 204,
+        "ids_abc": 400,
+        "nonexistent_id": 204
+      },
+      "evidence_files": [
+        "http/resend-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "resend-draft-sending-excluded",
+      "area": "queue/resend",
+      "result": "DRAFT and controlled SENDING rows were unchanged by resend.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "draft_row": 2,
+        "controlled_sending_row": 10,
+        "result": "unchanged"
+      },
+      "evidence_files": [
+        "http/resend-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "resend-timestamp-mutation",
+      "area": "queue/resend",
+      "result": "Resend rewrote created_at and updated_at while intentionally reusing the same row id/contentId.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "same_mail_id": true,
+        "same_contentId": true,
+        "created_at_rewritten": true
+      },
+      "evidence_files": [
+        "http/resend-matrix.json"
+      ],
+      "notes": "Parent confirmed id/contentId reuse alone is intentional; timestamp rewrite loses original creation time.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "resend-phantom-ccbcc",
+      "area": "queue/resend",
+      "result": "Resending a row with empty persisted cc/bcc created singleton empty CC/BCC participant rows and changed recipient counts from 0/0 to 1/1; this is metadata/count pollution, not observed provider failure.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "before_counts": "cc=0,bcc=0",
+        "after_counts": "cc=1,bcc=1",
+        "empty_participant_ids": [
+          61,
+          62
+        ],
+        "after_status": "SENT",
+        "nonempty_control": "unchanged"
+      },
+      "evidence_files": [
+        "http/resend-ccbcc-integrity.json"
+      ],
+      "notes": "Parent narrowing applied: singleton empty strings still join to an empty string and no provider impact was directly observed. Comma-group/unsubscribe nonrecovery is assessed separately.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "restart-stranded-sending-fixture",
+      "area": "queue/restart",
+      "result": "A controlled row manually set to SENDING remained SENDING after docker compose restart with no new history or send_at.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "row_id": 10,
+        "status_before": "SENDING",
+        "status_after": "SENDING",
+        "send_at": null
+      },
+      "evidence_files": [
+        "sql/restart-durability.json"
+      ],
+      "notes": "Fixture proves no automatic recovery for this state; it does not prove organic crash/queue-loss behavior.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "queue-capacity-organic",
+      "area": "queue/restart",
+      "result": "Organic LinkedBlockingQueue capacity-3000/QUEUE_FULL behavior was not forced.",
+      "classification": "not-tested",
+      "exact_evidence": {
+        "capacity_static": "3000"
+      },
+      "evidence_files": [],
+      "notes": "Controlled QUEUE_FULL resend was tested; organic saturation was not.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "open-pixel-valid",
+      "area": "web tracking",
+      "result": "Valid open-pixel URL returned 200 image/png 68 bytes and updated read_at/status READ; repeat opens overwrote read_at again.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "first_status": 200,
+        "body_len": 68,
+        "status_transition": "SENT -> READ",
+        "repeat_read_at_overwritten": true
+      },
+      "evidence_files": [
+        "http/tracking-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "open-pixel-invalid-id",
+      "area": "web tracking",
+      "result": "Unknown/missing/blank contentId still returned the same 200 pixel without mutating mail rows.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "status": 200,
+        "body_len": 68,
+        "changed_rows": 0
+      },
+      "evidence_files": [
+        "http/tracking-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "admin-details-auto-open-pixel",
+      "area": "web tracking",
+      "result": "Rendering admin mail details in a browser loaded the benign local pixel inside the iframe/srcdoc and updated read_at plus READ history.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "plain_fetch_mutation": false,
+        "browser_render_mutation": true,
+        "read_at_after": "2026-12-10 16:19:04",
+        "history_method": "MailService updateMailReadAtByContentIdIfExists"
+      },
+      "evidence_files": [
+        "http/admin-details-pixel-matrix.json"
+      ],
+      "notes": "Only benign local content was used. This means an admin viewing details can become the recipient-open observer.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "click-open-redirect-contentid-independent",
+      "area": "web tracking",
+      "result": "Click endpoint redirected to valid external https URLs even with blank, missing, or unknown contentId; real contentId plus an off-mail destination redirected and wrote a click row.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "blank_contentid_https": "302 https://example.com/blank-cid, no click row",
+        "unknown_contentid_https": "302 https://example.com/no-track, no click row",
+        "missing_contentid_https": "302 https://example.com/missing-cid, no click row",
+        "real_offmail_https": "302 https://example.com/landing?x=1, click row created",
+        "mail_contained_destination": false
+      },
+      "evidence_files": [
+        "http/tracking-matrix.json",
+        "http/click-contentid-boundary.json"
+      ],
+      "notes": "Open-redirect design/content validity issue. Upstream DefaultValidator version match is uncertain; runtime outcomes are exact for this sandbox.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "click-scheme-negative-controls",
+      "area": "web tracking",
+      "result": "javascript/data/file/malformed/protocol-relative URL strings redirected to web root and wrote no click rows; no JS was executed.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "javascript": "302 web root",
+        "data": "302 web root",
+        "file": "302 web root",
+        "malformed": "302 web root",
+        "protocol_relative": "302 web root"
+      },
+      "evidence_files": [
+        "http/tracking-matrix.json"
+      ],
+      "notes": "Relative paths and absolute http/https including localhost/loopback were accepted; upstream source-version uncertainty applies.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "unsubscribe-template-suppression",
+      "area": "web tracking/unsubscribe",
+      "result": "POST unsubscribe for a real templated single-recipient mail created one per-email/per-template row and suppressed a later send using that template; resubscribe deleted it and restored delivery.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "post_status": 204,
+        "for_template_id": 35,
+        "later_active_template_rows": 0,
+        "resubscribe_action": "RESUBSCRIBE/ACTIVATED",
+        "after_resubscribe_row": 27
+      },
+      "evidence_files": [
+        "http/unsubscribe-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "unsubscribe-repeat",
+      "area": "web tracking/unsubscribe",
+      "result": "Repeat unsubscribe updated the same row rather than creating duplicates.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "duplicate_rows": 0,
+        "created_at_updated": true
+      },
+      "evidence_files": [
+        "http/unsubscribe-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "unsubscribe-template-zero-direct-boundary",
+      "area": "web tracking/unsubscribe",
+      "result": "templateId 0 unsubscribe rows did not suppress corrected direct sends, and template-specific unsubscribe did not suppress direct templateId-0 sends.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "direct_after_template0_unsub_row": 32,
+        "direct_during_template35_unsub_row": 31,
+        "status": "SENT"
+      },
+      "evidence_files": [
+        "http/unsubscribe-corrected-direct.json"
+      ],
+      "notes": "This matches product copy that direct emails are unaffected, but means templateId-0 unsubscribe is not a direct-send suppression list.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "unsubscribe-grouped-bypass",
+      "area": "web tracking/unsubscribe",
+      "result": "Grouped comma-joined mails were not unsubscribable, and grouped templated sends bypassed an individual unsubscribe for one recipient.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "grouped_post_rows": 0,
+        "seeded_individual_unsubscribe": true,
+        "grouped_send_row": 29,
+        "status": "SENT"
+      },
+      "evidence_files": [
+        "http/unsubscribe-matrix.json"
+      ],
+      "notes": "Relevant to ezymarketing suppression if it emits grouped sends.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "unsubscribe-ccbcc-only",
+      "area": "web tracking/unsubscribe",
+      "result": "cc/bcc-only mail had empty mail_to, SENT status, and POST unsubscribe created no row.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "row_id": 30,
+        "mail_to": "",
+        "unsubscribe_rows_created": 0
+      },
+      "evidence_files": [
+        "http/unsubscribe-matrix.json"
+      ],
+      "notes": "No seeded cc/bcc recipient suppression semantics were verified.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "validation-required-positive",
+      "area": "validation/errors",
+      "result": "Save validation correctly rejected empty object, invalid sender/recipient, missing sender/title/content, malformed parameters JSON, and wrong object-shaped attachments.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "empty_object": 400,
+        "invalid_mailFrom": 400,
+        "invalid_mailTo": 400,
+        "parameters_invalid_json": 400,
+        "wrong_attachment_type": 400
+      },
+      "evidence_files": [
+        "http/validation-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "validation-mailto-flexible-input",
+      "area": "validation/errors",
+      "result": "mailTo as a plain/comma string was accepted and persisted because the request artifact intentionally uses ListStringDeserializer flexible input handling.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "mailTo_plain_string": 200,
+        "mechanism": "@JsonDeserialize(using=ListStringDeserializer)"
+      },
+      "evidence_files": [
+        "http/validation-matrix.json",
+        "artifact/mailto-template-status-artifact-check.txt"
+      ],
+      "notes": "This is intentional flexible input handling, not a validation defect. Empty mailTo with sendToAllUsers=true creates a blank-recipient draft because recipients are resolved dynamically in all-users mode.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "validation-type-leniency",
+      "area": "validation/errors",
+      "result": "bogus contentType was accepted and persisted rather than validated.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "bogus_contentType": 200
+      },
+      "evidence_files": [
+        "http/validation-matrix.json"
+      ],
+      "notes": "Empty mailTo with sendToAllUsers=false correctly returned 400 required.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "validation-length-boundary",
+      "area": "validation/errors",
+      "result": "mailFromName length 300 succeeded, but length 301 produced 500 javax.persistence.PersistenceException rather than a validation 400.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "len300": 200,
+        "len301": 500,
+        "body": "{\"error\":\"javax.persistence.PersistenceException\"}"
+      },
+      "evidence_files": [
+        "http/validation-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "pagination-validation",
+      "area": "validation/errors",
+      "result": "Negative/zero/oversized/nonnumeric pagination values returned 400; valid limit returned 200.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "negative": 400,
+        "zero": 400,
+        "limit10000": 400,
+        "nonnumeric": 400,
+        "limit1": 200
+      },
+      "evidence_files": [
+        "http/validation-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "sandbox-provider-empty-object",
+      "area": "provider/settings",
+      "result": "Sandbox provider PUT {} returned 204, but this is inconclusive rather than a validation defect because no required-field contract for the sandbox provider was established.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "sandbox_put_empty_object": 204
+      },
+      "evidence_files": [
+        "http/validation-matrix.json"
+      ],
+      "notes": "Other providers having required fields does not imply sandbox has required fields.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "smtp-authfalse-password-npe",
+      "area": "provider/settings",
+      "result": "SMTP auth=false with omitted or explicit-null password returned 500 NPE; empty string and dummy password returned 204.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "omitted": 500,
+        "null": 500,
+        "empty_string": 204,
+        "dummy": 204,
+        "cause": "unconditional getPassword().matches(\"[*]+\")"
+      },
+      "evidence_files": [
+        "http/smtp-settings-matrix.json",
+        "logs/smtp-settings-errors-extract.txt"
+      ],
+      "notes": "auth=true with omitted/empty password correctly returned 400 required.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "smtp-settings-validation",
+      "area": "provider/settings",
+      "result": "SMTP required host/port validation rejected near-empty objects and invalid ports with 400.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "near_empty": 400,
+        "port0": 400,
+        "port_minus1": 400
+      },
+      "evidence_files": [
+        "http/smtp-settings-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "secret-storage-password-type",
+      "area": "secret custody",
+      "result": "Dummy provider secrets stored in ezy_settings as data_type PASSWORD, length-88 ciphertext, not plaintext; masked sentinel was preserved rather than overwriting.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "data_type": "PASSWORD",
+        "stored_length": 88,
+        "plaintext_occurrences": 0,
+        "masked_update": "length unchanged"
+      },
+      "evidence_files": [
+        "http/secret-custody-matrix.json",
+        "http/smtp-settings-matrix.json"
+      ],
+      "notes": "Values are encrypted-at-rest, but encryption is reversible. In this sandbox no override key file existed and the platform default key was active; do not treat ciphertext as one-way protection.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "secret-ui-masking",
+      "area": "secret custody",
+      "result": "Correct uppercase provider UI forms rendered password fields with 12-star placeholders and zero exact dummy secret occurrences; Gmail refresh token fixture also rendered as 12 stars in a disabled text input.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "password_input_types": [
+          "password"
+        ],
+        "masked_value_length": 12,
+        "dummy_occurrences": 0,
+        "gmail_refresh_masked": true
+      },
+      "evidence_files": [
+        "http/secret-ui-correct-case-matrix.json",
+        "http/gmail-refresh-token-ui-matrix.json"
+      ],
+      "notes": "Lowercase provider pages are wrong-case controls and render generic navigation only.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "secret-logs",
+      "area": "secret custody",
+      "result": "Exact dummy provider secret strings occurred zero times in captured platform logs.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "log_occurrences_each_provider": 0
+      },
+      "evidence_files": [
+        "http/secret-custody-matrix.json"
+      ],
+      "notes": "Only exact dummy-string matching was performed.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "sendtoallusers-status-inclusion",
+      "area": "sendToAllUsers",
+      "result": "sendToAllUsers generated SENT rows for users in ACTIVATED, INACTIVATED, ARCHIVED, BLOCKED, and DELETED fixture statuses: 105 rows total, 21 per status.",
+      "classification": "runtime-confirmed defect",
+      "exact_evidence": {
+        "users_inserted": 105,
+        "mail_rows_created": 105,
+        "per_status": 21,
+        "missing": 0
+      },
+      "evidence_files": [
+        "http/sendtoallusers-matrix.json"
+      ],
+      "notes": "Fixture users were deleted afterward. This confirms no status/activation predicate in the runtime path.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "sendtoallusers-ordering",
+      "area": "sendToAllUsers",
+      "result": "Observed first-batch row order had zero user-id inversions but interleaved with the second batch; SQL artifact has no ORDER BY, so ordering is not portable/guaranteed.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "first_batch_inversions": 0,
+        "interleaving_observed": true,
+        "order_by": "absent"
+      },
+      "evidence_files": [
+        "http/sendtoallusers-matrix.json"
+      ],
+      "notes": "Observed InnoDB order is not a guarantee.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "pii-schema",
+      "area": "PII",
+      "result": "ezymail persists sender/recipient emails and names, subject/content/headers, participant emails/entity ids, admin/user actor ids, click URLs, unsubscribe emails, and resubscribe actor ids; no IP/user-agent columns exist.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "mail_rows": 166,
+        "participant_rows": 285,
+        "history_rows": 322,
+        "click_rows": 5,
+        "unsubscribe_rows": 1
+      },
+      "evidence_files": [
+        "sql/ezymail-pii-inventory.json"
+      ],
+      "notes": "Counts are point-in-time sandbox counts after all probes; raw dummy values are withheld.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "integration-indirect",
+      "area": "integration cues",
+      "result": "ezymail declares only ezyarticle dependency; no ezymarketing/ezysupport strings were found in ezymail jars. Integration is indirect through templates/events/mail rows/unsubscribe semantics.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "module_dependencies": "ezyarticle",
+        "direct_plugin_strings": "none"
+      },
+      "evidence_files": [
+        "sql/ezymail-integration-cues.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "integration-ezymarketing",
+      "area": "integration cues",
+      "result": "ezymarketing runtime integration was not installed/tested; indirect suppression risk is that grouped templated sends bypass unsubscribes.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "ezymarketing_installed": false,
+        "grouped_bypass_runtime_confirmed": true
+      },
+      "evidence_files": [
+        "sql/ezymail-integration-cues.json",
+        "http/unsubscribe-matrix.json"
+      ],
+      "notes": "",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "integration-ezysupport",
+      "area": "integration cues",
+      "result": "ezysupport runtime contact flow was not installed/tested; whether its named contact templates interact with per-template unsubscribe remains unresolved.",
+      "classification": "inconclusive",
+      "exact_evidence": {
+        "ezysupport_installed": false,
+        "contact_templates": [
+          "contact_us_notification",
+          "thanks_for_contacting_us"
+        ]
+      },
+      "evidence_files": [
+        "sql/ezymail-integration-cues.json"
+      ],
+      "notes": "Official docs/corpus cue only, not runtime proof.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "javascript-host-access",
+      "area": "contentType boundary",
+      "result": "JavaScript host access, file/network/process access, and sandbox escape behavior were not tested.",
+      "classification": "not-tested",
+      "exact_evidence": {},
+      "evidence_files": [],
+      "notes": "Only benign arithmetic/string evaluation was in scope.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "gmail-oauth",
+      "area": "provider/settings",
+      "result": "Gmail OAuth authorization/refresh-token acquisition flow was not tested.",
+      "classification": "not-tested",
+      "exact_evidence": {},
+      "evidence_files": [],
+      "notes": "Only masked rendering of an inserted encrypted dummy refresh-token fixture was tested.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "smtp-delivery-mock",
+      "area": "provider/settings",
+      "result": "Actual SMTP delivery through a local mock listener was not tested.",
+      "classification": "not-tested",
+      "exact_evidence": {},
+      "evidence_files": [],
+      "notes": "Sandbox provider blackhole was used for successful send-path controls.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "organic-restart-queue-loss",
+      "area": "queue/restart",
+      "result": "Organic restart/crash loss of in-memory queued mails was not tested.",
+      "classification": "not-tested",
+      "exact_evidence": {},
+      "evidence_files": [],
+      "notes": "Only controlled SENDING durability fixture was tested.",
+      "correction_for_parent": ""
+    },
+    {
+      "id": "external-delivery",
+      "area": "provider/settings",
+      "result": "No real provider, real secret, or external email delivery was used.",
+      "classification": "runtime-confirmed positive control",
+      "exact_evidence": {
+        "external_email_sent": false,
+        "sandbox_provider": "SANDBOX"
+      },
+      "evidence_files": [
+        "logs/install-ezymail.log",
+        "http/configure-sandbox.json"
+      ],
+      "notes": "Positive constraint compliance control.",
+      "correction_for_parent": ""
+    }
+  ],
+  "counts": {
+    "runtime-confirmed positive control": 43,
+    "runtime-confirmed defect": 27,
+    "inconclusive": 7,
+    "not-tested": 8
+  },
+  "version_uncertainties": [
+    "DefaultValidator upstream source expectations supplied by parent were not commit-verified against the deployed core 1.6.3 artifact; runtime outcomes in this matrix are exact for this sandbox.",
+    "sendToAllUsers row ordering is database implementation-dependent because artifact SQL has no ORDER BY."
+  ],
+  "explicit_non_goals": [
+    "No production system",
+    "No real external provider/secrets/email",
+    "No JavaScript host/file/network/process abuse",
+    "No ezymarketing or ezysupport installation/runtime integration"
+  ]
+}
