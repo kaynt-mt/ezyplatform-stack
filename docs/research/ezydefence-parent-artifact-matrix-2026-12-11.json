@@ -1,0 +1,44 @@
+{
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "version": "0.1.6",
+  "zip_sha256": "48009174e81b2b72aafff6a45151765fefcc9a9769afbae771edbe34e8619573",
+  "modules": {
+    "admin": {
+      "classes": 88,
+      "jar_sha256": "16757bfaa9298249290d92841833c0aa91f898eeb811fd1f76961f2fa0d899fd"
+    },
+    "web": {
+      "classes": 24,
+      "jar_sha256": "e0c25c5fba23a9bc25181dd51b2e7b2ed412272970b30e5663ca63dadd70894d"
+    },
+    "sdk": {
+      "classes": 116,
+      "jar_sha256": "5615f05ac095b1d76ae7702ceeec82506ef140b5d18777959bbb5220c8e2f0fe"
+    }
+  },
+  "routes": {
+    "admin_api_count": 27,
+    "web_management_count": 0
+  },
+  "tables": [
+    "ezydefence_admin_ips",
+    "ezydefence_blocking_ips",
+    "ezydefence_monitored_services",
+    "ezydefence_requested_ip_uris",
+    "ezydefence_requested_ips",
+    "ezydefence_requested_uris",
+    "ezydefence_white_uri_ips"
+  ],
+  "key_artifact_facts": {
+    "release_delta": "metadata/dependency/admin-ip template only; class bytes unchanged",
+    "rate_limiter": "fixed 1-second local non-atomic window, default 1000/sec/IP, boundary bursts and concurrent undercount possible",
+    "blacklist_matching": "exact string, no CIDR",
+    "whitelist_matching": "URI-scoped exact IP strings; absent URI config allows",
+    "region": "async fetch; fail-open while absent; local/private/CGNAT/ULA always allowed; scripts are Rhino posts",
+    "admin_ip": "exact match; service errors fail open; defence token plaintext/1-year cookie",
+    "request_tracking": "3 transactions per accepted request, queue cap 10000, no traffic-row retention worker",
+    "monitored_services": "SSRF validation absent; condition ignored; 200-499 UP; restart can deadlock",
+    "migration": "fresh install noisy but converges; real pre-domain upgrade unrehearsed/high risk",
+    "forwarded_headers": "core Jetty unconditionally rewrites remoteAddr from leftmost XFF before plugin; trustedProxies cannot protect XFF path"
+  }
+}

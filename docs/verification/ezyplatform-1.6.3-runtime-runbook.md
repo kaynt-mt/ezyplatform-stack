@@ -45,7 +45,7 @@ Conclusion: the earlier “web GraphQL execution is non-functional because the f
 
 ## 4. Rhino/script execution security posture
 
-✅ Live verified for GraphQL fetcher scripts; 🫙 artifact-confirmed for accounting/ezyseo/ezydefence script surfaces.
+✅ Live verified for GraphQL fetcher scripts and benign ezydefence region scripts; 🫙 artifact-confirmed for accounting/ezyseo script surfaces.
 
 A sandbox-only published GraphQL fetcher successfully executed:
 
@@ -248,7 +248,7 @@ Do **not** claim the exact failure mode of old plugins during key rotation as fa
 
 ### ezyseo/ezydefence script keys
 
-🫙/✅ Script settings exist and Rhino execution is real. See section 4. These keys require privileged-role treatment and focused sandbox probes before production use.
+🫙/✅ Script settings exist and Rhino execution is real. Ezydefence benign region-script discovery/enforcement is runtime-confirmed; dangerous reachability remains untested. See section 4 and [../research/ezydefence-deep-dive-2026-12-11.md](../research/ezydefence-deep-dive-2026-12-11.md). These keys require privileged-role treatment and focused sandbox probes before production use.
 
 ### ezyoa 0.4.4
 
