@@ -1,0 +1,98 @@
+[
+  {
+    "id": "R01",
+    "claim": "anonymous robots.txt is served as text/plain",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "GET /robots.txt returned 200 text/plain with default User-agent: * / Disallow:"
+  },
+  {
+    "id": "R02",
+    "claim": "anonymous sitemap index and per-type sitemap are served from generated files",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "GET /api/v1/sitemaps and /api/v1/sitemaps/POST returned 200 application/xml"
+  },
+  {
+    "id": "R03",
+    "claim": "/sitemap.xml is the canonical sitemap route",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "GET /sitemap.xml returned 200 text/html catch-all page, not XML"
+  },
+  {
+    "id": "R04",
+    "claim": "admin sitemap APIs require authentication",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "anonymous GET /ezyseo/api/v1/sitemaps returned 401"
+  },
+  {
+    "id": "R05",
+    "claim": "configured URI converter script executes server-side for real links",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "script link.getLinkUri()+\"?seo=\"+(40+3) produced <loc>...?seo=43</loc>"
+  },
+  {
+    "id": "R06",
+    "claim": "settings validation checks semantics on all real links",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "script throwing only when link.getLinkUri() != /posts/test saved 204, then sitemap PUT failed 500 JavaScriptException"
+  },
+  {
+    "id": "R07",
+    "claim": "sitemap XML output escapes linkUri",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "persisted URI produced nested <loc>http://localhost:8080/</loc><loc>https://injected.invalid/</loc></loc>"
+  },
+  {
+    "id": "R08",
+    "claim": "sparse settings PUT preserves omitted values",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "PUT containing only linkUriConverterScript returned 204 but reset limit=0, robots to empty, exclusive types empty; generated urlset had zero <url>"
+  },
+  {
+    "id": "R09",
+    "claim": "arbitrary linkType values are accepted",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "saveLinkType x/../../seo-escape and SEOTEST were accepted with 204"
+  },
+  {
+    "id": "R10",
+    "claim": "traversal linkType produces an outside-sitemaps file write",
+    "status": "RUNTIME_CONFIRMED",
+    "evidence": "saveLinkType x/y first made generation create upload/sitemaps/sitemap-x/y.xml; then x/../../seo-escape wrote upload/seo-escape.xml outside sitemaps"
+  },
+  {
+    "id": "R15",
+    "claim": "unauthenticated encoded linkType traversal can read XML files outside sitemaps once the lexical intermediate directory exists",
+    "status": "RUNTIME_CONFIRMED_CONDITIONAL",
+    "evidence": "with upload/sitemaps/sitemap-x present, x%2F..%2F..%2Fseo-escape and x%2F..%2F..%2F..%2Ftest-canary returned 200 application/xml and logback/dependencies/ezy-settings XML also returned; after removing the directory the same probes returned 404"
+  },
+  {
+    "id": "R16",
+    "claim": "traversal read proof covers arbitrary file types or paths outside the application root",
+    "status": "NOT_CONFIRMED",
+    "evidence": "endpoint appends .xml and probes were bounded to the application tree"
+  },
+  {
+    "id": "R11",
+    "claim": "sitemap PUT reliably reports per-type write failure",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "same traversal generation returned 204 while logs showed Cannot write sitemap file ... No such file or directory and admin updatedAt remained 0"
+  },
+  {
+    "id": "R12",
+    "claim": "deleted link types are removed from public per-type sitemap files",
+    "status": "RUNTIME_REFUTED",
+    "evidence": "after deleting all SEOTEST links and regenerating, index omitted SEOTEST but /api/v1/sitemaps/SEOTEST still returned the stale generated XML"
+  },
+  {
+    "id": "R13",
+    "claim": "ezyseo owns plugin-specific database tables",
+    "status": "ARTIFACT_AND_RUNTIME_NEGATIVE",
+    "evidence": "zero package SQL files and zero information_schema seo/sitemap tables"
+  },
+  {
+    "id": "R14",
+    "claim": "independent runtime lane cross-check completed",
+    "status": "NOT_COMPLETED_QUOTA",
+    "evidence": "runtime lane creation failed out_of_quota; parent runtime probes used instead"
+  }
+]

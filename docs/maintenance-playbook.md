@@ -395,6 +395,23 @@ Before activating ezyblog or importing content into it:
 
 ---
 
+## 8.10 Ezyseo 0.1.2 operational emergency checks (2026-12-10)
+
+Before granting `seo_management` or relying on generated SEO files:
+
+1. **Block public sitemap traversal immediately.** Runtime proved anonymous `%2F`/`..` path traversal in `/api/v1/sitemaps/{linkType}` reads app-tree `.xml` files when the lexical intermediate directory exists (logback/dependencies/settings XML in the sandbox); privileged nested link types can create that precondition and it is not cleaned automatically. Reject encoded slash or dot segments at the proxy, disable the per-type public route until patched, and audit unexpected nested directories under upload `sitemaps`.
+2. **Treat `seo_management` as server-code-execution-equivalent with filesystem-write impact.** Runtime proved the link URI converter script executes through core JavaScript and nested/traversal link types can self-seed a directory then write outside `upload/sitemaps`. Restrict it like server code and review any `getBean(...)` use.
+3. **Never submit sparse settings bodies.** `PUT /settings` replaces all four fields; a script-only body reset limit to `0`, emptied robots and cleared exclusion types in runtime.
+4. **Treat settings validation as syntax smoke-test only.** It executes one dummy link; scripts that fail on real links can still save and break manual/scheduled generation.
+5. **Validate links before import/admin automation.** Reject XML metacharacters in `linkUri`, reject `/`, `\\`, `..`, control characters and mixed case ambiguities in `linkType`, and do not trust the plugin's length-only checks.
+6. **Monitor generated files and logs, not just HTTP 204.** Runtime produced `Cannot write sitemap file ... No such file or directory` while the manual sitemap PUT returned 204 and the admin index showed `updatedAt=0`.
+7. **Clean obsolete sitemap files explicitly.** Extinct link-type files remain publicly served after disappearing from the index; remove them through controlled deployment cleanup until upstream provides deletion.
+8. **Redirect or document the real canonical endpoint.** `/sitemap.xml` is not a registered sitemap route; use `/api/v1/sitemaps` or provide a proxy redirect after verifying it.
+9. **Treat converter output as untrusted XML.** Escape `<`, `>`, `&` and quotes or reject nonconforming URI values before generation; the stock serializers concatenate raw strings.
+10. **Remember regeneration is always on.** It starts 3 seconds after config and runs hourly; expensive or failing converter scripts execute repeatedly without an ezyseo-level disable.
+
+---
+
 ## 9. Maintenance-relevant verified facts quick reference
 
 - Plugin admin APIs mount at `/<plugin>/api/v1/` not `/api/v1/` — automation scripts must use the correct prefix (all deep-dives, 2026-11-30).
