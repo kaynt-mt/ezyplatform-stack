@@ -1207,5 +1207,45 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Enforce URL schemes externally", maintenance)
 
 
+    def test_ezyblockchain_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyblockchain-deep-dive-2026-12-11.md")
+        runtime = self.read("research/ezyblockchain-0.0.4-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/ezyblockchain-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/ezyblockchain.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        plugins_index = self.read("plugins/README.md")
+        self.assertIn("research/ezyblockchain-deep-dive-2026-12-11.md", index)
+        for required in [
+            "d931f5d1c9895b36fa8f4bb89380d2621e345858d0b03598357fadddbd53fdf8",
+            "same valid static signature can bind the same wallet to two distinct users",
+            "Configured RPC URLs are public data",
+            "The scanner is not reorg-safe",
+            "processing flag is not operational truth after restart",
+            "editing a chain can reset scan progress",
+            "NFT indexing has two correctness defects",
+            "zero class-byte changes",
+            "does **not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("weak nonceless wallet binding", plugins_index)
+        self.assertIn("public infrastructure-disclosure and non-canonical indexing boundary", integration)
+        self.assertIn("same static signature runtime-replayed across two users", feature)
+        row29 = next(line for line in open_questions.splitlines() if line.startswith("| 29 |"))
+        self.assertIn("nonceless/replayable", row29)
+        for number in range(375, 378):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat every configured RPC URL as public", maintenance)
+        self.assertIn("Do not use wallet binding as strong login/authorization", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()
