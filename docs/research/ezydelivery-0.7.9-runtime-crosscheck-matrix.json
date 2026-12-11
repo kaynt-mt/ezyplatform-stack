@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "plugin": "ezydelivery",
+    "version": "0.7.9",
+    "core": "1.6.3",
+    "artifact_sha256": "a7ee3b95ef548c76875a5abd6c18ef58407f3a57342c9861018c6fd37dcc3c2a",
+    "sandbox": "sandbox-acc compose, ecommerce 1.6.2, ezypayment 0.2.6, accounting 0.3.9, ezyarticle 1.5.9, ezylogin 0.4.9",
+    "date": "2026-12-10"
+  },
+  "findings": [
+    {
+      "id": "D01",
+      "probe": "customer web API exposure",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "info",
+      "detail": "No customer delivery APIs register: /api/v1/delivery-orders, /api/v1/shipping-requests, /ezydelivery/api/v1/* all 404. Confirms parent's web-API-absence expectation. Admin API lives at /ezydelivery/api/v1."
+    },
+    {
+      "id": "D02",
+      "probe": "callback surface reachability",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "medium",
+      "detail": "POST /delivery/callback/{service} is FULLY UNAUTHENTICATED (no auth annotation in ecommerce WebDeliveryCallbackController). GHTK/SPX recognized; unknown service 404 {deliveryService:notFound}; no body → bare 500."
+    },
+    {
+      "id": "D03",
+      "probe": "GHTK hash verification strength",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "high",
+      "detail": "GHTK 'hash' is verified by plain equality against the configured CLIENT KEY (artifact GhtkDeliveryService.verifyDeliveryCallbackParameters): no HMAC, no signing, secret key unused. Anyone knowing the client key forges callbacks. Runtime: wrong hash 400 invalid, missing hash 400 required, correct client-key hash 200 — i.e. the only barrier is knowledge of a static non-secret identifier. Positive: client-key comparison enforced at all; missing config → IllegalStateException 500 (no fail-open)."
+    },
+    {
+      "id": "D04",
+      "probe": "callback state transition controls",
+      "verdict": "RUNTIME-CONFIRMED (positive)",
+      "severity": "info",
+      "detail": "Correct-hash callback with status_id 5 flipped fixture delivery order REQUEST_SENT→DELIVERED with delivered_at. Replay benign. Regression probe DELIVERED→CANCELLED (status -1) and unknown status 999 both returned 200 but did NOT mutate the DELIVERED order — terminal-state protection holds. Wrong tracking id → 404 {deliveryOrder:notFound} — orders cannot be targeted without tracking id. Unmapped GHTK status ids degrade to UNKNOWN rather than arbitrary write."
+    },
+    {
+      "id": "D05",
+      "probe": "declaration partial-write 500",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "high",
+      "detail": "POST /delivery-order-codes/add with valid payload returned 500 {error:java.lang.IllegalArgumentException} yet COMMITTED rows: delivery order id 2 created (status DECLARED_AT_INPUT_WAREHOUSE, warehouse 1) plus auto-created ecommerce order id 9. Root cause in logs: ThreadLocalRandom 'bound must be positive' in randomInputDeliveryOrderFromWarehouseId — warehouse cache empty at first call (before first cache tick / misconfiguration). Before warehouse chain existed the same 500 occurred with NO rows; after chain exists rows persist despite the 500."
+    },
+    {
+      "id": "D06",
+      "probe": "retry/idempotency of declaration",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "high",
+      "detail": "Repeating the identical add payload: no duplicate delivery-order row BUT the existing row's order_id was silently REWRITTEN 9→10 with a fresh auto-created order, orphaning order 9, and STILL 500. Not idempotent in side effects despite row dedupe."
+    },
+    {
+      "id": "D07",
+      "probe": "declaration input validation",
+      "verdict": "RUNTIME-CONFIRMED (positive)",
+      "severity": "info",
+      "detail": "Empty body 400 listing quantity/weightInKg/deliveryOrderCode/productName required; negative quantity 400 invalid; zero/negative weight 400 invalid. Missing master data produces opaque 500 instead of validation error (negative boundary)."
+    },
+    {
+      "id": "D08",
+      "probe": "allocation boundary",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "low",
+      "detail": "PUT /delivery-order-codes/allocate/{id} with nonexistent customer or empty body → bare 404 {error:404} without field detail; allocate/999 → 404. Error boundary opaque but no state corruption observed."
+    },
+    {
+      "id": "D09",
+      "probe": "vehicle validation",
+      "verdict": "RUNTIME-CONFIRMED (positive)",
+      "severity": "info",
+      "detail": "shop-vehicles/add empty → 400 licensePlateNumber required; junk status/type → 400 fields invalid. Deeper vehicle/package scan flows not tested (fixture cost)."
+    },
+    {
+      "id": "D10",
+      "probe": "auth boundary admin API",
+      "verdict": "RUNTIME-CONFIRMED (positive)",
+      "severity": "info",
+      "detail": "Anonymous admin API access → 401 {token:invalid}. No unauthenticated admin surface found."
+    },
+    {
+      "id": "D11",
+      "probe": "max-days 0.7.9 feature",
+      "verdict": "INCONCLUSIVE (artifact-verified semantics)",
+      "severity": "unknown",
+      "detail": "Artifact: validator rejects negative maxDays at API; lookup getDeliveryOrderByOrderCodeOrPrefix filters prefix matches older than maxDays when >0; maxDays=0 disables time filtering. Runtime: settings endpoint shape not resolved in budget (PUT /settings/order-code-allocation 400 fields invalid for all variants — fixture shape wrong); prefix-scan consumer endpoint not exercised. SQL-controlled created_at behavior NOT runtime-verified."
+    },
+    {
+      "id": "D12",
+      "probe": "appender defaults",
+      "verdict": "RUNTIME-CONFIRMED",
+      "severity": "medium",
+      "detail": "No ezydelivery appender settings rows exist in ezy_settings after install — consistent with off-by-default pattern (9 appenders exist in artifact incl. commission/ledger/viettel-sync/notification). Runtime processing behavior when enabled not exercised in budget."
+    },
+    {
+      "id": "D13",
+      "probe": "shipping rate/money integration",
+      "verdict": "NOT-TESTED",
+      "severity": "unknown",
+      "detail": "Shipping-rate formula execution, currency conversion, commission/fixed-cost appenders, accounting integration not exercised — deep fixture chain beyond budget. ezydelivery depends on accounting 0.3.9 whose formula/kernel defects are already documented; do not treat as safe."
+    },
+    {
+      "id": "D14",
+      "probe": "debt/QR/dunning",
+      "verdict": "NOT-TESTED",
+      "severity": "unknown",
+      "detail": "zxing QR libs bundled; not exercised."
+    },
+    {
+      "id": "D15",
+      "probe": "GHTK secret-key independence",
+      "verdict": "ARTIFACT-ONLY",
+      "severity": "medium",
+      "detail": "verifyDeliveryCallbackParameters never uses the passed secretKey for GHTK — rotating the webhook secret setting has no effect on GHTK verification. The client_key column IS the verification token."
+    }
+  ],
+  "parent_corrections": {
+    "status": "lane input preserved; controlling conclusions are in ezydelivery-deep-dive-2026-12-10.md",
+    "corrections": [
+      "zero/unset max-days bypasses cutoff rather than disabling prefix lookup",
+      "prefix lookup does not depend on keyword indexing",
+      "paid-debt existence lookup does not skip duplicate processing",
+      "terminal entity protection does not prove callback history safety",
+      "vehicle junk-validation evidence is insufficient because exact payloads are absent"
+    ]
+  }
+}

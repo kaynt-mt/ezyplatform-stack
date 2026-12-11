@@ -1,0 +1,5 @@
+changed non-META classes 0.7.8→0.7.9 (complete):
+sdk: constant/EzyDeliveryConstants, service/EzyDeliveryDeliveryOrderService, service/EzyDeliverySettingService
+admin: controller/api/AdminApiEzyDeliveryProductPackageController, controller/api/AdminApiEzyDeliverySettingController, controller/view/AdminEzyDeliverySettingController, request/AdminOrderCodeAllocationSettingRequest, service/AdminEzyDeliveryDeliveryOrderService, service/AdminEzyDeliverySettingService, validator/AdminEzyDeliverySettingValidator
+web: service/WebEzyDeliveryDeliveryOrderService
+sql: ALL 13 scripts byte-identical — migration empty

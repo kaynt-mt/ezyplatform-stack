@@ -1,0 +1,7 @@
+{
+ "tables": "ezydelivery_delivery_order_shipping_rate_histories\nezydelivery_delivery_order_shipping_rates\nezydelivery_shop_vehicle_histories\nezydelivery_shop_vehicle_product_packages\nezydelivery_shop_vehicles\nezydelivery_user_shipping_rate_histories\nezydelivery_user_shipping_rates\nezydelivery_user_shipping_requests",
+ "appenders": "",
+ "migrations": "",
+ "tables_all": "ezydelivery_delivery_order_shipping_rate_histories\nezydelivery_delivery_order_shipping_rates\nezydelivery_shop_vehicle_histories\nezydelivery_shop_vehicle_product_packages\nezydelivery_shop_vehicles\nezydelivery_user_shipping_rate_histories\nezydelivery_user_shipping_rates\nezydelivery_user_shipping_requests",
+ "plugin_state": ""
+}
