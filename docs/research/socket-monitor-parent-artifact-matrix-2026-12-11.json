@@ -1,0 +1,121 @@
+{
+  "report": "socket-monitor-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "not_created_out_of_quota",
+    "runtime": "not_created_out_of_quota"
+  },
+  "artifact_identity": {
+    "marketplace_name": "socket-monitor",
+    "display_name": "Socket Monitor",
+    "marketplace_latest": "0.0.3",
+    "price": "free",
+    "category": "devops",
+    "package_marketplace": "com.ezyplatform.socket.monitor.plugin",
+    "java_package": "com.ezyplatform.socket.monitor.plugin",
+    "java": "1.8",
+    "module_types": ["socket-plugin"],
+    "zip_sha256": "4f36871d327b552382021fcebbe4ade76589dcededb1d8a4b7e506c4f25488c9",
+    "zip_size_bytes": 27560,
+    "zip_entry_count": 9,
+    "jar_sha256": "69da9ee9ce1b9d7afdb9d668f3a5f8b030afa57222f1de8ab8f2283750a67b3a",
+    "jar_size_bytes": 31962,
+    "class_count": 24,
+    "module_properties": {
+      "type": "socket-plugin",
+      "zone_name": "admin",
+      "entry_loader": "com.ezyplatform.socket.monitor.plugin.EntryLoader",
+      "listen_events": "USER_LOGIN"
+    }
+  },
+  "release_delta": {
+    "0.0.1": {
+      "zip_sha256": "7bc12a29e113bc909d3e65508e2ae96b47d21a6952abd0bf63eabb8589cd8457",
+      "jar_sha256": "30addfdf75b2e3da280e062eb655b2482881ad04b5a9751ca6b39f971fb000d6",
+      "class_count": 19,
+      "commands": "same 12 read-only command names",
+      "permission_model": "admin login override existed but no socket_management bootstrap, permission service or request interceptor"
+    },
+    "0.0.2": {
+      "zip_sha256": "2fd4de01dbd4ddfcc3f22db996670e1be1d42e9b50142beca7afe2b9453f0b61",
+      "jar_sha256": "ece36e32fd29457b72241ba13c58a119e0a281a760ad6836aaefcdd8a843bae3",
+      "class_count": 19,
+      "delta_from_0.0.1": "packaging/info/properties-only observable release delta; class inventory and command inventory unchanged"
+    },
+    "0.0.3": "adds five permission classes: post-config role bootstrap, role service/repository, permission service and request interceptor; command inventory still 12"
+  },
+  "commands": {
+    "artifact_implemented": [
+      "liveTime",
+      "concurrentSessions",
+      "concurrentUsers",
+      "trafficDetails",
+      "cpuUsage",
+      "memoryUsage",
+      "networkTraffic",
+      "threadCount",
+      "activeThreads",
+      "zoneList",
+      "serverCommands",
+      "settings"
+    ],
+    "feature_labels": {
+      "management": ["concurrentSessions", "concurrentUsers"],
+      "devops": "the other 10 commands"
+    },
+    "correction": "runtime zoneList also exposed mcpToolList under socket-monitor, but no such artifact controller exists; treat it as a platform/MCP-injected inventory entry, not a socket-monitor-implemented command"
+  },
+  "schema": {
+    "plugin_owned_tables": [],
+    "migration_scripts": [],
+    "persistent_writes": "startup inserts core ezy_admin_role_names row socket_management/Socket Management priority 127 if absent; admin role assignments remain in shared core role tables"
+  },
+  "authz_model": {
+    "login_event_priority": "AdminLoginController USER_LOGIN priority 2147483646, before core SocketLoginController priority 2147483647",
+    "login_behavior": "admin branch resolves adminAccessToken only and does not validate socket username/password fields when token is valid",
+    "interceptor": "every request requires user property socketMonitorAccessible=true, set at login when admin has one of super_admin/devops/socket_management",
+    "correction": "@EzyFeature devops/management annotations exist on methods, but artifact interceptor and runtime behavior show they do not narrow command access once the coarse role gate passes"
+  },
+  "decisive_artifact_claims": [
+    {
+      "claim": "All 12 implemented commands are read-only monitoring/introspection commands; no write/control command exists in the artifact.",
+      "verdict": "CONFIRM",
+      "evidence": "ModuleRequestController, SettingsRequestController, StatisticsRequestController"
+    },
+    {
+      "claim": "zoneList/serverCommands enumerate command inventories across every zone/app/plugin, not just the admin zone.",
+      "verdict": "CONFIRM",
+      "evidence": "ServerCommands.from(serverContext)"
+    },
+    {
+      "claim": "settings returns server settings map, including topology/session/rate/zone/plugin configuration; masking of admin password/accessToken is serializer behavior, not artifact filtering.",
+      "verdict": "CONFIRM",
+      "evidence": "SettingsRequestController.settingsGet"
+    },
+    {
+      "claim": "networkTraffic is structurally broken for output because NetworkPoint defines only inputBytes/outputBytes setters and no getters.",
+      "verdict": "CONFIRM",
+      "evidence": "NetworkPoint + runtime empty object"
+    },
+    {
+      "claim": "trafficDetails labels websocket as wesocket and computes currentOutputDataTransferRate as socket+socket rather than socket+websocket.",
+      "verdict": "CONFIRM",
+      "evidence": "TrafficDetails.getWesocket/getCurrentOutputDataTransferRate"
+    },
+    {
+      "claim": "0.0.3 hardens access compared with 0.0.1/0.0.2 by adding a plugin-wide interceptor and socket_management role bootstrap.",
+      "verdict": "CONFIRM",
+      "evidence": "release class inventories plus interceptor/service/repo/post-config diff"
+    },
+    {
+      "claim": "The socket lane uses shared core admin access tokens accepted as ACCESS_TOKEN or SOCKET_TOKEN; socket username/password fields are not the credential.",
+      "verdict": "CONFIRM",
+      "evidence": "core SocketLoginController"
+    },
+    {
+      "claim": "No migration, backup or rollback mechanism ships; cleanup of the bootstrapped role is not automatic.",
+      "verdict": "CONFIRM",
+      "evidence": "zip inventory has no scripts.sql/alter scripts; no removal hook classes"
+    }
+  ]
+}

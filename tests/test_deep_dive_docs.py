@@ -1044,6 +1044,46 @@ class DeepDiveDocsTests(unittest.TestCase):
 
 
 
+    def test_socket_monitor_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/socket-monitor-deep-dive-2026-12-11.md")
+        runtime = self.read("research/socket-monitor-0.0.3-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/socket-monitor-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/socket-monitor.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        self.assertIn("research/socket-monitor-deep-dive-2026-12-11.md", index)
+        for required in [
+            "4f36871d327b552382021fcebbe4ade76589dcededb1d8a4b7e506c4f25488c9",
+            "Exactly 12 artifact-implemented commands",
+            "role-name based, not feature-granular",
+            "seller-only fixture admin: login and `PLUGIN_INFO` succeeded",
+            "`socket_management` fixture: all tested `devops` and `management` labelled commands succeeded",
+            "valid token authenticated even with wrong username/password",
+            "`networkTraffic` returns `{}`",
+            "typo key `wesocket`",
+            "adds socket output twice",
+            "`socket_management` / `Socket Management` priority `127`",
+            "Independent artifact/runtime lanes could not be created",
+            "shared `sites_socket_connector` devops identity",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", artifact)
+        self.assertIn("coarse role gate, not fine-grained `@EzyFeature` labels", plugin)
+        self.assertIn("sensitive realtime observability boundary", integration)
+        self.assertIn("coarse role gate exposes full topology/settings/thread inventory", feature)
+        for number in range(363, 366):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Do not expose the socket lane casually", maintenance)
+        self.assertIn("Back up core admin role tables with socket operations", maintenance)
+
+
 
 if __name__ == "__main__":
     unittest.main()
