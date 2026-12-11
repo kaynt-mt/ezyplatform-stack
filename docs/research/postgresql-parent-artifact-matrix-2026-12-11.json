@@ -1,0 +1,172 @@
+{
+  "plugin": "postgresql",
+  "version": "0.0.1",
+  "date": "2026-12-11",
+  "evidenceClass": "exact-artifact",
+  "independentCrossCheck": "not available: child-session creation failed with out_of_quota",
+  "officialMarketplace": {
+    "price": 0.0,
+    "latestVersion": "0.0.1",
+    "javaVersion": "1.8",
+    "includeModuleTypes": [
+      "admin-plugin"
+    ],
+    "moduleIds": {
+      "adminPluginId": 3277,
+      "webPluginId": 0,
+      "socketPluginId": 0,
+      "webThemeId": 0,
+      "socketAppId": 0
+    },
+    "maintainerClaims": [
+      "converts platform/plugin startup SQL scripts to PostgreSQL automatically",
+      "tested on PostgreSQL 16 with all plugins/themes enabled and more than 1300 admin screens",
+      "does nothing when datasource remains MySQL/MariaDB",
+      "does not convert MySQL-only native queries embedded in other plugin code",
+      "does not copy existing MySQL data into the new PostgreSQL database"
+    ]
+  },
+  "zip": {
+    "sha256": "92b96ab59d272da195a7fad84ef15246cb5f4f3067d6bd42ee68e5e4598eff8a",
+    "sizeBytes": 1254447,
+    "zipEntries": 26,
+    "files": 13
+  },
+  "jars": {
+    "postgresql-admin-plugin-0.0.1.jar": {
+      "sha256": "dbececef06134ba0b6d5e5b41ef4ca1c08dd879cf59d83be2364691d9fd38342",
+      "sizeBytes": 80420,
+      "decompiledJavaFiles": 34
+    },
+    "postgresql-42.7.4.jar": {
+      "sha256": "188976721ead8e8627eb6d8389d500dccc0c9bebd885268a3047180274a6031e",
+      "sizeBytes": 1086687
+    },
+    "checker-qual-3.42.0.jar": {
+      "sha256": "ccaedd33af0b7894d9f2f3b644f4d19e43928e32902e61ac4d10777830f5aac7",
+      "sizeBytes": 230830
+    }
+  },
+  "module": {
+    "type": "admin-plugin",
+    "package": "org.youngmonkeys.postgresql",
+    "hasOwnSqlMigrationScripts": false,
+    "menu": "top.postgresql=/; top.postgresql.dashboard=/dashboard"
+  },
+  "routes": [
+    {
+      "path": "GET /postgresql/dashboard",
+      "kind": "view",
+      "annotations": [
+        "@Authenticated",
+        "@EzyFeature(\"postgresql\")"
+      ],
+      "mutation": false
+    },
+    {
+      "path": "GET /postgresql/api/v1/dashboard/datasource",
+      "kind": "api",
+      "annotations": [
+        "@Authenticated",
+        "@EzyFeature(\"postgresql\")"
+      ],
+      "mutation": false
+    },
+    {
+      "path": "GET /postgresql/api/v1/dashboard/overview",
+      "kind": "api",
+      "annotations": [
+        "@Authenticated",
+        "@EzyFeature(\"postgresql\")"
+      ],
+      "mutation": false
+    },
+    {
+      "path": "GET /postgresql/api/v1/dashboard/tables",
+      "kind": "api",
+      "annotations": [
+        "@Authenticated",
+        "@EzyFeature(\"postgresql\")"
+      ],
+      "mutation": false
+    },
+    {
+      "path": "GET /postgresql/api/v1/dashboard/connection-states",
+      "kind": "api",
+      "annotations": [
+        "@Authenticated",
+        "@EzyFeature(\"postgresql\")"
+      ],
+      "mutation": false
+    },
+    {
+      "path": "GET /postgresql/api/v1/dashboard/active-queries",
+      "kind": "api",
+      "annotations": [
+        "@Authenticated",
+        "@EzyFeature(\"postgresql\")"
+      ],
+      "mutation": false
+    }
+  ],
+  "dashboard": {
+    "staticSqlOnly": true,
+    "userInputInSql": false,
+    "killOrMutationEndpointsObserved": false,
+    "freshJdbcConnectionPerApiRequest": true,
+    "autoRefreshDefaultSeconds": 10,
+    "postgresqlRefreshFanOut": "datasource + overview + tables + connection-states + active-queries",
+    "privacy": {
+      "jdbcQueryStringStripped": true,
+      "jdbcBaseUrlExposed": true,
+      "databaseUsernameExposed": true,
+      "activeQueryFirst300CharsExposed": true,
+      "databaseUsernamesAndApplicationNamesExposed": true,
+      "frontendUsesEscapeHtmlForDynamicDatabaseValues": true
+    },
+    "nonPostgresqlBehaviorArtifact": "statistics queries return empty collections; overview null becomes 404"
+  },
+  "converterActivation": {
+    "priority": "Integer.MIN_VALUE configuration",
+    "postgresqlWhen": "jdbc URL contains jdbc:postgresql: or driver class contains postgresql",
+    "otherwise": "identity converter sql -> sql"
+  },
+  "coreIntegration": {
+    "coreClass": "org.youngmonkeys.ezyplatform.admin.jdbc.AdminJdbcProxy",
+    "mechanism": "read script lines, drop whole-line comments, split on semicolon, convert each fragment through SqlScriptsConverter, execute converted fragment with JDBC Statement.execute",
+    "multiStatementOutputs": "PostgreSQL JDBC executes semicolon-separated converted statements in one call",
+    "nonAlterFailure": "exception propagates from the fragment runner; earlier fragments may already be committed because there is no per-file transaction",
+    "alterFailure": "exceptions for files whose name contains alter are logged and swallowed, so runScriptFile still returns true and run-script history can mark the file as run"
+  },
+  "conversionFacts": {
+    "positive": [
+      "CREATE TABLE IF NOT EXISTS with indexes is wrapped in a PostgreSQL DO block",
+      "CREATE INDEX/DROP INDEX/RENAME TABLE handled",
+      "IFNULL -> COALESCE",
+      "IF(cond,a,b) -> CASE WHEN",
+      "INSERT IGNORE -> ON CONFLICT DO NOTHING",
+      "DELETE ... LIMIT -> ctid subquery",
+      "common UPDATE JOIN shapes rewritten",
+      "LEFT JOIN update shape rewritten through ctid self-join"
+    ],
+    "semanticLoss": [
+      "tinyint boolean/numeric decision is heuristic",
+      "json -> TEXT",
+      "enum/set -> VARCHAR(255) without value constraints",
+      "char -> VARCHAR",
+      "unsigned bigint -> signed BIGINT",
+      "ON UPDATE attributes discarded",
+      "FULLTEXT/SPATIAL indexes become ordinary btree indexes",
+      "index prefix lengths ignored",
+      "REGEXP/RLIKE -> ~ although regex dialect and case semantics differ"
+    ],
+    "unconvertedOrInvalidExamples": [
+      "ON DUPLICATE KEY UPDATE remains MySQL syntax",
+      "UPDATE ... LIMIT remains invalid PostgreSQL",
+      "&& remains invalid as boolean AND",
+      "<=> remains invalid null-safe equality",
+      "backslash/MySQL-specific literal forms are not a complete bytea/bit-string migration"
+    ],
+    "firstPartyScan": "4940 semicolon fragments across 61 downloaded artifact script directories converted with zero converter exceptions and zero hits for the scanned unsupported markers; duplicates across versions make this coverage evidence, not proof of semantic equivalence"
+  }
+}

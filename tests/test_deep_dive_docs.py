@@ -1247,5 +1247,47 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Do not use wallet binding as strong login/authorization", maintenance)
 
 
+    def test_postgresql_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/postgresql-deep-dive-2026-12-11.md")
+        runtime = self.read("research/postgresql-0.0.1-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/postgresql-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/postgresql.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        plugins_index = self.read("plugins/README.md")
+        self.assertIn("research/postgresql-deep-dive-2026-12-11.md", index)
+        for required in [
+            "92b96ab59d272da195a7fad84ef15246cb5f4f3067d6bd42ee68e5e4598eff8a",
+            "The SQL converter is migration-critical",
+            "all 301 non-`alter` fragments executed successfully",
+            "ALTER failure handling is the sharpest migration hazard",
+            "qty tinyint(2) DEFAULT 2",
+            "ON DUPLICATE KEY UPDATE",
+            "boolean `&&`",
+            "null-safe `<=>`",
+            "first 300 characters of active query text",
+            "No data migration or rollback automation exists",
+            "does **not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("not merely an external PostgreSQL monitor", plugin)
+        self.assertIn("postgresql` (database migration-converter/dashboard evidence)", plugins_index)
+        self.assertIn("core migration-control and sensitive observability boundary", integration)
+        self.assertIn("MySQL→PostgreSQL startup migration conversion", feature)
+        for number in range(378, 384):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never trust run-script history alone for ALTER files", maintenance)
+        self.assertIn("Use PostgreSQL-native backup/PITR procedures", maintenance)
+
+
+
 if __name__ == "__main__":
     unittest.main()

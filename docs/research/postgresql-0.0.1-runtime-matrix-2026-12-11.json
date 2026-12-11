@@ -1,0 +1,79 @@
+{
+  "plugin": "postgresql",
+  "version": "0.0.1",
+  "date": "2026-12-11",
+  "evidenceClass": "disposable-sandbox + isolated PostgreSQL 16 harness",
+  "independentCrossCheck": "not available: child-session creation failed with out_of_quota",
+  "platformOnMysqlControls": [
+    {
+      "probe": "anonymous GET /postgresql/api/v1/dashboard/datasource",
+      "result": "401"
+    },
+    {
+      "probe": "authenticated admin GET /postgresql/dashboard",
+      "result": "200"
+    },
+    {
+      "probe": "authenticated admin GET datasource",
+      "result": "200 productName=MySQL productVersion=8.0.46 driver=MariaDB Connector/J jdbcUrl=jdbc:mariadb://mysql/ezyplatform username=ezyplatform postgresql=false converterEnabled=false"
+    },
+    {
+      "probe": "authenticated admin GET overview",
+      "result": "404 postgresql datasource not found"
+    },
+    {
+      "probe": "authenticated admin GET tables/connection-states/active-queries",
+      "result": "200 [] for each"
+    },
+    {
+      "probe": "cleanup",
+      "result": "activation entry and plugin directory removed; admin restarted healthy; no token or secret copied"
+    }
+  ],
+  "postgresql16Harness": [
+    {
+      "probe": "execute exact four dashboard SQL constants",
+      "result": "success on PostgreSQL 16.16"
+    },
+    {
+      "probe": "execute converted CREATE TABLE IF NOT EXISTS with index DO block",
+      "result": "success; table and btree index created"
+    },
+    {
+      "probe": "PostgreSQL JDBC execute multi-statement converted SQL",
+      "result": "success; CREATE TABLE plus INSERT in one Statement.execute both applied"
+    },
+    {
+      "probe": "controlled converted ALTER failure at trailing DO guard",
+      "result": "PSQLException; earlier ADD COLUMN and CREATE INDEX in same JDBC call rolled back, original primary key retained"
+    },
+    {
+      "probe": "current core + 23 sandbox module script directories",
+      "result": "1651 fragments, 0 converter exceptions; all 301 non-alter fragments executed successfully; legacy alter outcomes excluded from pass/fail because they target absent/pre-final shapes"
+    },
+    {
+      "probe": "INSERT IGNORE output inserting integer 1 into heuristic BOOLEAN column",
+      "result": "PostgreSQL error: column is boolean but expression is integer"
+    },
+    {
+      "probe": "ON DUPLICATE KEY UPDATE output",
+      "result": "PostgreSQL syntax error at DUPLICATE"
+    },
+    {
+      "probe": "boolean && output",
+      "result": "PostgreSQL operator does not exist: boolean && boolean"
+    },
+    {
+      "probe": "null-safe <=> output",
+      "result": "PostgreSQL operator does not exist"
+    }
+  ],
+  "notProven": [
+    "full EzyPlatform admin/web/socket boot on PostgreSQL",
+    "official claim of all plugins/themes and 1300 admin screens",
+    "version-to-version alter migration correctness",
+    "runtime portability of every plugin query",
+    "pg_dump/rollback procedure",
+    "low-privilege postgresql-feature authorization matrix"
+  ]
+}
