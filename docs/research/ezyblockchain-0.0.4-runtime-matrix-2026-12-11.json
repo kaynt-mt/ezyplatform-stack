@@ -1,0 +1,116 @@
+{
+  "report": "ezyblockchain-0.0.4-runtime-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "sandbox": {
+    "kind": "disposable ezyblog sandbox compose",
+    "method": "manual artifact install/activation, public/admin HTTP probes, controlled local fake JSON-RPC endpoint, real user registration through ezylogin, generated test-wallet personal_sign probe, non-secret SQL verification and cleanup",
+    "cleanup": "verified absent: plugin dirs absent, activation entries zero, ezyblockchain tables zero, fixture users zero, fixture admin wallet meta zero; admin/web health 200/200"
+  },
+  "controls": [
+    {
+      "id": "BC-R001",
+      "claim": "fresh activation seeds one BSC mainnet chain",
+      "verdict": "POSITIVE",
+      "evidence": "exactly one chain row 0x38 after activation"
+    },
+    {
+      "id": "BC-R002",
+      "claim": "public current-chain API is unauthenticated and exposes rpcHttpUrls",
+      "method": "anonymous GET /ezyblockchain/api/v1/chains/current",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "200 response included all 13 seeded BSC RPC URLs"
+    },
+    {
+      "id": "BC-R003",
+      "claim": "public chain detail leaks configured internal RPC URL",
+      "method": "register controlled chain pointing at host-local fake RPC, then anonymous public chain detail GET",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "200 response included http://172.17.0.1:18765/ verbatim"
+    },
+    {
+      "id": "BC-R004",
+      "claim": "configured arbitrary RPC endpoint is actually contacted server-side",
+      "method": "controlled chain + admin latest-block-height",
+      "verdict": "POSITIVE CONTROL",
+      "evidence": "fake RPC received eth_blockNumber and endpoint returned 4"
+    },
+    {
+      "id": "BC-R005",
+      "claim": "live external RPC integration works",
+      "method": "admin latest-block-height for seeded BSC chain",
+      "verdict": "POSITIVE",
+      "evidence": "200 latestBlockHeight 138716589 at probe time"
+    },
+    {
+      "id": "BC-R006",
+      "claim": "missing networkType produces clean validation error",
+      "method": "chain add without networkType",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "500 javax.persistence.PersistenceException; no chain row resulted"
+    },
+    {
+      "id": "BC-R007",
+      "claim": "chainId format is constrained to hex chain ids",
+      "method": "register chainId bc-fake",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "204 accepted; arbitrary alphanumeric chain id persisted"
+    },
+    {
+      "id": "BC-R008",
+      "claim": "scanner lifecycle can scan empty blocks from controlled fake chain",
+      "method": "start processor with startBlockHeight 1 and fake eth_getBlockByNumber responses",
+      "verdict": "POSITIVE",
+      "evidence": "processing height advanced 1→5 in five seconds; blocks 1,2,3,4 persisted; second start returned 403 processors started"
+    },
+    {
+      "id": "BC-R009",
+      "claim": "scanner auto-resumes after runtime restart",
+      "method": "leave processing flag true, restart container, compare pre-restart active-start control with post-restart start response",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "before restart active second start was 403 started; after restart processing remained true but start returned 204, proving local pipeline thread was not active"
+    },
+    {
+      "id": "BC-R010",
+      "claim": "anonymous user wallet APIs are auth-gated",
+      "method": "anonymous GET/POST wallet endpoints",
+      "verdict": "POSITIVE CONTROL",
+      "evidence": "401 token invalid"
+    },
+    {
+      "id": "BC-R011",
+      "claim": "malformed/missing signature validation is clean",
+      "method": "authenticated wallet probes with sign 0x00 and omitted sign",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "500 ArrayIndexOutOfBoundsException and 500 NullPointerException respectively"
+    },
+    {
+      "id": "BC-R012",
+      "claim": "a valid personal_sign over only the wallet address links a wallet",
+      "method": "generated test-key signature over exact lowercase address for registered sandbox user",
+      "verdict": "POSITIVE",
+      "evidence": "204 then wallet list contained the test address"
+    },
+    {
+      "id": "BC-R013",
+      "claim": "the same static signature can be replayed to bind the same wallet to multiple distinct user accounts",
+      "method": "submit identical valid signature as second independently registered sandbox user",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "204 for both users; both wallet lists contained the same address"
+    },
+    {
+      "id": "BC-R014",
+      "claim": "admin wallet linking is authenticated but coarse",
+      "method": "super-admin signed probe",
+      "verdict": "POSITIVE WITH AUTHORIZATION CONCERN",
+      "evidence": "204 and admin wallet list contained address; artifact has @Authenticated without @EzyFeature"
+    }
+  ],
+  "not_proven": [
+    "RPC failover behavior across multiple endpoints under partial outage",
+    "throughput and memory behavior on transaction-heavy real-chain blocks",
+    "selective storeAllData=false correctness on NFT-heavy traffic",
+    "reorg behavior on a real reorganizing chain (artifact proves no handling; no live reorg fixture executed)",
+    "NFT metadata/URI overflow behavior in a live scan",
+    "low-privilege admin positive control for authenticated-only latest-block-height and wallet endpoints"
+  ]
+}

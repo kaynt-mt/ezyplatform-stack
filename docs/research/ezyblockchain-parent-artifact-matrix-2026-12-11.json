@@ -1,0 +1,174 @@
+{
+  "report": "ezyblockchain-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "creation_failed_out_of_quota",
+    "runtime": "not_attempted_after_quota_failure"
+  },
+  "artifact_identity": {
+    "marketplace_name": "ezyblockchain",
+    "marketplace_latest_verified": "0.0.4",
+    "price": "free",
+    "package": "org.youngmonkeys.ezyblockchain",
+    "module_types": [
+      "admin-plugin",
+      "web-plugin"
+    ],
+    "zip_sha256": "d931f5d1c9895b36fa8f4bb89380d2621e345858d0b03598357fadddbd53fdf8",
+    "zip_size_bytes": 23279197,
+    "zip_file_count": 97,
+    "plugin_class_counts": {
+      "admin_plugin": 68,
+      "sdk": 126,
+      "web_plugin": 43
+    },
+    "plugin_jar_sha256": {
+      "admin": "788fee384e81aba79197cdb8455122f262828e54686bbe53cf2e6c80f239d3bf",
+      "sdk": "02b94cf51fec22933207badf524c74d34c9fc41b44f101dbb7a390a2895e4cb8",
+      "web": "a87c5d6a352a2b509fa1532c8c4a4ea07cf1caf476bebfdeb6dee7e1d7cd485e"
+    }
+  },
+  "release_delta": {
+    "verified_downloadable_versions": [
+      "0.0.1",
+      "0.0.2",
+      "0.0.3",
+      "0.0.4"
+    ],
+    "0.0.1_to_0.0.2": "large B-prefixed entity/service/repository rename and controller/converter changes; 0.0.1/0.0.2 zips use leading-slash entry paths",
+    "0.0.2_to_0.0.3": "broad class-byte churn plus normalized zip entries and admin menu/messages/info packaging",
+    "0.0.3_to_0.0.4": "zero class-byte changes in all three plugin jars; dependencies/module/info metadata plus chain/control-panel templates changed",
+    "security_relevant_template_delta": "0.0.4 moves chainId values out of direct interpolated onclick JavaScript strings into data attributes, closing those specific 0.0.3 admin JS-injection sinks",
+    "correction": "0.0.4 is not scanner/wallet/protocol hardening, but it is not accurate to call the release metadata-only either"
+  },
+  "dependencies_payload": {
+    "declared_module_dependencies": [],
+    "bundled_lane_libraries": "same large web3j/okhttp/kotlin/bcprov/rxjava/jnr payload duplicated in admin and web lanes",
+    "notable_versions": {
+      "web3j": "5.0.0",
+      "okhttp": "4.3.1",
+      "kotlin_stdlib": "1.3.61",
+      "bcprov_jdk15on": "1.65",
+      "java_websocket": "1.3.8",
+      "rxjava": "2.2.2"
+    },
+    "dependency_hygiene_note": "old third-party payload documented without exact CVE claims"
+  },
+  "routes": {
+    "admin_feature_gated": {
+      "blockchain_management": [
+        "POST /chains/add",
+        "PUT/DELETE /chains/{chainId}",
+        "PUT /chains/{chainId}/set-as-current",
+        "chain CRUD pages"
+      ],
+      "blockchain_control_panel": [
+        "POST /{chainId}/processors/start",
+        "POST /{chainId}/processors/stop",
+        "POST /{chainId}/processors/restart",
+        "GET /control-panel"
+      ]
+    },
+    "admin_authenticated_only_no_feature": [
+      "GET /{chainId}/latest-block-height",
+      "POST /admins/me/link-wallet-address",
+      "GET /admins/me/wallet-addresses"
+    ],
+    "web_unauthenticated": [
+      "GET /chains/current",
+      "GET /chains/{chainId}",
+      "GET /chains/{chainId}/blocks",
+      "GET /chains/{chainId}/blocks/{blockHeight}/transactions",
+      "GET /chains/{chainId}/blocks/{blockHeight}/transactions/{txIndex}/transfers",
+      "GET /chains/{chainId}/transactions",
+      "GET /chains/{chainId}/accounts",
+      "GET /chains/{chainId}/addresses/{address}/transactions",
+      "GET /chains/{chainId}/contracts"
+    ],
+    "web_authenticated": [
+      "POST /users/me/link-wallet-address",
+      "GET /users/me/wallet-addresses"
+    ]
+  },
+  "decisive_artifact_claims": [
+    {
+      "claim": "Public chain models include the complete rpcHttpUrls set, so private or credential-bearing RPC endpoints are publicly disclosed once configured.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Chain registration validates URL syntax and required fields but does not call eth_chainId or otherwise prove endpoints belong to the declared chain.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Wallet linking uses personal_sign recovery over exactly the wallet address as the message; there is no nonce, expiry, domain separation, or per-account challenge.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Malformed or missing signatures escape validation as server exceptions instead of consistently returning a clean 400.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Scanner is a sequential height iterator without block-hash continuity, confirmation-depth, canonical/orphan marking, or reorg rollback.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Processing rows look lease-shaped but no atomic lease ownership or distributed coordination is present; pipeline identity is local-memory only.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "No plugin bytecode automatically restarts pipelines after runtime restart.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Editing a chain also saves the submitted startBlockHeight back into the processing row, resetting scan position as a side effect.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Deleting a chain deletes only chain/processing rows, leaving normalized blocks/transactions/transfers/address/NFT data orphaned.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "NFT URI standardization keeps the last 1200 characters for overlong URIs, corrupting ordinary URL prefixes rather than truncating the tail.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "No plugin-owned SQL migration scripts ship; tables are runtime-generated from JPA entities.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "ERC721 TRANSFER extraction reverses indexed event positions: generated web3j ERC721 event order is from,to,tokenId, but extractor uses indexed position 1 as from and 0 as to.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "storeAllData=false filters transactions to addresses explicitly registered in NftDataFetcherManager; that registry starts empty in the stock plugin, so selective indexing is integration-dependent rather than automatic broad indexing.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "NFT owner enrichment calls current ownerOf/tokenURI at scan time rather than querying state at the historical block height, so backfilled NFT state is current-state-shaped, not historical truth.",
+      "verdict": "CONFIRM_ARTIFACT_INFERENCE"
+    },
+    {
+      "claim": "Missing transaction receipts can fail the scan loop because receipt results are collected without a null-absence path; no transaction-level skip/quarantine exists.",
+      "verdict": "CONFIRM_ARTIFACT_INFERENCE_NOT_RUNTIME"
+    },
+    {
+      "claim": "Per-block persistence is staged across multiple repositories without a block-wide transaction boundary; natural-key upserts reduce duplication but do not make processing atomic.",
+      "verdict": "CONFIRM_ARTIFACT_INFERENCE"
+    }
+  ],
+  "data_model": {
+    "tables": [
+      "ezyblockchain_chains",
+      "ezyblockchain_processing_block_height",
+      "ezyblockchain_processed_block_height",
+      "ezyblockchain_blocks",
+      "ezyblockchain_transactions",
+      "ezyblockchain_transfers",
+      "ezyblockchain_addresses",
+      "ezyblockchain_address_transactions",
+      "ezyblockchain_nfts"
+    ],
+    "columns_observed_runtime": 76,
+    "foreign_keys": "none observed; logical natural keys plus surrogate id primary keys"
+  }
+}
