@@ -1085,5 +1085,47 @@ class DeepDiveDocsTests(unittest.TestCase):
 
 
 
+    def test_logs_monitor_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/logs-monitor-deep-dive-2026-12-11.md")
+        runtime = self.read("research/logs-monitor-0.0.5-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/logs-monitor-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/logs-monitor.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        plugins_index = self.read("plugins/README.md")
+        self.assertIn("research/logs-monitor-deep-dive-2026-12-11.md", index)
+        for required in [
+            "08f31777b1fb07e3465022762d32c63ac9efefd0929d40a2443eae364653b296",
+            "seller-only admin can read live log contents",
+            "configure an arbitrary outbound webhook",
+            "configure destructive log-file retention",
+            "socket lane is not a live console streaming API",
+            "Correct query parameter is `limit`, not `maxLines`",
+            "`commands:null`",
+            "0.0.5 is not an authorization or webhook-validation security fix",
+            "Traversal really is blocked",
+            "no stored-XSS exploit is claimed",
+            "Independent artifact/runtime lanes could not be created",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", runtime)
+        self.assertIn("PARENT-ONLY DONE_WITH_CONCERNS", artifact)
+        self.assertIn("not** a low-risk monitoring convenience", plugin)
+        self.assertIn("logs-monitor` (operational log/webhook/retention evidence)", plugins_index)
+        self.assertIn("sensitive observability/egress/retention boundary", integration)
+        self.assertIn("any authenticated admin role can read/configure", feature)
+        for number in range(366, 369):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Treat access as privileged operator access", maintenance)
+        self.assertIn("Plan log backups separately", maintenance)
+
+
+
 if __name__ == "__main__":
     unittest.main()
