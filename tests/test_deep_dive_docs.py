@@ -1168,5 +1168,44 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("Audit menu items for active URL schemes", maintenance)
 
 
+    def test_markdown_deep_dive_records_corrected_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/markdown-deep-dive-2026-12-11.md")
+        runtime = self.read("research/markdown-0.2.6-runtime-crosscheck-2026-12-11.md")
+        artifact = self.read("research/markdown-parent-artifact-crosscheck-2026-12-11.md")
+        plugin = self.read("plugins/markdown.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        feature = self.read("feature-matrix.md")
+        plugins_index = self.read("plugins/README.md")
+        self.assertIn("research/markdown-deep-dive-2026-12-11.md", index)
+        for required in [
+            "75ff0d95d67ad8a7b29216435d59a6e6a3de4c580c2e466d18434121e0b6b442",
+            "not a sanitizer",
+            "complete `<!doctype`/`html` documents",
+            "real browser click executed it",
+            "Web/admin resource boundaries differ",
+            "`@Authenticated` without `@EzyFeature`",
+            "zero class-byte changes",
+            "Hidden ezyarticle coupling",
+            "does **not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("not a sanitizer for untrusted input", plugin)
+        self.assertIn("markdown` (public conversion/sanitizer/resource-boundary evidence)", plugins_index)
+        self.assertIn("shared active-content infrastructure", integration)
+        self.assertIn("public unauthenticated aliases are not sanitizers", feature)
+        for number in range(372, 375):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("Never treat conversion output as sanitized", maintenance)
+        self.assertIn("Enforce URL schemes externally", maintenance)
+
+
 if __name__ == "__main__":
     unittest.main()
