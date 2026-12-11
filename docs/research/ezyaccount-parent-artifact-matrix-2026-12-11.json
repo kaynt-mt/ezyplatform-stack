@@ -1,0 +1,46 @@
+{
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "version": "0.2.4",
+  "zip_sha256": "19e0513defaa0f0cabb07cd38d8cac2619b619902cccc1c0ba8bb3de4fc217e9",
+  "zip_size": 2750232,
+  "modules": {
+    "admin": {
+      "classes": 21,
+      "jar_sha256": "947f13a72b9078fb51b439d14c9b06aa73dde7b2b713c8f9ca4d8f4eabd0f035"
+    },
+    "web": {
+      "classes": 56,
+      "jar_sha256": "4d8a57fea70e0454deca7cb91bccd707a0e76ae5f5bb17ca7b81bdf69478de68"
+    },
+    "sdk": {
+      "classes": 47,
+      "jar_sha256": "bf09b98f864c367b59b76755dcc3016d989cb5311a14079ca50cbc0c0e380aea"
+    }
+  },
+  "routes": {
+    "web_api_count": 34,
+    "own_ezyaccount_api_count": 6,
+    "inherited_core_api_count": 27,
+    "unprefixed_custom_media_settings_count": 1,
+    "admin_api_count": 1
+  },
+  "tables": [
+    "ezyaccount_account_member_entities",
+    "ezyaccount_account_member_entity_activity_histories",
+    "ezyaccount_account_member_entity_roles"
+  ],
+  "key_artifact_facts": {
+    "release_delta": "0.2.1 introduced member schema/UI; 0.2.2 media-modal-only; 0.2.3 orphaned two-factor template plus info.properties; 0.2.4 Arabic/css/notification-template resources; Java class bytes unchanged across 0.2.1-0.2.4",
+    "html_controller": "AccountController has @Authenticated and @DoGet methods but no @Controller annotation, so stock HTML account pages do not register",
+    "template_paths": "controller paths are account/* while shipped templates live under templates/ezyaccount/*, a second latent activation mismatch",
+    "member_api": "stock API binds only account_type=ezy_users, member_type=ezy_users, entity_type blank, entity_id 0, role_type ezy_users",
+    "member_authorization": "permission evaluator is an SPI with no internal controller use; membership does not automatically authorize actions",
+    "profile_meta": "dateOfBirth API field persists under misspelled user-meta key dateOfBird",
+    "sparse_profile_update": "primitive numeric fields become explicit zero and description becomes explicit blank on sparse updates",
+    "crm_event": "ezyaccount_update_user emits model and raw request data; ezycrm consumes it and can create/update customer rows and history",
+    "crm_key_mismatch": "ezyaccount emits dateOfBirth while ezycrm expects dateOfBirthValue",
+    "settings": "admin PUT is replacement-style because primitive booleans default false and null collections become empty",
+    "activity_writer": "helper serializes full request parameters to mediumtext without redaction; no internal callers exist in 0.2.4",
+    "dead_dependencies": "bundled ZXing/jcommander/imageio libraries are not referenced by ezyaccount bytecode; dependencies.xml also carries stale compile-only plugin versions"
+  }
+}

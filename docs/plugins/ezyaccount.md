@@ -1,117 +1,92 @@
 # ezyaccount
 
-Organization-account membership layer: accounts group members **and** arbitrary entities through a double-polymorphic model, with a full audit trail of member activity. Small API surface (7 routes) hiding a general-purpose **account → member → entity → role** structure that other plugins build on.
+Self-service account/profile composition layer with a narrow user-member binding API and a broader but integrator-only polymorphic membership/audit SPI.
 
-- **Marketplace version on core 1.6.1:** `0.2.4` · **Verified:** 2026-11-30 on sandbox (deps: ecommerce — active).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete endpoint extraction from runtime route registrations; entity model from `information_schema` on the sandbox MySQL.
+- **Marketplace version on core 1.6.3:** `0.2.4` (admin+web lanes) · **Deep-verified:** 2026-12-11 on disposable sandbox with exact artifact hashes.
+- **Method:** parent artifact bytecode/template/migration inspection plus runtime positive/negative probes; **no independent lane evidence exists** because child sessions were quota-blocked. Full evidence: [ezyaccount deep dive](../research/ezyaccount-deep-dive-2026-12-11.md).
 
----
+## Operational verdict
+
+Treat ezyaccount as an **identity/PII integration bridge**, not a working organization-account product. It usefully activates self-service JSON account, media, inbox and notification APIs, and several ownership/password positive controls are real. But the stock HTML account shell is not mounted, member-add is nonfunctional unless custom code registers roles, membership does not automatically authorize anything, sparse writes can erase profile/settings state, and the ezycrm integration can expose arbitrary self user-meta keys (including reset-token-shaped security meta) while creating CRM customer and credential-bearing history rows.
 
 ## Feature inventory
 
-Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→ open-questions)
-
 | Feature | Status | Evidence |
 |---|---|---|
-| Account self-service | ✅ | `GET /ezyaccount/api/v1/account` probe → 200; `PUT .../account/update`, `PUT /settings` |
-| **Members management** | ✅ | `POST /account/members/add`, `GET /members`, `DELETE /members/{id}` — **one account has multiple members**: the organization/team-account pattern (company accounts, agency accounts, family accounts) |
-| **Double-polymorphic member↔entity model** | ✅ schema | `ezyaccount_account_member_entities`: `account_type/account_id` + `member_type/member_id` + `entity_type/entity_id` — **accounts are polymorphic, members are polymorphic (users, admins, or anything else), and entities linked to members are polymorphic too**. One table binds any actor to any resource under any account umbrella |
-| Role assignment on member-entities | ✅ schema | `ezyaccount_account_member_entity_roles` (7 cols): `role_type/role_id` per member-entity binding — **roles attach to the membership-in-context**, not globally to the user |
-| **Full activity audit trail** | ✅ schema | `..._activity_histories` (10 cols): `feature` + `method` + `uri` + `uri_type` + `parameters` (mediumtext) per member-entity — **HTTP-level audit logging**: every action a member performs on an entity is reconstructible including request parameters |
-| Member activity query | ✅ route | `GET /account/member-activity-histories` — the read surface of the audit trail |
-| Web account-area pages | ✅ routes | web-lane `/account/*` pages host account-scoped features: `/account/meetings` + `/account/meetings/{roomName}` (meeting rooms), `/account/orders` + `/{id}` (+ payment-error), `/account/activate`, `/account/reset-password` — **ezyaccount provides the account-area shell other plugins render into** |
-| Scale | measured | 7 API routes, 3 tables — the smallest full-featured plugin in the ecosystem; deliberately a framework layer, not an end-user feature set |
-
-### What ezyaccount does NOT do
-
-| Gap | Status |
-|---|---|
-| Authentication itself | ❌ — that's ezylogin/core; ezyaccount assumes authenticated identity |
-| Account creation/registration API | ❓ — no `add-account` endpoint in the inventory; how an account comes into existence (auto-provisioned per user? created by commerce purchase?) is unverified — OQ-37 |
-| Role definition management | ❓ — roles table stores `role_type/role_id` references, but no role CRUD endpoints exist in ezyaccount; role definitions must live in the consuming plugin or core — OQ-38 |
-| Admin-lane management surface | ❌ — admin presence is essentially nil (the routes are web-lane, user-authenticated); cross-account administration is not this plugin's job |
-
----
+| Self account JSON | ✅ runtime | `GET /ezyaccount/api/v1/account` authenticated; composes core user, media, user meta and optional customer-details handler |
+| Combined profile update | ⚠️ partial | works but sparse `{}` resets numeric meta to zero/blanks description; invalid business email/phone accepted; nonboolean flags can 500 |
+| Core account update/password/avatar/cover | ✅ runtime | required fields, duplicate phone, `javascript:` website rejection, password token invalidation and media ownership controls verified |
+| Self media management | ⚠️ partial | owner-scoped list/details/delete/public controls verified; multipart upload/replace untested because sandbox file upload is disabled |
+| Inbox/letters | ✅ runtime | authenticated recipient boundaries verified; single cross-user read 404, bulk cross-user ids silently no-op |
+| Notifications | ✅ runtime | authenticated recipient boundaries verified; read/count/list controls work; deep-link rendering is a latent active-content boundary |
+| Stock account HTML pages | ❌ absent in stock | `/account` family not mounted because `AccountController` lacks `@Controller`; template paths also mismatch shipped resources |
+| Member list/activity read | ✅ runtime | owner-scoped when rows exist |
+| Member add | ❌ stock-nonfunctional | in-memory role registry empty; even real role names invalid. If integrators activate it, artifact shows global-role grant/no-revocation traps |
+| Member-based authorization | ❌ not automatic | permission evaluator is an SPI with no internal controller use |
+| Polymorphic membership schema | ✅ schema+SPI | broad `(account,member,entity)` model exists, but stock API hard-codes user account + blank entity |
+| Activity audit | ⚠️ integrator-only/high-risk | helper can store full plaintext request parameters; no automatic internal writer, redaction or retention cleanup |
+| Phone verification gate | ❌ ineffective | self-asserted cookie, dormant HTML path, no OTP/proof, no Secure/SameSite in constructor, no API protection |
+| Two-factor UI | 🫙 orphaned | template targets real ezylogin endpoints but no stock include/fragment registration |
+| Scale | measured | 34 user-authenticated web API routes, 1 admin settings API, 3 tables |
 
 ## Complete endpoint inventory
 
-All **7 API routes** (runtime-extracted) — mount prefix `/ezyaccount/api/v1/`, user-authenticated web lane:
+### Ezyaccount-owned `/ezyaccount/api/v1` — 6 authenticated routes
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /account` | the caller's account — probe verified 200 |
-| `PUT /account/update` | update account profile |
-| `GET /account/members` | list members of the account |
-| `POST /account/members/add` | add a member (invite/bind user or admin into the account) |
-| `DELETE /account/members/{id}` | remove member |
-| `GET /account/member-activity-histories` | audit trail of member actions on entities |
-| `PUT /settings` | account-scoped settings |
+`GET /account` · `PUT /account/update` · `GET /account/members` · `POST /account/members/add` · `DELETE /account/members/{id}` · `GET /account/member-activity-histories`
 
-### Web-lane account pages (HTML, account-area shell)
+### Unprefixed `/api/v1` activated by ezyaccount subclasses — 28 routes
 
-| Path | Purpose |
-|---|---|
-| `GET /account/meetings` · `/account/meetings/{roomName}` | meeting room management (meeting plugin renders into the account area) |
-| `GET /account/orders` · `/account/orders/{id}` · `.../payment-error` | order history (ecommerce renders in) |
-| `GET /account/activate` · `/account/reset-password` | account lifecycle pages |
-| core `/api/v1/account/*` (update, avatar, cover-image, password, letters, notifications, ai-skill-library) | **core** account APIs — note these are core-lane, not ezyaccount; ezyaccount's own API is the `/ezyaccount/api/v1/` family above |
+- account: `PUT /account/update-avatar`, `PUT /account/update-cover-image`, `PUT /account/update-password`, `PUT /account/update`
+- media: `POST /media/add`, replace/replace-by-name, reduce-file-size/reduce-file-size-by-name, `PUT/DELETE /media/{name}`, restore/public/unpublic/details/replace-history/list plus `GET /media/settings`
+- letters: count/list/single-read/bulk-read/delete — 5
+- notifications: count/list/single-read/read-all — 4
 
-Static assets: `/ezyaccount/css/style.css` — the account-area styling.
+Exact expansion: [artifact route inventory](../research/ezyaccount-parent-artifact-crosscheck-2026-12-11.md#route-inventory--activation-by-subclassing-not-just-six-plugin-routes).
 
----
+### Admin API — 1 route
 
-## Entity model — 3 tables, with relationships
+`PUT /ezyaccount/api/v1/settings` under `setting_management`. It is replacement-style in practice; sparse `{}` returns 204 but writes false booleans/empty arrays.
 
-Extracted from sandbox `information_schema`. The entire plugin is one linked triad — entity binding, its audit trail, its roles:
+## Entity model — 3 tables
 
-- **`ezyaccount_account_member_entities`** (9 cols) — the core binding table, **double-polymorphic both directions**:
-  - `account_type` (indexed) + `account_id` — which account; type-discriminated so accounts can be organizations, companies, families, or plugin-defined shapes
-  - `member_type` (indexed) + `member_id` — which member; members can be users, admins, or external identities (same polymorphic-membership pattern as ezychat channel members and ezycrm group members — **the platform-wide federation-friendly identity pattern**)
-  - `entity_type` + `entity_id` — which resource the member is bound to **in this account context**: arbitrary objects (meeting rooms, orders, CRM records, documents...)
-  - `status` · `created_at` · `updated_at` (indexed — change-feed friendly)
-  - Read it as a triple: *(account, member, entity)* — "member M of account A has a relationship to entity E". The same member can bind many entities; the same entity can bind many members; the account scopes it all.
-- **`ezyaccount_account_member_entity_activity_histories`** (10 cols) — the audit trail: `account_member_entity_id` (indexed → parent binding) + denormalized `entity_type`/`entity_id` (indexed — entity-centric audit queries without joining) + `feature` (indexed — which plugin/feature acted) + **`method` + `uri` + `uri_type` + `parameters` (mediumtext)** — HTTP-request-shaped logging: every action records exactly what API call performed it, parameters included. `created_at` indexed. This is a general-purpose **activity log as a platform service** — any plugin can write audit rows through the binding.
-- **`ezyaccount_account_member_entity_roles`** (7 cols) — role assignment: `account_member_entity_id` (indexed → parent binding) + `role_type` + `role_id` + `status` + timestamps. Roles are type-discriminated references — the role definitions themselves live in the consuming plugin (or core), ezyaccount only tracks which role each member-entity binding carries.
+- `ezyaccount_account_member_entities` — unique polymorphic `(account_type, account_id, member_type, member_id, entity_type, entity_id)` binding.
+- `ezyaccount_account_member_entity_roles` — role assignment per binding, unique `(account_member_entity_id, role_type, role_id)`.
+- `ezyaccount_account_member_entity_activity_histories` — feature/method/URI/uri-type plus plaintext `parameters mediumtext`.
 
-**Relationship style:** platform standard — no FK constraints, logical references. The triad hangs together on `account_member_entity_id`; outward references (`member_id`, `entity_id`, `account_id`, `role_id`) are all type-discriminated logical pointers.
-
-**Why this design matters:** a company account can group its staff (members) with their access to company resources (entities) with per-resource roles — without any of those resources needing to know ezyaccount exists. The consumer plugin writes bindings + audit rows; ezyaccount provides the membership query, the audit query, and the account-area web shell.
+No foreign keys. Deleting a binding removes role rows but not activity histories; the API hides those orphans while SQL/backups retain them.
 
 ## Integration surfaces
 
-- **Web APIs:** the 7-route inventory above — user-authenticated self-service for account owners managing their members.
-- **Account-area shell:** `/account/*` web pages are the mount point other plugins render account-scoped features into (meeting rooms, orders verified in route registrations).
-- **Settings keys:** `PUT /settings` exists (exact keys unverified — batched into OQ-55).
-- **Audit-write surface:** the activity-histories table shape (feature/method/uri/parameters) implies a service-level write API consumed by other plugins — HTTP-externalized evidence absent; consumption is presumably in-process (same-JVM service injection, the platform standard).
+| Surface | Boundary |
+|---|---|
+| Core identity/ezylogin | inherits bearer/session weaknesses; password change correctly invalidates current token; two-factor template is orphaned but endpoint-compatible |
+| Core media/letters/notifications | ezyaccount activates these self-service APIs through controller subclasses |
+| Ecommerce geography | optional event-driven address composition; absent handlers fall back to raw address number |
+| Ezycrm | highest-impact bridge: customer details take precedence over meta; update events create/update customer rows/history; arbitrary requested meta keys become self-readable once a CRM customer exists |
+| Custom plugins/integrators | must register member roles, enforce permission SPI, write activity rows and activate/fix HTML shell if they want membership/UI |
 
 ## Composable behaviors
 
-- **Depends on** ecommerce (declared) — consistent with the orders-in-account-area pattern: commerce accounts are the reference use case for multi-member organization accounts.
-- **meeting depends on ezyaccount** — `/account/meetings` pages host meeting-room management inside the account area; meeting rooms are exactly the kind of entity the member-entity binding models (members of the account ↔ rooms they can manage).
-- **ezycrm customers can belong to accounts** — the CRM's B2B company records (Vietnamese tax data shape) are the natural account entities; a company's members manage shared customer relationships through the account umbrella.
-- **The polymorphic member model federates**: because `member_type/member_id` need not be local users, cross-instance or external identities can hold account membership structurally — same pattern as ezychat/ezycrm.
-- **The audit trail is a platform-wide service hiding in a small plugin**: any plugin writing through the member-entity binding gets HTTP-level activity history for free — feature adoption unverified beyond ezyaccount's own lane (folded into OQ-37's evidence notes: which plugins actually write rows).
+| Relationship | Detail |
+|---|---|
+| **Useful authenticated self-service substrate** | safe reuse candidates are the proven owner-scoped media/account/password/inbox APIs, not the dormant HTML shell |
+| **CRM bridge** | every profile update can become CRM state/history; backup, privacy and incident response must treat them together |
+| **Not an ACL foundation out-of-the-box** | do not design tenant/resource authorization around member rows without custom enforcement and positive tests |
+| **Active-content boundary** | profile description, letters, notification deep links and entity URLs require consumer-side encoding/scheme validation |
 
-## Known gaps + open questions
+## Known gaps + operational guidance
 
-- Account creation path: no endpoint — auto-provisioned or commerce-created? OQ-37 (blocks integration design: external systems cannot create accounts via API if the endpoint genuinely doesn't exist).
-- Role definition ownership: where do `role_type/role_id` values come from — per-plugin registries? core roles? OQ-38.
-- Which plugins write activity-history rows in practice — folded into OQ-37's evidence notes; the table empty-or-populated check is a cheap sandbox verification.
-- Settings keys content unverified — batched into OQ-55.
-- Whether members can belong to multiple accounts simultaneously (multi-org users) — schema permits it (no unique constraint on member_type/member_id alone); behavioral verification open.
+- Never sparse-PUT admin settings or profile update. Send complete objects and verify rows afterward.
+- Do not expose arbitrary `metadataKeys`/`metadataTextKeys` to untrusted client code. Treat them as internal-sensitive self-meta reads.
+- Assume forgot-password reset meta can be retrieved by a bearer-token holder when ezycrm integration is active; prefer upstream allowlisting and reset-token hashing/expiry.
+- Treat phone verification as cosmetic until a real OTP/proof-of-possession flow exists.
+- Define retention/redaction for activity parameters and CRM history; member deletion does not erase audit rows.
+- If activating the HTML shell, fix controller/template mounting and rehearse raw letter HTML, notification deep links, entity URLs and cookie flags before exposing it.
 
-## Evidence log — 2026-11-30
+## Evidence log — 2026-12-11
 
-1. Complete route extraction: 7 API routes + account-area web pages from live route registrations (listed in full above; web-routes.txt UTF-16 extraction).
-2. Schema extraction: 3 tables (`account_member_entities`, `_activity_histories`, `_entity_roles`), 26 columns total, from sandbox `information_schema` — all column details above. (Verified 2026-11-30: exactly 3 `ezyaccount_*` tables exist — the earlier "3+1" was an unresolved phantom.)
-3. `GET /ezyaccount/api/v1/account` probe → 200 (authenticated web-lane).
-4. Key verification: double-polymorphic binding confirmed in column set — `account_type/account_id` + `member_type/member_id` + `entity_type/entity_id` all present on the same row; audit table confirmed to carry `method/uri/uri_type/parameters`.
-5. Web-lane evidence: `/account/meetings` + `/account/meetings/{roomName}` and `/account/orders` families present in route registrations — the account-area shell hosting meeting and ecommerce features.
----
-
-## Lane-B artifact refresh — 2026-12-10 (artifact-only)
-
-The 0.2.4 artifact confirms the generic polymorphic membership/role model and highlights a privacy boundary already implied by the schema: activity history stores request `uri` plus full `parameters` as `mediumtext`. Query strings and form-like parameters often contain PII or tokens, and no cleanup/retention worker is visible in the artifact. Operators needing Vietnamese personal-data or GDPR compliance must implement their own retention/redaction policy. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#9-ezyaccount).
-
+- Exact zip/jar hashes, release diff, endpoint expansion, schema/migrations, controller/template mismatch, SPI/dependency analysis: [parent artifact cross-check](../research/ezyaccount-parent-artifact-crosscheck-2026-12-11.md).
+- Positive/negative auth, profile/settings sparse-write, CRM/meta exposure, member/activity, media/password/inbox/notification and cleanup evidence: [runtime cross-check](../research/ezyaccount-0.2.4-runtime-crosscheck-2026-12-11.md).
 
 [Back to the plugin index](README.md)

@@ -3,8 +3,7 @@
 How to reuse and extend the identity layer when building your own plugin. This
 covers **both directions**: integrating *into* your plugin (inward) and extending/
 customizing the plugins themselves (outward). Distilled from the marketplace docs
-cross-checked against the JAR-level evidence in the stack (ezylogin 0.4.8,
-ezyaccount 0.2.4 on core 1.6.1).
+cross-checked against the JAR-level evidence in the stack. **2026-12-11 correction:** the current deep-dives are [ezylogin 0.4.9](../../research/ezylogin-deep-dive-2026-12-10.md) and [ezyaccount 0.2.4](../../research/ezyaccount-deep-dive-2026-12-11.md). Where this older integration guide conflicts with those evidence reports, the deep-dives control.
 
 > Verify signatures on your pinned runtime — the docs are point-in-time and the
 > marketplace does not guarantee API stability for internals.
@@ -86,6 +85,8 @@ with keys like `ezylogin_allow_user_cli_login`).
 
 ### Mechanisms you should understand
 
+> **2026-12-11 security correction:** treat this subsection as protocol-shape evidence, not proof that the browser OIDC implementation is production-safe. The ezylogin 0.4.9 deep-dive runtime-proves persistent/replayable plaintext browser authorization codes, plaintext access/refresh tokens, missing PKCE, non-rotating refresh tokens and broken PAR. Read [the ezylogin deep-dive](../../research/ezylogin-deep-dive-2026-12-10.md) before relying on the security properties described below.
+
 **OAuth 2.0 (authorization):** Authorization Code flow only (`authorization_code` +
 `refresh_token` grants). `/oauth2/auth` → consent → code → `/v1/oauth2/token` →
 Bearer access token → `/v1/oauth2/user`. Strict validation: active client, verified
@@ -115,66 +116,107 @@ standard access token. Feature-flagged **off by default**
 
 ### Version notes
 
-Latest **0.4.8** (2026-11-26): Thymeleaf 3.1.7 compatibility fix. 0.4.7 view
-decorator update; 0.4.5 core compat; 0.4.4 NPE fix. **Actively maintained.**
+Latest analyzed **0.4.9** — see [the runtime/artifact deep-dive](../../research/ezylogin-deep-dive-2026-12-10.md) for current security boundaries. The older 0.4.8 note (Thymeleaf compatibility) is historical context, not the current verification baseline.
 
 ---
 
 ## Part 2 — EzyAccount: what can the user see and do?
 
-### What it gives you
+### Corrected stock reality (2026-12-11)
 
-Member-facing account: profile view/edit (avatar, cover, password), notification
-inbox with read/unread, private message inbox (letters) with pagination, media
-library popup, account-member management (roles + activity history), admin-
-configurable profile field visibility. VI + EN, Bootstrap 4 + 5.
+EzyAccount 0.2.4 is useful, but **not as the immediately live account-area UI
+this guide previously described**. Runtime evidence shows:
+
+- its own `/account`, `/account/edit`, `/account/inbox`, `/account/members` and
+  inbox-letter HTML pages are **not mounted** in stock because `AccountController`
+  lacks `@Controller`; template paths also mismatch the shipped
+  `templates/ezyaccount/*` resources;
+- its JSON APIs are live and much broader than the six ezyaccount-prefixed routes:
+  annotated subclasses activate core account/password/avatar, media, letter and
+  notification endpoints under `/api/v1`;
+- member management is **stock-nonfunctional** because the in-memory member-role
+  registry is empty unless custom integrator code registers role names;
+- member rows do **not** automatically authorize resources. The permission
+  evaluator is an SPI and no ezyaccount controller calls it;
+- sparse profile/settings writes are destructive; never use partial PUT bodies;
+- with ezycrm installed, profile reads/writes become a CRM integration boundary:
+  arbitrary caller-selected metadata keys can be returned for the authenticated
+  user, and updates create/update CRM customer plus credential-bearing history
+  rows.
+
+Read [the ezyaccount deep-dive](../../research/ezyaccount-deep-dive-2026-12-11.md)
+before relying on any behavior in this section.
+
+### What it usefully gives you in stock
+
+- Authenticated self-account JSON at `GET /ezyaccount/api/v1/account` and combined
+  profile update at `PUT /ezyaccount/api/v1/account/update` (send complete objects).
+- Activation of core self-service account, media, inbox/letter and notification
+  APIs. Runtime positive controls include password-change token invalidation,
+  avatar/cover ownership checks, owner-scoped media operations in tested controls,
+  and recipient-scoped letter/notification reads.
+- Admin-configured profile field visibility data — but the stock HTML profile UI
+  that consumes those settings is dormant until fixed/activated.
+- An orphaned `two-factor.html` template wired to real ezylogin endpoints, usable
+  only if your theme/integration deliberately includes it.
 
 ### Depend on it
 
 ```
 dependencies=ezyaccount
 ```
-(lighter closure than ezylogin — only needs ezyarticle.)
+
+Module metadata declares only `ezyarticle`. Ecommerce geography, ezycrm customer
+data and ezylogin two-factor behavior are optional event/template integrations,
+not hard bytecode dependencies.
 
 ### Reuse it (inward)
 
-- **Account pages are live immediately** at `/account` — sidebar (My Profile,
-  Inbox, Logout) renders automatically; admin controls field visibility from
-  `/ezyaccount/settings` with no code.
-- **Notifications/letters** — EzyAccount reads core `ezy_letters`/notification
-  tables. Push via core `WebNotificationService`/`WebLetterService` and they appear
-  in the EzyAccount UI automatically.
-- **Media config** — `GET /api/v1/media/settings` exposes the media configuration.
-- **Multi-user accounts** — inject `AccountMemberEntityService` +
-  `AccountMemberEntityRoleManager` if you need several users managing one account
-  (business accounts), with roles and activity history.
+- Treat the JSON account/profile endpoints as the stable surface, not the dormant
+  HTML shell.
+- Use `GET /api/v1/media/settings` for media configuration if your UI needs it.
+- If you need multi-user accounts, you must provide the missing integration:
+  register member role names, enforce `WebAccountMemberPermissionControllerService`
+  or your own authorization at every resource boundary, and rehearse grant/revoke
+  semantics. Artifact evidence shows a latent trap in the stock add path: once a
+  registry exists it grants all registered `ezy_users` role names globally, not
+  just selected roles, and removal does not revoke those globals.
+- If you write activity rows, treat `parameters` as sensitive plaintext: the helper
+  serializes full request parameters into `mediumtext` with no redaction/retention
+  worker.
 
 ### Extend/customize it (outward)
 
-1. **Replace UI sections** — override page fragments for profile, edit-profile,
-   inbox, notifications, password change, media selection. This is the documented
-   customization path — fragments include `ezyaccount/account-members.html`,
-   `common-profile.html`, `edit-password-modal.html`, `inbox-letter.html`,
-   `notification.html`, `media-modal.html`.
-2. **Add profile validation** — register your own event handler alongside
-   `EzyAccountValidateUserUpdateEventHandler` to enforce extra rules or post-process
-   profile changes (the documented extension point).
-3. **Custom member permissions** — subclass/replace `AccountMemberEntityRoleManager`
-   / `WebAccountMemberEntityRoleManager`.
+1. **Fix/mount the HTML shell deliberately** — subclass or replace the controller,
+  reconcile `account/*` vs `templates/ezyaccount/*`, and then rehearse inbox raw
+  HTML (`th:utext`), notification deep links, entity URL schemes and cookie flags.
+2. **Replace UI sections through page fragments only after the shell is live.**
+  Fragment registration covers profile/profile-edit/inbox/media/notification-style
+  fragments; `account_members` is not registered and the controller is dormant in
+  stock.
+3. **Add profile validation/post-processing** through the documented event names
+  `ezyaccount_validate_user_update` and `ezyaccount_update_user`. Remember that the
+  flow is not transactional across core user, user-meta and downstream event writes.
+4. **Do not use phone verification as proof.** The stock flow is a self-asserted
+  cookie comparison, belongs to the dormant HTML shell, and does not protect the
+  JSON API.
 
 ### Gotchas
 
-- Very thin admin surface (just settings) — nearly everything is web-facing.
-- No formal API spec — endpoint knowledge comes from JAR annotations, not docs.
+- Very thin admin API surface: settings PUT only; no machine-readable settings GET.
 - All account APIs need auth — `/ezyaccount/api/v1/account` is 401 without login.
-- **2FA setup UI lives here** but the login-time verification page is EzyLogin's
-  `/2fa` — you need **both** plugins for the full 2FA flow.
-- Account-member features are recent (0.2.1, 2026-10) — API surface may evolve.
+- Public `dateOfBirth` persists under the misspelled user-meta key `dateOfBird`.
+- Company email/phone formats are not server-validated; active HTML description is
+  stored raw although the stock profile template escapes it.
+- The settings/profile PUTs are not merge-safe patches. Send complete objects.
+- The ezycrm integration is security/privacy-sensitive: arbitrary self meta reads
+  and CRM history side effects are runtime-confirmed.
 
 ### Version notes
 
-Latest **0.2.4** (2026-11-07): core compat. 0.2.3 2FA integration; 0.2.1 **major** —
-account members + roles + activity history; 0.2.0 media modal update.
+Latest analyzed **0.2.4** (2026-11-07 artifact line): Arabic/css/notification
+resource maintenance; normalized Java class bytes are unchanged across 0.2.1→0.2.4.
+0.2.3 added the orphaned two-factor template; 0.2.1 introduced member schema/UI.
 
 ---
 
@@ -182,7 +224,7 @@ account members + roles + activity history; 0.2.0 media modal update.
 
 ```
 EzyLogin  = who are you?   (auth, sessions, tokens, OAuth/SSO, 2FA verify)
-EzyAccount = what can you see/do?  (profile, inbox, notifications, media, members)
+EzyAccount = authenticated self-service composition (profile JSON, media/inbox/notification APIs; member/UI SPIs are incomplete)
 ```
 
 Standard pairing for any member-facing site: `dependencies=ezylogin,ezyaccount`.
@@ -197,5 +239,5 @@ User submits profile form (EzyAccount)
     → [your handler can post-process here]
 ```
 
-**2FA flow crosses both:** EzyAccount provides setup UI in `/account`; EzyLogin
-provides `/2fa` verification during login + lockout logic. Both must be installed.
+**2FA flow crosses both:** ezyaccount ships only an orphaned setup template; EzyLogin
+provides the real endpoints plus `/2fa` verification during login/lockout logic. A theme must deliberately include the ezyaccount template for setup UI.
