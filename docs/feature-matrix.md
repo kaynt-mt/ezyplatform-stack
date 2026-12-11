@@ -95,8 +95,8 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Per-mailbox app passwords (bcrypt) for SMTP/IMAP auth | mail-server | ✅ live-probed | full | [mail-server](plugins/mail-server.md) |
 | Webmail (read/send mail in admin UI) | mail-server | ✅ routes+schema | full | [mail-server](plugins/mail-server.md) |
 | SMS | — | ❌ absent | build (or external) | — |
-| Chat webhook ingress (external → channel, token-rotatable, hashed at rest) | ezychat | ✅ routes+schema | full | [ezychat](plugins/ezychat.md) |
-| Realtime socket delivery | ezychat + socket lane | ❓ | unverified — socket lane IS bootable (see [socket-plugin-development](socket-plugin-development.md)) but most socket plugins fail to load on the mutated sandbox (OQ-063) | [ezychat](plugins/ezychat.md) |
+| Chat webhook ingress (external → channel, token-rotatable, hashed at rest) | ezychat | ⚠️ partial | token custody/auth positive, but ingress is replayable and per-process rate-limited | [ezychat](plugins/ezychat.md) |
+| Realtime socket delivery | ezychat + socket lane | ⚠️ partial | strict token/membership controls verified after manual classpath startup, but stock compose/script startup is fragile and controllers can be absent | [ezychat](plugins/ezychat.md) |
 | Social cross-posting (Facebook pages) | omnichannel | ✅ routes | partial — OAuth connect flow exists; needs real platform credentials | [omnichannel](plugins/omnichannel.md) |
 | Ad-platform event forwarding (Pixel/GA4/TikTok) | omnichannel | 🫙 artifact+ | partial — handlers in bytecode; nothing flowed end-to-end | [omnichannel](plugins/omnichannel.md) |
 | External developer-app registration | omnichannel | ✅ routes | full-looking | [omnichannel](plugins/omnichannel.md) |
@@ -206,10 +206,10 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Online meetings (LiveKit/Jitsi orchestration) | meeting | ⚠️ partial | moderation split-brain; real media server/token revocation unverified; 0.0.1 maturity | [meeting](plugins/meeting.md) |
 | Meeting guest registration + invitations | meeting | ⚠️ partial | invitations strong; guest registration creates anonymous users before passcode admission | [meeting](plugins/meeting.md) |
 | Meeting notes + in-meeting chat | meeting | ⚠️ partial | notes strict; banned participants retain direct ezychat access | [meeting](plugins/meeting.md) |
-| Team/community chat channels | ezychat | ✅ | full — polymorphic members incl. non-user identities | [ezychat](plugins/ezychat.md) |
-| **E2EE chat — MLS protocol shape** (epochs/commits/welcomes/key-packages) | ezychat | ✅ schema | partial — server tables verified; client ceremony unverifiable without socket | [ezychat](plugins/ezychat.md) |
+| Team/community chat channels | ezychat | ✅ | full-looking — polymorphic members incl. non-user identities; exact membership controls runtime-proven | [ezychat](plugins/ezychat.md) |
+| **E2EE chat — MLS protocol shape** (epochs/commits/welcomes/key-packages) | ezychat | ⚠️ partial | server orchestration exists and socket commands execute, but cryptography is client-side/unverified; cross-channel device metadata enumeration proven | [ezychat](plugins/ezychat.md) |
 | Chat polls + reminders + reactions + threading | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
-| **Embeddable support-chat widget** (launcher customization, origin whitelisting) | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
+| **Embeddable support-chat widget** (launcher customization, origin whitelisting) | ezychat | ⚠️ partial | full feature surface, but guest-account creation and account-existence precheck are privacy/spam-sensitive | [ezychat](plugins/ezychat.md) |
 | Presence analytics (online-time per user per day) | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
 
 ## Finance and fulfillment

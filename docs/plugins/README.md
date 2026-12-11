@@ -31,7 +31,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [ezyarticle](ezyarticle.md) | `1.5.8` | admin-plugin, web-plugin, socket-plugin | Articles, content pages, taxonomy, and publishing |
 | [ezyblockchain](ezyblockchain.md) | `0.0.4` | admin-plugin, web-plugin | Chains, tokens, and wallet address management |
 | [ezyblog](ezyblog.md) | `0.1.1` | theme | Standalone blog theme rendering EzyArticle posts, pages, and comments |
-| [ezychat](ezychat.md) | `0.4.1` | admin-plugin, web-plugin, socket-plugin, socket-app | Channels, profiles, conversations, and a Socket app and plugin |
+| [ezychat](ezychat.md) | `0.4.2` | admin-plugin, web-plugin, socket-plugin, socket-app | Channels, profiles, conversations, realtime socket app/plugin, webhooks, notification devices, protected media and MLS-shaped E2EE orchestration |
 | [ezycrm](ezycrm.md) | `0.6.3` | admin-plugin, web-plugin | Customers, staff assignments, groups, and history |
 | [ezydefence](ezydefence.md) | `0.1.6` | admin-plugin, web-plugin | IP policies, allowlists and blocklists, and HTTP filtering |
 | [ezydelivery](ezydelivery.md) | `0.7.9` | admin-plugin, web-plugin | Shipment codes, barcode scanning, and delivery |
