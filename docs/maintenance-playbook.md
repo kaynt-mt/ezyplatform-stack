@@ -653,6 +653,21 @@ Before exposing ezyvector or using it as an ezyrag backend:
 10. **Reconcile ezyrag/ezyvector collections after credential or endpoint failures.** Runtime proves ezyrag can persist an ACTIVATED row while ezyvector creation fails 401.
 
 
+## PostgreSQL migration/observability controls (added 2026-12-11)
+
+Before using PostgreSQL as the platform datasource:
+
+1. **Do not treat plugin activation as a data migration.** It does not copy existing MySQL data. Build an explicit export/transform/load plan and reconcile row counts/business invariants.
+2. **Rehearse the exact core/plugin/theme matrix from an empty PostgreSQL database before cutover.** This corpus verified converter mechanics and first-party non-alter SQL execution, not full platform boot or the official all-screens claim.
+3. **Inventory runtime SQL outside migration scripts.** The converter only affects startup migration fragments; native MySQL-only SQL embedded in plugin code remains the deployer's problem.
+4. **Never trust run-script history alone for ALTER files.** Core can swallow fragment failures yet mark the file run. After every upgrade compare expected tables/columns/indexes/constraints and inspect logs.
+5. **Review converter edge types explicitly.** tinyint boolean heuristics, JSON→TEXT, enum/set constraint loss, ordinary-index downgrade of FULLTEXT/SPATIAL, unsigned bigint range, binary/string escaping, `ON UPDATE`, upserts and regex semantics need project-specific migration rules.
+6. **Reject unsupported custom migration SQL before startup.** Runtime controls prove `ON DUPLICATE KEY UPDATE`, boolean `&&`, null-safe `<=>` fail; `UPDATE ... LIMIT` is also unconverted.
+7. **Use PostgreSQL-native backup/PITR procedures.** Official VPS automation currently does not automate PostgreSQL backup. Define and rehearse `pg_dump`/WAL/snapshot restore plus media/file reconciliation.
+8. **Restrict the `postgresql` feature to database operators.** The dashboard can expose JDBC metadata, DB usernames and active query literals.
+9. **Watch dashboard connection overhead.** Auto-refresh defaults to 10 seconds and can fan out into five direct JDBC connections per refresh on PostgreSQL.
+
+
 ## Sites operational controls (added 2026-12-11)
 
 Before relying on Sites as a fleet control plane:
