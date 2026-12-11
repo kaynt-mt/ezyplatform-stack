@@ -1,0 +1,135 @@
+{
+  "status": "DONE_WITH_CONCERNS PARENT-ONLY",
+  "entries": [
+    {
+      "id": "R01",
+      "claim": "all direct ezyaccount APIs and inherited core account/letter/notification/media routes require authentication",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R02",
+      "claim": "stock /account HTML pages are not mounted; AccountController missing @Controller is the primary artifact cause",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R03",
+      "claim": "admin settings sparse PUT {} returns 204 but writes explicit false booleans and empty arrays",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R04",
+      "claim": "bogus additional/required field names are accepted in settings arrays",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R05",
+      "claim": "profile update writes dateOfBirth into meta key dateOfBird",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R06",
+      "claim": "profile update accepts malformed companyEmail, invoiceRecipientEmail and companyPhoneNumber values",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R07",
+      "claim": "sparse profile update resets numeric date/address meta values to zero and blanks description meta while nullable strings are omitted",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R08",
+      "claim": "nonboolean updateUser causes HTTP 500 ClassCastException",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R09",
+      "claim": "active HTML with an onclick attribute is stored raw in description but stock profile template escapes it",
+      "status": "RUNTIME_CONFIRMED_WITH_ARTIFACT_CORRECTION"
+    },
+    {
+      "id": "R10",
+      "claim": "core account update validates required email/displayName, duplicate phone and rejects javascript: website",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R11",
+      "claim": "wrong old password is rejected without invalidating the existing token; correct password change invalidates it",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R12",
+      "claim": "avatar/cover ownership checks reject other-user/admin/nonexistent media with 404",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R13",
+      "claim": "media list/details/delete/public operations are owner-scoped in tested controls",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R14",
+      "claim": "multipart media upload/replace could not be tested because sandbox file upload is disabled and returns fileUpload disabled",
+      "status": "ENVIRONMENT_LIMIT"
+    },
+    {
+      "id": "R15",
+      "claim": "letter/notification single-item cross-user read returns 404 while bulk cross-user IDs silently no-op and owned IDs still process",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R16",
+      "claim": "member list and activity endpoints are account-owner scoped when rows exist",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R17",
+      "claim": "member addition is nonfunctional in stock because the in-memory member-role registry is empty; even real user-role names are invalid",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R18",
+      "claim": "allowAddingAccountMembers=false returns 403 accountMember notAllowed before role/member processing",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R19",
+      "claim": "delete member binding returns 204 and removes binding/roles but leaves activity-history rows; those orphan rows disappear from the API but remain in SQL",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R20",
+      "claim": "activity API omits parameters while the database stores plaintext serialized parameters",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R21",
+      "claim": "self profile update emits ezyaccount_update_user consumed by ezycrm, creating/updating CRM customer and credential-bearing customer-history rows",
+      "status": "RUNTIME_CONFIRMED_INTEGRATION_DEFECT"
+    },
+    {
+      "id": "R22",
+      "claim": "CRM date_of_birth remains null because ezyaccount emits dateOfBirth while ezycrm expects dateOfBirthValue",
+      "status": "RUNTIME_CONFIRMED_INTEGRATION_DEFECT"
+    },
+    {
+      "id": "R23",
+      "claim": "CRM precedence masks sparse user-meta erasure: API still shows older CRM description after meta description is blanked",
+      "status": "RUNTIME_CONFIRMED_INTEGRATION_DEFECT"
+    },
+    {
+      "id": "R24",
+      "claim": "when ezycrm customer exists, metadataKeys/metadataTextKeys arbitrarily read self user meta including canary forgotPasswordToken",
+      "status": "RUNTIME_CONFIRMED_INTEGRATION_DEFECT"
+    },
+    {
+      "id": "R25",
+      "claim": "requirePhoneNumberToViewProfile=true does not block or redact the live JSON account API",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R26",
+      "claim": "all fixture users, tokens/meta/roles, CRM rows/history, member rows/activity, media, letters, notifications, settings and copied templates were cleaned after probing",
+      "status": "CLEANUP_VERIFIED"
+    }
+  ]
+}
