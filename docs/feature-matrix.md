@@ -28,18 +28,18 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 |---|---|---|---|---|
 | User registration + login | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
 | Email activation flow | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
-| **2FA — email code + authenticator app (TOTP), both users AND admins** | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
-| Password recovery | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
-| Access token lifecycle (renew/revoke) | ezylogin | ✅ | full (scopes ❓ OQ-009) | [ezylogin](plugins/ezylogin.md) |
-| **Geo+device session fingerprinting** (per-session device/country/lat-long, revoked-reason) | ezylogin | ✅ schema | full | [ezylogin](plugins/ezylogin.md) |
+| **2FA — email code + authenticator app (TOTP), both users AND admins** | ezylogin | ⚠️ partial | user TOTP end-to-end positive, but pre-existing tokens remain valid after enablement; email/admin lanes not fully replayed | [ezylogin](plugins/ezylogin.md) |
+| Password recovery | ezylogin | ⚠️ partial | flow works and reset invalidates old token, but reset token is plaintext/no-expiry in ezylogin meta model | [ezylogin](plugins/ezylogin.md) |
+| Access token lifecycle (renew/revoke) | ezylogin | ⚠️ partial | renewal extends/reuses rather than rotates; deletion invalidates tokens but can diverge from session rows; scope model partly undocumented | [ezylogin](plugins/ezylogin.md) |
+| Session inventory/token lifecycle | ezylogin | ⚠️ partial | IP/user-agent plus token-hash custody real; geo/device fields are schema-only in normal writer, repeated logins reuse one token, and token deletion can diverge from session status | [ezylogin](plugins/ezylogin.md) |
 | Multiple named admin tokens + auto-renewal | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md), [integration-surfaces](integration-surfaces.md) |
-| OAuth2/OIDC **client** (login with external providers) | ezylogin | ✅ routes | partial — google/facebook/ezyplatform provider settings pages exist | [ezylogin](plugins/ezylogin.md) |
-| **OAuth2/OIDC server ×2 — dual lanes (user + admin), full modern OIDC** | ezylogin | ✅ routes | full-looking — authorize/token/jwks/introspect/**PAR**/revoke/userinfo + `.well-known` discovery + consent screens; admin identity federates separately from users | [ezylogin](plugins/ezylogin.md) |
-| **Cross-instance federation** (one EzyPlatform as IdP for others) | ezylogin | ✅ inference | full-looking — OIDC server + ezyplatform inbound provider | [ezylogin](plugins/ezylogin.md) |
+| OAuth2/OIDC **client** (login with external providers) | ezylogin | ⚠️ partial | provider settings/routes exist; non-SSO callback uses `state` as return URL rather than server-bound CSRF state, real-provider matrix open | [ezylogin](plugins/ezylogin.md) |
+| **OAuth2/OIDC server ×2 — dual lanes (user + admin)** | ezylogin | ⚠️ partial | basic user-lane authorize/token/userinfo/introspect/revoke works, but browser flow lacks PKCE, uses persistent replayable plaintext codes/tokens, does not rotate refresh tokens, and PAR is broken in 0.4.9 | [ezylogin](plugins/ezylogin.md) |
+| **Cross-instance federation** (one EzyPlatform as IdP for others) | ezylogin | ⚠️ partial | architectural surfaces exist, but browser OIDC custody/PAR defects make it unsafe as a production IdP without upstream fixes/compensating controls | [ezylogin](plugins/ezylogin.md) |
 | OIDC client management + redirect-uri whitelists + SSO audit logs | ezylogin | ✅ routes+schema | full | [ezylogin](plugins/ezylogin.md) |
-| JWT key rotation | ezylogin | ✅ route | full | [ezylogin](plugins/ezylogin.md) |
-| CLI device-authorization token flow | ezylogin | ✅ | full (powers all ezy-* tooling) | [ezylogin](plugins/ezylogin.md) |
-| Anonymous/guest accounts | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
+| JWT/encryption-key rotation support | ezylogin | ⚠️ partial | TOTP re-encryption classes exist in 0.4.9, but rotation trigger/partial-failure behavior unrehearsed | [ezylogin](plugins/ezylogin.md) |
+| CLI device-authorization token flow | ezylogin | ✅ artifact-strong | loopback-only, S256 PKCE, single-use, short expiry, constant-time comparison; full approval flow not replayed in this pass | [ezylogin](plugins/ezylogin.md) |
+| Anonymous/guest accounts | ezylogin | ⚠️ partial | off by default; enabling creates durable ACTIVATED users and anonymous registration returns usable random credentials directly | [ezylogin](plugins/ezylogin.md) |
 | Multi-member organization accounts | ezyaccount | ✅ routes | full — double-polymorphic membership (any member type × any entity) + HTTP-shaped audit | [ezyaccount](plugins/ezyaccount.md) |
 | RBAC admin roles | core | ✅ | granularity ❓ OQ-007 | integration-surfaces §1 |
 | OTP (SMS/email one-time-passcode beyond 2FA email) | — | ❓ | — | not yet surveyed |
