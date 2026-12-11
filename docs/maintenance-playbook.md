@@ -523,6 +523,18 @@ Before relying on graphql for integrations, headless APIs, webhooks, or agent au
 11. **Restart after manual direct-SQL fragment cleanup.** Runtime cleanup showed direct SQL deletion can leave a page/fragment registration in memory until restart; use application delete paths when possible and verify/restart after manual cleanup.
 
 
+
+## Ezydefence operational controls (added 2026-12-11)
+
+1. **Verify forwarding-header behavior before relying on IP policy.** Runtime exact-IP enforcement works, but custom `trustedProxies` cannot constrain spoofed XFF because Jetty rewrites `remoteAddr` before the plugin runs. Enforce XFF/X-Real-IP overwrite/sanitization at the edge and run positive/negative TEST-NET controls in each deployment.
+2. **Treat ezydefence as an exact-string emergency brake, not CIDR/WAF semantics.** Blacklist/whitelist/admin-IP entries do not parse networks; `203.0.113.0/24` is a literal string. Use edge ACLs for network ranges.
+3. **Never use the defence token as a casual query-string secret.** It is plaintext settings, can enter browser history/admin UI, and correct use mints a one-year cookie without Secure/SameSite attributes in the observed runtime. Rotate it like a credential and prefer network/VPN controls.
+4. **Do not rely on region blocking as a compliance boundary.** Unsupported/absent ranges fail open, first-use fetch is asynchronous, and private/local/CGNAT/ULA addresses bypass region ranges. Region scripts are hot server-side Rhino posts.
+5. **Do not use monitored-service `restart` as a routine health operation.** Runtime reproduced restart-after-stop producing no response and leaving the flag false. Prefer verified stop/start, and treat service URLs as privileged SSRF/probing configuration because loopback/private URLs are accepted and `ok_condition` is ignored.
+6. **Plan retention before busy-traffic use.** Every accepted non-management request can cause three DB transactions through a single worker; queue overflow silently drops observations and no traffic-row pruning/anonymization exists. Monitor row counts/queue lag and define external retention.
+7. **Treat request/policy dashboards as active-content surfaces.** Unvalidated forwarding-header strings are stored/returned raw and templates contain unescaped sinks. Sanitize upstream, restrict dashboard roles, and do not click untrusted URLs/values until upstream output encoding is fixed.
+8. **Rehearse upgrades from backups.** Fresh migrations converge noisily, but older-schema upgrades can hit legacy-column assumptions, partial nontransactional fragments and PK/index rebuilds on high-volume tables. Backup all `ezydefence_*` tables plus `ezydef_%` settings and region-script ezyarticle posts.
+
 ## EzyOA operational controls (added 2026-12-10)
 
 Before relying on ezyoa for real customer conversations or payment/order notifications:

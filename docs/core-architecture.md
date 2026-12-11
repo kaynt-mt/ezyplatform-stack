@@ -292,6 +292,14 @@ isolation mechanism that exists (`EzyAppClassLoader`) is app-only and disabled.
 *Evidence: `CliClasspathBuilder.build`; `CliFolderProxy.listFiles` no-sort;
 sandbox `ps` showing flat `-cp`.*
 
+### 4.10 Forwarded headers rewrite `remoteAddr` before application plugins
+
+*Evidence: `ezyhttp-server-jetty` `JettyApplicationBootstrap.createConnectors` unconditionally adds Jetty `ForwardedRequestCustomizer` to the normal connector; Jetty 9.4.58 parses `X-Forwarded-For`/RFC `Forwarded`, takes the leftmost XFF value, and calls `request.setRemoteAddr(...)`; runtime split-control in the ezydefence deep-dive.*
+
+This is a platform-wide trust-boundary trap. Any servlet code calling `getRemoteAddr()` is **not necessarily reading the immediate TCP peer** when forwarding headers are present: a client-supplied XFF can already have rewritten that value before plugin interceptors or controllers run. Consequently, application-layer trusted-proxy logic that starts from `getRemoteAddr()` cannot independently decide whether the proxy was trusted. Even a direct/no-proxy mode that intentionally ignores forwarding headers is defeated for XFF-bearing requests because it reads the already-rewritten value. Ezydefence 0.1.6 is the concrete victim: its `trustedProxies` gate works for X-Real-IP when XFF is absent, but cannot protect the XFF path because Jetty rewrote the peer first.
+
+Operational rule: the edge proxy must overwrite/sanitize `Forwarded`, `X-Forwarded-*`, and `X-Real-IP` consistently; do not treat application settings alone as proof of correct client-IP attribution.
+
 ---
 
 ## 5. Build-perspective synthesis — what this means for a developer

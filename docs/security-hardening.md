@@ -371,10 +371,27 @@ Runtime-verified 2026-12-11 on graphql 0.3.3 (correcting the older absolute word
 **Operational consequence:** treat the admin MCP endpoint as potentially root-shell-equivalent.
 - **Network-restrict it** — IP allow-list, a separate admin host, mTLS, or a filtering proxy that allows only specific tool names.
 - Do not issue broad `ai_tools` tokens to lower-trust agents in 0.3.3; `ai_tools` is a transport grant, not a least-privilege capability boundary.
-- ezydefence provides only generic IP/flood/geo controls — nothing MCP-specific and nothing that mitigates Rhino/fallback-key/CORS/CSRF.
+- ezydefence can provide exact-IP emergency restrictions in front of some lanes, but it is not MCP-specific, lacks CIDR semantics and cannot protect the XFF path in the stock Jetty runtime, and does not mitigate Rhino/fallback-key/CORS/CSRF.
 - The web-lane MCP is narrower (5 commerce/skill tools) but is intentionally anonymous-accessible when explicitly enabled. Keep it disabled unless that public utility surface is intended.
 
 See [research/graphql-deep-dive-2026-12-11.md](research/graphql-deep-dive-2026-12-11.md) for the exact matrix.
+
+
+---
+
+## 7g. Do not mistake ezydefence for a complete WAF or safe telemetry layer
+
+Runtime-verified 2026-12-11 on ezydefence 0.1.6. Exact blacklist, URI-whitelist, low-rate temporary bans and admin exact-IP restrictions do work. The corrections are operational:
+
+- Policy entries are exact strings, not CIDRs; invalid literals are accepted.
+- Rate limiting is a fixed one-second local non-atomic window with default 1000 requests/second/IP, not distributed/sliding-window protection.
+- Forwarded-header trust is deployment-critical. Artifact logic is proxy-aware, but runtime/artifact prove Jetty rewrites `remoteAddr` from XFF before ezydefence, so custom `trustedProxies` cannot protect that path; enforce header sanitization at the edge and verify with positive controls.
+- Region restrictions are asynchronous, fail-open while data is absent/unsupported, and bypass local/private/CGNAT/ULA addresses. Region scripts are hot server-side Rhino posts.
+- Client-controlled strings can enter traffic telemetry unvalidated and reach unescaped admin dashboard sinks. Restrict dashboard access and sanitize upstream until output encoding is fixed.
+- Defence tokens are plaintext settings, browser-history/query-string exposed, and mint long-lived cookies without observed Secure/SameSite attributes.
+- Monitored-service URLs are privileged SSRF/probing configuration; loopback/private targets are accepted, `ok_condition` is ignored, 404 counts as UP, and restart-after-stop can hang.
+
+Use ezydefence as a coarse emergency brake behind correct edge controls, not as the primary trust boundary. See [research/ezydefence-deep-dive-2026-12-11.md](research/ezydefence-deep-dive-2026-12-11.md).
 
 ---
 
