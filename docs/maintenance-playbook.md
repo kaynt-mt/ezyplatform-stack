@@ -662,3 +662,12 @@ Before relying on meeting for confidential or moderated sessions:
 8. **Serve only over HTTPS and harden cookies externally where possible.** Runtime cookies lack Secure/SameSite; socket token cookies are non-HttpOnly by artifact design.
 9. **Before upgrades/key rotation, back up OAuth/session/meta/settings state.** Migration performs primary-key/index/column surgery, and 0.4.9 TOTP-secret re-encryption must be rehearsed before rotating encryption keys.
 10. **Submit complete settings forms.** Primitive boolean/long fields reset when omitted in otherwise valid settings writes; never treat settings PUT as patch semantics.
+## Socket Monitor operations (added 2026-12-11)
+
+1. **Do not expose the socket lane casually.** Socket-monitor is read-only but reveals cross-zone command inventory, ports/session/threadpool/rate configuration and JVM thread metadata to accepted operators.
+2. **Use 0.0.3.** 0.0.1/0.0.2 had the same command inventory without the interceptor/role-bootstrap hardening chain.
+3. **Treat `devops` and `socket_management` as full-monitor grants.** Runtime proves feature labels do not narrow command access once the role gate passes.
+4. **Protect socket/admin tokens as high-value credentials.** Token alone authenticates, and the same token can authenticate into non-admin socket zones.
+5. **Scope Sites socket proxy rules command-by-command.** Empty commands wildcard-delegate into shared `sites_socket_connector` devops identity and can expose the full monitor surface.
+6. **Do not trust `networkTraffic`/traffic-rate math without independent validation.** `networkTraffic` serializes empty and aggregate output-rate math double-counts socket output.
+7. **Back up core admin role tables with socket operations.** The plugin has no tables, but startup inserts persistent `socket_management` and uninstall does not clean assignments.
