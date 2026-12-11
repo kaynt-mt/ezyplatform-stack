@@ -388,7 +388,7 @@ Before operating ezyarticle content, comments or template tooling:
 7. **Assume post-management actors can search all draft titles and may mutate cross-post associations/metadata until upstream fixes ownership inconsistencies.** Runtime confirmed cross-admin draft title/slug search; artifact evidence identifies missing validators on media, schedule, metadata, author, relationship and create-product mutation paths.
 8. **Treat scheduling as off until deliberately enabled.** `ezyarticle_schedule_post_status_appender` is default-off. If enabling it, understand that batches save post statuses before marking schedules processed without a visible transaction.
 9. **Back up and capture migration logs before upgrades.** Fresh 1.5.9 install converges to 14 tables/43 migration rows but with substantial tolerated SQL noise. Older-version upgrades are unverified; compare final tables/indexes/data on a copy before production rollout.
-10. **Audit custom links and menus for dangerous schemes.** `javascript:` URLs are accepted/persisted because validation is syntax-only. Rendering execution is no longer theoretical: runtime confirms executable `javascript:` custom links in both ezyblog and freestyle. Enforce scheme policy at authoring/import and proxy/render boundaries until upstream validation exists.
+10. **Audit custom links and menus for dangerous schemes.** `javascript:` URLs are accepted/persisted because validation is syntax-only. Rendering execution is no longer theoretical: runtime confirms executable `javascript:` custom links in both ezyblog and freestyle, and markdown-generated links in ezyarticle content. Enforce scheme policy at authoring/import and proxy/render boundaries until upstream validation exists.
 11. **Verify personalized feeds before relying on them.** Shared feed refill is default-on and nontransactional delete-then-refill; guest identity depends on proxy/IP/user-agent semantics; cleanup is default-off. Runtime route availability is theme/setup-dependent.
 12. **Be careful with hard delete.** The trash-delete endpoint does not enforce current TRASH for owned ids and cleanup is nontransactional. The post row/meta are removed but a `DELETED` post-history tombstone retains content/password. Export/backup posts and associations before using it, and do not treat hard delete as erasure of historical content.
 
@@ -421,6 +421,21 @@ Before activating freestyle or reusing it as a reference theme:
 6. **Validate post/page/menu ids before settings writes.** Freestyle accepts nonexistent ids and persists orphan post meta.
 7. **Expect functional breakage in stock comment/menu rendering.** Comment authors can render as `undefined`, and the page-menu fallback JS has no `#menuList` target in the stock page DOM.
 8. **Keep exactly one compatible ezyarticle-aware theme active and restart after changes.** Freestyle is behavioral subtype scanning plus shared state, not only templates.
+
+---
+
+## 8.11 Markdown 0.2.6 operational emergency checks (2026-12-11)
+
+Before enabling markdown or rendering MARKDOWN content:
+
+1. **Never treat conversion output as sanitized.** Runtime confirms active URL schemes, event-handler anchors, iframe HTML and complete HTML documents pass through; use a downstream allowlist sanitizer or trusted-author-only input.
+2. **Prefer disabling or proxy-restricting public conversion endpoints.** Both web aliases are unauthenticated and identical; length validation is not rate limiting or abuse protection.
+3. **Enforce URL schemes externally.** Markdown-generated links/images can carry `javascript:` into active ezyarticle rendering; browser click execution is confirmed.
+4. **Treat admin conversion as broad authenticated-admin tooling.** The artifact is `@Authenticated` without `@EzyFeature`, and admin accepts input sizes rejected on the web lane.
+5. **Inventory MARKDOWN posts/pages/comments before uninstall or settings changes.** Markdown decorates live ezyarticle rendering and editor selection through `markdown_accept_content_types`.
+6. **Do not rely on `${...}`/`{{...}}` remaining literal.** Public HTTP uses an empty value map so variables disappear; event callers can supply raw values through `valueMap`.
+7. **Restart after module removal/activation.** The plugin wires converters, decorators, editor registration and static assets into admin/web lanes.
+8. **Back up rendering state rather than plugin tables.** There are no plugin tables; preserve `markdown_accept_content_types` and content inventory before rollback.
 
 ---
 
