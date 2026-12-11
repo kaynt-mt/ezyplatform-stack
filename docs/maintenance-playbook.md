@@ -439,6 +439,24 @@ Before enabling markdown or rendering MARKDOWN content:
 
 ---
 
+## 8.12 EzyBlockchain 0.0.4 operational emergency checks (2026-12-11)
+
+Before relying on chain indexing or wallet binding:
+
+1. **Treat every configured RPC URL as public.** Anonymous chain APIs return complete `rpcHttpUrls`; never place credentials or secret provider tokens in URL strings. Use a private egress proxy and rotate any exposed endpoints.
+2. **Do not use wallet binding as strong login/authorization.** The proof signs only the wallet address and runtime replayed across two users; require a nonce/domain/expiry challenge before high-value use.
+3. **Expect malformed wallet signatures to error.** Short or omitted signatures can return 500 rather than clean validation; monitor logs and do not expose the endpoint as a hardened public flow.
+4. **Do not trust the processing flag as process health.** Runtime proves it can remain true after restart while no pipeline is active. Monitor actual scanner logs/lag and explicitly restart processors after runtime restarts.
+5. **Operate exactly one scanner node per chain.** There is no distributed lease acquisition despite lease-shaped columns.
+6. **Do not edit chain configuration casually.** Update logic can rewrite the scan cursor from submitted `startBlockHeight`; capture current processing height before changes.
+7. **Treat scan rows as non-canonical analytics.** No confirmations/reorg handling exists; do not use rows alone for settlement, payment release or irreversible fulfillment.
+8. **Archive scan data before chain deletion or uninstall.** Chain delete leaves blocks/transactions/transfers/addresses/NFTs orphaned and plugin removal does not clean generated tables.
+9. **Validate RPC endpoints externally.** Chain registration does not verify `eth_chainId` or endpoint ownership and can configure server-side internal egress.
+10. **Treat NFT ownership/metadata conservatively.** ERC721 transfer extraction reverses `from`/`to`, and overlong URI handling keeps the last 1200 characters, corrupting normal URL prefixes.
+11. **Do not assume `storeAllData=false` works without integration.** It only indexes registered NFT contract addresses; the stock registry starts empty.
+
+---
+
 ## 8.10 Ezyseo 0.1.2 operational emergency checks (2026-12-10)
 
 Before granting `seo_management` or relying on generated SEO files:
