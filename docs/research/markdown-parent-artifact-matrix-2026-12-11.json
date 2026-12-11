@@ -1,0 +1,107 @@
+{
+  "report": "markdown-parent-artifact-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": {
+    "artifact": "not_created_out_of_quota",
+    "runtime": "not_created_out_of_quota"
+  },
+  "artifact_identity": {
+    "marketplace_name": "markdown",
+    "display_name": "Markdown",
+    "marketplace_latest_verified": "0.2.6",
+    "price": "free",
+    "package": "org.youngmonkeys.markdown",
+    "module_types": ["admin-plugin", "web-plugin"],
+    "zip_sha256": "75ff0d95d67ad8a7b29216435d59a6e6a3de4c580c2e466d18434121e0b6b442",
+    "zip_size_bytes": 159564,
+    "zip_file_count": 20,
+    "class_counts": {
+      "admin_plugin": 10,
+      "sdk": 38,
+      "web_plugin": 11
+    },
+    "jar_sha256": {
+      "admin": "090f19a8c8d3c9254a77468623fd933ef3e39f6ca87101ff464171c20aa13213",
+      "sdk": "ef23e6f6406ae8aafef5b5becc5f89d6cfe0b8ed28fe950db3f2046600996b65",
+      "web": "740f3262a80ab6c7490eedaf57bcc0a986cb47ff2837213ea35f149f499c7706"
+    }
+  },
+  "release_delta": {
+    "available_versions": ["0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.2.4", "0.2.5", "0.2.6"],
+    "0.2.0_to_0.2.1": "adds conversion event schema fetchers and changes API controller classes",
+    "0.2.1_to_0.2.2": "table/converter/schema changes",
+    "0.2.2_to_0.2.3": "converter and admin editor config changes",
+    "0.2.3_to_0.2.4": "adds blockquote support and converter/table/tag changes",
+    "0.2.4_to_0.2.5": "list/table/converter changes and adds info.properties",
+    "0.2.5_to_0.2.6": "zero class-byte changes in all three jars; adds admin syntax.css and updates admin messages/index template plus metadata",
+    "correction": "0.2.6 is an editor/packaging refresh, not a sanitizer or validation hardening release"
+  },
+  "routes": {
+    "web_api_aliases": [
+      "POST /api/v1/markdown/convert-to-html",
+      "POST /markdown/api/v1/convert-to-html"
+    ],
+    "admin_api": ["POST /markdown/api/v1/convert-to-html"],
+    "admin_view": ["GET /markdown/ feature markdown"],
+    "web_static": [
+      "/markdown/css/editor.css",
+      "/markdown/css/style.css",
+      "/markdown/js/editor.js"
+    ],
+    "admin_static": [
+      "/markdown/css/editor.css",
+      "/markdown/css/syntax.css",
+      "/markdown/js/editor.js"
+    ]
+  },
+  "authorization": {
+    "web": "unauthenticated public conversion endpoints",
+    "admin_api": "@Authenticated only; no @EzyFeature annotation on API controller",
+    "admin_view": "@Authenticated plus @EzyFeature(markdown)",
+    "correction": "do not infer feature-granular API authorization from the feature-gated index view"
+  },
+  "conversion_model": {
+    "max_length": "web validator rejects nonblank markdown over 30000 chars; admin controller calls converter directly with no equivalent validator",
+    "html_document_short_circuit": "input whose first non-whitespace text begins <!doctype or <html returns unchanged",
+    "variable_substitution": "${name} and {{name}} resolve through raw valueMap substitution; public HTTP passes empty map so variables vanish",
+    "accepted_content_types_setting": "markdown_accept_content_types default MARKDOWN controls decorator activation",
+    "html_handling": "raw HTML tag parsing is not an allowlist sanitizer"
+  },
+  "integration": {
+    "ezyarticle_editors": "registers Markdown editor for post/page/comment managers and maps MARKDOWN content type",
+    "decorators": "admin/web MarkdownPostDecorator convert accepted content through MarkdownToHtmlConverter",
+    "event": "convert_markdown_to_html with markdown plus optional valueMap; admin and web schema fetchers exist",
+    "undeclared_dependency": "module.properties has no dependencies entry despite hard imports of ezyarticle classes; dependencies.xml references ezyarticle 1.5.6 system jars",
+    "extraneous_dependency_metadata": "dependencies.xml also references ecommerce/ezyaccount/ezycrm/ezylogin/ezymail versions that are not part of the tiny runtime module surface"
+  },
+  "data_model": {
+    "plugin_owned_tables": [],
+    "migration_scripts": [],
+    "settings": ["markdown_accept_content_types"]
+  },
+  "decisive_artifact_claims": [
+    {
+      "claim": "0.2.6 does not harden conversion security relative to 0.2.5.",
+      "verdict": "CONFIRM",
+      "evidence": "zero class-byte changes"
+    },
+    {
+      "claim": "The converter is not a sanitizer for untrusted input.",
+      "verdict": "CONFIRM",
+      "evidence": "artifact parser plus runtime probes"
+    },
+    {
+      "claim": "The public conversion surface is unauthenticated and aliased twice.",
+      "verdict": "CONFIRM"
+    },
+    {
+      "claim": "Admin conversion is authenticated but coarse and lacks the web length validator.",
+      "verdict": "CONFIRM",
+      "evidence": "artifact annotations/controller service plus runtime 30001-char positive control"
+    },
+    {
+      "claim": "No plugin-owned schema or migration exists.",
+      "verdict": "CONFIRM"
+    }
+  ]
+}

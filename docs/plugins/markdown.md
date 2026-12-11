@@ -1,81 +1,81 @@
-# markdown
+# markdown — public conversion service + ezyarticle active-rendering integration
 
-Markdown → HTML conversion service + editor assets. Tiny single-purpose plugin.
+Markdown is a small but security-sensitive plugin: public/admin Markdown→HTML conversion APIs, editor static assets, ezyarticle editor/decorator integration, and a `convert_markdown_to_html` event contract. It is **not a sanitizer for untrusted input**.
 
-- **Marketplace version on core 1.6.1:** verified 2026-11-30 on sandbox (installed + activated).
-- **Method:** dev-first; complete endpoint extraction.
+> **Foundation first (the leverage rule).** Use the maintainer's [`ezy-author`](../../skills/upstream/ezy-author/SKILL.md) and [`ezy-verify`](../../skills/upstream/ezy-verify/SKILL.md) workflows for content authoring and rendering checks. This document adds the verified mechanism and risk layer those workflows do not document.
 
-> **Additional 1.6.3 artifact fact:** settings key `markdown_accept_content_types` controls accepted conversion input types. Re-run the prior XSS probe battery on core 1.6.3 before treating the old security results as current.
+- **Marketplace version:** `0.2.6` · **deep-dived:** 2026-12-11
+- **Evidence:** exact artifact decomposition across `0.2.0`–`0.2.6` + disposable sandbox runtime + browser click control
+- **Independent cross-check:** unavailable; child sessions were blocked by `out_of_quota`
+- **Deep-dive:** [markdown deep-dive](../research/markdown-deep-dive-2026-12-11.md)
 
----
+## 1. Artifact and release delta
 
-## Feature inventory
+`markdown-0.2.6.zip` sha256 is `75ff0d95d67ad8a7b29216435d59a6e6a3de4c580c2e466d18434121e0b6b442` (159,564 bytes, 20 files). It contains an admin plugin (10 classes), shared sdk (38 classes), and web plugin (11 classes). No tables or migrations exist.
 
-| Feature | Status | Evidence |
-|---|---|---|
-| Markdown→HTML conversion API | ✅ routes | `POST /markdown/api/v1/convert-to-html` (admin lane) + `POST /api/v1/markdown/convert-to-html` (web lane) — server-side markdown rendering as a service |
-| Editor static assets | ✅ routes | `GET /markdown/css/editor.css` `/markdown/css/style.css` `/markdown/js/editor.js` — ships a browser editor (JS+CSS) usable in admin/web authoring UIs |
+Verified versions are `0.2.0`–`0.2.6`. The decisive release fact is that `0.2.5 → 0.2.6` has **zero class-byte changes**; it adds admin syntax styling/messages/template metadata only. Therefore `0.2.6` is not a sanitizer, authorization, validation, or abuse-control hardening release.
 
-## Complete endpoint inventory
+## 2. Endpoint and authorization boundary
 
-| Lane | Method+Path | Purpose |
-|---|---|---|
-| admin | `POST /markdown/api/v1/convert-to-html` | render markdown to sanitized HTML |
-| web | `POST /api/v1/markdown/convert-to-html` | same, user-facing |
-| web | `GET/HEAD /markdown/css/editor.css` `/markdown/css/style.css` `/markdown/js/editor.js` | editor static resources |
+Public web exposes two equivalent unauthenticated aliases:
 
-Total: 1 API route per lane + 3 static assets. That is the entire plugin.
+- `POST /api/v1/markdown/convert-to-html`
+- `POST /markdown/api/v1/convert-to-html`
 
-## Entity model
+Admin exposes:
 
-No tables, no state — pure function plugin.
+- `POST /markdown/api/v1/convert-to-html`
 
-## Integration surfaces + composable behaviors
+The admin API is `@Authenticated` but has no `@EzyFeature`; only the index view `GET /markdown/` is feature-gated by `markdown`. Anonymous admin conversion returned 401 and super-admin conversion returned 200. A low-privilege positive control remains unresolved, so do not claim more than the artifact proves.
 
-- Any plugin composing rich-text content (ezyarticle posts, ezycrm event descriptions, task issue bodies) can render markdown server-side through this API rather than shipping its own renderer — consistent HTML sanitization in one place.
-- The editor assets mean admin UIs can embed a markdown editor without bundling one.
+Web conversion rejects nonblank input over 30,000 chars (`400 markdown overLength`). Admin conversion has no equivalent validator; a 30,001-char super-admin probe returned 200.
 
-## Sanitization policy — verified 2026-11-30 (OQ-41 resolved): blacklist-only, treat as XSS risk
+## 3. Conversion security — not a sanitizer
 
-Probed live on the sandbox with an XSS battery through `POST /markdown/api/v1/convert-to-html`
-(contract: body `{"markdown": "..."}` → `{"html": "..."}`). The renderer is **not a safe
-sanitizer for untrusted input**. It HTML-escapes only a small blacklist of raw tags and lets
-dangerous vectors through:
+Runtime confirms:
 
-| Input | Output | Verdict |
-|---|---|---|
-| `<script>alert(1)</script>` | `&lt;script&gt;...` (escaped) | blocked |
-| `<img src=x onerror=alert(1)>` | `&lt;img ...&gt;` (escaped) | blocked |
-| `<svg onload=alert(1)>` | `&lt;svg ...&gt;` (escaped) | blocked |
-| `<a href="javascript:alert(1)">x</a>` | **passes through verbatim** | ⚠ javascript: URL executable |
-| `[x](javascript:alert(1))` (md link) | **`<a href="javascript:alert(1...`** | ⚠ javascript: URL executable |
-| `<a href="#" onclick="alert(1)">x</a>` | **passes through verbatim** | ⚠ event handler executable |
-| `<p onmouseover="alert(1)">x</p>` | **passes through verbatim** | ⚠ event handler executable |
-| `<iframe src=evil></iframe>` | **passes through verbatim** | ⚠ arbitrary embed |
-| `<div style="color:red">x</div>` | passes through verbatim | styling allowed |
-| `<b>hi</b>`, `**bold**`, `*it*`, `~~s~~`, tables, fenced code | rendered correctly | benign features work |
+- raw `<script>` and `<img onerror>` probes were entity-escaped in the tested forms
+- raw `<a href="javascript:...">` survived verbatim
+- raw `<a onclick="...">` survived verbatim
+- raw `<iframe>` survived verbatim
+- markdown link/image destinations retained `javascript:`-scheme-shaped prefixes
+- input beginning `<!doctype` or `<html` was returned unchanged, including script-tag text
 
-**Implication:** the escaping is a small **blacklist** (`script`/`img`/`svg` raw tags),
-not an allowlist. `javascript:` URLs, event-handler attributes, and `<iframe>` all survive.
-Any plugin that renders **untrusted** user-supplied markdown through this service is exposed
-to stored XSS. If the input is author-trusted only (admin-authored content), the risk is low;
-if end users can supply markdown, sanitize again downstream or do not use this renderer for
-their input. GFM features (tables, strikethrough, fenced code) work.
+The correct model is therefore stronger than “blacklist-only escaping”: the custom parser is not a sanitizer and has a complete raw-document bypass. Treat all output as active HTML unless a downstream allowlist sanitizer is applied.
 
-## Known gaps
+## 4. Ezyarticle integration is live
 
-- Rate limiting/abuse protection on the web lane — unverified ❓. Given the renderer is not a
-  sanitizer, an open unauthenticated web-lane endpoint is also an abuse surface.
+Markdown registers itself into post/page/comment editor managers, maps `MARKDOWN` content type, creates default setting `markdown_accept_content_types=MARKDOWN`, and decorates accepted content during rendering.
 
-## Evidence log — 2026-11-30
+A temporary published MARKDOWN post rendered through the active ezyarticle-aware theme: markdown became `h2.markdown-heading` inside `post-content`; the generated link had exact href `javascript:window.__MD_POST_XSS=1`; clicking it in a real browser set `window.__MD_POST_XSS=1`. This is markdown-specific runtime confirmation that unsafe conversion reaches public rendering.
 
-1. Complete route extraction: 1 API route per lane + 3 static asset routes.
-2. Zero tables.
----
+Hidden coupling: `module.properties` does not declare ezyarticle even though the plugin hard-imports ezyarticle editor/decorator classes. Treat markdown as ezyarticle-coupled in deployment and rollback planning.
 
-## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+## 5. Variables and event contract
 
-`markdown 0.2.6` is still a stateless converter with no tables. The artifact confirms web/admin controllers plus event-handler conversion contracts that other plugins can reuse instead of calling HTTP endpoints. The runtime-verified blacklist-only sanitization caveat remains the controlling security fact: treat rendered output as XSS-unsafe unless the consumer sanitizes again. Endpoint authentication/rate limiting and exact markdown extension support remain open. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#5-markdown).
+`${name}` and `{{name}}` are variable templates. Public HTTP conversion passes an empty value map, so they vanish instead of remaining literal. The shared `convert_markdown_to_html` event contract accepts `markdown` plus optional `valueMap`; direct event invocation with non-empty values was not runtime-proven. Treat event-supplied values as raw substitutions unless independently encoded.
 
+## 6. Static assets and editor behavior
+
+Web public static assets include `editor.css`, `style.css`, and `editor.js`. Admin static assets include `editor.css`, `syntax.css`, and `editor.js`; unauthenticated admin asset requests redirect, while authenticated requests return 200. The stock editor puts converted HTML into a textarea-like field rather than directly rendering it there; the decisive active rendering path is ezyarticle content display, not the editor preview itself.
+
+## 7. Persistence, migration, rollback
+
+No plugin-owned tables or SQL migrations exist. Persistent state is only core setting `markdown_accept_content_types`.
+
+Rollback is manual: deactivate/remove modules, restart runtimes, restore/remove the setting according to pre-install state, and inventory existing MARKDOWN posts/pages/comments because rendering/editor behavior will change. Markdown does not own or clean derived HTML content.
+
+## 8. Operational guidance
+
+- Never use this converter as a sanitizer for untrusted markdown.
+- Prefer disabling or proxy-restricting public conversion endpoints unless required.
+- Enforce URL-scheme policy (`http`, `https`, `/`) before rendering markdown-generated links/images.
+- Add independent rate limiting/abuse controls; length validation is not enough.
+- Treat admin conversion as broad authenticated-admin capability until upstream adds feature-level authorization and equivalent validation.
+- Audit existing MARKDOWN content before uninstalling or changing `markdown_accept_content_types`.
+
+## Evidence log
+
+- **2026-12-11:** exact `0.2.0`–`0.2.6` artifact comparison; runtime alias/length/auth probes; XSS battery including full-document bypass; browser-confirmed javascript markdown-link execution in an ezyarticle post; cleanup verified. Full details in the [deep-dive](../research/markdown-deep-dive-2026-12-11.md).
 
 [Back to the plugin index](README.md)
