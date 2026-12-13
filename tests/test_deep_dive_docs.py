@@ -1330,5 +1330,41 @@ class DeepDiveDocsTests(unittest.TestCase):
 
 
 
+    def test_upstream_recheck_records_exact_release_skill_and_supply_chain_drift(self):
+        index = self.read("README.md")
+        recheck = self.read("research/upstream-release-recheck-2026-12-13.md")
+        skills_index = self.read("skills/README.md")
+        runnable_skills = (ROOT / "skills/README.md").read_text(encoding="utf-8")
+        open_questions = self.read("open-questions.md")
+        lock = (ROOT / "upstream.lock.json").read_text(encoding="utf-8")
+        self.assertIn("research/upstream-release-recheck-2026-12-13.md", index)
+        for required in [
+            "01b9a067318c9bc5674323ef1f090b9ae142e8f4b8c0ebcb27c184ad9df48e7c",
+            "137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21",
+            "`0.0.2` → `0.0.3` | **0 / 0 / 0**",
+            "production BOMs, production orders/materials",
+            "ezylogin` and `ezymail` on the web lane",
+            "533de7cfb64baf2ebaea92a9a6387391c33675c3a7eca9afc8011828b20edf6c",
+            "8ae081a90bb8889ae4382cfd9cca3e659c5c958d110f9a8a23916465c871f62e",
+            "8a25445115c16650e1a54fcb6efa6664b491704cd21739716ee13cd30ea4f455",
+            "259e3e776c830bb246948015f80fa9ff7b605e5660c1ee7b1899e2cf4d891a0a",
+            "stable `3.3.2` archive: 20,224,729 bytes",
+            "does not adopt new plugin pins",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, recheck)
+        self.assertIn("16 skills (2026-12-13)", skills_index)
+        self.assertIn("ezyplatform-marketplace-docs", skills_index)
+        self.assertIn("ezyplatform-consulting-demo", skills_index)
+        self.assertIn("35 upstream Ezy skills", runnable_skills)
+        self.assertIn('"1720": ["ezyplatform-marketplace-docs"', lock)
+        self.assertIn('"1721": ["ezyplatform-consulting-demo"', lock)
+        self.assertIn('"installer_sha256": "259e3e776c830bb246948015f80fa9ff7b605e5660c1ee7b1899e2cf4d891a0a"', lock)
+        for number in range(389, 393):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Demo</title>
+<!-- @inline app.css -->
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <button class="icon-btn nav-toggle" type="button" aria-label="Menu" data-action="toggle-nav">&#9776;</button>
+    <div class="brand"><span class="brand-mark">E</span><span class="brand-name" data-text="brand">Demo</span></div>
+    <div class="topbar-end"><span class="who" id="who"></span></div>
+  </header>
+  <nav class="sidebar" id="nav"></nav>
+  <main class="content" id="view" tabindex="-1"></main>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head"><h2 id="modal-title"></h2><button class="icon-btn" type="button" data-action="close-modal" aria-label="Close">&times;</button></div>
+    <form id="modal-form" class="form" novalidate></form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- @config -->
+<!-- @seed -->
+<!-- @inline store.js -->
+<!-- @inline app.js -->
+</body>
+</html>

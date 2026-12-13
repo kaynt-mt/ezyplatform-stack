@@ -14,6 +14,8 @@
 | `ezyplatform-wordpress-migration` | `1700` | `d04b564e4d0fde232be265fffa9e1e26cdfa28528d608421ff6a5cbd241fc053` | 10 files, 2 scripts | pinned in `upstream.lock.json` and vendored |
 | `bo-skill-video-capcut` | `1705` | `a2b9490d2263eb6015aa438f0822da8fcdc76184f3eedaaff8ebfd0441790d19` | 41 files, 22 scripts | **catalog-only, deliberately not vendored** — see below |
 
+Recheck note 2026-12-13: skill `1705` changed after the original review. The current package is 47 files/28 scripts with SHA-256 `8a25445115c16650e1a54fcb6efa6664b491704cd21739716ee13cd30ea4f455`; the old bytes are unavailable in this checkout, so no byte-level old/new diff is claimed. The exclusion rationale remains unchanged. Skills `1720` and `1721` are separate new EzyPlatform skills now pinned/vendored; see [../research/upstream-release-recheck-2026-12-13.md](../research/upstream-release-recheck-2026-12-13.md).
+
 Endpoint facts checked 2026-12-10: `/api/v1/skill-library/skills/{id}/package` is the pinned download form;
 `/skills/{slug}/download` also works and returned a byte-identical zip for 1699. The existing 1679 pin still
 matched its lock hash, so this was additive drift rather than a silent replacement.

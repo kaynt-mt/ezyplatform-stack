@@ -17,11 +17,13 @@
     "1636": ["ezyplatform-admin-customize", "9f227396c8ac535c620a5c0d88fcff0001db27dd741476c79b30018aa44a4f11"],
     "1628": ["ezyplatform-develop", "9f4de0eabba5f51e54e34286ed3c1e74df7f6c11f1ae6dc04db248f89def932a"],
     "1627": ["ezyplatform-install", "6296b95761dcf9e7ab9926a30ada4a6401aaca7808fac9c54ba3cfb2d52f6b80"],
-    "1626": ["ezyplatform-reset-admin-password", "ed91acafe2611f776205d6755a1546948cb8e3cd2c528cdf3bbcceebbfb63591"]
+    "1626": ["ezyplatform-reset-admin-password", "ed91acafe2611f776205d6755a1546948cb8e3cd2c528cdf3bbcceebbfb63591"],
+    "1720": ["ezyplatform-marketplace-docs", "533de7cfb64baf2ebaea92a9a6387391c33675c3a7eca9afc8011828b20edf6c"],
+    "1721": ["ezyplatform-consulting-demo", "8ae081a90bb8889ae4382cfd9cca3e659c5c958d110f9a8a23916465c871f62e"]
   },
   "agentkit": {
     "cli_version": "3.3.2",
-    "installer_sha256": "dfed089b0b40473fd73661b4f2ab447a383aa89ebd9e14f69b5ace1f7aba92d1",
+    "installer_sha256": "259e3e776c830bb246948015f80fa9ff7b605e5660c1ee7b1899e2cf4d891a0a",
     "channel": "stable",
     "target": "portable",
     "kits": {
