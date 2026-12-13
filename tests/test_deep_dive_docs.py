@@ -1360,10 +1360,66 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn('"1720": ["ezyplatform-marketplace-docs"', lock)
         self.assertIn('"1721": ["ezyplatform-consulting-demo"', lock)
         self.assertIn('"installer_sha256": "259e3e776c830bb246948015f80fa9ff7b605e5660c1ee7b1899e2cf4d891a0a"', lock)
-        for number in range(389, 393):
+        row389 = next(line for line in open_questions.splitlines() if line.startswith("| 389 |"))
+        self.assertIn("PARTIALLY-ANSWERED-CRITICAL 2026-12-13", row389)
+        for number in range(390, 393):
             row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
             with self.subTest(open_question=number):
                 self.assertIn("OPEN", row)
+
+
+    def test_ezyerp_006_deep_dive_records_production_costing_statutory_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyerp-0.0.6-production-costing-statutory-deep-dive-2026-12-13.md")
+        runtime_matrix = self.read("research/ezyerp-0.0.6-runtime-matrix-2026-12-13.json")
+        artifact_matrix = self.read("research/ezyerp-0.0.6-parent-artifact-matrix-2026-12-13.json")
+        runtime = self.read("research/ezyerp-0.0.6-runtime-crosscheck-2026-12-13.md")
+        artifact = self.read("research/ezyerp-0.0.6-parent-artifact-crosscheck-2026-12-13.md")
+        plugin = self.read("plugins/ezyerp.md")
+        plugins_index = self.read("plugins/README.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        self.assertIn("research/ezyerp-0.0.6-production-costing-statutory-deep-dive-2026-12-13.md", index)
+        for required in [
+            "01b9a067318c9bc5674323ef1f090b9ae142e8f4b8c0ebcb27c184ad9df48e7c",
+            "material `-10`, labor `100`, total `90`",
+            "material `-5`, labor `50`, overhead `0`, total `45`",
+            "No `MATERIAL_ISSUE` GL source documents existed",
+            "quantity became `-1`",
+            "fixed/variable overhead split",
+            "normal-capacity allocation",
+            "fallbackUnitCost",
+            "DEVICE NOT APPROVED",
+            "unauthenticated synthetic ATTLOG POST returned `OK: 1`",
+            "not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        for required in [
+            "runtime_confirmed_critical_defect",
+            "runtime_confirmed_integrity_defect",
+            "runtime_confirmed_security_control_concern",
+            "ERPZKPROBE1",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, runtime_matrix)
+        for required in [
+            "artifact_confirmed_integration_gap",
+            "artifact_confirmed_conditional_statutory_deviation",
+            "artifact_confirmed_capability_gap",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, artifact_matrix)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("unsafe for production-like Vietnamese inventory/product-costing", plugin)
+        self.assertIn("`0.0.6` targeted production/statutory gate", plugins_index)
+        for number in range(393, 398):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("omitted positive direct material cost", maintenance)
+        self.assertIn("isolate ZK_PUSH devices at network level", maintenance)
 
 
 if __name__ == "__main__":

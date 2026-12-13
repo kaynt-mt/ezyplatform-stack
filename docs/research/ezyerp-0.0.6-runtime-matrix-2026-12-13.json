@@ -1,0 +1,101 @@
+{
+  "plugin": "ezyerp",
+  "version": "0.0.6",
+  "date": "2026-12-13",
+  "lane": "parent-only",
+  "independent_cross_check": false,
+  "evidence_level": "disposable-sandbox runtime plus artifact corroboration",
+  "cases": [
+    {
+      "id": "ERP006-R01",
+      "area": "production lifecycle",
+      "claim": "BOM release, material issue, scrap receipt, finished receipt and close can complete in sequence",
+      "verdict": "runtime_confirmed_positive_control",
+      "exact_evidence": "PO-ERP006-1 required RAW=7/SCRAP=2; MATERIAL_ISSUE 7 completed; declared SCRAP 2 at price 5 completed; FINISHED_RECEIPT 4 completed; close persisted material=700 scrap=10 finished=690 adjusted=0"
+    },
+    {
+      "id": "ERP006-R02",
+      "area": "production over-issue control",
+      "claim": "issue above the production-order requirement plus configured allowance is rejected",
+      "verdict": "runtime_confirmed_positive_control",
+      "exact_evidence": "MATERIAL_ISSUE quantity 8 against requirement 7 with default zero allowance returned HTTP 400 {\"items\":\"overIssueQuantity\"}"
+    },
+    {
+      "id": "ERP006-R03",
+      "area": "negative stock",
+      "claim": "material issue can drive raw stock negative in the default configuration",
+      "verdict": "runtime_confirmed_control_concern",
+      "exact_evidence": "after only 3 units remained, MATERIAL_ISSUE quantity 4 completed; stock cost quantity became -1 and ledger on_hand_after became -1; artifact default ezyerp_inventory_allow_negative_stock=true"
+    },
+    {
+      "id": "ERP006-R04",
+      "area": "month-end production costing",
+      "claim": "production-order costing omitted direct material cost and revalued finished goods downward",
+      "verdict": "runtime_confirmed_critical_defect",
+      "exact_evidence": "costing rows were material=-10 labor=100 total=90 for order 1 and material=-5 labor=50 total=45 for order 2; expected positive direct materials 700 and 400 were absent; no MATERIAL_ISSUE GL documents existed"
+    },
+    {
+      "id": "ERP006-R05",
+      "area": "stock valuation consistency",
+      "claim": "month-end costing changed ledger-entry values but did not reconcile aggregate stock balance values",
+      "verdict": "runtime_confirmed_integrity_defect",
+      "exact_evidence": "finished ledger entries became 90+45=135 while the aggregate finished-product balance remained quantity 6 average 180.8333333333 value 1084.9999999998"
+    },
+    {
+      "id": "ERP006-R06",
+      "area": "costing cancellation",
+      "claim": "simple costing cancellation reverses the adjustment and restores the original finished-entry value",
+      "verdict": "runtime_confirmed_positive_control",
+      "exact_evidence": "cancel restored finished ledger entry id 6 from 90 to 690, removed adjustment rows and marked the COSTING_TRANSFER document CANCELLED; reparenting/cross-period cases remain untested"
+    },
+    {
+      "id": "ERP006-R07",
+      "area": "scrap item validation",
+      "claim": "SCRAP_RECEIPT is not restricted to BOM-declared scrap output lines",
+      "verdict": "runtime_confirmed_control_concern",
+      "exact_evidence": "a scrap receipt for RAW material not declared as a BOM SCRAP line was accepted and completed, then manually cancelled"
+    },
+    {
+      "id": "ERP006-R08",
+      "area": "production-order mutation",
+      "claim": "changing the output product after release did not persist in the tested path",
+      "verdict": "runtime_correction",
+      "exact_evidence": "update returned HTTP 204 but the released product did not change; explicit mismatched BOM input returned HTTP 400 {\"bomId\":\"invalid\"}; ignored update input remains an API-design concern"
+    },
+    {
+      "id": "ERP006-R09",
+      "area": "fixed asset operational validation",
+      "claim": "asset item status ACTIVE is accepted at write time but blocks completion because the enum expects ACTIVATED",
+      "verdict": "runtime_confirmed_validation_defect",
+      "exact_evidence": "write persisted ACTIVE; completion returned {\"items\":\"required\"}; updating the item to ACTIVATED allowed completion"
+    },
+    {
+      "id": "ERP006-R10",
+      "area": "fixed asset increase synchronization",
+      "claim": "INCREASE document sync reports success/SYNCED while creating no fixed-asset card or GL document",
+      "verdict": "runtime_confirmed_misleading_noop",
+      "exact_evidence": "sync returned success/SYNCED with empty gl_document_ids; artifact explains that the synchronization path does not handle INCREASE itself"
+    },
+    {
+      "id": "ERP006-R11",
+      "area": "fixed asset allocation",
+      "claim": "ALLOCATION completion and synchronization create a fixed-asset card and draft ASSET_INCREASE GL document",
+      "verdict": "runtime_confirmed_positive_control",
+      "exact_evidence": "card original_cost=2400 depreciation_months=36 method=STRAIGHT_LINE residual=0; draft GL document amount 2400 debited account code 211 and credited account code 331"
+    },
+    {
+      "id": "ERP006-R12",
+      "area": "attendance device ingress",
+      "claim": "ZK_PUSH has no post-approval shared secret; knowing serial number and employee attendance code is enough to write a valid punch",
+      "verdict": "runtime_confirmed_security_control_concern",
+      "exact_evidence": "unauthenticated POST to /iclock/cdata with SN=ERPZKPROBE1 and a synthetic ATTLOG line returned OK: 1; the row became VALID and created a DEVICE_PUNCH recalculation after a matching employee fixture existed"
+    },
+    {
+      "id": "ERP006-R13",
+      "area": "attendance device positive control",
+      "claim": "pending devices cannot submit punches before approval, and GENERIC_HTTP has stronger device authentication",
+      "verdict": "artifact_and_runtime_positive_control",
+      "exact_evidence": "first ZK request created only a PENDING device and returned DEVICE NOT APPROVED; GENERIC_HTTP artifact requires X-Api-Key hash match, ACTIVE status and optional exact-IP allowlist"
+    }
+  ]
+}

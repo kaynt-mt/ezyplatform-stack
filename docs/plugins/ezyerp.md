@@ -1,13 +1,33 @@
 # ezyerp
 
-A **broad Vietnamese ERP suite** whose current Marketplace version is `0.0.4` (the last full deep-dive baseline is `0.0.3`): contract lifecycle + PDF digital signing, organization/employee records, leave/attendance/overtime, payroll/insurance/PIT, approval workflow, inventory/stock, e-invoice/e-filing/tax-certificate/bank-payment integration SPI, deadline reminders, and partner payments. Version `0.0.1` was only a contract-lifecycle + PAdES signing layer; `0.0.3` is a major product-scope expansion, not a patch release.
+A **broad Vietnamese ERP suite** whose current Marketplace version is `0.0.6`: contract lifecycle + PDF digital signing, organization/employee records, leave/attendance/overtime, payroll/insurance/PIT, approval workflow, inventory/stock, production/BOM costing, fixed assets, general ledger, e-invoice/e-filing/tax-certificate/bank-payment integration SPI, deadline reminders, and partner payments. Version `0.0.1` was only a contract-lifecycle + PAdES signing layer; `0.0.3` was a major product-scope expansion; `0.0.4` added GL/inventory accounting; `0.0.6` adds the first deep production-order/BOM layer.
 
-- **Marketplace version on core 1.6.3:** latest `0.0.4`; full live deep-dive baseline `0.0.3` · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys · the `0.0.3` artifact is approx. 33.6 MB (vs 9.9 MB for `0.0.1`) and its Marketplace `latestVersion.updatedAt` was 1796623994000 (`2026-12-07T06:13:14Z`). **Not in the pinned installer manifest** (`scripts/plugin-versions.tsv`) at research time. The original `0.0.1` deep-dive below remains useful for the contract/signing subsystem, but the current plugin surface is much larger.
-- **Verified:** first deep-dive `2026-12-03` on `0.0.1`/core 1.6.1; re-researched `2026-12-07` on `0.0.3`/core 1.6.3 in the isolated sandbox. The `0.0.3` installation succeeded through the stack installer after temporarily pinning `ezyerp 0.0.3` in the sandbox manifest; the working-tree manifest was restored afterward.
-- **0.0.3 method:** marketplace metadata + artifact download/diff; migration DDL and class inventory; route extraction from live `/management/apis` on both lanes; live probes for employee create/read, approval submit→approve, manual attendance log→day recalculation, integration-service activation/config/test; bytecode inspection of integration secret encryption and attendance-device protocols. Admin token obtained programmatically and never printed.
-- **Declared dependencies in 0.0.3:** admin = `ecommerce,accounting,ezyarticle,ezycrm`; web = `ecommerce,accounting,ezyarticle,ezylogin,ezymail,ezycrm`.
-- **Runtime census in 0.0.3:** **701 ezyerp routes on the admin lane** (551 API + 144 views/non-resource + 6 static resources) and **29 on the web lane** (25 API + 4 views/static). **104 `ezyerp_*` tables.** Lane totals in the verification sandbox: admin 3281, web 705 routes.
+- **Marketplace version on core 1.6.3:** latest `0.0.6`; full live deep-dive baselines `0.0.3` plus targeted GL `0.0.4` and production/statutory `0.0.6` evidence · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys. **Not adopted into the pinned installer manifest** (`scripts/plugin-versions.tsv`) because the 0.0.6 production-costing gate failed.
+- **Verified:** first deep-dive `2026-12-03` on `0.0.1`/core 1.6.1; re-researched `2026-12-07` on `0.0.3`/core 1.6.3; GL/statutory follow-up `2026-12-10`; targeted `0.0.6` production/statutory deep-dive `2026-12-13` in the isolated sandbox. **Do not treat marketplace existence or successful installation as compliance.**
+- **0.0.6 method:** exact artifact hashes/diff, decompilation, route inventory, scratch migration probe, disposable runtime production/costing/asset/attendance fixtures, and exact TT99 text comparison. Independent lanes were quota-blocked, so there is no independent cross-check claim.
+- **Declared dependencies in 0.0.6:** admin = `ecommerce,accounting,ezyarticle,ezycrm`; web = `ecommerce,accounting,ezyarticle,ezylogin,ezymail,ezycrm`.
+- **Runtime census in 0.0.3:** **701 ezyerp routes on the admin lane** (551 API + 144 views/non-resource + 6 static resources) and **29 on the web lane** (25 API + 4 views/static). **104 `ezyerp_*` tables.** The 0.0.6 artifact route declaration census is much larger: 1,439 admin + 34 web route declarations, 246 admin + 6 web controllers.
 
+
+---
+
+## 0.0.6 update — production/BOM/costing gate (targeted artifact + runtime + TT99 evidence, 2026-12-13)
+
+Full targeted report: [../research/ezyerp-0.0.6-production-costing-statutory-deep-dive-2026-12-13.md](../research/ezyerp-0.0.6-production-costing-statutory-deep-dive-2026-12-13.md). Redacted runtime matrix: [../research/ezyerp-0.0.6-runtime-matrix-2026-12-13.json](../research/ezyerp-0.0.6-runtime-matrix-2026-12-13.json); parent-only cross-checks: [artifact](../research/ezyerp-0.0.6-parent-artifact-crosscheck-2026-12-13.md), [runtime](../research/ezyerp-0.0.6-runtime-crosscheck-2026-12-13.md).
+
+**Adoption verdict:** unsafe for production-like Vietnamese inventory/product-costing or payroll-affecting attendance use without upstream correction and accountant review. The release has real positive machinery — BOM explosion, production-order over-issue control, scrap-recovery close costing, simple costing cancellation, TT99 initialization, fixed-asset allocation card/GL draft creation, and stronger GENERIC_HTTP device authentication — but the decisive integrated path failed.
+
+Runtime-critical findings:
+
+- month-end production-order costing omitted positive direct-material cost: material issues of `700`/`400` were absent, while calculated rows were `-10+100=90` and `-5+50=45`; no MATERIAL_ISSUE GL source documents existed;
+- finished stock ledger entries were rewritten down to `90/45` while the aggregate finished-product balance still carried about `1085`, leaving stock ledger and balance values inconsistent;
+- default negative stock is enabled and runtime-confirmed: an issue of 4 against 3 remaining drove raw quantity/on-hand to `-1`; FIFO/SPECIFIC layer logic still falls back to non-layered average cost for uncovered quantity;
+- fixed/variable overhead split, normal-capacity allocation, and automatic abnormal-consumption transfer to account 632 remain definite capability gaps under exact TT99 clauses;
+- SCRAP_RECEIPT accepted an item not declared as BOM scrap, and the configurable no-cost-reduction mode can post scrap outside the TT99 TK 154 credit model;
+- asset INCREASE sync misleadingly reported SYNCED with no card/GL document; asset item status `ACTIVE` persisted but completion required `ACTIVATED`;
+- ZK_PUSH attendance has no post-approval shared secret: after approval, an unauthenticated synthetic punch with the serial number became VALID once a matching attendance code existed.
+
+Do not adopt the `0.0.6` pin. Rehearse upgrades only after the production-costing integration defect, stock-balance reconciliation defect, overhead/abnormal-cost gaps, FIFO/SPECIFIC fallback behavior, scrap validation, and attendance-device authentication boundary are resolved or explicitly compensated.
 
 ---
 

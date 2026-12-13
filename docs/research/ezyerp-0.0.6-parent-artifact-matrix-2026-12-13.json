@@ -1,0 +1,84 @@
+{
+  "plugin": "ezyerp",
+  "version": "0.0.6",
+  "date": "2026-12-13",
+  "lane": "parent-only artifact corroboration",
+  "independent_cross_check": false,
+  "zip_sha256": "01b9a067318c9bc5674323ef1f090b9ae142e8f4b8c0ebcb27c184ad9df48e7c",
+  "release_deltas": {
+    "zip_entries": {
+      "0.0.4": 479,
+      "0.0.5": 547,
+      "0.0.6": 574
+    },
+    "files": {
+      "0.0.4": 375,
+      "0.0.5": 430,
+      "0.0.6": 450
+    },
+    "classes_0_0_5_to_0_0_6": {
+      "sdk_added": 115,
+      "sdk_removed": 0,
+      "sdk_changed": 50,
+      "admin_added": 90,
+      "admin_removed": 1,
+      "admin_changed": 43,
+      "web_added": 16,
+      "web_removed": 0,
+      "web_changed": 0
+    }
+  },
+  "route_inventory": {
+    "total_declared": 1473,
+    "admin": 1439,
+    "web": 34,
+    "distinct_controllers": {
+      "admin": 246,
+      "web": 6
+    },
+    "admin_unauthenticated": 0,
+    "web_unauthenticated": 15
+  },
+  "artifact_findings": [
+    {
+      "id": "ERP006-A01",
+      "claim": "alter-tables-4.sql expands inventory components into BOM-scoped production lines and backfills quantity into unit_quantity",
+      "classification": "artifact_confirmed_plus_scratch_sql_positive_control"
+    },
+    {
+      "id": "ERP006-A02",
+      "claim": "MATERIAL_ISSUE completion calls stock posting and accounting synchronization only; it has no visible GL source-document regeneration call",
+      "classification": "artifact_confirmed_integration_gap"
+    },
+    {
+      "id": "ERP006-A03",
+      "claim": "the production-cost collector reads direct material cost through WIP GL entries sourced from MATERIAL_ISSUE/MATERIAL_RETURN documents",
+      "classification": "artifact_confirmed_dependency"
+    },
+    {
+      "id": "ERP006-A04",
+      "claim": "close-time regeneration covers only finished documents whose values are adjusted; zero-delta close regenerates nothing",
+      "classification": "artifact_confirmed_coverage_gap"
+    },
+    {
+      "id": "ERP006-A05",
+      "claim": "FIFO and SPECIFIC layer issue logic falls back to fallbackUnitCost for uncovered quantity; SPECIFIC tracks no layer when neither lot nor serial identity exists",
+      "classification": "artifact_confirmed_conditional_statutory_deviation"
+    },
+    {
+      "id": "ERP006-A06",
+      "claim": "no fixed/variable manufacturing-overhead split, normal-capacity parameter, or route of unallocated fixed overhead to account 632 exists",
+      "classification": "artifact_confirmed_capability_gap"
+    },
+    {
+      "id": "ERP006-A07",
+      "claim": "production scrap can either reduce production cost or be treated as other income depending on productionScrapReduceCost",
+      "classification": "artifact_confirmed_configuration_sensitive_statutory_risk"
+    },
+    {
+      "id": "ERP006-A08",
+      "claim": "ZK_PUSH validates only serial-number shape and ACTIVE device state after approval; GENERIC_HTTP validates an API-key hash and optional exact-IP allowlist",
+      "classification": "artifact_confirmed_security_boundary"
+    }
+  ]
+}
