@@ -1477,6 +1477,51 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("omitted positive direct material cost", maintenance)
         self.assertIn("isolate ZK_PUSH devices at network level", maintenance)
 
+    def test_ezyerp_operational_asset_expansion_records_statutory_runtime_verdicts(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/ezyerp-0.0.6-operational-asset-statutory-deep-dive-2026-12-13.md")
+        runtime_matrix = self.read("research/ezyerp-0.0.6-operational-asset-runtime-matrix-2026-12-13.json")
+        artifact_matrix = self.read("research/ezyerp-0.0.6-operational-asset-parent-artifact-matrix-2026-12-13.json")
+        runtime = self.read("research/ezyerp-0.0.6-operational-asset-runtime-crosscheck-2026-12-13.md")
+        artifact = self.read("research/ezyerp-0.0.6-operational-asset-parent-artifact-crosscheck-2026-12-13.md")
+        plugin = self.read("plugins/ezyerp.md")
+        plugins_index = self.read("plugins/README.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        feature_matrix = self.read("feature-matrix.md")
+        self.assertIn("research/ezyerp-0.0.6-operational-asset-statutory-deep-dive-2026-12-13.md", index)
+        for required in [
+            "ERROR 1060 (42S21) at line 17: Duplicate column name 'sellable'",
+            "resolution=DOCUMENT_CREATED",
+            "assetBranchMismatch",
+            "usageStatus=PENDING_CONFIRMATION",
+            "no operational asset controllers in the web plugin jar",
+            "quantity, original cost (`nguyên giá`) and remaining value",
+            "byte-identical from `0.0.4` through `0.0.6`",
+            "not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        for required in ["ERP006X-R01", "ERP006X-R04", "ERP006X-R06", "runtime-confirmed audit defect"]:
+            with self.subTest(required=required):
+                self.assertIn(required, runtime_matrix)
+        for required in ["artifact_confirmed_release_delta", "artifact_confirmed_audit_defect", "artifact_confirmed_conversion_risk"]:
+            with self.subTest(required=required):
+                self.assertIn(required, artifact_matrix)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("operational asset expansion", plugin)
+        self.assertIn("operational asset/statutory expansion", plugins_index)
+        self.assertIn("Operational asset custody/count/lease/document layer", feature_matrix)
+        for number in range(399, 403):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        row394 = next(line for line in open_questions.splitlines() if line.startswith("| 394 |"))
+        self.assertIn("duplicate-column conflict", row394)
+        self.assertIn("Do not treat an asset-count item marked `DOCUMENT_CREATED` as resolved", maintenance)
+        self.assertIn("rejection does not restore asset availability/custody", maintenance)
+
 
 if __name__ == "__main__":
     unittest.main()

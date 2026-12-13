@@ -1,6 +1,6 @@
 # ezyerp
 
-A **broad Vietnamese ERP suite** whose current Marketplace version is `0.0.6`: contract lifecycle + PDF digital signing, organization/employee records, leave/attendance/overtime, payroll/insurance/PIT, approval workflow, inventory/stock, production/BOM costing, fixed assets, general ledger, e-invoice/e-filing/tax-certificate/bank-payment integration SPI, deadline reminders, and partner payments. Version `0.0.1` was only a contract-lifecycle + PAdES signing layer; `0.0.3` was a major product-scope expansion; `0.0.4` added GL/inventory accounting; `0.0.6` adds the first deep production-order/BOM layer.
+A **broad Vietnamese ERP suite** whose current Marketplace version is `0.0.6`: contract lifecycle + PDF digital signing, organization/employee records, leave/attendance/overtime, payroll/insurance/PIT, approval workflow, inventory/stock, production/BOM costing, fixed assets, general ledger, e-invoice/e-filing/tax-certificate/bank-payment integration SPI, deadline reminders, and partner payments. Version `0.0.1` was only a contract-lifecycle + PAdES signing layer; `0.0.3` was a major product-scope expansion; `0.0.4` added GL/inventory accounting; `0.0.5` introduced the broad operational asset layer; `0.0.6` adds the first deep production-order/BOM layer and carries that asset layer forward byte-identically.
 
 - **Marketplace version on core 1.6.3:** latest `0.0.6`; full live deep-dive baselines `0.0.3` plus targeted GL `0.0.4` and production/statutory `0.0.6` evidence · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys. **Not adopted into the pinned installer manifest** (`scripts/plugin-versions.tsv`) because the 0.0.6 production-costing gate failed.
 - **Verified:** first deep-dive `2026-12-03` on `0.0.1`/core 1.6.1; re-researched `2026-12-07` on `0.0.3`/core 1.6.3; GL/statutory follow-up `2026-12-10`; targeted `0.0.6` production/statutory deep-dive `2026-12-13` in the isolated sandbox. **Do not treat marketplace existence or successful installation as compliance.**
@@ -28,6 +28,24 @@ Runtime-critical findings:
 - ZK_PUSH attendance has no post-approval shared secret: after approval, an unauthenticated synthetic punch with the serial number became VALID once a matching attendance code existed.
 
 Do not adopt the `0.0.6` pin. Rehearse upgrades only after the production-costing integration defect, stock-balance reconciliation defect, overhead/abnormal-cost gaps, FIFO/SPECIFIC fallback behavior, scrap validation, and attendance-device authentication boundary are resolved or explicitly compensated.
+
+---
+
+## 0.0.5/0.0.6 operational asset expansion — migration/count/custody/TT99 boundary (2026-12-13)
+
+Full expansion report: [../research/ezyerp-0.0.6-operational-asset-statutory-deep-dive-2026-12-13.md](../research/ezyerp-0.0.6-operational-asset-statutory-deep-dive-2026-12-13.md). Redacted runtime matrix: [../research/ezyerp-0.0.6-operational-asset-runtime-matrix-2026-12-13.json](../research/ezyerp-0.0.6-operational-asset-runtime-matrix-2026-12-13.json); parent-only cross-checks: [artifact](../research/ezyerp-0.0.6-operational-asset-parent-artifact-crosscheck-2026-12-13.md), [runtime](../research/ezyerp-0.0.6-operational-asset-runtime-crosscheck-2026-12-13.md).
+
+Exact release-delta correction: the broad operational asset layer was introduced in `0.0.5`; every asset-named class compared in `0.0.5 → 0.0.6` is byte-identical and `asset.sql` has the same hash, so `0.0.6` does not harden it. Payroll/PIT/insurance/e-invoice/attendance bytecode groups and their SQL scripts are also byte-identical from `0.0.4` through `0.0.6`; previous statutory findings carry forward as unchanged-code evidence.
+
+New decisive evidence:
+
+- fresh-install migration packaging conflict: `inventory.sql` already creates `sellable`/BOM columns and indexes, then `alter-tables-4.sql` unconditionally adds them again; scratch MySQL failed with `ERROR 1060 (42S21) at line 17: Duplicate column name 'sellable'`;
+- asset-count resolution is audit-unsafe: scanning a branch-B asset into a branch-A count created `SURPLUS`, generated draft transfer `DC26000001`, failed completion with `assetBranchMismatch`, yet the count item stayed `resolution=DOCUMENT_CREATED`; even ordinary drafts are marked resolved before posting;
+- allocation confirmation is off by default; when enabled, rejection does not reverse custody — the item became `REJECTED` while the asset stayed `PENDING_CONFIRMATION` assigned to the employee; no receiver self-service operational asset controller ships on the web lane;
+- the count print/export is operational custody evidence, not a sufficient TT99 Form 05-TSCĐ minute by itself, because it lacks book/actual/difference original-cost and remaining-value columns even though TT99 requires quantity, nguyên giá and giá trị còn lại;
+- conversion from accounting is real but silent-partial/nontransactional; card creation uses allocation document date for increase/depreciation start and hardcodes straight-line/residual-zero, requiring accountant review.
+
+Adoption verdict remains **do not adopt `ezyerp 0.0.6`**. In addition to production costing, require fixed-version evidence for migration packaging, count-resolution completion semantics, cross-branch scan handling, allocation rejection reversal/recovery, statutory fixed-asset count value output, and conversion reconciliation.
 
 ---
 

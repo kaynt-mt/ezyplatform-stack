@@ -1,0 +1,72 @@
+{
+  "plugin": "ezyerp",
+  "version": "0.0.6",
+  "report": "ezyerp-0.0.6-operational-asset-statutory-deep-dive-2026-12-13.md",
+  "independent_cross_check": false,
+  "entries": [
+    {
+      "id": "ERP006X-R01",
+      "area": "migration",
+      "status": "runtime-confirmed defect",
+      "claim": "0.0.6 fresh final inventory schema and alter-tables-4 conflict on sellable",
+      "evidence": "scratch MySQL: inventory.sql rc=0; alter-tables-4.sql rc=1; ERROR 1060 (42S21) at line 17 Duplicate column name 'sellable'; scratch db dropped",
+      "privacy": "redacted; no credentials"
+    },
+    {
+      "id": "ERP006X-R02",
+      "area": "allocation lifecycle",
+      "status": "runtime-confirmed behavior",
+      "claim": "default allocation confirmation is disabled and allocation completes directly",
+      "evidence": "setting absent/false; completed item confirmationStatus=NONE; asset usageStatus=IN_USE",
+      "privacy": "fixture ids only"
+    },
+    {
+      "id": "ERP006X-R03",
+      "area": "allocation lifecycle",
+      "status": "runtime-confirmed behavior",
+      "claim": "enabling ezyerp_asset_require_allocation_confirmation creates pending confirmation",
+      "evidence": "setting true; completed item confirmationStatus=PENDING; asset usageStatus=PENDING_CONFIRMATION holderType=EMPLOYEE holderEmployeeId=2",
+      "privacy": "fixture ids only"
+    },
+    {
+      "id": "ERP006X-R04",
+      "area": "allocation lifecycle",
+      "status": "runtime-confirmed defect",
+      "claim": "rejection does not reverse pending assignment",
+      "evidence": "reject endpoint HTTP 200; item confirmationStatus=REJECTED reason runtime rejection probe; asset remained PENDING_CONFIRMATION/EMPLOYEE/2",
+      "privacy": "fixture ids only"
+    },
+    {
+      "id": "ERP006X-R05",
+      "area": "asset count",
+      "status": "runtime-confirmed defect",
+      "claim": "cross-branch scan is accepted as surplus in another branch count",
+      "evidence": "branch-A count scan of branch-B asset ASSETX-BA1 returned HTTP 200 result SURPLUS expectedLocation branch B actualLocation branch A",
+      "privacy": "fixture codes only"
+    },
+    {
+      "id": "ERP006X-R06",
+      "area": "asset count resolution",
+      "status": "runtime-confirmed audit defect",
+      "claim": "resolution is marked DOCUMENT_CREATED even when generated draft cannot complete",
+      "evidence": "draft transfer DC26000001 created; item resolution=DOCUMENT_CREATED document id 5; completion returned HTTP 400 assetBranchMismatch for ASSETX-BA1",
+      "privacy": "fixture codes only"
+    },
+    {
+      "id": "ERP006X-R07",
+      "area": "carry-forward",
+      "status": "artifact-runtime comparison",
+      "claim": "0.0.6 does not remediate payroll/PIT/insurance/einvoice/attendance bytecode groups",
+      "evidence": "class groups byte-identical 0.0.4->0.0.6; relevant SQL scripts byte-identical; tt99.json hash unchanged",
+      "privacy": "no runtime secrets"
+    },
+    {
+      "id": "ERP006X-R08",
+      "area": "migration schema",
+      "status": "artifact+scratch evidence",
+      "claim": "operational asset schema has no foreign keys and conversion/count workflows depend on service-layer integrity",
+      "evidence": "asset.sql table definitions use indexes/unique keys but no foreign-key constraints; conversion and count loops are nontransactional artifact paths",
+      "privacy": "schema only"
+    }
+  ]
+}
