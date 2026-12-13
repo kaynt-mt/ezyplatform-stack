@@ -63,7 +63,7 @@ Supporting documents that are not plugin profiles: [coexistence.md](coexistence.
 | [semi-theme](semi-theme.md) | `1.0.2/1.0.1` | admin-plugin | Admin module for interface support; **blocked on core 1.6.3** (Thymeleaf 3.1.7) |
 | [sites](sites.md) | `0.0.4` | admin-plugin, web-plugin shell | Shared-database fleet registry, heartbeat-derived lane state, cross-node HTTP proxy and socket command delegation — useful but credential-forwarding/loop/permission boundaries require controls |
 | [socket-monitor](socket-monitor.md) | `0.0.3` | socket-plugin | Socket monitoring module and entry loader |
-| [task](task.md) | `0.0.1` | admin-plugin, web-plugin | Jira-style projects, boards, sprints, issues, releases, KPI, and campaigns |
+| [task](task.md) | `0.0.3` | admin-plugin, web-plugin | Jira-style projects, boards, sprints, issues, releases, KPI, and campaigns; 0.0.3 object-permission correction with residual lead/KPI/migration risks |
 | [wordpress](wordpress.md) | `0.1.4` | admin-plugin, web-plugin | WordPress import control plane plus in-place media compatibility server — runtime-corrected as reference material only, not turnkey migration |
 
 ## Patterns to reuse in plugin development

@@ -206,9 +206,9 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| Projects + issues + comments | task | ✅ routes | ❓ 0.0.1 maturity — pilot required | [task](plugins/task.md) |
-| Sprints + versions | task | ✅ routes | ❓ same caveat | [task](plugins/task.md) |
-| **KPI subsystem** (metric dictionary, plan chaining, target bands, carry-over, daily retrospectives) | task | ✅ schema+routes | ❓ same caveat — unusually deep for 0.0.1 | [task](plugins/task.md) |
+| Projects + issues + comments | task | ✅ runtime | ⚠️ 0.0.3 object permissions verified; lead revocation and operational controls still required | [task](plugins/task.md) |
+| Sprints + versions | task | ✅ runtime/artifact | ⚠️ MEMBER can manage both; treat as operator/planner authority | [task](plugins/task.md) |
+| **KPI subsystem** (metric dictionary, plan chaining, target bands, carry-over, daily retrospectives) | task | ✅ runtime | ⚠️ real but not authority-safe: owner unchecked, duplicate progress counts, issue-link actuals manual | [task](plugins/task.md) |
 | Online meetings (LiveKit/Jitsi orchestration) | meeting | ⚠️ partial | moderation split-brain; real media server/token revocation unverified; 0.0.1 maturity | [meeting](plugins/meeting.md) |
 | Meeting guest registration + invitations | meeting | ⚠️ partial | invitations strong; guest registration creates anonymous users before passcode admission | [meeting](plugins/meeting.md) |
 | Meeting notes + in-meeting chat | meeting | ⚠️ partial | notes strict; banned participants retain direct ezychat access | [meeting](plugins/meeting.md) |

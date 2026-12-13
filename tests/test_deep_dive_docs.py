@@ -590,12 +590,66 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn("internal work/KPI authority boundary", integration)
         row53 = next(line for line in open_questions.splitlines() if line.startswith("| 53 |"))
         self.assertIn("CORRECTED-RUNTIME 2026-12-10", row53)
-        for number in range(293, 298):
+        for number in range(294, 298):
             row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
             with self.subTest(open_question=number):
                 self.assertIn("OPEN", row)
-        self.assertIn("Do not rely on project membership for authorization", maintenance)
+        row293 = next(line for line in open_questions.splitlines() if line.startswith("| 293 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME 2026-12-13", row293)
+        self.assertIn("Do not stay on 0.0.1 in multi-admin environments", maintenance)
         self.assertIn("Rehearse carry-over before relying on it", maintenance)
+
+    def test_task_003_deep_dive_records_release_correction_and_adoption_guardrails(self):
+        index = self.read("README.md")
+        deep_dive = self.read("research/task-0.0.3-deep-dive-2026-12-13.md")
+        runtime_matrix = self.read("research/task-0.0.3-runtime-matrix-2026-12-13.json")
+        artifact_matrix = self.read("research/task-0.0.3-parent-artifact-matrix-2026-12-13.json")
+        runtime = self.read("research/task-0.0.3-runtime-crosscheck-2026-12-13.md")
+        artifact = self.read("research/task-0.0.3-parent-artifact-crosscheck-2026-12-13.md")
+        plugin = self.read("plugins/task.md")
+        plugins_index = self.read("plugins/README.md")
+        open_questions = self.read("open-questions.md")
+        maintenance = self.read("maintenance-playbook.md")
+        integration = self.read("integration-surfaces.md")
+        self.assertIn("research/task-0.0.3-deep-dive-2026-12-13.md", index)
+        for required in [
+            "137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21",
+            "zero class-byte changes from 0.0.2",
+            "119 to 133",
+            "project membership was not authorization in 0.0.1",
+            "runtime enforces them in 0.0.3",
+            "lead transfer is additive by default",
+            "MEMBER as a project operator/planner",
+            "duplicate-index migration error on fresh installs",
+            "not** claim independent cross-check",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, deep_dive)
+        for required in [
+            "positive_correction",
+            "authorization_design_concern",
+            "high_regression_carried_forward",
+            "sprintId invalid",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, runtime_matrix)
+        for required in [
+            "migration_hygiene_defect",
+            "authorization_gap",
+            "exactly zero in admin/sdk/web jars",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, artifact_matrix)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", runtime)
+        self.assertIn("DONE_WITH_CONCERNS (parent-only)", artifact)
+        self.assertIn("Adopt `0.0.3` over `0.0.1`", plugin)
+        self.assertIn("`0.0.3`", plugins_index)
+        row390 = next(line for line in open_questions.splitlines() if line.startswith("| 390 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME 2026-12-13", row390)
+        row398 = next(line for line in open_questions.splitlines() if line.startswith("| 398 |"))
+        self.assertIn("OPEN", row398)
+        self.assertIn("Revoke old lead membership after every lead transfer", maintenance)
+        self.assertIn("versioned project permissions", integration)
 
     def test_ezyoa_deep_dive_records_corrected_runtime_verdicts(self):
         index = self.read("README.md")
@@ -1362,7 +1416,9 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn('"installer_sha256": "259e3e776c830bb246948015f80fa9ff7b605e5660c1ee7b1899e2cf4d891a0a"', lock)
         row389 = next(line for line in open_questions.splitlines() if line.startswith("| 389 |"))
         self.assertIn("PARTIALLY-ANSWERED-CRITICAL 2026-12-13", row389)
-        for number in range(390, 393):
+        row390 = next(line for line in open_questions.splitlines() if line.startswith("| 390 |"))
+        self.assertIn("PARTIALLY-ANSWERED-RUNTIME 2026-12-13", row390)
+        for number in range(391, 393):
             row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
             with self.subTest(open_question=number):
                 self.assertIn("OPEN", row)

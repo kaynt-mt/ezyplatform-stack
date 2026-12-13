@@ -1,0 +1,80 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "lane": "PARENT-ONLY",
+  "plugin": "task",
+  "version": "0.0.3",
+  "independent_cross_check": false,
+  "zip_sha256": "137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21",
+  "entries": [
+    {
+      "id": "T003-A01",
+      "claim": "exact artifact identity and packaging delta",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "0.0.1 sha256 b996c35d1440232d4d69d48704e0519d24f6b97601f9c3970afcb27a5584715a (72 entries, 1,952,857 uncompressed bytes); 0.0.2 sha256 f099f6db194496c46b5fafd32d13e45d475e990a346517f19aec0a6e0c2a4534 (77 entries, 2,454,517); 0.0.3 sha256 137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21 (78 entries, 2,455,249)"
+    },
+    {
+      "id": "T003-A02",
+      "claim": "0.0.2 is the functional release; 0.0.3 does not change class bytes",
+      "verdict": "CONFIRM",
+      "severity": "positive_correction",
+      "evidence": "admin classes 277 -> 349 with 174 differing entries, 89 new, 17 removed from 0.0.1 to 0.0.2; sdk 341 -> 487 with 195 differing entries and 146 new; web 45 -> 127 with 82 new. 0.0.2 -> 0.0.3 class-byte diff is exactly zero in admin/sdk/web jars"
+    },
+    {
+      "id": "T003-A03",
+      "claim": "route surface expanded but remains admin-only",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "119 authenticated admin API annotations in 0.0.1; 133 in 0.0.3; 17 added routes and 3 removed split-board routes; zero web controller files"
+    },
+    {
+      "id": "T003-A04",
+      "claim": "project role/permission machinery is real artifact behavior",
+      "verdict": "CONFIRM",
+      "severity": "positive_correction",
+      "evidence": "ProjectPermission has VIEW_PROJECT, EDIT_ISSUE, COMMENT_ISSUE, MANAGE_SPRINT, MANAGE_VERSION, MANAGE_PROJECT, MANAGE_MEMBERS, DELETE_PROJECT; ADMIN all, MEMBER view/edit/comment/manage sprint/version, VIEWER view only; AdminTaskProjectAccessValidator returns 404 when no role and 403 when role lacks permission"
+    },
+    {
+      "id": "T003-A05",
+      "claim": "authorization scope is project objects, not KPI ownership",
+      "verdict": "CONFIRM",
+      "severity": "authorization_gap",
+      "evidence": "KPI metric/plan/item/progress/review controllers use feature kpi_management and validate IDs but do not check owner authority; issue-KPI-link endpoints use task_management"
+    },
+    {
+      "id": "T003-A06",
+      "claim": "creator/member migration is data-only and force-promotes creator admins",
+      "verdict": "CONFIRM",
+      "severity": "migration_concern",
+      "evidence": "alter_to_add_project_creator_admin_members.sql backfills lead when lead_id=0, INSERT IGNOREs creator ADMIN/ACTIVE member rows, then UPDATEs creator member rows to ADMIN/ACTIVE even if currently demoted or inactive; no transaction wrapper or existence join"
+    },
+    {
+      "id": "T003-A07",
+      "claim": "0.0.3 index migration duplicates the fresh-install schema",
+      "verdict": "CONFIRM",
+      "severity": "migration_hygiene_defect",
+      "evidence": "0.0.3 tables.sql already contains index_plan_id_display_order_id; alter_to_add_kpi_plan_item_plan_id_display_order_index.sql unconditionally ADDs the same index. Scratch fresh-order rehearsal returned ERROR 1061 Duplicate key name; upgrade-order rehearsal from 0.0.1 succeeded"
+    },
+    {
+      "id": "T003-A08",
+      "claim": "multi-step composition remains nontransactional",
+      "verdict": "CONFIRM",
+      "severity": "integrity_concern",
+      "evidence": "project creation writes project, board columns and lead member separately; update lead writes project then inserts new lead member separately; KPI progress write and aggregate refresh are separate; campaign instantiation loops separate issue/link/history/watcher writes"
+    },
+    {
+      "id": "T003-A09",
+      "claim": "stock admin templates escape decisive issue/comment/content fields",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "issue summary/description/comments/output title/output URL are interpolated through ezyadmin.escapeHtml and descriptions/comments use pre-wrap text; no stock stored-XSS claim is made"
+    },
+    {
+      "id": "T003-A10",
+      "claim": "web module remains a service/repository layer without public controllers",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "web jar grew from 45 to 127 classes, mostly Web* service/repository/pagination wrappers, but no controller classes exist"
+    }
+  ]
+}

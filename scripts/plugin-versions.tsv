@@ -39,4 +39,4 @@ ezymarketing	0.3.8	admin-plugin,web-plugin
 consulting	0.1.7	admin-plugin,web-plugin,theme
 meeting	0.0.1	admin-plugin,web-plugin
 ezyblog	0.1.1	theme
-task	0.0.1	admin-plugin,web-plugin
+task	0.0.3	admin-plugin,web-plugin

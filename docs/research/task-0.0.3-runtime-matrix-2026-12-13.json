@@ -1,0 +1,106 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "lane": "PARENT-ONLY",
+  "artifact": "task-0.0.3",
+  "independent_cross_check": false,
+  "entries": [
+    {
+      "id": "T003-R01",
+      "claim": "0.0.3 installs over the prior 0.0.1 sandbox baseline",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "installer verified admin-plugin and web-plugin 0.0.3; admin/web restarted and became ready"
+    },
+    {
+      "id": "T003-R02",
+      "claim": "membership is now object authorization for project visibility",
+      "verdict": "CONFIRM",
+      "severity": "positive_correction",
+      "evidence": "non-member super_admin project detail -> 404 project notFound; project list excluded the project; create issue -> 404 project notFound"
+    },
+    {
+      "id": "T003-R03",
+      "claim": "VIEWER role is read-only",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "VIEWER detail 200 with permissions [VIEW_PROJECT]; create issue/sprint/member mutation all -> 403 project permissionDenied"
+    },
+    {
+      "id": "T003-R04",
+      "claim": "MEMBER role can edit issues and manage sprints/versions but not members/project deletion",
+      "verdict": "CONFIRM",
+      "severity": "authorization_design_concern",
+      "evidence": "MEMBER issue create 200 and sprint create 200; member add/delete project -> 403 project permissionDenied"
+    },
+    {
+      "id": "T003-R05",
+      "claim": "ADMIN project role can manage members and delete the project",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "after upgrade to ADMIN, member save -> 200 and project delete -> 204"
+    },
+    {
+      "id": "T003-R06",
+      "claim": "lead transfer retains the old lead as an active ADMIN member",
+      "verdict": "CONFIRM",
+      "severity": "high",
+      "evidence": "after leadId changed 1 -> 12, both admin ids still had projectRole ADMIN and full permissions; member rows contained both as ADMIN/ACTIVE"
+    },
+    {
+      "id": "T003-R07",
+      "claim": "lead-transfer residue can be intentionally revoked",
+      "verdict": "CONFIRM",
+      "severity": "positive_mitigation",
+      "evidence": "new lead deleted old-lead member row -> 204; old lead then received 404 project notFound while new lead retained direct-lead ADMIN"
+    },
+    {
+      "id": "T003-R08",
+      "claim": "subject existence validation now rejects nonexistent lead/member/assignee",
+      "verdict": "CONFIRM",
+      "severity": "positive_correction",
+      "evidence": "leadId/memberId/assigneeId 999999 -> 400 notFound"
+    },
+    {
+      "id": "T003-R09",
+      "claim": "KPI owner existence remains unchecked",
+      "verdict": "CONFIRM",
+      "severity": "high_regression_carried_forward",
+      "evidence": "KPI plan ownerType ezy_admins ownerId 999999 -> 200; detail/list owner null"
+    },
+    {
+      "id": "T003-R10",
+      "claim": "duplicate KPI progress rows remain accepted and summed",
+      "verdict": "CONFIRM",
+      "severity": "high_regression_carried_forward",
+      "evidence": "two same-day progress rows 5 and 7 -> item actualValue 12; negative and outside-plan rows -> 400"
+    },
+    {
+      "id": "T003-R11",
+      "claim": "issue-link actualValue still does not auto-update on completion",
+      "verdict": "CONFIRM",
+      "severity": "high_regression_carried_forward",
+      "evidence": "targetValue 11 actualValue 0 remained after issue DONE/DONE; response contributionValue 11 by target fallback"
+    },
+    {
+      "id": "T003-R12",
+      "claim": "carry-over formula remains exact but depends on manual target fallback",
+      "verdict": "CONFIRM",
+      "severity": "mixed",
+      "evidence": "targetMin 30 - (progress 12 + DONE/DONE contribution 11) -> copied carriedOverValue 7; repeat copy copiedItems 0"
+    },
+    {
+      "id": "T003-R13",
+      "claim": "cross-project sprint assignment is rejected at service depth",
+      "verdict": "CONFIRM",
+      "severity": "positive",
+      "evidence": "probe could not read hidden sprint (404), and using that sprint id while creating an issue in an authorized project -> 400 sprintId invalid"
+    },
+    {
+      "id": "T003-R14",
+      "claim": "POST outputs still do not validate target existence; javascript URLs remain rejected",
+      "verdict": "CONFIRM",
+      "severity": "high_regression_carried_forward",
+      "evidence": "POST outputId 999999 -> 200; URL javascript:alert(1) -> 400 url invalid"
+    }
+  ]
+}
