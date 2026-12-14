@@ -167,6 +167,26 @@ class RepairEzyLocalProjectTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("custom value", result.stderr)
 
+    def test_multiline_value_does_not_hide_or_corrupt_effective_image(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "docker-compose.yml").write_text(GENERATED_COMPOSE, encoding="utf-8")
+            (project / ".env").write_text(
+                "COMPOSE_PROJECT_NAME=demo\n"
+                "MULTI=\"first\n"
+                "EZY_IMAGE=example/inside-multiline:1\n"
+                "last\"\n"
+                "EZY_IMAGE=ezyplatform-stack/core:1.6.3-1.5.8-4cd08df\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(project)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = (project / ".env").read_text(encoding="utf-8")
+            self.assertIn("MULTI=\"first\nEZY_IMAGE=example/inside-multiline:1\nlast\"\n", text)
+            self.assertTrue(text.endswith("EZY_IMAGE=ezyplatform-local/core:1.6.3-1.5.8-4cd08df\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

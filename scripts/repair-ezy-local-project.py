@@ -24,43 +24,81 @@ GENERATED_PREFIXES = (
 )
 
 
-def parse_env_file(path):
-    """Parse Compose-style .env assignments, with the last duplicate winning."""
-    values = {}
+def split_env_line_ending(line):
+    if line.endswith("\r\n"):
+        return line[:-2], "\r\n"
+    if line.endswith("\n"):
+        return line[:-1], "\n"
+    return line, ""
+
+
+def closing_quote_index(text, quote):
+    escaped = False
+    for index, char in enumerate(text):
+        if quote == '"' and escaped:
+            escaped = False
+        elif quote == '"' and char == "\\":
+            escaped = True
+        elif char == quote:
+            return index
+    return -1
+
+
+def parse_env_entries(path):
+    """Parse Compose-style .env records, including multiline quoted values.
+
+    Returns key -> (value, first_line_index, last_line_index); the last duplicate
+    assignment wins, matching Compose's effective environment.
+    """
+    entries = {}
     if not path.is_file():
-        return values
+        return entries
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     assignment = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+    index = 0
+    while index < len(lines):
+        body, _ = split_env_line_ending(lines[index])
+        if not body.strip() or body.lstrip().startswith("#"):
+            index += 1
             continue
-        match = assignment.match(raw_line)
+        match = assignment.match(body)
         if not match:
+            index += 1
             continue
         key, raw_value = match.groups()
-        value_text = raw_value.strip()
-        value = value_text
-        if value_text.startswith("'"):
-            end = value_text.find("'", 1)
-            if end != -1:
-                value = value_text[1:end]
-        elif value_text.startswith('"'):
-            end = 1
-            escaped = False
-            while end < len(value_text):
-                char = value_text[end]
-                if escaped:
-                    escaped = False
-                elif char == "\\":
-                    escaped = True
-                elif char == '"':
+        value_text = raw_value.lstrip()
+        start = index
+        end = index
+        if value_text.startswith(("'", '"')):
+            quote = value_text[0]
+            rest = value_text[1:]
+            pieces = []
+            closed = False
+            while True:
+                close = closing_quote_index(rest, quote)
+                if close != -1:
+                    pieces.append(rest[:close])
+                    closed = True
+                    break
+                pieces.append(rest)
+                if end + 1 >= len(lines):
                     break
                 end += 1
-            if end < len(value_text):
-                value = value_text[1:end].replace('\\"', '"').replace("\\\\", "\\")
+                rest, _ = split_env_line_ending(lines[end])
+                pieces.append("\n")
+            value = "".join(pieces) if closed else value_text
+            if quote == '"' and closed:
+                value = value.replace('\\"', '"').replace("\\\\", "\\")
         else:
             value = re.sub(r"\s+#.*$", "", value_text).strip()
-        values[key] = value
-    return values
+        entries[key] = (value, start, end)
+        index = end + 1
+    return entries
+
+
+def parse_env_file(path):
+    """Parse Compose-style .env assignments, with the last duplicate winning."""
+    return {key: entry[0] for key, entry in parse_env_entries(path).items()}
 
 
 def read_env_value(path, key):
@@ -102,17 +140,12 @@ def existing_ezyplatform_data_volume(project_name):
 
 def write_env_image(path, image):
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True) if path.is_file() else []
-    assignment = re.compile(r"^\s*(?:export\s+)?EZY_IMAGE\s*=")
-    replaced = False
-    for index in range(len(lines) - 1, -1, -1):
-        line = lines[index]
-        ending = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
-        body = line[: -len(ending)] if ending else line
-        if assignment.match(body):
-            lines[index] = "EZY_IMAGE=" + image + ending
-            replaced = True
-            break
-    if not replaced:
+    entry = parse_env_entries(path).get("EZY_IMAGE")
+    if entry:
+        _, start, end = entry
+        ending = "\r\n" if lines[end].endswith("\r\n") else "\n" if lines[end].endswith("\n") else ""
+        lines[start : end + 1] = ["EZY_IMAGE=" + image + ending]
+    else:
         if lines and not lines[-1].endswith(("\n", "\r\n")):
             lines[-1] += "\n"
         lines.append("EZY_IMAGE=" + image + "\n")
