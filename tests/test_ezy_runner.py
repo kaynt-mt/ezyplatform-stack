@@ -160,6 +160,15 @@ class PortableImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "custom build section"):
             RUNNER.inject_build_block(compose, RUNNER.compose_build_block(REPO))
 
+    def test_implicit_build_image_must_equal_current_portable_tag(self):
+        expected = "ezyplatform-local/core:1.6.3-1.5.8-4cd08df"
+        self.assertTrue(RUNNER.can_implicitly_build_image(expected, expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("ezyplatform-local/core:old", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("ezyplatform-stack/core:1.6.3-1.5.8-4cd08df", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("cppai/ezyplatform-app:1.6.1", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("example.com/custom/core:1", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("", expected))
+
     def test_copy_image_build_context_normalizes_crlf_and_preserves_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
@@ -226,7 +235,7 @@ class LocalImageNeedTests(unittest.TestCase):
                 "        'services:\\n  ezyplatform:\\n    image: ${EZY_IMAGE}\\n    platform: linux/amd64\\n'\n"
                 "    )\n"
                 "    (root / '.env').write_text('EZY_IMAGE=' + os.environ.get('EZY_LOCAL_IMAGE', '') + '\\n')\n"
-                "    return {}\n",
+                "    return {'EZY_IMAGE': os.environ.get('EZY_LOCAL_IMAGE', '')}\n",
                 encoding="utf-8",
             )
             docker_source = root / ".upstream" / "ezyplatform-docker"

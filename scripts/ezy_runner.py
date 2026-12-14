@@ -39,6 +39,11 @@ IMAGE_BUILD_FILES = ("Dockerfile", "preinstall-modules.py", "entrypoint.sh")
 GENERATED_IMAGE_NEEDLE = "    image: ${EZY_IMAGE}\n    platform:"
 
 
+def can_implicitly_build_image(image, expected_image):
+    """Whether regeneration may attach the current pinned build recipe to this tag."""
+    return bool(image) and image == expected_image
+
+
 def without_yaml_comment(line):
     """Remove a YAML plain-scalar comment, honoring single and double quotes."""
     quote = None
@@ -298,6 +303,14 @@ def main(argv):
 
             def write_files_with_build_context(project_root, report):
                 env = upstream_write_files(project_root, report)
+                existing_image = env.get("EZY_IMAGE", "") if isinstance(env, dict) else ""
+                expected_image = os.environ.get("EZY_LOCAL_IMAGE", "")
+                if not can_implicitly_build_image(existing_image, expected_image):
+                    if hasattr(report, "append"):
+                        report.append(
+                            "  = docker-compose.yml (custom or outdated EZY_IMAGE kept; run repair-ezy-local-project.py to opt into the pinned build)"
+                        )
+                    return env
                 try:
                     changed = make_project_portable(root, Path(project_root))
                 except (OSError, ValueError) as error:
