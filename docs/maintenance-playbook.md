@@ -3,7 +3,7 @@
 Before relying on logs-monitor:
 
 1. **Treat access as privileged operator access.** Runtime proves a seller-only admin can read live logs and write webhook/retention settings; do not assume feature authorization.
-2. **Control egress at the reverse proxy/network layer.** Arbitrary webhook URLs are accepted and test delivery is real; loopback positive control proved the mechanism without external egress.
+2. **Control egress at the network/firewall layer; do not rely on an ingress reverse proxy alone.** `SlackLogbackAppender` connects directly from the application, arbitrary webhook URLs are accepted, and test delivery is real; loopback positive control proved the mechanism without external egress.
 3. **Treat webhook URLs as visible secrets.** Settings HTML echoes the exact URL unmasked to users who can open the page.
 4. **Never treat test 204 as immediate delivery proof.** Settings are cached/polled; runtime observed delayed activation. Verify asynchronously.
 5. **Change-control retention reductions.** The scheduler deletes older matching log files after one minute and then every 1,440 minutes; deletion itself was not destructive-tested, but configuration is live.
