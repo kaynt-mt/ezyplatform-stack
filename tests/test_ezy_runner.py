@@ -169,6 +169,15 @@ class PortableImageTests(unittest.TestCase):
         self.assertFalse(RUNNER.can_implicitly_build_image("example.com/custom/core:1", expected))
         self.assertFalse(RUNNER.can_implicitly_build_image("", expected))
 
+    def test_replace_rejects_extra_service_keys_inside_build_span(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        customized = generated.replace("    platform: linux/amd64", "    labels:\n      custom: value\n    platform: linux/amd64")
+
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(customized, block)
+
     def test_copy_image_build_context_normalizes_crlf_and_preserves_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)

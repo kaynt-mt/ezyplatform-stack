@@ -165,6 +165,9 @@ def replace_generated_build_block(compose_text, build_block):
     required = ("context: ./ezyplatform-image", "EZ_VERSION", "EZYARTICLE_VERSION")
     if any(marker not in existing for marker in required):
         raise ValueError("generated docker-compose.yml already has a custom build section")
+    for line in existing.splitlines():
+        if line.strip() and line != "    build:" and not line.startswith("      "):
+            raise ValueError("generated docker-compose.yml already has a custom build section")
     if existing == build_block:
         return compose_text, False
     return compose_text[:build_start] + build_block + compose_text[end:], True
