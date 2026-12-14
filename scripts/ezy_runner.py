@@ -137,7 +137,7 @@ def copy_image_build_context(stack_root, project_root):
 
     The copied files are text build inputs. Normalize them to LF so a Windows
     checkout with core.autocrlf=true cannot put a CR byte in entrypoint.sh's
-    Linux shebang, while copymode preserves entrypoint.sh's executable bit.
+    Linux shebang; copymode also preserves entrypoint.sh's executable bit on POSIX.
     """
     source = stack_root / ".upstream" / "ezyplatform-docker"
     target = project_root / "ezyplatform-image"

@@ -212,7 +212,8 @@ class PortableImageTests(unittest.TestCase):
             copied = (project / "ezyplatform-image" / "entrypoint.sh").read_bytes()
             self.assertNotIn(b"\r", copied)
             self.assertIn(b"\nline\n", copied)
-            self.assertTrue((project / "ezyplatform-image" / "entrypoint.sh").stat().st_mode & 0o100)
+            if os.name == "posix":
+                self.assertTrue((project / "ezyplatform-image" / "entrypoint.sh").stat().st_mode & 0o100)
 
 
 class LocalImageNeedTests(unittest.TestCase):
