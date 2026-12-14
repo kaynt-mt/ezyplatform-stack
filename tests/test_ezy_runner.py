@@ -141,6 +141,24 @@ class PortableImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "custom build section"):
             RUNNER.inject_build_block(compose, RUNNER.compose_build_block(REPO))
 
+    def test_copy_image_build_context_normalizes_crlf_and_preserves_mode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            source = workspace / "stack" / ".upstream" / "ezyplatform-docker"
+            source.mkdir(parents=True)
+            for name in RUNNER.IMAGE_BUILD_FILES:
+                (source / name).write_bytes(name.encode() + b"\r\nline\r\n")
+            entrypoint = source / "entrypoint.sh"
+            entrypoint.chmod(0o755)
+            project = workspace / "project"
+
+            RUNNER.copy_image_build_context(workspace / "stack", project)
+
+            copied = (project / "ezyplatform-image" / "entrypoint.sh").read_bytes()
+            self.assertNotIn(b"\r", copied)
+            self.assertIn(b"\nline\n", copied)
+            self.assertTrue((project / "ezyplatform-image" / "entrypoint.sh").stat().st_mode & 0o100)
+
 
 class LocalImageNeedTests(unittest.TestCase):
     def test_only_new_local_or_both_need_the_image_before_prompting(self):

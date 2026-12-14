@@ -128,12 +128,21 @@ def validate_portable_inputs(root):
 
 
 def copy_image_build_context(stack_root, project_root):
-    """Copy the small pinned image build context into a generated site project."""
+    """Copy the small pinned image build context into a generated site project.
+
+    The copied files are text build inputs. Normalize them to LF so a Windows
+    checkout with core.autocrlf=true cannot put a CR byte in entrypoint.sh's
+    Linux shebang, while copymode preserves entrypoint.sh's executable bit.
+    """
     source = stack_root / ".upstream" / "ezyplatform-docker"
     target = project_root / "ezyplatform-image"
     target.mkdir(parents=True, exist_ok=True)
     for name in IMAGE_BUILD_FILES:
-        shutil.copy2(source / name, target / name)
+        source_file = source / name
+        target_file = target / name
+        data = source_file.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        target_file.write_bytes(data)
+        shutil.copymode(source_file, target_file)
 
 
 def inject_build_block(compose_text, build_block):
