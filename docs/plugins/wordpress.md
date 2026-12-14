@@ -56,6 +56,8 @@ No own tables — migration state in settings; migrated content lands in **ezyar
 
 Plus author-backfill migrators (re-write `authorAdminId`/`authorUserId` from meta), a comment-count recomputation migrator, and a dirty-content cleaner (rewrites post HTML in place). Migration is resumable (state in setting `wordpress_migration_state`).
 
+**⚠ Post-term mapping defect (🫙 artifact-only, confirmed 2026-12-10 against `wordpress-admin-plugin-0.1.4.jar`).** `WpPostTermMigrator.doMigrate(WpTermRelationship)` reads `getTermTaxonomyId()` and passes it to `WpTermRepository.findById(...)` — so `wp_term_relationships.term_taxonomy_id` is used as if it were the `wp_terms.term_id` primary key. On sites where those ids diverge (common after deleting/re-creating terms or using several taxonomies), posts can be linked to the wrong term or to no term. The subsequent ezyarticle lookup uses `AdminTermRepository.findByField("slug", wpTerm.getSlug())`, matching slug only and not `term_type`, so a category and tag sharing a slug can be cross-linked. Runtime confirmation is still open; for non-trivial migrations, prefer a migration path that preserves the taxonomy-id mapping explicitly.
+
 **⚠ MEDIA IS NOT COPIED.** Attachments/images are **not** migrated into the EzyPlatform media library. Instead they are served **in place** from the WordPress upload folder via `/public/media/{year}/{month}/...` routes that preserve the `wp-content/uploads` URL layout — i.e. the migration leaves media dependent on the old WP files being reachable. **Plan media hosting/file transfer separately** when migrating a real site; the content migration does not bring media into the platform.
 
 ## Known gaps

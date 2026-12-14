@@ -59,6 +59,12 @@ Relationships: standalone registry — no FK-style links to other plugins; nodes
 1. Complete route extraction: 15 admin API routes, 0 web-lane.
 2. Schema extraction: `sites_servers` 14 columns (full column list above) from sandbox information_schema.
 3. Zero fatal startup errors.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+`sites 0.0.4` still serves core 1.6.3 and confirms the fleet-control architecture, including a bundled ezyfox Java socket client for cross-node socket proxying. Upgrade risk is now concrete: `alter_servers_node_statuses.sql` renames status/index columns and **silently deletes all `WEB`/`SOCKET` rows from `sites_servers`**; no rollback/down-migration ships. Snapshot before upgrade and expect to re-register affected node lanes. Socket-proxy permission depth, credential forwarding, and real multi-node positive proxying remain unverified. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#2-sites).
+
 
 [Back to the plugin index](README.md)
 

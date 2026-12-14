@@ -1,0 +1,6 @@
+id	voucher_type	status	review_notes
+1	RECEIPT	REVOKE_APPROVAL	erp_gl_document_unposted
+id	status	avoucher_id
+4	DRAFT	1
+gl_entries
+0

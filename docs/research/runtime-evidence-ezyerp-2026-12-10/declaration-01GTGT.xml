@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<Form code="01/GTGT" period="202601" periodMonth="202601" periodType="MONTH" version="80/2021/TT-BTC">
+    <Header>
+        <taxpayerName/>
+        <taxpayerTaxCode/>
+        <taxpayerAddress/>
+        <taxpayerPhone/>
+        <periodType>MONTH</periodType>
+        <periodValue>202601</periodValue>
+        <declarationNo>0</declarationNo>
+        <createdDate>2026-12-10</createdDate>
+        <ct22>0</ct22>
+        <ct23>0</ct23>
+        <ct24>0</ct24>
+        <ct25>0</ct25>
+        <ct26>0</ct26>
+        <ct29>0</ct29>
+        <ct30>0</ct30>
+        <ct31>0</ct31>
+        <ct32>0</ct32>
+        <ct33>0</ct33>
+        <ct32a>0</ct32a>
+        <ct27>0</ct27>
+        <ct28>0</ct28>
+        <ct34>0</ct34>
+        <ct35>0</ct35>
+        <ct36>0</ct36>
+        <ct37>0</ct37>
+        <ct38>0</ct38>
+        <ct39a>0</ct39a>
+        <ct40a>0</ct40a>
+        <ct40b>0</ct40b>
+        <ct40>0</ct40>
+        <ct41>0</ct41>
+        <ct42>0</ct42>
+        <ct43>0</ct43>
+    </Header>
+    <Rows/>
+    <Tables>
+        <Table code="PURCHASES"/>
+        <Table code="SALES"/>
+    </Tables>
+</Form>

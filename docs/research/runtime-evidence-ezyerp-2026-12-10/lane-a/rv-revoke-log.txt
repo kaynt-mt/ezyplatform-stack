@@ -1,0 +1,3 @@
+ezyplatform-1  | 2026-12-10 08:29:20.586 [qtp1363556195-100] INFO  o.y.e.a.i.AdminLogInterceptor pre handle request uri: /accounting/api/v1/avouchers/4/revoke-approval, method: PUT, parameters: null
+ezyplatform-1  | 2026-12-10 08:29:20.593 [qtp1363556195-100] INFO  o.y.e.a.i.AdminLogInterceptor post handle request uri: /accounting/api/v1/avouchers/4/revoke-approval, method: PUT, code: 204
+ezyplatform-1  | 2026-12-10 08:29:20.593 [qtp1363556195-100] INFO  o.y.e.a.i.AdminLogInterceptor post handle request uri: /accounting/api/v1/avouchers/4/revoke-approval, method: PUT, code: 204

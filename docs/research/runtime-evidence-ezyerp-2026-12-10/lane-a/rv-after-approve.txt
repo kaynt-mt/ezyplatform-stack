@@ -1,0 +1,8 @@
+gl_docs
+5
+gl_entries
+6
+a_entries
+0
+id	voucher_type	status
+3	RECEIPT	APPROVED

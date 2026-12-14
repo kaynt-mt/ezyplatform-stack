@@ -1,0 +1,2 @@
+id	debt_document_id	payment_document_id	amount_oc	exchange_difference	status
+1	5	6	8000000	0	ACTIVE

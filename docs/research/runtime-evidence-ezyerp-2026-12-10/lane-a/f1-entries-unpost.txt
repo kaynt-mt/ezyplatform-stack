@@ -1,0 +1,2 @@
+cnt_entries	statuses
+0	NULL

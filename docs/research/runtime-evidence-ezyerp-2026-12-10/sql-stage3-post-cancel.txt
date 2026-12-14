@@ -1,0 +1,2 @@
+id	document_id	invoice_form	invoice_serial	invoice_no	invoice_date	status
+3	6				NULL	ACTIVE

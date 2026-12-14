@@ -95,5 +95,11 @@ restart the socket lane. See official/ezysupport/21 for the full Let's Encrypt k
 1. Install state confirmed on sandbox (already-installed during group install).
 2. Artifact scan (carried forward from 1.5.9; identical 0.0.3 artifact confirmed by marketplace HEAD): 24 top-level classes, controllers/services as listed, zone `admin`.
 3. Zero HTTP routes in runtime extraction — consistent with socket-only design.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+The 0.0.3 artifact for core 1.6.3 is unchanged enough that prior corpus analysis carries forward. It remains a socket-only management surface inside the socket lane; artifact evidence adds no new runtime proof for statistics, permission persistence, or `listen_events=USER_LOGIN` wiring. The socket lane's token-only/default-credential exposure documented elsewhere remains the dominant risk. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#6-socket-monitor).
+
 
 [Back to the plugin index](README.md)

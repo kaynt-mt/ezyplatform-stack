@@ -1,0 +1,17 @@
+{
+ "issue_payload": {
+  "formSymbol": "1",
+  "serial": "C26TFF",
+  "invoiceNo": "0000222",
+  "lookupCode": "LK222",
+  "issuedAt": 1796891870526
+ },
+ "issue_http": 200,
+ "issue_response_excerpt": {
+  "id": 5,
+  "status": "ISSUED",
+  "serial": "C26TFF",
+  "invoiceNo": "0000222",
+  "glDocumentId": 6
+ }
+}

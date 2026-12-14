@@ -98,6 +98,12 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 1. Complete route extraction: 23 admin API routes, 0 web-lane routes (listed in full above).
 2. Schema census: zero own tables — settings-based plugin.
 3. Plugin installed + activated on sandbox core 1.6.1, no fatal startup errors in logs.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+
+`data-backup 0.0.9` remains settings-only (no own tables) and confirms separate background loops for realtime scheduling, database snapshots, backup deletion, and backup-worker coordination. This reinforces the operational rule that retention deletion and plaintext snapshot storage are data-loss/confidentiality surfaces; S3 end-to-end upload and backup encryption at rest remain unverified. Existing runtime-verified no-restore and external-CLI findings carry forward unchanged. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#4-data-backup).
+
 
 [Back to the plugin index](README.md)
 

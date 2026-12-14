@@ -188,5 +188,11 @@ Same complete surface + `GET /sso/admin/login` (the federated admin login entry)
 3. Complete route extraction: 143 route lines incl. both OIDC server surfaces with `.well-known` discovery.
 4. Schema extraction: 6 tables / 66 cols — session geo-fingerprinting + hashed token storage confirmed.
 5. `ezylogin_renew_admin_access_token` appender STARTED by default.
+---
+
+## Lane-B artifact refresh — 2026-12-10 (bytecode diff)
+
+`ezylogin 0.4.9` is 0.4.8 plus exactly the 2FA re-encryption machinery: `AdminTwoFactorSecretReEncryptor` and admin/user meta repositories. Artifact decompilation shows TOTP authenticator secrets in meta keys participate in platform key rotation, so key rotation must run the re-encryption pass or users can be locked out of 2FA. The release also makes the privacy surface explicit: `ezylogin_user_sessions` stores per-session IP/user-agent plus `decimal(9,6)` latitude/longitude (~0.1m precision) and location accuracy. Migration risk is real (PK/index surgery and dropped `refresh_token` column; no down-migration). PAR/OIDC endpoints are present, but token-at-rest format in OAuth token tables still needs verification. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#11-ezylogin).
+
 
 [Back to the plugin index](README.md)

@@ -1,0 +1,10 @@
+gl_docs
+5
+gl_entries
+6
+a_entries
+0
+id	document_type	document_no	description	avoucher_id
+6	BANK_RECEIPT	BR-002	partial payment from customer	2
+5	SALES	SALE-001	credit sale	0
+4	BANK_RECEIPT	BR-001	customer payment	1

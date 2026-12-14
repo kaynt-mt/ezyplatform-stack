@@ -1,0 +1,5 @@
+id	document_id	invoice_form	invoice_serial	invoice_no	invoice_date	status
+2	5	1	C26TDD	0000999	2026-12-10	ACTIVE
+--- einvoice row pre-cancel:
+id	status	form_symbol	serial	invoice_no	lookup_code	gl_document_id
+4	ISSUED	1	C26TDD	0000999	LK999	5

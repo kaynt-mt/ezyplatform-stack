@@ -1,0 +1,41 @@
+{
+ "init": {
+  "http": 200,
+  "response": {
+   "regime": "TT99",
+   "addedAccounts": 192,
+   "addedDetailRules": 62,
+   "addedDefaultAccounts": 149,
+   "addedTransferAccounts": 29,
+   "addedTaxRates": 10,
+   "addedRoles": 7,
+   "headOfficeBranchId": 1,
+   "retailCustomerPartnerId": 1
+  }
+ },
+ "doc2025": {
+  "id": 1,
+  "post_http": 200,
+  "post_resp": {
+   "documentId": 1,
+   "status": "POSTED",
+   "warnings": {}
+  }
+ },
+ "doc2026": {
+  "id": 2,
+  "post_http": 200,
+  "post_resp": {
+   "documentId": 2,
+   "status": "POSTED",
+   "warnings": {}
+  }
+ },
+ "cit_declaration_id": 1,
+ "xml_results": {
+  "ctrevenue": "100000000",
+  "cttotalRevenue": "100000000",
+  "ctC8": "15",
+  "ctC9": "15000000"
+ }
+}

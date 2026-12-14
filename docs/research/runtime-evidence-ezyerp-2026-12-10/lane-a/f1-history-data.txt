@@ -1,0 +1,5 @@
+action	substring(data,1,300)
+CREATE	{"documentNo":"TEST-001","postingDate":1768435200000,"totalAmountOc":"5000000"}
+UPDATE	{"documentNo":"TEST-001","postingDate":1768435200000,"totalAmountOc":"5000000"}
+POST	{"fromStatus":"DRAFT","toStatus":"POSTED","postingDate":"2026-01-15","totalAmountOc":"5000000","totalAmount":"5000000"}
+UNPOST	{"fromStatus":"POSTED","toStatus":"DRAFT","postingDate":"2026-01-15","totalAmountOc":"5000000","totalAmount":"5000000"}

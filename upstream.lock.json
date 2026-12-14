@@ -5,6 +5,8 @@
     "agents-plugins": "3ec632b24e3ae2883f5698b2830b1a6e01cb1147"
   },
   "skill_library": {
+    "1700": ["ezyplatform-wordpress-migration", "d04b564e4d0fde232be265fffa9e1e26cdfa28528d608421ff6a5cbd241fc053"],
+    "1699": ["token-saving-workflow", "f65687dbd6ab7def3d049561b61055fb410e2a2a86e35de701930b312c814dc6"],
     "1680": ["ezyplatform-mail-server-check", "850ee9f435e2d3f142a07fb73b889c1dd577eb10da9453441d23f9dc7c405539"],
     "1679": ["ezyplatform-ezylogin-cli-login", "95d8a02434e9641df8754301035ae8f503fa9b692130dae6a0a57b6e4414da3d"],
     "1676": ["ezyplatform-vps", "e79c70cbfaf063ba3eb7d8cc6e655151b7a30c59a64332ca3325f473ba600bbc"],
@@ -19,7 +21,7 @@
   },
   "agentkit": {
     "cli_version": "3.3.2",
-    "installer_sha256": "8df1f0aeeee916eb9702eb44f417fb8f373e4670c6eaa8fbf81b874d0b7b1531",
+    "installer_sha256": "dfed089b0b40473fd73661b4f2ab447a383aa89ebd9e14f69b5ace1f7aba92d1",
     "channel": "stable",
     "target": "portable",
     "kits": {

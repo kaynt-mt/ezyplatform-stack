@@ -1,0 +1,924 @@
+{
+ "periods": {
+  "http": 200,
+  "response": []
+ },
+ "add_vat_attempt1": {
+  "http": 400,
+  "response": {
+   "fields": "invalid"
+  }
+ },
+ "add_vat_declaration": {
+  "http": 200,
+  "response": {
+   "id": 1,
+   "formCode": "01/GTGT",
+   "formVersion": "80/2021/TT-BTC",
+   "branchId": 1,
+   "branchCode": "HO",
+   "branchName": "Sandbox Co",
+   "branchTaxCode": "0100000001",
+   "taxType": "VAT",
+   "periodType": "MONTH",
+   "periodValue": "202601",
+   "declarationNo": 0,
+   "fromDate": 1767225600000,
+   "toDate": 1769817600000,
+   "deadline": 1771545600000,
+   "currencyId": 6,
+   "currencyIsoCode": "VND",
+   "taxPayable": "0",
+   "formattedTaxPayable": "0",
+   "formattedTaxPayableIncludeSymbol": "0\u20ab",
+   "vatDeduction": "0",
+   "formattedVatDeduction": "0",
+   "carryForward": "0",
+   "formattedCarryForward": "0",
+   "indicators": [
+    {
+     "code": "22",
+     "field": "22",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "23",
+     "field": "23",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "24",
+     "field": "24",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "25",
+     "field": "25",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "26",
+     "field": "26",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "29",
+     "field": "29",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "30",
+     "field": "30",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "31",
+     "field": "31",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "32",
+     "field": "32",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "33",
+     "field": "33",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "32a",
+     "field": "32a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "27",
+     "field": "27",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "28",
+     "field": "28",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "34",
+     "field": "34",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "35",
+     "field": "35",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "36",
+     "field": "36",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "37",
+     "field": "37",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "38",
+     "field": "38",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "39a",
+     "field": "39a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40a",
+     "field": "40a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40b",
+     "field": "40b",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40",
+     "field": "40",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "41",
+     "field": "41",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "42",
+     "field": "42",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "43",
+     "field": "43",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    }
+   ],
+   "tables": {
+    "PURCHASES": [],
+    "SALES": []
+   },
+   "files": [],
+   "notes": "",
+   "calculatedAt": 1796888981000,
+   "submittedAt": 0,
+   "submittedByUserType": "",
+   "submittedByUserId": 0,
+   "status": "DRAFT",
+   "createdAt": 1796888981000,
+   "updatedAt": 1796888981000
+  }
+ },
+ "declaration_detail": {
+  "http": 200,
+  "response": {
+   "id": 1,
+   "formCode": "01/GTGT",
+   "formVersion": "80/2021/TT-BTC",
+   "branchId": 1,
+   "branchCode": "HO",
+   "branchName": "Sandbox Co",
+   "branchTaxCode": "0100000001",
+   "taxType": "VAT",
+   "periodType": "MONTH",
+   "periodValue": "202601",
+   "declarationNo": 0,
+   "fromDate": 1767225600000,
+   "toDate": 1769817600000,
+   "deadline": 1771545600000,
+   "currencyId": 6,
+   "currencyIsoCode": "VND",
+   "taxPayable": "0",
+   "formattedTaxPayable": "0",
+   "formattedTaxPayableIncludeSymbol": "0\u20ab",
+   "vatDeduction": "0",
+   "formattedVatDeduction": "0",
+   "carryForward": "0",
+   "formattedCarryForward": "0",
+   "indicators": [
+    {
+     "code": "22",
+     "field": "22",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "23",
+     "field": "23",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "24",
+     "field": "24",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "25",
+     "field": "25",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "26",
+     "field": "26",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "29",
+     "field": "29",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "30",
+     "field": "30",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "31",
+     "field": "31",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "32",
+     "field": "32",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "33",
+     "field": "33",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "32a",
+     "field": "32a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "27",
+     "field": "27",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "28",
+     "field": "28",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "34",
+     "field": "34",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "35",
+     "field": "35",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "36",
+     "field": "36",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "37",
+     "field": "37",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "38",
+     "field": "38",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "39a",
+     "field": "39a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40a",
+     "field": "40a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40b",
+     "field": "40b",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40",
+     "field": "40",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "41",
+     "field": "41",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "42",
+     "field": "42",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "43",
+     "field": "43",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    }
+   ],
+   "tables": {
+    "PURCHASES": [],
+    "SALES": []
+   },
+   "files": [],
+   "notes": "",
+   "calculatedAt": 1796888981000,
+   "submittedAt": 0,
+   "submittedByUserType": "",
+   "submittedByUserId": 0,
+   "status": "DRAFT",
+   "createdAt": 1796888981000,
+   "updatedAt": 1796888981000
+  }
+ },
+ "export_xml": {
+  "http": 200,
+  "response": {
+   "id": 1,
+   "formCode": "01/GTGT",
+   "formVersion": "80/2021/TT-BTC",
+   "branchId": 1,
+   "branchCode": "HO",
+   "branchName": "Sandbox Co",
+   "branchTaxCode": "0100000001",
+   "taxType": "VAT",
+   "periodType": "MONTH",
+   "periodValue": "202601",
+   "declarationNo": 0,
+   "fromDate": 1767225600000,
+   "toDate": 1769817600000,
+   "deadline": 1771545600000,
+   "currencyId": 6,
+   "currencyIsoCode": "VND",
+   "taxPayable": "0",
+   "formattedTaxPayable": "0",
+   "formattedTaxPayableIncludeSymbol": "0\u20ab",
+   "vatDeduction": "0",
+   "formattedVatDeduction": "0",
+   "carryForward": "0",
+   "formattedCarryForward": "0",
+   "indicators": [
+    {
+     "code": "22",
+     "field": "22",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "23",
+     "field": "23",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "24",
+     "field": "24",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "25",
+     "field": "25",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "26",
+     "field": "26",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "29",
+     "field": "29",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "30",
+     "field": "30",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "31",
+     "field": "31",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "32",
+     "field": "32",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "33",
+     "field": "33",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "32a",
+     "field": "32a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "27",
+     "field": "27",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "28",
+     "field": "28",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "34",
+     "field": "34",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "35",
+     "field": "35",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "36",
+     "field": "36",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "37",
+     "field": "37",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "38",
+     "field": "38",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "39a",
+     "field": "39a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40a",
+     "field": "40a",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40b",
+     "field": "40b",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "40",
+     "field": "40",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "41",
+     "field": "41",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "42",
+     "field": "42",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "43",
+     "field": "43",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    }
+   ],
+   "tables": {
+    "PURCHASES": [],
+    "SALES": []
+   },
+   "files": [
+    {
+     "id": 1,
+     "format": "EXCEL",
+     "mediaId": 3,
+     "fileName": "01_GTGT-202601-1.xlsx",
+     "createdAt": 1796889018000,
+     "updatedAt": 1796889018000
+    },
+    {
+     "id": 2,
+     "format": "XML",
+     "mediaId": 4,
+     "fileName": "01_GTGT-202601-1.xml",
+     "createdAt": 1796889018000,
+     "updatedAt": 1796889018000
+    }
+   ],
+   "notes": "",
+   "calculatedAt": 1796889018000,
+   "submittedAt": 0,
+   "submittedByUserType": "",
+   "submittedByUserId": 0,
+   "status": "DRAFT",
+   "createdAt": 1796888981000,
+   "updatedAt": 1796889018000
+  }
+ },
+ "download_xml": {
+  "http": 200
+ },
+ "edit_adjustment_row37": {
+  "http": 400,
+  "response": {
+   "fields": "invalid"
+  }
+ },
+ "add_cit": {
+  "http": 200,
+  "response": {
+   "id": 2,
+   "formCode": "03/TNDN",
+   "formVersion": "80/2021/TT-BTC",
+   "branchId": 0,
+   "branchCode": "",
+   "branchName": "",
+   "branchTaxCode": "",
+   "taxType": "CIT",
+   "periodType": "YEAR",
+   "periodValue": "2026",
+   "declarationNo": 0,
+   "fromDate": 1767225600000,
+   "toDate": 1798675200000,
+   "deadline": 1806451200000,
+   "currencyId": 6,
+   "currencyIsoCode": "VND",
+   "taxPayable": "16500000",
+   "formattedTaxPayable": "16,500,000",
+   "formattedTaxPayableIncludeSymbol": "16,500,000\u20ab",
+   "vatDeduction": "0",
+   "formattedVatDeduction": "0",
+   "carryForward": "0",
+   "formattedCarryForward": "0",
+   "indicators": [
+    {
+     "code": "revenue",
+     "field": "revenue",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "cogs",
+     "field": "cogs",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "financialIncome",
+     "field": "financialIncome",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "financialExpense",
+     "field": "financialExpense",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "operatingExpense",
+     "field": "operatingExpense",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "otherIncome",
+     "field": "otherIncome",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "otherExpense",
+     "field": "otherExpense",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "totalRevenue",
+     "field": "totalRevenue",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "A1",
+     "field": "A1",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "B1",
+     "field": "B1",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "B8",
+     "field": "B8",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "B12",
+     "field": "B12",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "C1",
+     "field": "C1",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "C2",
+     "field": "C2",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "C3",
+     "field": "C3",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "C4",
+     "field": "C4",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "C5",
+     "field": "C5",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "C6",
+     "field": "C6",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "C7",
+     "field": "C7",
+     "money": true,
+     "value": "110000000",
+     "formattedValue": "110,000,000"
+    },
+    {
+     "code": "C8",
+     "field": "C8",
+     "money": false,
+     "value": "15",
+     "formattedValue": "15"
+    },
+    {
+     "code": "C9",
+     "field": "C9",
+     "money": true,
+     "value": "16500000",
+     "formattedValue": "16,500,000"
+    },
+    {
+     "code": "C10",
+     "field": "C10",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "C11",
+     "field": "C11",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "C15",
+     "field": "C15",
+     "money": true,
+     "value": "16500000",
+     "formattedValue": "16,500,000"
+    },
+    {
+     "code": "D",
+     "field": "D",
+     "money": true,
+     "value": "16500000",
+     "formattedValue": "16,500,000"
+    },
+    {
+     "code": "E",
+     "field": "E",
+     "money": true,
+     "value": "0",
+     "formattedValue": "0"
+    },
+    {
+     "code": "G",
+     "field": "G",
+     "money": true,
+     "value": "16500000",
+     "formattedValue": "16,500,000"
+    }
+   ],
+   "tables": {},
+   "files": [],
+   "notes": "",
+   "calculatedAt": 1796889072000,
+   "submittedAt": 0,
+   "submittedByUserType": "",
+   "submittedByUserId": 0,
+   "status": "DRAFT",
+   "createdAt": 1796889072000,
+   "updatedAt": 1796889072000
+  }
+ },
+ "cit_xml_download": {
+  "http": 200
+ }
+}

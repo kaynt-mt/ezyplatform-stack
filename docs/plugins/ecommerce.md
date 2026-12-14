@@ -12,6 +12,21 @@ The commerce core: catalog, shops, orders, checkout, vouchers, warehouses, commi
 
 ---
 
+## December 2026 release delta — `1.6.1`/`1.6.2` (mixed: 🫙 artifact-only + partial ✅ runtime)
+
+Marketplace latest is now `1.6.2`; the verified deep-dive below remains the `1.6.0` baseline. The artifact diff and official notes indicate:
+
+- inventory-aware checkout now validates available quantity per size/color, and external inventory providers can take over through `InventoryManager` events (`ecommerce_fetch_inventory_manager`, `ecommerce_fetch_available_quantities`, `ecommerce_adjust_product_quantities`);
+- expired orders can notify other plugins so reserved stock can be released;
+- cart currency validation now rejects unknown or unpriced currencies instead of falling back silently — ✅ runtime-verified in the 2026-12-10 cockpit rehearsal (`currencyId: invalid` for inactive currency, `notFound` for unknown currency);
+- product SEO/detail descriptions prefer product summaries and are capped around 160 characters;
+- missing order/commission notification templates are skipped/logged instead of failing the whole action, and other plugins can publish through ecommerce's notification service;
+- **operational risk:** the two order/warehouse stock appenders no longer override `defaultStarted()` in the 1.6.1+ bytecode. Do not assume native stock decrement jobs are started after upgrade/fresh install until the runtime verification queue confirms it.
+
+A focused cockpit rehearsal verified the existing order → SePay manual-transfer → admin PAID approval path after upgrading to `1.6.2`, but it did **not** verify stock appenders, inventory SPI cutover, expired-order restocking, product rendering, or notification templates. Pin adoption remains blocked on those probes. See [../research/upstream-release-inventory-2026-12-10.md](../research/upstream-release-inventory-2026-12-10.md) and [../research/runtime-cockpit-release-verification-2026-12-10.md](../research/runtime-cockpit-release-verification-2026-12-10.md).
+
+---
+
 ## Feature inventory
 
 Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown
