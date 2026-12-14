@@ -141,6 +141,25 @@ class PortableImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "custom build section"):
             RUNNER.inject_build_block(compose, RUNNER.compose_build_block(REPO))
 
+    def test_inject_refreshes_stale_generated_build_args(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        stale = generated.replace('EZ_VERSION: "1.6.3"', 'EZ_VERSION: "1.6.2"')
+
+        refreshed, changed = RUNNER.inject_build_block(stale, block)
+
+        self.assertTrue(changed)
+        self.assertEqual(refreshed, generated)
+
+    def test_replace_rejects_malformed_ezyplatform_image_build_block(self):
+        compose = (
+            "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n"
+            "    build:\n      context: ./ezyplatform-image\n    platform: linux/amd64\n"
+        )
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(compose, RUNNER.compose_build_block(REPO))
+
     def test_copy_image_build_context_normalizes_crlf_and_preserves_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
