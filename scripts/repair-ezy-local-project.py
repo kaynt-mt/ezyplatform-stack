@@ -135,13 +135,16 @@ def repair(stack_root, project_root, check=False, force_image=False):
     portable_image = RUNNER.portable_core_image(stack_root)
     current_image = read_env_image(env_path)
     compose_text = compose_path.read_text(encoding="utf-8")
-    compose_needs_repair = "context: ./ezyplatform-image" not in compose_text
     image_needs_repair = current_image != portable_image
 
     if current_image and not current_image.startswith(GENERATED_PREFIXES) and image_needs_repair and not force_image:
         raise ValueError(
             "EZY_IMAGE is a custom value; rerun with --force-image only if this project should build the pinned stack image"
         )
+
+    build_block = RUNNER.compose_build_block(stack_root)
+    _, compose_update_needed = RUNNER.inject_build_block(compose_text, build_block)
+    compose_needs_repair = compose_update_needed
 
     actions = []
     if compose_needs_repair:

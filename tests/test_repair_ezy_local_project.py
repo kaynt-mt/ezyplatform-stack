@@ -89,6 +89,23 @@ class RepairEzyLocalProjectTests(unittest.TestCase):
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertIn("project is already portable", second.stdout)
 
+    def test_check_detects_stale_generated_build_recipe(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            self.make_project(project, image="ezyplatform-local/core:1.6.3-1.5.8-4cd08df")
+            first = self.run_script(project)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            compose_path = project / "docker-compose.yml"
+            compose_path.write_text(
+                compose_path.read_text(encoding="utf-8").replace('EZ_VERSION: "1.6.3"', 'EZ_VERSION: "1.6.2"'),
+                encoding="utf-8",
+            )
+
+            result = self.run_script(project, "--check")
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("would add the pinned ezyplatform-image build context", result.stdout)
+
     def test_env_parser_honors_spacing_quotes_comments_and_last_duplicate(self):
         with tempfile.TemporaryDirectory() as temp:
             env = Path(temp) / ".env"
