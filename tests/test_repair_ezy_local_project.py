@@ -89,6 +89,67 @@ class RepairEzyLocalProjectTests(unittest.TestCase):
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertIn("project is already portable", second.stdout)
 
+    def test_env_parser_honors_spacing_quotes_comments_and_last_duplicate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            env = Path(temp) / ".env"
+            env.write_text(
+                " EZY_IMAGE = example/custom:first\n"
+                "EZY_IMAGE=ignored\n"
+                "export EZY_IMAGE = 'ezyplatform-stack/core:quoted' # trailing comment\n"
+                "COMPOSE_PROJECT_NAME = demo\n",
+                encoding="utf-8",
+            )
+
+            self.assertEqual(REPAIR.read_env_image(env), "ezyplatform-stack/core:quoted")
+            self.assertEqual(REPAIR.read_env_value(env, "COMPOSE_PROJECT_NAME"), "demo")
+
+    def test_repair_accepts_spaced_and_quoted_legacy_image(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "docker-compose.yml").write_text(GENERATED_COMPOSE, encoding="utf-8")
+            (project / ".env").write_text(
+                "COMPOSE_PROJECT_NAME=demo\n"
+                " EZY_IMAGE = \"ezyplatform-stack/core:1.6.3-1.5.8-4cd08df\"\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(project)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("EZY_IMAGE=ezyplatform-local/core:1.6.3-1.5.8-4cd08df", (project / ".env").read_text(encoding="utf-8"))
+
+    def test_repair_replaces_effective_last_duplicate_image(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "docker-compose.yml").write_text(GENERATED_COMPOSE, encoding="utf-8")
+            (project / ".env").write_text(
+                "COMPOSE_PROJECT_NAME=demo\n"
+                "EZY_IMAGE=example/custom:first\n"
+                "EZY_IMAGE=ezyplatform-stack/core:1.6.3-1.5.8-4cd08df\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(project)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            lines = (project / ".env").read_text(encoding="utf-8").splitlines()
+            self.assertIn("EZY_IMAGE=example/custom:first", lines)
+            self.assertEqual(lines[-1], "EZY_IMAGE=ezyplatform-local/core:1.6.3-1.5.8-4cd08df")
+
+    def test_repair_refuses_spaced_custom_image(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "docker-compose.yml").write_text(GENERATED_COMPOSE, encoding="utf-8")
+            (project / ".env").write_text(
+                "COMPOSE_PROJECT_NAME=demo\n EZY_IMAGE = example/custom:spaced\n",
+                encoding="utf-8",
+            )
+
+            result = self.run_script(project)
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("custom value", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

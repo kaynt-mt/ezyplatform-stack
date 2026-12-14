@@ -7,6 +7,7 @@ EZY_IMAGE line in .env. It never prints .env values.
 import argparse
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -23,14 +24,47 @@ GENERATED_PREFIXES = (
 )
 
 
-def read_env_value(path, key):
+def parse_env_file(path):
+    """Parse Compose-style .env assignments, with the last duplicate winning."""
+    values = {}
     if not path.is_file():
-        return None
-    prefix = key + "="
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith(prefix):
-            return line.split("=", 1)[1]
-    return None
+        return values
+    assignment = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        match = assignment.match(raw_line)
+        if not match:
+            continue
+        key, raw_value = match.groups()
+        value_text = raw_value.strip()
+        value = value_text
+        if value_text.startswith("'"):
+            end = value_text.find("'", 1)
+            if end != -1:
+                value = value_text[1:end]
+        elif value_text.startswith('"'):
+            end = 1
+            escaped = False
+            while end < len(value_text):
+                char = value_text[end]
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    break
+                end += 1
+            if end < len(value_text):
+                value = value_text[1:end].replace('\\"', '"').replace("\\\\", "\\")
+        else:
+            value = re.sub(r"\s+#.*$", "", value_text).strip()
+        values[key] = value
+    return values
+
+
+def read_env_value(path, key):
+    return parse_env_file(path).get(key)
 
 
 def read_env_image(path):
@@ -68,10 +102,13 @@ def existing_ezyplatform_data_volume(project_name):
 
 def write_env_image(path, image):
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True) if path.is_file() else []
+    assignment = re.compile(r"^\s*(?:export\s+)?EZY_IMAGE\s*=")
     replaced = False
-    for index, line in enumerate(lines):
-        if line.startswith("EZY_IMAGE="):
-            ending = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
+    for index in range(len(lines) - 1, -1, -1):
+        line = lines[index]
+        ending = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
+        body = line[: -len(ending)] if ending else line
+        if assignment.match(body):
             lines[index] = "EZY_IMAGE=" + image + ending
             replaced = True
             break
