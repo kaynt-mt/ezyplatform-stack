@@ -178,6 +178,24 @@ class PortableImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "custom build section"):
             RUNNER.inject_build_block(customized, block)
 
+    def test_replace_rejects_custom_dockerfile_inside_generated_recipe(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        customized = generated.replace("      context: ./ezyplatform-image\n", "      context: ./ezyplatform-image\n      dockerfile: CustomDockerfile\n")
+
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(customized, block)
+
+    def test_replace_rejects_changed_build_context(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        customized = generated.replace("context: ./ezyplatform-image", "context: ./custom-image")
+
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(customized, block)
+
     def test_copy_image_build_context_normalizes_crlf_and_preserves_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             workspace = Path(temp)
