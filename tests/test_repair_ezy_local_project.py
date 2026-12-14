@@ -187,6 +187,37 @@ class RepairEzyLocalProjectTests(unittest.TestCase):
             self.assertIn("MULTI=\"first\nEZY_IMAGE=example/inside-multiline:1\nlast\"\n", text)
             self.assertTrue(text.endswith("EZY_IMAGE=ezyplatform-local/core:1.6.3-1.5.8-4cd08df\n"))
 
+    def test_escaped_apostrophe_inside_multiline_value_does_not_start_assignment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            env = Path(temp) / ".env"
+            env.write_text(
+                "MULTI='first\\'\n"
+                "EZY_IMAGE=example/inside-multiline:1\n"
+                "last'\n"
+                "EZY_IMAGE=real/outside:1\n",
+                encoding="utf-8",
+            )
+
+            self.assertEqual(REPAIR.read_env_image(env), "real/outside:1")
+            self.assertEqual(REPAIR.read_env_value(env, "MULTI"), "first'\nEZY_IMAGE=example/inside-multiline:1\nlast")
+
+    def test_unterminated_image_quote_is_rejected_without_erasing_later_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "docker-compose.yml").write_text(GENERATED_COMPOSE, encoding="utf-8")
+            env_text = (
+                "EZY_IMAGE=\"ezyplatform-stack/core:unterminated\n"
+                "COMPOSE_PROJECT_NAME=demo\n"
+                "MYSQL_PASSWORD=secret-placeholder\n"
+            )
+            (project / ".env").write_text(env_text, encoding="utf-8")
+
+            result = self.run_script(project, "--force-image")
+
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("unterminated quoted value", result.stderr)
+            self.assertEqual((project / ".env").read_text(encoding="utf-8"), env_text)
+
 
 if __name__ == "__main__":
     unittest.main()

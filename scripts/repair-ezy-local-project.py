@@ -32,16 +32,15 @@ def split_env_line_ending(line):
     return line, ""
 
 
-def closing_quote_index(text, quote):
-    escaped = False
+def closing_quote_index(text, quote, escaped=False):
     for index, char in enumerate(text):
-        if quote == '"' and escaped:
+        if escaped:
             escaped = False
-        elif quote == '"' and char == "\\":
+        elif char == "\\":
             escaped = True
         elif char == quote:
-            return index
-    return -1
+            return index, False
+    return -1, escaped
 
 
 def parse_env_entries(path):
@@ -74,8 +73,9 @@ def parse_env_entries(path):
             rest = value_text[1:]
             pieces = []
             closed = False
+            escaped = False
             while True:
-                close = closing_quote_index(rest, quote)
+                close, escaped = closing_quote_index(rest, quote, escaped)
                 if close != -1:
                     pieces.append(rest[:close])
                     closed = True
@@ -86,9 +86,13 @@ def parse_env_entries(path):
                 end += 1
                 rest, _ = split_env_line_ending(lines[end])
                 pieces.append("\n")
-            value = "".join(pieces) if closed else value_text
-            if quote == '"' and closed:
+            if not closed:
+                raise ValueError(f".env has an unterminated quoted value for {key}")
+            value = "".join(pieces)
+            if quote == '"':
                 value = value.replace('\\"', '"').replace("\\\\", "\\")
+            else:
+                value = value.replace("\\'", "'").replace("\\\\", "\\")
         else:
             value = re.sub(r"\s+#.*$", "", value_text).strip()
         entries[key] = (value, start, end)
