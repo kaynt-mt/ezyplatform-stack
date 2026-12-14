@@ -1,0 +1,108 @@
+{
+  "report": "markdown-0.2.6-runtime-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "sandbox": {
+    "kind": "disposable ezyblog sandbox compose",
+    "method": "manual artifact install/activation, HTTP probes, browser click control, non-secret SQL fixture cleanup",
+    "cleanup": "verified absent: markdown dirs absent, activation entries zero, markdown setting zero, fixture post zero, lowpriv fixture admin zero; admin/web health 200/200"
+  },
+  "controls": [
+    {
+      "id": "MD-R001",
+      "claim": "web aliases are live and identical",
+      "method": "POST same probe battery to /api/v1/markdown/convert-to-html and /markdown/api/v1/convert-to-html",
+      "verdict": "POSITIVE",
+      "evidence": "all 12 compared cases returned identical 200/html results"
+    },
+    {
+      "id": "MD-R002",
+      "claim": "benign markdown basics render",
+      "method": "heading/bold/emphasis probe",
+      "verdict": "POSITIVE",
+      "evidence": "returned h2.markdown-heading, strong and em HTML"
+    },
+    {
+      "id": "MD-R003",
+      "claim": "web size boundary is enforced",
+      "method": "30000 vs 30001 chars",
+      "verdict": "POSITIVE",
+      "evidence": "30000 -> 200; 30001 -> 400 markdown overLength"
+    },
+    {
+      "id": "MD-R004",
+      "claim": "admin has same size boundary",
+      "method": "super-admin POST 30001 chars",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "admin conversion returned 200, proving no equivalent admin validator"
+    },
+    {
+      "id": "MD-R005",
+      "claim": "anonymous admin conversion is rejected",
+      "method": "POST without token",
+      "verdict": "POSITIVE CONTROL",
+      "evidence": "401 token invalid; super-admin same probe returned 200"
+    },
+    {
+      "id": "MD-R006",
+      "claim": "raw script/img are escaped",
+      "method": "XSS battery",
+      "verdict": "POSITIVE LIMITED",
+      "evidence": "<script> and <img onerror> appeared entity-escaped in output"
+    },
+    {
+      "id": "MD-R007",
+      "claim": "raw anchor/event/iframe HTML survives",
+      "method": "XSS battery",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "javascript: anchor, onclick anchor and iframe appeared verbatim"
+    },
+    {
+      "id": "MD-R008",
+      "claim": "markdown link/image destinations permit javascript:",
+      "method": "markdown link and image probes",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "generated anchors/img retained javascript: scheme-shaped href/src prefixes"
+    },
+    {
+      "id": "MD-R009",
+      "claim": "full HTML document input is returned unchanged",
+      "method": "<!doctype html> and <html> probes containing script-shaped marker",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "response equaled input byte-for-byte at probe level, including script tag text"
+    },
+    {
+      "id": "MD-R010",
+      "claim": "variables render literally when no values are supplied",
+      "method": "public HTTP ${name}/{{name}} probe",
+      "verdict": "NEGATIVE FUNCTIONAL",
+      "evidence": "variables vanished because HTTP path passes empty valueMap"
+    },
+    {
+      "id": "MD-R011",
+      "claim": "markdown content integrates into ezyarticle rendering",
+      "method": "temporary PUBLISHED MARKDOWN post fixture rendered through active theme",
+      "verdict": "POSITIVE",
+      "evidence": "markdown heading converted to h2.markdown-heading inside post-content"
+    },
+    {
+      "id": "MD-R012",
+      "claim": "markdown-generated javascript link executes in public content",
+      "method": "browser open fixture post, inspect/click generated link",
+      "verdict": "NEGATIVE CONFIRMED",
+      "evidence": "href was javascript:window.__MD_POST_XSS=1 before click; click set window.__MD_POST_XSS=1"
+    },
+    {
+      "id": "MD-R013",
+      "claim": "admin static editor assets are protected while web static assets are public",
+      "method": "unauthenticated GETs plus authenticated GETs",
+      "verdict": "POSITIVE",
+      "evidence": "web assets 200; admin assets redirected unauthenticated and returned 200 with admin token"
+    }
+  ],
+  "not_proven": [
+    "low-privilege admin positive control for coarse @Authenticated admin API; manual fixture token did not authenticate and was cleaned up",
+    "direct invocation of convert_markdown_to_html event bus handler with non-empty valueMap",
+    "computational complexity of adversarial nested markdown under the 30000-character web cap or uncapped admin lane",
+    "exhaustive CommonMark/GFM conformance"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "artifact_zip_sha256": "e5ed1a37e263454e11c1954b0336f8e15177cc919848297d955eb806f5e2feaf",
+  "module_version": "0.4.4",
+  "tables": 5,
+  "foreign_keys": 0,
+  "admin_api_routes": 26,
+  "admin_view_routes": 10,
+  "web_anonymous_routes": 3,
+  "runtime": {
+    "anonymous_admin_api": {
+      "status": 401
+    },
+    "bogus_status": "persisted verbatim",
+    "telegram_blank_secret": "forged webhook wrote channel/message/raw payload despite fake provider 404",
+    "telegram_wrong_secret": {
+      "status": 400,
+      "error": "X-Telegram-Bot-Api-Secret-Token invalid"
+    },
+    "followup_webhook": {
+      "status": 400,
+      "row_persisted": false,
+      "log": "No enum constant SocketUserType.ezyoa_oa_users"
+    },
+    "javascript_condition": "java.lang.System.getProperty(java.version) accepted",
+    "nonexistent_user_link": "999999 accepted",
+    "nonexistent_oa_user_link": "silent 204",
+    "stored_xss_payload": "x<img src=x onerror=alert(1)> accepted and returned verbatim"
+  },
+  "independent_lanes": "none - out_of_quota",
+  "provider_limit": "no real Zalo/Facebook/Telegram account or token"
+}

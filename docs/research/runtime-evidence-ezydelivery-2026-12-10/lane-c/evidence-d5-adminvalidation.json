@@ -1,0 +1,95 @@
+{
+ "doc_add_empty": [
+  400,
+  "{'quantity': 'required', 'weightInKg': 'required', 'deliveryOrderCode': 'required', 'productName': 'required'}"
+ ],
+ "doc_add_random": [
+  400,
+  "{'fields': 'invalid'}"
+ ],
+ "doc_validate": [
+  -1,
+  "{'error': 'Expecting value: line 1 column 1 (char 0)'}"
+ ],
+ "doc_allocate_999": [
+  404,
+  "{'error': '404'}"
+ ],
+ "vehicle_add_empty": [
+  400,
+  "{'licensePlateNumber': 'required'}"
+ ],
+ "vehicle_add_junk": [
+  400,
+  "{'fields': 'invalid'}"
+ ],
+ "shipping_req_list": [
+  200,
+  "{'items': [], 'pageToken': {'next': None, 'prev': None}, 'continuation': {'hasNext': False, 'hasPrevious': False}, 'count': 0, 'total': 0, 'timestamp': 1796912247905}"
+ ],
+ "doc_add_valid": [
+  500,
+  "{'error': 'java.lang.IllegalArgumentException'}",
+  {
+   "quantity": 1,
+   "weightInKg": 1.5,
+   "deliveryOrderCode": "TESTCODE001",
+   "productName": "probe widget"
+  }
+ ],
+ "do_rows": "1\tOC6\tT123\tDELIVERED\t6",
+ "doc_add_neg_qty": [
+  400,
+  "{'quantity': 'invalid'}",
+  {
+   "quantity": -3,
+   "weightInKg": 1.5,
+   "deliveryOrderCode": "NEGTESTneg_qty",
+   "productName": "probe widget"
+  }
+ ],
+ "doc_add_zero_weight": [
+  400,
+  "{'weightInKg': 'invalid'}",
+  {
+   "quantity": 1,
+   "weightInKg": 0,
+   "deliveryOrderCode": "NEGTESTzero_weight",
+   "productName": "probe widget"
+  }
+ ],
+ "doc_add_huge_qty": [
+  500,
+  "{'error': 'java.lang.IllegalArgumentException'}",
+  {
+   "quantity": 999999999,
+   "weightInKg": 1.5,
+   "deliveryOrderCode": "NEGTESThuge_qty",
+   "productName": "probe widget"
+  }
+ ],
+ "doc_add_neg_weight": [
+  400,
+  "{'weightInKg': 'invalid'}",
+  {
+   "quantity": 1,
+   "weightInKg": -2,
+   "deliveryOrderCode": "NEGTESTneg_weight",
+   "productName": "probe widget"
+  }
+ ],
+ "do_rows_after": "1\tOC6\tDELIVERED",
+ "doc_add_valid2": [
+  500,
+  "{'error': 'java.lang.IllegalArgumentException'}",
+  {
+   "quantity": 1,
+   "weightInKg": 1.5,
+   "deliveryOrderCode": "TESTCODE001",
+   "productName": "probe widget"
+  }
+ ],
+ "do_rows2": "1\tOC6\tT123\tDELIVERED\t6\t0\n2\tTESTCODE001\tNULL\tDECLARED_AT_INPUT_WAREHOUSE\t9\t1",
+ "do_products": "",
+ "do_hist": "4\t1\tNULL\tNULL\t0\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tUNKNOWN\t0\t0\t2026-12-10T14:00:00\t2026-12-10 14:16:43\n3\t1\tNULL\tNULL\t0\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tCANCELLED\t0\t0\t2026-12-10T14:00:00\t2026-12-10 14:16:43\n2\t1\tNULL\tNULL\t0\tNULL\tNULL\tNULL\tNULL\tNULL\tNULL\tDELIVERED\t0\t0\t2026-12-10T14:00:00\t2026-12-10 14:16:43"
+}

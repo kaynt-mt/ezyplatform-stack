@@ -1,0 +1,23 @@
+{
+ "sp1_checkout_wrong_checksum": [
+  404,
+  "{\"order\":\"notFound\"}"
+ ],
+ "sp1b_anon_checkout": [
+  500,
+  ""
+ ],
+ "sp1_body_hints": [],
+ "sp1c_owner_wrong_checksum": [
+  404,
+  "{\"order\":\"notFound\"}"
+ ],
+ "sp1d_owner_full_amount_wrong_checksum": [
+  404,
+  "{\"order\":\"notFound\"}"
+ ],
+ "sp1e_no_params": [
+  404,
+  "{\"order\":\"notFound\"}"
+ ]
+}

@@ -1,0 +1,5 @@
+{
+ "crm_customers_all": "3\tNULL\tNULL\tNULL\t0\tNULL\n5\tNULL\tNULL\tNULL\t0\tNULL",
+ "users": "3\tec97d40d028805d4901c285c70b9efc5\tACTIVATED\n1\tprobeuser\tACTIVATED\n4\tsleepyuser\tACTIVATED\n5\tunknown_customer\tACTIVATED\n2\tvictimuser\tACTIVATED",
+ "appender_keys": "NONE"
+}

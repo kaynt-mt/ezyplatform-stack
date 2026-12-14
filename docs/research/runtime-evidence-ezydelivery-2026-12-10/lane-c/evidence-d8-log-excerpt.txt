@@ -1,0 +1,6 @@
+docker compose logs excerpt (2026-12-10 ~14:17 UTC), root cause of declaration partial-write 500:
+java.lang.IllegalArgumentException: bound must be positive
+	at java.base/java.util.concurrent.ThreadLocalRandom.nextInt
+	at org.youngmonkeys.ezydelivery.admin.service.AdminEzyDeliveryShopWarehouseService.randomInputDeliveryOrderFromWarehouseId(AdminEzyDeliveryShopWarehouseService.java:75)
+	at org.youngmonkeys.ezydelivery.service.EzyDeliveryDeliveryOrderProductService.saveDeliveryOrderProduct(EzyDeliveryDeliveryOrderProductService.java:231)
+	at org.youngmonkeys.ezydelivery.admin.controller.api.AdminApiDeliveryOrderCodeController.deliveryOrderCodesAddPost(AdminApiDeliveryOrderCodeController.java:599)

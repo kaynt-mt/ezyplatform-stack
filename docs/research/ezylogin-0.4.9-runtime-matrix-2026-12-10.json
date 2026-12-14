@@ -1,0 +1,43 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "independent_lane": false,
+  "positive_controls": [
+    "core registration validation rejects blank/short password and invalid email/username",
+    "forgot-password absent/existing response does not directly enumerate",
+    "reset token overwritten and cleared after successful reset",
+    "password reset invalidates old access token",
+    "TOTP secrets encrypted at rest and correct end-to-end enable/login/verify works",
+    "OIDC revocation and introspection enforce status",
+    "session table stores access-token hash rather than raw token"
+  ],
+  "defects": [
+    "anonymous exact account-existence oracle",
+    "default-off wrong-password lockout",
+    "core web/admin bearer access tokens plaintext-equivalent at rest (existing verified corpus evidence)",
+    "default token reuse defeats per-device session granularity",
+    "delete access tokens leaves ACTIVATED session residue",
+    "pre-2FA token remains valid after TOTP enablement",
+    "browser OIDC codes persistent/replayable/plaintext/no expiry",
+    "browser OIDC access/refresh tokens plaintext at rest",
+    "refresh tokens reusable/not rotated",
+    "PAR response-type validation inverted and expiry comparison immediately expires requests",
+    "PAR creation not client-ownership/client-secret bound",
+    "cookies lack Secure/SameSite and socket cookie non-HttpOnly",
+    "inbound non-SSO OAuth state is return URL not CSRF state"
+  ],
+  "exact_evidence": {
+    "tables": 6,
+    "columns": 66,
+    "oidc_access_ttl_seconds": 300,
+    "oidc_refresh_ttl_seconds": 31536000,
+    "par_error": "{\"requestUri\":\"expired\"}",
+    "anonymous_register_default": "{\"anonymousRegister\":\"notAllowed\"}"
+  },
+  "not_tested": [
+    "external inbound providers",
+    "admin OIDC end-to-end",
+    "key rotation",
+    "distributed deployment",
+    "fresh-login TOTP replay matrix"
+  ]
+}

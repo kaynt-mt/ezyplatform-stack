@@ -1,0 +1,43 @@
+{
+ "a1_quick_order_victim_email": [
+  200,
+  {
+   "userId": 2,
+   "orderId": 1
+  }
+ ],
+ "a1_headers": "HTTP/1.1 200 OK\nDate: Thu, 10 Dec 2026 13:37:25 GMT\nSet-Cookie: accessToken=[redacted-token]; Path=/; Expires=Thu, 17-Dec-2026 13:37:24 GMT; Max-Age=604799\nExpires: Thu, 01 Jan 1970 00:00:00 GMT\nSet-Cookie: accessTokenExpiredAt=1797514645000; Path=/; Expires=Thu, 17-Dec-2026 13:37:24 GMT; Max-Age=604799\nContent-Type: application/json\nContent-Length: 24\nServer: Jetty(9.4.58.v20250814)\n\n",
+ "a2_victim_token_orders": [
+  200,
+  "{'items': [{'id': 2, 'totalProducts': 1, 'totalProductAmount': 1, 'totalAmountMoney': '100000', 'formattedTotalAmountMoney': '100,000', 'formattedTotalAmountMoneyIncludeIsoCode': '100,000 VND', 'formattedTotalAmountMoneyIncludeSymbol': '100,000\u20ab', 'products': [{'id': 1, 'productCode': 'PSHIRT', 'pro"
+ ],
+ "a3_qty3": [
+  200,
+  {
+   "userId": 3,
+   "orderId": 3
+  }
+ ],
+ "a3_order_row": "3\t100000\t3\t3",
+ "a3_items": "3\t3\t1\t1\t1\t0\t3\t100000\tNULL\tNULL\tNULL",
+ "a4_qty_neg3": [
+  400,
+  {
+   "quantity": "required"
+  }
+ ],
+ "a5_qty0": [
+  400,
+  {
+   "quantity": "required"
+  }
+ ],
+ "a6_qr_enum": [
+  500,
+  "None"
+ ],
+ "a7_qr_arbitrary": [
+  500,
+  "None"
+ ]
+}

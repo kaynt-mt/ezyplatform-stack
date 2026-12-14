@@ -198,7 +198,7 @@ Extracted from the shipped `resources/scripts/scripts.sql` and confirmed live in
 
 3. **Path traversal:** folder/file **names** containing `.`/`..` are rejected by the validator (bytecode `ldc "."`/`ldc ".."` checks) — no traversal via names. File bytes are served by media-id through the platform `FileSystemManager.getMediaFilePath` (server-generated hashed filenames), not by user-controlled paths — no traversal in the file-serving path. Positive.
 
-4. **No rate-limiting observed** on the password-attempt endpoint (`/share-links/{token}/password`) — unlimited password guesses against a share. Combined with BCrypt verification (slow) this is partially self-mitigating, but there is no lockout. ❓ whether ezydefence or platform-level throttling covers this (see open questions).
+4. **No rate-limiting observed** on the password-attempt endpoint (`/share-links/{token}/password`) — unlimited password guesses against a share. Combined with BCrypt verification (slow) this is partially self-mitigating, but there is no lockout. ✅ answered 2026-12-11: ezydefence does not provide meaningful default brute-force protection (see [open-questions](../open-questions.md) row 74).
 
 ---
 

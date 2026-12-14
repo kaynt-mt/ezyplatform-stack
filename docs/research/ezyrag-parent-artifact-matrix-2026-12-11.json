@@ -1,0 +1,107 @@
+{
+  "artifact": "ezyrag-0.0.7",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lane": "none - out_of_quota",
+  "rows": [
+    {
+      "id": "A01",
+      "claim": "zip identity is sha256 712eabc5343147b2b35d9fc2a23b5a365ea1a05efa9542aa01d91bf6750a953b, 41,266,093 bytes, 62 extracted files",
+      "verdict": "CONFIRM_ARTIFACT"
+    },
+    {
+      "id": "A02",
+      "claim": "jar hashes/class counts: admin b51a117d.../76 classes, sdk 159d23d8.../120 classes, socket 88d8b2ac.../35 classes, web bc3cf431.../45 classes; sdk identical across lanes",
+      "verdict": "CONFIRM_ARTIFACT"
+    },
+    {
+      "id": "A03",
+      "claim": "socket module declares dependencies=ezyai; admin/web metadata declare no dependencies despite direct ezyai/ezyarticle/ecommerce SDK references",
+      "verdict": "CONFIRM_ARTIFACT"
+    },
+    {
+      "id": "A04",
+      "claim": "route census is admin 25 unique method+URI routes = 19 API + 6 view; web zero annotated routes",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME_ROUTES"
+    },
+    {
+      "id": "A05",
+      "claim": "0.0.7 release delta is documentation/template hardening/ID sort/dependency metadata, not ingestion validation or lifecycle hardening",
+      "verdict": "CONFIRM_UPSTREAM_DIFF"
+    },
+    {
+      "id": "A06",
+      "claim": "collection validator only requires nonblank vectorDbService/name; service existence, vector size, distance, status, URL and backend reachability are not validated",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A07",
+      "claim": "setDefaultCollectionNameByVectorDbServiceNameIfAbsent passes an already-prefixed setting name into a service-name lookup, so every add/update overwrites the default",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A08",
+      "claim": "EzyRagClient always resolves the globally configured vector database service instead of collection.vector_db_service",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A09",
+      "claim": "mergeToRagDataChunkEntity does not copy collectionId, so re-ingestion into another collection leaves the original collection id",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A10",
+      "claim": "unchanged content embedding reuse keys only sourceType/sourceId/chunkIndex/hash/presence, not collection, model, service or dimension",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A11",
+      "claim": "collection deletion is internal-row-only; chunk deletion requires collection lookup and does not clean core metadata",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A12",
+      "claim": "TEXT ingestion creates a published KNOWLEDGE_DATA post before chunking; later failure leaves the post",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A13",
+      "claim": "post/media loaders do not enforce publication/public/deleted state before sending content to the embedding provider",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME_FOR_POST_MEDIA"
+    },
+    {
+      "id": "A14",
+      "claim": "direct detail lookup by slug/productCode queries chunk metadata/content with no collection or caller authorization filter",
+      "verdict": "CONFIRM_ARTIFACT_RUNTIME_UNTESTED"
+    },
+    {
+      "id": "A15",
+      "claim": "ezyrag socket bridge classes are physically packaged under org.youngmonkeys.ezyai in ezyrag socket jar and ezyai scans org.youngmonkeys.ezyai on a flattened plugin classpath",
+      "verdict": "CONFIRM_ARTIFACT_STRONG_RUNTIME_STARTUP_PARTIAL"
+    },
+    {
+      "id": "A16",
+      "claim": "Qdrant create hardcodes Cosine and concatenates baseUrl/collection name without validation; collection baseUrl overrides global",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A17",
+      "claim": "masked vector-service api keys are reused while baseUrl can be changed",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A18",
+      "claim": "OpenAI embedding adapter is fixed to https://api.openai.com/v1/embeddings and TEXT/string only",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME"
+    },
+    {
+      "id": "A19",
+      "claim": "admin list/detail templates contain raw JS/HTML interpolation candidates, including unescaped collection status in edit onclick and raw collectionName in chunk rows",
+      "verdict": "CONFIRM_ARTIFACT_BROWSER_UNTESTED"
+    },
+    {
+      "id": "A20",
+      "claim": "migration scripts converge but alter_data_chunk duplicates columns already present in fresh scripts.sql; no rollback/drop scripts",
+      "verdict": "CONFIRM_ARTIFACT_AND_RUNTIME_LOG"
+    }
+  ]
+}

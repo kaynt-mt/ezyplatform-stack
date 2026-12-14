@@ -1,0 +1,58 @@
+{
+  "fetch_post_by_id": {
+    "provider": "ezyarticle sdk GetPostByIdEventHandler",
+    "input": "Map postId coerced with Numbers.toLongOrZeroFromObject",
+    "resultKeys": [
+      "id",
+      "title",
+      "summary",
+      "content",
+      "contentType",
+      "type",
+      "status"
+    ],
+    "notReturned": [
+      "existed"
+    ],
+    "visibilityValidation": "none in handler; raw postService.getPostById",
+    "evidence": [
+      "source-excerpts/sdk-GetPostByIdEventHandler.java",
+      "javap-critical/sdk-GetPostByIdEventHandler.txt"
+    ]
+  },
+  "check_post_exists_by_id": {
+    "provider": "ezyarticle sdk CheckPostExistsByIdEventHandler",
+    "resultKeys": [
+      "existed"
+    ],
+    "evidence": [
+      "source-excerpts/sdk-CheckPostExistsByIdEventHandler.java",
+      "javap-critical/sdk-CheckPostExistsByIdEventHandler.txt"
+    ]
+  },
+  "ecommerce_check_defect": {
+    "consumer": "ecommerce 1.6.2 EcommercePostService.checkPostExistsById",
+    "invokes": "fetch_post_by_id",
+    "reads": "existed",
+    "artifactConsequence": "existed key absent, so existence check is false for existing posts; advanced-edit path can call ezyarticle_save_post unnecessarily, updating existing post rather than duplicating because postId exists",
+    "evidence": [
+      "javap-critical/ecommerce-EcommercePostService.txt",
+      "source-excerpts/sdk-GetPostByIdEventHandler.java"
+    ]
+  },
+  "ezyarticle_save_post": {
+    "provider": "ezyarticle admin AdminSavePostEventHandler",
+    "documentedAndReadActorKey": "byAminId",
+    "expectedCorrectKey": "byAdminId",
+    "consumerBehavior": "ecommerce 1.6.2 AdminEcommercePostService sends byAdminId",
+    "artifactConsequence": "acting admin attribution becomes 0 for ecommerce-driven saves unless compensated elsewhere; existing postId is updated, absent postId inserted",
+    "typeCoercion": "direct casts/unboxing of Long values; absent postId or mismatched numeric/string types can throw, and AbstractEventHandler swallows/logs exception then returns null",
+    "evidence": [
+      "source-excerpts/admin-AdminSavePostEventHandler.java",
+      "javap-critical/admin-AdminSavePostEventHandler.txt",
+      "javap-critical/admin-AdminSavePostEventSchemaFetcher.txt",
+      "javap-critical/ecommerce-AdminEcommercePostService.txt",
+      "source-excerpts/platform-AbstractEventHandler.java"
+    ]
+  }
+}

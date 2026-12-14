@@ -1,0 +1,6 @@
+{
+  "requests": [
+    {"id": "1", "code": "REQ-001", "title": "Mua 5 laptop cho phòng kinh doanh", "requester": "Nguyễn Văn An", "department": "Kinh doanh", "amount": 125000000, "status": "PENDING", "createdAt": 1796950000000, "history": [{"at": 1796950000000, "by": "Nguyễn Văn An", "action": "CREATED"}]},
+    {"id": "2", "code": "REQ-002", "title": "Gia hạn phần mềm kế toán", "requester": "Trần Thị Bình", "department": "Kế toán", "amount": 18000000, "status": "APPROVED", "createdAt": 1796860000000, "history": [{"at": 1796860000000, "by": "Trần Thị Bình", "action": "CREATED"}, {"at": 1796870000000, "by": "Lê Quản Lý", "action": "APPROVED"}]}
+  ]
+}

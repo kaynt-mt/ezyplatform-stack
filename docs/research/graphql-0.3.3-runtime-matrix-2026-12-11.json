@@ -1,0 +1,162 @@
+{
+  "artifact": "graphql",
+  "version": "0.3.3",
+  "date": "2026-12-11",
+  "environment": "disposable sandbox compose; admin 127.0.0.1:19090; web 127.0.0.1:18080; parent-only runtime cross-check",
+  "entries": [
+    {
+      "id": "R01",
+      "area": "installation",
+      "probe": "install/activate marketplace graphql 0.3.3 with ecommerce/ezyarticle dependencies",
+      "result": "admin-plugin, web-plugin and socket-plugin verified as 0.3.3; socket service is not started by this compose service",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R02",
+      "area": "MCP transport",
+      "probe": "anonymous admin /graphql/mcp and default-disabled web /graphql/mcp",
+      "result": "admin anonymous 401 {\"token\":\"invalid\"}; web MCP 404 {\"method\":\"notFound\"} while disabled",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R03",
+      "area": "management authentication",
+      "probe": "management introspection anonymous/invalid versus admin bearer/custom adminWebManagementAccessToken",
+      "result": "anonymous/invalid 401; valid bearer and custom management header both 200",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R04",
+      "area": "built-in fetcher auth",
+      "probe": "anonymous then authenticated exact snake_case get_user_unread_notification_count",
+      "result": "anonymous 401 {\"authentication\":\"required\"}; authenticated user returned {\"count\":0}",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R05",
+      "area": "script lifecycle",
+      "probe": "same WEB_GRAPHQL_FETCHER_SCRIPT as DRAFT then PUBLISHED",
+      "result": "draft query 404 {\"dataFetcher\":\"notFound\"}; publish update immediately returned 200 without restart",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R06",
+      "area": "custom fetcher authentication default",
+      "probe": "published benign custom script returning userId/userRoles shape",
+      "result": "anonymous execution returned uidType null/uid null/hasRoles false; authenticated fixture user returned uid 1/uidType number/hasRoles true",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R07",
+      "area": "Rhino execution",
+      "probe": "benign published script java.lang.System.getProperty(\"os.name\")",
+      "result": "anonymous GraphQL response {\"os\":\"Linux\"}",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R08",
+      "area": "least-privilege fixture",
+      "probe": "fixture admin permissions endpoint",
+      "result": "superAdmin false/specialAdmin false; only feature ai_tools with GET+POST /graphql/mcp",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R09",
+      "area": "direct REST versus MCP authorization",
+      "probe": "same fixture attempts direct graphql-fetcher/save then MCP save_graphql_fetcher",
+      "result": "direct REST 403 {\"permission\":\"denied\"}; MCP save succeeded, then publish update succeeded",
+      "status": "CONFIRMED_CRITICAL"
+    },
+    {
+      "id": "R10",
+      "area": "public impact of MCP privilege escalation",
+      "probe": "anonymous web query of ai_tools-only-published fetcher",
+      "result": "200 with script-controlled data; later Java property probe returned os Linux",
+      "status": "CONFIRMED_CRITICAL"
+    },
+    {
+      "id": "R11",
+      "area": "per-tool enforcement contrast",
+      "probe": "ai_tools-only MCP admin_graphql_data_fetching and search_posts",
+      "result": "both 403 permission denied, proving some individual tools do enforce role checks",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R12",
+      "area": "page fragment tool mutation",
+      "probe": "ai_tools-only get_page_fragment for a deliberately nonexistent page/fragment",
+      "result": "tool returned isError false and created a new PUBLISHED FRAGMENT post containing the fragment name; read-shaped tool is not read-only",
+      "status": "CONFIRMED_CRITICAL"
+    },
+    {
+      "id": "R13",
+      "area": "fetch-data validation",
+      "probe": "JPQL select, native SQL select, JPQL update, negative skip",
+      "result": "JPQL and native SQL selects returned rows; update rejected as must be select; negative skip rejected; responses HTTP 200 with structured success false for validation failures",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R14",
+      "area": "sparse settings",
+      "probe": "PUT /graphql/api/v1/settings {} then restart",
+      "result": "204; boolean settings written false, whitelist empty, config file contained only graphql.packages_to_scan_changed=true; after restart /api/v1/products stopped returning JSON and fell through to the themed Not-found HTML while post fetchers still executed; deleting rows/file and restarting restored /api/v1/products JSON",
+      "status": "CONFIRMED_CRITICAL_OPERATIONAL"
+    },
+    {
+      "id": "R15",
+      "area": "web MCP enablement",
+      "probe": "explicitly enable web MCP then anonymous ping/tools/list/fetch_product_price",
+      "result": "anonymous ping 200, tools/list 200, nonexistent product returned a tool-level isError response; endpoint is intentionally public when enabled",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R16",
+      "area": "documentation gates",
+      "probe": "default versus explicit true docs settings",
+      "result": "default false hid schema/swagger; explicit true made /api/v1/graphql/schema.graphql application/graphql 200, /api/v1/rest/swagger.yaml x-yaml 200 and /graphql/schema HTML 200 without restart; correct swagger UI path is /rest/swagger",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R17",
+      "area": "system events",
+      "probe": "anonymous/non-whitelisted/whitelisted custom event and post-backed handler",
+      "result": "anonymous 401; non-whitelisted valid admin 403; whitelisting gq_fixture_event allowed invocation and a published Rhino event handler returned transformed data immediately",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R18",
+      "area": "Rhino Java Map access",
+      "probe": "event script using eventData.value versus eventData.get(\"value\")",
+      "result": "dot access returned null; get(\"value\") returned 7",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R19",
+      "area": "webhook custody",
+      "probe": "create system endpoint with fixture token then inspect row/API response",
+      "result": "database bearer_token length 64 and equality checks against plaintext false; API response omitted token entirely",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R20",
+      "area": "GraphQL spec subset",
+      "probe": "__schema variants and unknown fetcher",
+      "result": "query { __schema ... } returned 404 dataFetcher notFound; bare __schema returned empty data 200; no standards-compliant introspection proof",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R21",
+      "area": "feature registry",
+      "probe": "inspect /management/features and rerun ai_tools-only get_page_fragments/search_posts controls",
+      "result": "registry contains /graphql/api/v1/graphql-fetcher/save but not /graphql/graphql-fetcher/save; it contains /ezyarticle/api/v1/pages/fragments but omits bare /ezyarticle/pages/fragments; ai_tools-only get_page_fragments succeeded while search_posts returned 403",
+      "status": "CONFIRMED"
+    },
+    {
+      "id": "R22",
+      "area": "cleanup",
+      "probe": "delete fixture posts/admin/role/features/tokens/webhook/settings/config",
+      "result": "post/webhook/fixture admin/role/feature/user-token/orphan-token/settings counts all zero; fixture fetcher 404; /api/v1/products JSON restored; direct-SQL deletion left an in-memory gq_fixture fragment registration until service restart, and post-restart fragment lookup returned empty",
+      "status": "CONFIRMED"
+    }
+  ]
+}

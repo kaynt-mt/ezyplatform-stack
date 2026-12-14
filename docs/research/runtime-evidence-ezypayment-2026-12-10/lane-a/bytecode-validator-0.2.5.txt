@@ -1,0 +1,134 @@
+Compiled from "WebPaymentRequiredValidator.java"
+public class org.youngmonkeys.ezypayment.web.validator.WebPaymentRequiredValidator {
+  private final org.youngmonkeys.ezyplatform.time.ClockProxy clock;
+
+  private final org.youngmonkeys.ezypayment.web.service.WebPaymentSubscriptionService paymentSubscriptionService;
+
+  public void validatePaymentRequired(long);
+    Code:
+       0: aload_0
+       1: getfield      #2                  // Field paymentSubscriptionService:Lorg/youngmonkeys/ezypayment/web/service/WebPaymentSubscriptionService;
+       4: lload_1
+       5: invokevirtual #3                  // Method org/youngmonkeys/ezypayment/web/service/WebPaymentSubscriptionService.getLatestPaymentSubscriptionByCreatorUserId:(J)Lorg/youngmonkeys/ezypayment/model/PaymentSubscriptionModel;
+       8: astore_3
+       9: aload_3
+      10: ifnull        21
+      13: aload_0
+      14: aload_3
+      15: invokevirtual #4                  // Method isActiveSubscription:(Lorg/youngmonkeys/ezypayment/model/PaymentSubscriptionModel;)Z
+      18: ifne          42
+      21: new           #5                  // class com/tvd12/ezyhttp/core/exception/HttpPaymentRequiredException
+      24: dup
+      25: invokestatic  #6                  // Method com/tvd12/ezyfox/util/EzyMapBuilder.mapBuilder:()Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      28: ldc           #7                  // String payment
+      30: ldc           #8                  // String required
+      32: invokevirtual #9                  // Method com/tvd12/ezyfox/util/EzyMapBuilder.put:(Ljava/lang/Object;Ljava/lang/Object;)Lcom/tvd12/ezyfox/util/EzyMapBuilder;
+      35: invokevirtual #10                 // Method com/tvd12/ezyfox/util/EzyMapBuilder.toMap:()Ljava/util/Map;
+      38: invokespecial #11                 // Method com/tvd12/ezyhttp/core/exception/HttpPaymentRequiredException."<init>":(Ljava/lang/Object;)V
+      41: athrow
+      42: return
+
+  public boolean isActiveSubscription(org.youngmonkeys.ezypayment.model.PaymentSubscriptionModel);
+    Code:
+       0: aload_1
+       1: invokevirtual #12                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getStatus:()Ljava/lang/String;
+       4: astore_2
+       5: getstatic     #13                 // Field org/youngmonkeys/ezypayment/entity/PaymentSubscriptionStatus.ACTIVATED:Lorg/youngmonkeys/ezypayment/entity/PaymentSubscriptionStatus;
+       8: aload_2
+       9: invokevirtual #14                 // Method org/youngmonkeys/ezypayment/entity/PaymentSubscriptionStatus.equalsValue:(Ljava/lang/String;)Z
+      12: ifne          22
+      15: getstatic     #15                 // Field java/lang/Boolean.FALSE:Ljava/lang/Boolean;
+      18: invokevirtual #16                 // Method java/lang/Boolean.booleanValue:()Z
+      21: ireturn
+      22: aload_1
+      23: invokevirtual #17                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getExpiryAt:()J
+      26: lstore_3
+      27: invokestatic  #18                 // Method java/lang/System.currentTimeMillis:()J
+      30: lstore        5
+      32: lload_3
+      33: lload         5
+      35: lcmp
+      36: ifle          46
+      39: getstatic     #19                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      42: invokevirtual #16                 // Method java/lang/Boolean.booleanValue:()Z
+      45: ireturn
+      46: aload_1
+      47: invokevirtual #20                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getSubscriptionType:()Ljava/lang/String;
+      50: astore        7
+      52: getstatic     #21                 // Field org/youngmonkeys/ezypayment/entity/SubscriptionType.LIFETIME:Lorg/youngmonkeys/ezypayment/entity/SubscriptionType;
+      55: aload         7
+      57: invokevirtual #22                 // Method org/youngmonkeys/ezypayment/entity/SubscriptionType.equalsValue:(Ljava/lang/String;)Z
+      60: ifeq          70
+      63: getstatic     #19                 // Field java/lang/Boolean.TRUE:Ljava/lang/Boolean;
+      66: invokevirtual #16                 // Method java/lang/Boolean.booleanValue:()Z
+      69: ireturn
+      70: aload_1
+      71: invokevirtual #23                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getTrialPeriodUnit:()Ljava/lang/String;
+      74: astore        8
+      76: aload_1
+      77: invokevirtual #24                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getTrialPeriodValue:()J
+      80: lstore        9
+      82: lload         9
+      84: lconst_0
+      85: lcmp
+      86: ifgt          96
+      89: getstatic     #15                 // Field java/lang/Boolean.FALSE:Ljava/lang/Boolean;
+      92: invokevirtual #16                 // Method java/lang/Boolean.booleanValue:()Z
+      95: ireturn
+      96: aload         8
+      98: invokestatic  #25                 // Method org/youngmonkeys/ezypayment/entity/PeriodUnit.ofOrNull:(Ljava/lang/String;)Lorg/youngmonkeys/ezypayment/entity/PeriodUnit;
+     101: astore        11
+     103: aload         11
+     105: ifnonnull     115
+     108: getstatic     #15                 // Field java/lang/Boolean.FALSE:Ljava/lang/Boolean;
+     111: invokevirtual #16                 // Method java/lang/Boolean.booleanValue:()Z
+     114: ireturn
+     115: aload_1
+     116: invokevirtual #26                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getStartedAt:()J
+     119: lstore        12
+     121: lload         12
+     123: lconst_0
+     124: lcmp
+     125: ifgt          134
+     128: aload_1
+     129: invokevirtual #27                 // Method org/youngmonkeys/ezypayment/model/PaymentSubscriptionModel.getCreatedAt:()J
+     132: lstore        12
+     134: lload         12
+     136: lconst_0
+     137: lcmp
+     138: ifgt          148
+     141: getstatic     #15                 // Field java/lang/Boolean.FALSE:Ljava/lang/Boolean;
+     144: invokevirtual #16                 // Method java/lang/Boolean.booleanValue:()Z
+     147: ireturn
+     148: aload         11
+     150: aload_0
+     151: getfield      #28                 // Field clock:Lorg/youngmonkeys/ezyplatform/time/ClockProxy;
+     154: lload         12
+     156: invokevirtual #29                 // Method org/youngmonkeys/ezyplatform/time/ClockProxy.toLocalDateTime:(J)Ljava/time/LocalDateTime;
+     159: lload         9
+     161: invokevirtual #30                 // Method org/youngmonkeys/ezypayment/entity/PeriodUnit.nextTimeOf:(Ljava/time/LocalDateTime;J)Ljava/time/LocalDateTime;
+     164: astore        14
+     166: aload_0
+     167: getfield      #28                 // Field clock:Lorg/youngmonkeys/ezyplatform/time/ClockProxy;
+     170: aload         14
+     172: invokevirtual #31                 // Method org/youngmonkeys/ezyplatform/time/ClockProxy.toTimestamp:(Ljava/time/LocalDateTime;)J
+     175: lload         5
+     177: lcmp
+     178: ifle          185
+     181: iconst_1
+     182: goto          186
+     185: iconst_0
+     186: ireturn
+
+  public org.youngmonkeys.ezypayment.web.validator.WebPaymentRequiredValidator(org.youngmonkeys.ezyplatform.time.ClockProxy, org.youngmonkeys.ezypayment.web.service.WebPaymentSubscriptionService);
+    Code:
+       0: aload_0
+       1: invokespecial #32                 // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #28                 // Field clock:Lorg/youngmonkeys/ezyplatform/time/ClockProxy;
+       9: aload_0
+      10: aload_2
+      11: putfield      #2                  // Field paymentSubscriptionService:Lorg/youngmonkeys/ezypayment/web/service/WebPaymentSubscriptionService;
+      14: return
+}

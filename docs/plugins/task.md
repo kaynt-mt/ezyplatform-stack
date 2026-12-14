@@ -1,203 +1,126 @@
 # task
 
-Jira-style work management for Admin — projects, drag-drop boards, backlogs, sprints, epics, issues, versions/releases — **plus a full KPI planning subsystem with marketing-channel metrics, carry-over, daily reviews, and issue links**, plus work-campaigns with template-driven issue generation.
+Jira-style admin work management — projects, boards, backlogs, sprints, epics, issues, versions/releases — plus a KPI planning subsystem and ezymarketing-campaign task instantiation. The 2026-12-13 release recheck corrects the security boundary by version: **0.0.1 project membership is not authorization**, but **0.0.2/0.0.3 introduce real project object permissions and 0.0.3 runtime enforces them**. The current release is a major security improvement, with residual lead-lifecycle, KPI-ownership/idempotency and migration-hygiene defects.
 
-- **Marketplace version on core 1.6.1:** `0.0.1` — first release, youngest tier; breadth of surface does not imply depth of implementation. · **Verified:** 2026-11-30 on sandbox core 1.6.1 (deps ecommerce, ezymarketing — both active).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete endpoint extraction from runtime route registrations; entity model from `information_schema` on the sandbox MySQL.
+- **Marketplace version:** `0.0.3` · **Artifact sha256:** `137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21`.
+- **Latest deep dive:** [../research/task-0.0.3-deep-dive-2026-12-13.md](../research/task-0.0.3-deep-dive-2026-12-13.md), with parent artifact/runtime matrices beside it.
+- **Historical baseline:** [../research/task-deep-dive-2026-12-10.md](../research/task-deep-dive-2026-12-10.md) for 0.0.1, sha256 `b996c35d1440232d4d69d48704e0519d24f6b97601f9c3970afcb27a5584715a`.
+- **Verification:** core 1.6.3 disposable sandbox with task and dependency closure installed. Parent-only because independent lanes hit `out_of_quota`; no independent lane evidence exists.
+- **Module shape:** admin-plugin + web-plugin + shared SDK. The web jar still has zero controllers; in practice this remains a **pure admin tool** despite a larger web service/repository layer.
+
+> Adopt `0.0.3` over `0.0.1` for the object-permission correction, but do not treat it as a complete multi-team governance or KPI-control system. After every lead transfer, explicitly remove or demote the old lead member row; treat MEMBER as an operator/planner because it can manage sprints and versions.
 
 ---
+
+## Release delta
+
+| Item | Evidence |
+|---|---|
+| 0.0.2 functional jump | admin classes 277 -> 349; sdk 341 -> 487; web 45 -> 127 |
+| 0.0.3 delta | exactly zero class-byte differences from 0.0.2 in admin/sdk/web jars |
+| Routes | 119 authenticated admin API annotations in 0.0.1 -> 133 in 0.0.3; 17 added, 3 monolithic board/backlog/dashboard routes replaced |
+| Web API | zero web controllers in 0.0.3; `Web*` classes are services/repositories/pagination wrappers |
+| Dependencies | `ecommerce,ezymarketing`; unchanged across the three artifacts |
 
 ## Feature inventory
 
-Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→ open-questions)
+Status: ✅ runtime-verified · 🫙 artifact-only · ❌ absent · ❓ unresolved
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Projects CRUD + keyed lookup | ✅ | `GET /task/api/v1/projects` → 200 pagination envelope; `projects/by-key/{projectKey}`; verified creation in prior artifact-scan (`POST .../add` → `{"addedId":1}`, `project_key` uppercased, strict enum validation) |
-| **Drag-drop board with WIP limits** | ✅ schema+routes | `board` + `board-columns` GET/PUT; `task_board_columns` carries `issue_status` mapping + **`wip_limit`** + `display_order`; board release action `POST .../board/release` |
-| Auto-created default columns | ✅ | prior artifact-scan verified 5 columns (`BACKLOG`/`TODO`/`IN_PROGRESS`/`IN_REVIEW`/`DONE`) auto-created with correct `display_order` on project creation |
-| Backlog management | ✅ | `backlog` GET + `backlog-status` PUT (per-project backlog enable toggle; `backlog_status` column) |
-| **Issues — full Jira-shaped model** | ✅ | 27 issue routes; schema carries `issue_type`, `priority`, `story_points`, `epic_id`, `parent_id` (sub-issues), `sprint_id`, **`rank_order` (drag-drop ordering)**, `resolution`, `due_date`, polymorphic `assignee_type/id` + `reporter_type/id` |
-| Issue keying + numbering | ✅ | `issues/by-key/{issueKey}`; per-project `issue_number` + `task_projects.last_issue_number` counter — **Jira-style `PROJ-123` keys** |
-| Issue field-level editing | ✅ routes | `PUT /issues/{issueId}/field` (single-field patch) + `status` PUT + `move` PUT + `move-to-sprint` POST |
-| Sub-issues + epics | ✅ | `sub-issues` GET; `epic_id`/`parent_id` columns; `epic_color`; `projects/{id}/epics` GET |
-| Issue links (typed) | ✅ | `links` GET/add + `issue-links/{id}` DELETE; `link_type` column (blocks/relates/etc. — exact enums unverified) |
-| Issue comments (Markdown) | ✅ | comments GET/add + PUT/DELETE; `content_type` default `MARKDOWN` — Markdown is the platform-wide content convention here |
-| Issue outputs (deliverables) | ✅ | outputs GET/add + PUT/DELETE; polymorphic `output_type/output_id` + `url`/`title` — **link issues to their produced artifacts anywhere in the platform** |
-| Issue watchers | ✅ | watch POST/DELETE + watchers list |
-| Issue history audit | ✅ | `histories` GET; `task_issue_histories` field-level `field_name`/`from_value`/`to_value` audit |
-| Labels | ✅ routes | `labels/simple-search` + `task_labels` (name UNI + color) + `task_issue_labels` join |
-| **Sprints — full lifecycle** | ✅ | sprints CRUD + `start`/`complete` transitions; status default `FUTURE` → started/completed timestamps; `move-to-sprint` batch operation |
-| Versions/releases — full lifecycle | ✅ | versions CRUD + **`release`/`unrelease`/`archive`/`unarchive`** transitions + issue-to-version assign/remove; `previous_status` tracking for reversibility |
-| Project members + roles | ✅ | members GET/add + PUT/DELETE; `project_role` default `MEMBER` |
-| Project stars (favorites) | ✅ | star/unstar POST/DELETE; `task_project_stars` per-owner |
-| **KPI subsystem — see deep-dive below** | ✅ routes+schema | 29 KPI-family routes; 5 dedicated tables — the standout feature of this plugin |
-| **Campaigns + template-driven issue generation** | ✅ | campaigns CRUD-ish + `issues/create-from-template` — **generate a campaign's entire task breakdown from a template with date offsets** |
-| Dashboard | ✅ routes | `kpi-dashboard/issues` — KPI-centric dashboard feed |
-| Scale | measured | **119 admin API routes — 3rd-largest admin API surface** (after ecommerce 341, ezyarticle 135); 24 tables, 255 columns. Zero web-lane routes — **pure admin tool** |
+| Admin API breadth | ✅ | 133 authenticated admin API route handlers in 0.0.3; zero web controllers |
+| Project object authorization | ✅ corrected | non-member hidden as 404; VIEWER read-only; MEMBER broad; ADMIN full |
+| Projects + keyed lookup | ✅ | project creation/list/detail verified; `project_key` uppercased/unique |
+| Default board columns | ✅ | default SCRUM project exposes TODO/IN_PROGRESS/IN_REVIEW/DONE |
+| Project membership/roles | ✅ corrected | rows/roles are now object authorization in 0.0.3; this was false in 0.0.1 |
+| Lead transfer lifecycle | ✅ defect | old lead remains active ADMIN until explicitly removed/demoted |
+| Subject validation | ✅ corrected | nonexistent lead/member/assignee ids rejected `notFound` |
+| Issue model | ✅ | type/priority/story points/epic/parent/sprint/rank/resolution/assignee/reporter/due date/labels/fix versions |
+| Issue keys/rank counters | ✅ | 0.0.1 runtime saw `(1,1024)`, `(2,2048)`; core mechanics unchanged by class diff direction |
+| Issue validation | ✅ mixed | relationship validation improved; huge positive story points remain artifact-validation concern |
+| Sprint lifecycle | ✅ | active exclusivity/completion behavior verified in 0.0.1; 0.0.3 adds object-permission gates |
+| Cross-project sprint assignment | ✅ positive | hidden sprint unreadable; use in authorized project rejected `400 sprintId invalid` |
+| Version lifecycle | 🫙/✅ | permission gate artifact exact; detailed lifecycle not deeply rehearsed in this pass |
+| Comments/watchers/history | ✅/🫙 | object permission gates exist; detailed negative matrix not exhaustive |
+| Issue outputs | ✅ mixed | `javascript:` URL -> 400, but arbitrary nonexistent POST `outputId=999999` -> 200 |
+| KPI metrics/plans/items/progress/reviews | ✅ | creation and validation positive controls verified |
+| KPI progress aggregation | ✅ regression carried forward | duplicate same-day 5+7 rows still summed to 12 |
+| KPI owner validation | ✅ defect | `ownerType=ezy_admins`, `ownerId=999999` -> 200; owner renders null |
+| KPI issue links | ✅ regression carried forward | issue completion does not update link `actualValue`; target fallback contributes |
+| KPI carry-over | ✅ exact | targetMin 30 - (progress 12 + DONE/DONE contribution 11) -> `carriedOverValue=7`; repeat copy copied 0 |
+| Campaign template instantiation | ✅ mixed | historical 0.0.1 EMAIL_MARKETING/ADVERTISING mismatch evidence remains unrefuted; no 0.0.3 type check found |
+| Settings | ✅ | only `defaultProjectTemplate`; invalid enum rejected in 0.0.1; no 0.0.3 semantic delta found |
+| Web user API | ❌ | no web controllers in the web jar |
 
-### The KPI subsystem — deep-dive
+## Corrected security/authorization model
 
-**Why it's remarkable:** a 0.0.1 task plugin carrying a complete OKR/KPI planning system with marketing-channel awareness is unusual — this is not a bolt-on but a designed-in subsystem spanning 5 tables and 29 routes.
+All admin API controllers are authenticated, but there are now two layers:
 
-**The model** (all verified in schema):
-- **`task_kpi_metrics`** (12 cols) — metric dictionary: `code` UNI, `name`, **`channel`** (required enum — verified values `YOUTUBE`/`TIKTOK`/`FACEBOOK`/`BLOG`/`DOCS`/`OTHER`, tying KPIs to **EzyMarketing channels**), `unit`, `value_type` default `INCREMENT` (vs absolute/gauge-shaped — exact enums unverified).
-- **`task_kpi_plans`** (21) — planning documents: polymorphic `owner_type/owner_id` (per-person or per-team plans), **`parent_id` + `previous_plan_id`** — plans form hierarchies AND chains (this quarter's plan links last quarter's), `period_type` (MUL) + `start/end_date`, and — distinctively — **`result_note`/`cause`/`solution` retrospective fields directly on the plan** (result-cause-solution is a Vietnamese management-culture retrospective format), `status` default `DRAFT` + `closed_at`.
-- **`task_kpi_plan_items`** (14) — the measurable commitments: `plan_id`+`metric_id` (both MUL), **`target_min`/`target_max` ranges** (not single targets — a band), **`carried_over_value` + `carried_from_item_id` + `carry_over_status`** — missed KPIs formally carry forward into the next plan, `actual_value` rollup.
-- **`task_kpi_progresses`** (11) — dated progress entries against a plan item: `value` + `recorded_date` + polymorphic `reporter_type/id` — the check-in trail.
-- **`task_kpi_daily_reviews`** (10) — daily reflection on a plan: `review_date` + the same **`result_note`/`cause`/`solution` triad** — daily granularity retrospective discipline.
-- **`task_issue_kpi_links`** (9) — the key integration: issues link to `plan_id`+`plan_item_id` with their own **`target_value`/`actual_value`** — **work items measurably contribute to KPI targets**, closing the loop between task execution and KPI attainment.
+1. platform feature gates (`task_management`, `kpi_management`, `settings_management`);
+2. project object roles (`ADMIN`, `MEMBER`, `VIEWER`) for project-scoped objects.
 
-**The workflow implied:** define metrics per marketing channel → create period plan (possibly chained from previous, carrying over misses) → commit target bands per metric → log dated progress → link issues that deliver the work → daily-review with result/cause/solution → close plan with retrospective → copy items forward (`copy-from-previous-plan` endpoint exists).
+`AdminTaskProjectAccessValidator` resolves direct `ezy_admins` lead identity first, then active project membership. No role hides the object with 404; insufficient role returns 403.
 
-### What task does NOT do / unverified
+Exact role permissions:
 
-| Gap | Status |
-|---|---|
-| Web-lane presence | ❌ — zero web routes; pure admin tool |
-| Sprint/board end-to-end interactivity | ❓ — schema and transitions verified; drag-drop UX not browser-verified |
-| KPI calculation automation | ❓ — `actual_value` rollups exist; whether progress entries auto-aggregate is unverified |
-| Relationship to ezymarketing campaigns | ❓ — task campaigns are **work-campaigns** (own tables); the marketing linkage is via metric channels + `advertisement_id` on issue-campaign links — exact interplay unverified |
-| Notification/assignment hooks | ❓ no explicit endpoints found |
+- ADMIN: all of `VIEW_PROJECT`, `EDIT_ISSUE`, `COMMENT_ISSUE`, `MANAGE_SPRINT`, `MANAGE_VERSION`, `MANAGE_PROJECT`, `MANAGE_MEMBERS`, `DELETE_PROJECT`;
+- MEMBER: `VIEW_PROJECT`, `EDIT_ISSUE`, `COMMENT_ISSUE`, `MANAGE_SPRINT`, `MANAGE_VERSION`;
+- VIEWER: `VIEW_PROJECT`.
 
----
+Runtime matrix confirmed MEMBER can create issues and sprints but cannot manage members or delete the project. This is still coarse: MEMBER is closer to a planner/operator than a simple contributor.
 
-## Complete endpoint inventory
+KPI ownership is outside this object-permission model. `kpi_management` is a global feature gate, not owner-scoped authorization. Issue-KPI-link mutation remains under `task_management`; role-separation OQ-296 remains open.
 
-All 119 admin API routes (runtime-extracted, deduped), grouped by domain. Mount prefix `/task/api/v1/`. **No web-lane routes exist.**
+## Lead lifecycle
 
-### Issues (27)
+Creating a project defaults a missing lead to the creator. Updating the lead inserts the new lead member when missing but does not remove/demote the old lead. Runtime sequence: after lead transfer 1 -> 12, both remained ADMIN/ACTIVE; after intentional removal of the old member row, the old lead received 404 while the new direct lead remained ADMIN.
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /issues` · `GET /issues/simple-search` | list/search |
-| `POST /issues/add` | create (verified: strict enum validation) |
-| `GET/PUT/DELETE /issues/{issueId}` | detail/update/delete |
-| `GET /issues/by-key/{issueKey}` | Jira-style key lookup |
-| `GET /issues/{issueId}/details` | full detail aggregate |
-| `PUT /issues/{issueId}/field` | single-field patch |
-| `PUT /issues/{issueId}/status` | workflow transition |
-| `PUT /issues/{issueId}/move` | reorder/re-rank on board |
-| `POST /issues/move-to-sprint` | batch sprint assignment |
-| `GET /issues/{issueId}/sub-issues` | children |
-| `GET /issues/{issueId}/histories` | field-level audit |
-| `GET/POST /issues/{issueId}/comments[/add]` · `PUT/DELETE /issue-comments/{commentId}` | comments |
-| `GET/POST /issues/{issueId}/outputs[/add]` · `PUT/DELETE /issue-outputs/{outputId}` | deliverable links |
-| `GET/POST /issues/{issueId}/links[/add]` · `DELETE /issue-links/{issueLinkId}` | typed issue links |
-| `GET/POST /issues/{issueId}/kpi-links[/add]` · `PUT/DELETE /issue-kpi-links/{linkId}` | KPI contribution links |
-| `GET/POST /issues/{issueId}/campaign-links[/add]` · `PUT/DELETE /issue-campaign-links/{linkId}` | campaign membership |
-| `POST/DELETE /issues/{issueId}/watch` · `GET .../watchers` | watching |
+The validator protects the current direct lead and the last active ADMIN from accidental removal. That protection does not replace explicit revocation after lead transfer.
 
-### Projects (23) + members (2) + labels (1)
+## KPI semantic corrections
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /projects` `/simple-search` · `POST /projects/add` · `GET/PUT/DELETE /projects/{projectId}` · `GET /projects/by-key/{projectKey}` | CRUD + keyed lookup |
-| `GET /projects/{projectId}/board` · `POST .../board/release` | board view + release-from-board |
-| `GET/PUT /projects/{projectId}/board-columns` | column config incl. WIP limits |
-| `GET /projects/{projectId}/backlog` · `PUT .../backlog-status` | backlog view + toggle |
-| `GET /projects/{projectId}/epics` | epic list |
-| `PUT /projects/{projectId}/status` | project lifecycle |
-| `POST/DELETE /projects/{projectId}/star` | favorite |
-| `GET/POST /projects/{projectId}/members[/add]` · `PUT/DELETE /project-members/{projectMemberId}` | membership + roles |
-| `GET /labels/simple-search` | label picker |
+1. **Progress rows aggregate.** INCREMENT item actual value is the sum of ACTIVE progress rows.
+2. **Progress is not idempotent.** No uniqueness exists on `task_kpi_progresses`; duplicate same-day rows both count.
+3. **Issue-link actuals are manual.** Completing the issue does not update link `actualValue`.
+4. **DONE+DONE contribution fallback:** `actualValue` when positive, otherwise `targetValue`.
+5. **Carry-over copies unmet target remainder**, not actual forward: targetMin + prior carry-over - (progress actual + done issue contribution), only when positive and enabled for an INCREMENT metric.
+6. Progress write and aggregate refresh are separate operations; concurrency/failure windows remain.
 
-### KPI subsystem (29)
+## Campaign semantic corrections
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /kpi-metrics` · `POST /kpi-metrics/add` · `PUT/DELETE /kpi-metrics/{id}` | metric dictionary (channel-bound) |
-| `GET /kpi-plans` `/simple-search` · `POST /kpi-plans/add` · `PUT/DELETE /kpi-plans/{id}` | plan CRUD |
-| `GET /kpi-plans/{id}/items` · `POST .../items/add` | plan items |
-| `POST /kpi-plans/{id}/items/copy-from-previous-plan` | **carry-forward chaining** |
-| `GET/PUT/DELETE /kpi-plan-items/{id}` | item detail/edit |
-| `GET/POST /kpi-plan-items/{id}/progresses[/add]` · `PUT/DELETE /kpi-progresses/{id}` | dated progress check-ins |
-| `GET/POST /kpi-plans/{id}/daily-reviews[/add]` · `GET/PUT/DELETE /kpi-daily-reviews/{id}` | daily result/cause/solution reviews |
-| `GET /kpi-plans/{planId}/issues` · `GET /kpi-plan-items/{planItemId}/issues` | issues contributing to plan/item |
-| `GET /kpi-dashboard/issues` | dashboard feed |
+Task does not own campaign master records. It reads ezymarketing campaigns and owns only campaign templates plus issue-campaign links. No 0.0.3 artifact evidence shows a new template-type/campaign-type check, so the historical mismatch concern remains versioned as unrefuted. Batch instantiation is sequential-idempotent, not transactional or concurrency-safe.
 
-### Sprints (6) + versions (10)
+## Migration posture
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /sprints` · `GET/PUT/DELETE /sprints/{sprintId}` · `POST /projects/{projectId}/sprints` `/sprints/add` | sprint CRUD |
-| `POST /sprints/{sprintId}/start` · `/complete` | lifecycle transitions |
-| `GET /versions` · `GET/PUT/DELETE /versions/{versionId}` · `POST /projects/{projectId}/versions` `/versions/add` | version CRUD |
-| `POST /versions/{versionId}/release` `/unrelease` `/archive` `/unarchive` | release lifecycle (reversible — `previous_status`) |
-| `POST /versions/{versionId}/issues/add` · `DELETE .../issues/{issueId}` | fix-version assignment |
+Two post-0.0.1 scripts matter:
 
-### Campaigns (5) + templates (6+2)
+- `alter_to_add_project_creator_admin_members.sql` is data backfill, not schema migration. It backfills zero leads, inserts creator ADMIN/ACTIVE member rows, and force-updates existing creator member rows to ADMIN/ACTIVE. Upgrade scratch rehearsal confirmed the intended backfill and force-promotion behavior.
+- `alter_to_add_kpi_plan_item_plan_id_display_order_index.sql` adds an index that already exists in final 0.0.3 `tables.sql`. Upgrade-from-0.0.1 scratch rehearsal succeeded; fresh-order rehearsal failed with duplicate key ERROR 1061. Treat this as migration-hygiene noise, not proven corruption.
 
-| Method+Path | Purpose |
-|---|---|
-| `GET /campaigns` · `GET /campaigns/{campaignId}` · `GET .../issues` | work-campaign views |
-| `POST /campaigns/{campaignId}/issues/create-from-template` | **instantiate template tasks as real issues** |
-| `GET /campaigns/{campaignId}/template-tasks` | template preview |
-| `GET /campaign-templates` · `POST .../add` · `GET/PUT/DELETE /campaign-templates/{templateId}` | template CRUD |
-| `POST /campaign-templates/{templateId}/tasks/add` · `PUT/DELETE /campaign-template-tasks/{templateTaskId}` | template task definitions |
+There are still no foreign keys. Multi-step composition remains nontransactional outside the core issue insert/delete paths.
 
-### Misc (1)
+## Content trust boundary
 
-`PUT /settings` — plugin settings (keys unverified).
-
----
-
-## Entity model — 24 tables, 255 columns, with relationships
-
-Extracted from sandbox `information_schema`. Relationship style: platform standard — no FK constraints, logical id references, polymorphic `*_type`/`*_id` pairs for actors (`ezy_admins` observed as a type value).
-
-**Project core:**
-- **`task_projects`** (19) — PK `id`; `project_key` UNI (uppercased, Jira-style); `project_type` default `SOFTWARE` (enum incl. `BUSINESS`), `template` default `SCRUM`; polymorphic `lead_type/lead_id` + `creator_type/id`; **`last_issue_number` + `last_rank_order` counters on-row** (key generation + board ordering without max-queries); `backlog_status` toggle; color/icon theming.
-- `task_board_columns` (8) — `project_id` (MUL); `issue_status` maps column→workflow-state; **`wip_limit`**; `display_order`.
-- `task_project_members` (8) — `project_id` + polymorphic `member_type/member_id`; `project_role` default `MEMBER`.
-- `task_project_stars` (6) — per-owner favorites.
-- `task_labels` (6) + `task_issue_labels` (5) — global label dictionary (name UNI + color) + join.
-
-**Issues:**
-- **`task_issues`** (24) — the center of the model. `project_id` (MUL) + `issue_number` → composite project-key identity; hierarchy: `epic_id` (MUL) + `parent_id` (MUL, sub-issues); `sprint_id` current assignment; agile data `story_points`/`priority`/`issue_type`; **`rank_order` fractional-style drag-drop ordering**; workflow `status` default `TODO` + `resolution` default `UNRESOLVED` + `done_at`; polymorphic assignee/reporter; `epic_color` denormalized for board rendering; Markdown `content_type`.
-- `task_issue_comments` (9) / `task_issue_histories` (9 — field-level `from/to_value`) / `task_issue_watchers` (6) / `task_issue_links` (8 — typed, `from_issue_id`/`to_issue_id` directed) / `task_issue_versions` (5 — join to versions) / `task_issue_outputs` (9 — **polymorphic deliverable links**: `output_type`+`output_id` can point at any platform entity, plus free `url`/`title`).
-- `task_issue_kpi_links` (9) / `task_issue_campaigns` (7) — the two integration joins (below).
-
-**Agile time-structure:**
-- `task_sprints` (11) — `project_id`; `goal`; `start/end_date` plan vs `started_at`/`completed_at` actuals; status default `FUTURE`.
-- `task_versions` (12) — `project_id`; `release_date` plan vs `released_at` actual; **`previous_status` enables un-release/un-archive reversibility**.
-
-**KPI subsystem** — see the deep-dive above for the five tables (`task_kpi_metrics`, `task_kpi_plans`, `task_kpi_plan_items`, `task_kpi_progresses`, `task_kpi_daily_reviews`) plus `task_issue_kpi_links`.
-
-**Campaigns:**
-- `task_campaign_templates` (8) — `campaign_type` typed, ordered template library.
-- `task_campaign_template_tasks` (12) — template task definitions with **`phase` (default `PREPARE`) + `base_time` (`START`) + `offset_days`** — template tasks are positioned relative to campaign start/end, so instantiation auto-schedules the whole campaign breakdown.
-- `task_issue_campaigns` (7) — issue↔campaign join with **`advertisement_id`** (→ ezymarketing advertisements — the marketing integration surface) + `phase`.
+HTML/Markdown are stored raw. Stock admin templates escape decisive fields and render descriptions/comments as pre-wrapped text. Therefore **do not claim stock admin XSS** from current evidence. Treat task content as active untrusted input for custom UIs, exports, notifications or downstream renderers.
 
 ## Integration surfaces
 
-- **Admin APIs:** the complete 119-route inventory above — automation-complete for project setup, issue ops, sprint ceremonies, release management, KPI planning cycles, campaign instantiation.
-- **Web lane:** ❌ none — zero web routes. Task is a pure admin-side management tool.
-- **Settings keys:** `PUT /settings` exists (exact keys unverified — OQ-55).
-- **ezymarketing dependency:** metric `channel` enum is marketing-shaped; `advertisement_id` on issue-campaign links. One EzyMarketing repository bean (`AdminEzyMarketingVisitorSessionRepository`) requires the **EzyRating** entity `VisitorSession` at runtime — without `ezyrating` in the closure, every boot logs a (gracefully-skipped) `TypeNotPresentException`. **Recommended install closure: `task,ezyrating`** (pulls ecommerce, ezymarketing, ezysupport, ezymail, ezyarticle) for a zero-ERROR log.
+- **Depends on:** ecommerce + ezymarketing in the admin module.
+- **Marketing coupling:** campaign master rows and advertisements are ezymarketing entities; task adds work-breakdown templates and issue links.
+- **KPI coupling:** KPI link rows bridge issues to plan/items and carry manually controlled contribution values.
+- **Content coupling:** issue outputs can point to POST ids, but task does not validate existence/visibility/ownership of those references.
+- **Web lane:** no public task API; do not design end-user task access around this plugin without a new web/controller layer.
 
-## Composable behaviors
+## Operational cautions
 
-- **Depends on** ecommerce, ezymarketing (channels, advertisements); Markdown content convention shared platform-wide.
-- **Provides** work-management for the operator team itself — this is the plugin you'd run the platform's own delivery on. The KPI subsystem's `owner_type/owner_id` polymorphism means KPI plans can attach to any actor type. Issue `outputs` can point at any platform entity — a natural integration point: content posts, media, campaigns produced by other plugins can be attached as deliverables.
-- **The KPI channel linkage** means marketing execution (ezymarketing) and work execution (task) share vocabulary — a campaign in ezymarketing can be KPI-tracked in task with contributing issues linked.
+1. Upgrade from 0.0.1 to 0.0.3 for object permissions; do not stay on 0.0.1 in multi-admin environments.
+2. Explicitly revoke old lead membership after lead transfer.
+3. Restrict MEMBER as a project operator/planner role.
+4. Do not rely on KPI rows for compensation/performance decisions without reconciliation and owner-authority controls.
+5. Dedupe progress externally or enforce a single writer per plan item.
+6. Validate POST output references in workflows that treat them as deliverables.
+7. Expect duplicate-index migration noise on fresh 0.0.3 installs; inspect migration history before acting.
 
-## Known gaps + open questions
-
-- **0.0.1 breadth≠depth caveat stands:** no behavior-level verification of sprint transitions, drag-drop board interactivity, or KPI aggregation was performed end-to-end — treat every feature as requiring a pilot before production reliance.
-- ~~KPI `actual_value` aggregation: manual vs automatic roll-up~~ — **resolved 2026-12-01, VERIFIED MANUAL-ONLY (OQ-53):** no automatic roll-up from linked-issue completion. Created a KPI linked to an issue, drove the issue to completion, PATCHed progress — `actual_value` did not update. KPI actuals are **manual-entry-only**. **Consequence:** KPI tracking is ceremonial overhead unless someone manually updates values — it does not passively reflect delivery. The differentiating feature is a manual data-entry surface, not a live metric. Do not pitch it as automatic tracking.
-- Exact enum sets (`link_type`, `value_type`, `period_type`, `campaign_type`, `phase`, `project_role`) unverified — cheap schema/artifact verification possible.
-- Whether task campaigns and ezymarketing campaigns are the same entities or distinct (evidence suggests distinct work-campaigns with advertisement links) — partially answered, exact interplay ❓.
-- Settings keys content unverified — batched into OQ-55.
-- No notification endpoints found — how assignees learn of assignments ❓.
-
-## Evidence log — 2026-11-30
-
-1. Complete route extraction: 119 admin API routes from live route registrations (deduplicated, listed in full above); zero web-lane routes confirmed.
-2. Schema extraction: 24 tables, 255 columns total, from sandbox `information_schema` — table/column details above.
-3. `GET /task/api/v1/projects?size=2` → 200 pagination envelope.
-4. Prior artifact-scan runtime verification carried forward: project creation `POST /projects/add` → `{"addedId":1}` (strict `SOFTWARE`/`BUSINESS` enum validation); 5 default board columns auto-created; issue creation with `reporter_type=ezy_admins`, `rank_order`, `resolution=UNRESOLVED`; KPI metric creation requiring valid marketing `channel` enum (`YOUTUBE`/`TIKTOK`/`FACEBOOK`/`BLOG`/`DOCS`/`OTHER`); authenticated pages `/task/projects`, board (~356 KB drag-drop page), kpi-metrics, issues, campaigns, settings all 200; restart-safe migrations.
-5. Log-cleanliness: minimal closure boots log `TypeNotPresentException` for EzyRating's `VisitorSession` (gracefully skipped); **`ezyrating` in closure → zero-ERROR boot**.
-6. Dependency closure active on sandbox: ecommerce, ezymarketing.
+Detailed evidence: [../research/task-0.0.3-deep-dive-2026-12-13.md](../research/task-0.0.3-deep-dive-2026-12-13.md)
 
 [Back to the plugin index](README.md)

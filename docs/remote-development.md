@@ -421,14 +421,14 @@ for content/config: the local machine is just an HTTP client.
 
 **Verified (open-questions.md #10, plugins/graphql.md):** with an admin bearer token,
 `GET /graphql/api/v1/mcp/tools` returns **78 admin MCP tools**; there is a separate web MCP tool
-list at `/graphql/api/v1/mcp/web/tools` and a JSON-RPC endpoint `POST /graphql/mcp` on the web lane.
+list at `/graphql/api/v1/mcp/web/tools` and JSON-RPC endpoint `GET/POST /graphql/mcp` on the admin lane (plus a default-off web-lane MCP endpoint).
 The 78 tools enumerated include `admin_graphql_data_fetching`, `create_admin_graphql_fetcher_draft`,
 `create_graphql_fetcher_draft`, `get_admin_class_schema`, `get_admin_entity_class_schema`,
 `get_admin_event_schema[_by_name]`, `get_admin_ezy_function_schema`, `get_admin_graphql_fetcher[*]`,
 `get_admin_singleton_schema`, `get_admin_swagger`, `get_admin_template_parameters_schema`,
 `get_admin_view_schema`, `get_content_template`, and more (first 20 sampled).
 
-**What the 78 tools cover** (from plugins/graphql.md): data fetching (JPQL queries against entities —
+**What the 78 tools cover** (from plugins/graphql.md): data fetching (JPQL and native SQL selects —
 `POST /graphql/api/v1/fetch-data` verified returning rows), fetcher + event-handler authoring, schema
 introspection (classes/entities/events/functions/singletons/views/template-parameters), enum/metadata
 descriptions, GraphQL schema documents, generated REST swagger. **In effect the MCP surface is a
@@ -442,7 +442,7 @@ sufficient (OQ-10 VERIFIED-DEV), and the MCP tools enumerate/introspect/author a
 - MCP coverage is not total — raw settings CRUD, media upload, plugin zip upload, and some
   form-oriented endpoints are still plain REST, not MCP tools. MCP complements REST; it does not
   replace it.
-- The exact per-tool feature-permission granularity is unverified (OQ-10 residual).
+- **Per-tool authorization is inconsistent and unsafe as a least-privilege model (corrected 2026-12-11).** Central dispatch has no authz; some tools enforce roles, but mismapped save/authoring checks let an `ai_tools`-only principal publish a public Rhino fetcher. Network-restrict/proxy-filter MCP and do not issue broad ai_tools tokens to lower-trust agents.
 - **Security caveat (critical):** the graphql script engine is unsandboxed Rhino (security-hardening
   §7d) — script-authoring through these tools is code-execution-equivalent. And the graphql plugin
   must be installed for any of this to exist (it is not in the base runtime; the dev-site probe
@@ -688,8 +688,7 @@ The open questions this research registered have been **largely settled by the h
   lane restart over pure REST; a separate server-lifecycle route family also exists.
 - **OQ-71 `NEED linux_packages` per distro — VERIFIED-VPS for Debian 13** (only `libaio1t64` missing);
   other distros remain open.
-- **OQ-72 MCP per-tool permission granularity — still OPEN** (not exercised on the VPS; the graphql
-  plugin was not installed on the test instance).
+- **OQ-72 MCP per-tool permission granularity — CORRECTED-RUNTIME elsewhere.** It was not exercised on the VPS because graphql was absent, but 0.3.3 sandbox evidence now proves inconsistent per-tool authz and an ai_tools-only public-script-publication chain; see [research/graphql-deep-dive-2026-12-11.md](research/graphql-deep-dive-2026-12-11.md).
 
 ---
 

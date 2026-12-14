@@ -45,7 +45,7 @@ Conclusion: the earlier “web GraphQL execution is non-functional because the f
 
 ## 4. Rhino/script execution security posture
 
-✅ Live verified for GraphQL fetcher scripts; 🫙 artifact-confirmed for accounting/ezyseo/ezydefence script surfaces.
+✅ Live verified for GraphQL fetcher scripts and benign ezydefence region scripts; 🫙 artifact-confirmed for accounting/ezyseo script surfaces.
 
 A sandbox-only published GraphQL fetcher successfully executed:
 
@@ -248,7 +248,7 @@ Do **not** claim the exact failure mode of old plugins during key rotation as fa
 
 ### ezyseo/ezydefence script keys
 
-🫙/✅ Script settings exist and Rhino execution is real. See section 4. These keys require privileged-role treatment and focused sandbox probes before production use.
+🫙/✅ Script settings exist and Rhino execution is real. Ezydefence benign region-script discovery/enforcement is runtime-confirmed; dangerous reachability remains untested. See section 4 and [../research/ezydefence-deep-dive-2026-12-11.md](../research/ezydefence-deep-dive-2026-12-11.md). These keys require privileged-role treatment and focused sandbox probes before production use.
 
 ### ezyoa 0.4.4
 
@@ -314,7 +314,7 @@ Conclusion: the platform can serve TLS websocket transport when operator-provide
 
 ### OQ-99 MCP exposure
 
-🫙/✅ MCP is graphql-plugin-hosted in both lanes at `/graphql/mcp` using JSON-RPC 2.0. Live probes: admin `/graphql/mcp` without a token or with an invalid token returned 401 `{"token":"invalid"}`; an authenticated admin session completed JSON-RPC `initialize` with 200; authenticated tool enumeration returned 80 admin tools and 7 web tools. Web `/graphql/mcp` returned 404 `{"method":"notFound"}` in the default sandbox state, consistent with the artifact-level `isEnableWebMcpServer` kill switch but not yet a proof of the exact setting toggle. Artifact review found no equivalent admin-lane enable validator, so admin MCP may be always-on when graphql is active ❓. Treat admin MCP as a root-shell-equivalent network surface and network-restrict it.
+🫙/✅ MCP is graphql-plugin-hosted at `/graphql/mcp` using JSON-RPC 2.0. Earlier 0.3.2 probes enumerated 80 admin tools and 7 web tools; graphql 0.3.3 runtime evidence supersedes the count/authz posture: exactly 78 admin tools, 5 web tools, admin anonymous/invalid 401, default web MCP 404, explicit web enablement intentionally anonymous-accessible. Central dispatch has no authz, but individual tools inconsistently check roles; an `ai_tools`-only principal can still publish a public Rhino fetcher through MCP. Treat admin MCP as potentially root-shell-equivalent network surface and network-restrict it. See [../research/graphql-deep-dive-2026-12-11.md](../research/graphql-deep-dive-2026-12-11.md).
 
 ## 13. GraphQL scan/config and template callable surface
 

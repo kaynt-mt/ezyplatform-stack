@@ -1,0 +1,12 @@
+[
+  {"id":"R01","claim":"SERVICE post catalog works publicly","status":"CONFIRMED_RUNTIME","evidence":"post id 18 appeared in API and pages"},
+  {"id":"R02","claim":"anonymous registration accepted and stored","status":"CONFIRMED_RUNTIME","evidence":"204 plus ezymail/data-meta rows"},
+  {"id":"R03","claim":"repeat registrations are not deduplicated","status":"CONFIRMED_RUNTIME","evidence":"three identical 204 responses and three rows"},
+  {"id":"R04","claim":"blank email accepted","status":"CONFIRMED_RUNTIME","evidence":"204 and blank mail_from row"},
+  {"id":"R05","claim":"active HTML stored verbatim","status":"CONFIRMED_RUNTIME","evidence":"onclick/onerror strings persisted in mail id 3"},
+  {"id":"R06","claim":"phone cookie history oracle","status":"CONFIRMED_RUNTIME","evidence":"client-controlled contactPhoneNumber cookie returned victim registration"},
+  {"id":"R07","claim":"email history lane broken/fragile","status":"CONFIRMED_RUNTIME_LIMITED","evidence":"raw @ cookie 400; encoded variants returned no rows"},
+  {"id":"R08","claim":"non-document product detail exposed under /documents/{code}","status":"CONFIRMED_RUNTIME","evidence":"published uncategorized product rendered"},
+  {"id":"R09","claim":"admin consulting pages require login","status":"CONFIRMED_RUNTIME","evidence":"unauthenticated 302 /login controls"},
+  {"id":"R10","claim":"outbound mail and task integrations end-to-end","status":"NOT_TESTED","evidence":"requires configured SMTP/OA/customer-task fixtures"}
+]

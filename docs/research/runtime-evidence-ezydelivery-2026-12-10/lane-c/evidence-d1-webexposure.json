@@ -1,0 +1,38 @@
+{
+ "we__api_v1_delivery-orders": [
+  404,
+  "uri /api/v1/delivery-orders not found"
+ ],
+ "we__api_v1_shipping-requests": [
+  404,
+  "uri /api/v1/shipping-requests not found"
+ ],
+ "we__ezydelivery_api_v1_delivery-orders": [
+  404,
+  "uri /ezydelivery/api/v1/delivery-orders not found"
+ ],
+ "we__api_v1_delivery_callback_GHTK": [
+  404,
+  "uri /api/v1/delivery/callback/GHTK not found"
+ ],
+ "we_cb_GHTK": [
+  400,
+  "{'statusId': 'required', 'partnerId': 'required', 'hash': 'required'}"
+ ],
+ "we_cb_VIETTEL": [
+  404,
+  "{'deliveryService': 'notFound'}"
+ ],
+ "we_cb_SPX": [
+  400,
+  "{'tracking_no': 'required', 'check-sign': 'required'}"
+ ],
+ "we_cb_BOGUS": [
+  404,
+  "{'deliveryService': 'notFound'}"
+ ],
+ "we_cb_no_body": [
+  500,
+  "None"
+ ]
+}

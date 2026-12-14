@@ -9,7 +9,7 @@ Evidence discipline: artifact paths below are ZIP-relative; class names are deco
 2. **Stored-XSS supply chain:** ezyarticle only script-tag-escapes comments while freestyle/ezyblog interpolate comment content and author names directly into generated HTML.
 3. **Sensitive-data egress and declassification:** ezyai sends conversations/knowledge/tool output to third-party AI providers; ezyrag can ingest posts/products/media without visible publication/privacy filtering and sends chunks to embedding providers.
 4. **Credential/configuration custody gaps:** WordPress stores JDBC credentials in a plain object setting; ezyvector uses one global API key and its unset-key behavior needs verification; webhook tokens and AI provider keys require strict operational custody even when hashed/encrypted at rest.
-5. **Migration/data-integrity hazards:** game-master-server/ezygame/ezychat migrations drop real old columns or tables; WordPress advances migration state despite per-row failures; ezyrag can leave stale vectors and has duplicate migration DDL; ezyseo can write outside the sitemap directory through unvalidated link types.
+5. **Migration/data-integrity hazards:** game-master-server/ezygame/ezychat migrations drop real old columns or tables; WordPress advances migration state despite per-row failures; ezyrag can leave stale vectors and has duplicate migration DDL; ezyseo accepts path-like link types and reaches unnormalized sitemap path construction; parent runtime later proved the primitive is self-contained for privileged writes and also exposes conditional unauthenticated encoded `.xml` reads through the public per-type sitemap route once the lexical intermediate directory exists.
 ## Machine-readable companion
 The JSON companion `C-content-ai-vertical-summary.json` contains the canonical per-plugin fields, exact hashes, module types, tables, endpoints, risks, evidence status, and open questions. This Markdown expands the evidence narrative.
 
@@ -533,13 +533,16 @@ Confirms the known term mapping defect and adds stronger migration evidence: pla
 - Marketplace module types `['web-plugin', 'admin-plugin']`; artifact module types `['admin-plugin', 'web-plugin']`.
 
 ### Artifact/mechanism inventory
+
+**Corpus correction (2026-12-10 parent evidence):** this lane's “no consumer” conclusion for `ezyseo_link_uri_converter_script` is refuted for 0.1.2. `AdminEzySeoLinkConverter` directly calls core `AdminJavascriptService.execute(script, {"link": linkModel})` once per link, and parent isolated-runtime evidence proves script output reaches public sitemap `<loc>` values. The traversal wording below is also corrected further: the initial direct `x/../../seo-escape` write failed because the intermediate directory was absent, but `x/y` generation itself creates that directory, after which traversal writes outside `upload/sitemaps`; public encoded traversal also reads app-tree `.xml` files anonymously while that directory exists; removing it makes probes 404. See [ezyseo-deep-dive-2026-12-10.md](ezyseo-deep-dive-2026-12-10.md).
+
 ezyseo generates robots.txt and XML sitemaps from platform link rows. There are no plugin tables. Admin links are validated for URI presence/length, type presence/length, image existence, and description length; duplicates by standardized URI are rejected. A scheduled task starts 3 seconds after configuration and writes sitemap files every 3600 seconds; manual `PUT /api/v1/sitemaps` also writes them.
 
-The filesystem mechanism is exact: `EzySeoFileSystemManager` resolves `upload/sitemaps/<fileName>`, `SitemapFileWriter` writes `sitemap-index.xml` and `sitemap-<linkType>.xml` in parallel using `Files.write` after creating parent files. There is no normalization or filename whitelist. Because link type is only length-checked, a privileged SEO user can use path separators/dot-dot inside a type to escape the sitemap directory. This is artifact-proven as a path construction flaw; practical exploitability depends on exact filesystem permissions and validation in core link service.
+The filesystem mechanism is exact: `EzySeoFileSystemManager` resolves `upload/sitemaps/<fileName>`, `SitemapFileWriter` writes `sitemap-index.xml` and `sitemap-<linkType>.xml` in parallel using `Files.write` after creating parent files. There is no normalization or filename whitelist. Because link type is only length-checked, a privileged SEO user can use path separators/dot-dot inside a type and reach filesystem path construction. Parent runtime evidence later showed the first tested traversal write failed `No such file or directory` and did not create an outside file, but the follow-up `x/y` directory-seed plus traversal sequence did write outside `upload/sitemaps`; this is a confirmed write primitive with content/path-length bounds, not merely a silent-failure boundary.
 
 XML generation is also manual string concatenation with no escaping of resolved link URIs, image URLs, or sitemap types. This can produce broken sitemaps and potentially XML injection into crawler-visible output. It is not the same as server-side code execution, but it is a correctness/security boundary.
 
-The existing corpus warning about `ezyseo_link_uri_converter_script` needs correction/nuance: artifact 0.1.2 stores and exposes the setting, but scans of the plugin classes found no ScriptEngine/eval/Nashorn/Graal usage. Treat server-side execution as unverified rather than established.
+`ezyseo_link_uri_converter_script` is not dead configuration. Parent javap evidence finds `AdminEzySeoLinkConverter` invoking core `AdminJavascriptService.execute` per link, and isolated runtime evidence proves its result is serialized into public sitemap XML. The earlier scan missed the consumer because the execution engine is core, not a plugin-local ScriptEngine/Nashorn/Graal implementation.
 
 Key classes/files: `org.youngmonkeys.ezyseo.admin.io.SitemapFileWriter`, `org.youngmonkeys.ezyseo.admin.config.AdminScheduledSitemapConfig`, `org.youngmonkeys.ezyseo.common.manager.EzySeoFileSystemManager`, `org.youngmonkeys.ezyseo.admin.serializer.UrlXmlSerializer`, `org.youngmonkeys.ezyseo.admin.validator.AdminEzySeoLinkValidator`, `org.youngmonkeys.ezyseo.admin.service.AdminEzySeoSettingService`.
 
@@ -557,9 +560,9 @@ Jobs/appenders/socket entry points: `scheduled sitemap writer every 3600 seconds
 ### Integration/trust boundaries
 Integrations: `depends on ezyarticle`, `uses platform core link table/service and upload folder`, `serves generated XML through web lane`.
 
-- AdminEzySeoLinkValidator validates link type only for nonblank and length <=25, not characters. SitemapFileWriter embeds it directly into `sitemap-${linkType}.xml`; slashes and `..` can traverse outside upload/sitemaps and overwrite attacker-chosen files writable by the web process. This requires SEO-management/admin capability but is a privilege-escalation/path-traversal boundary.
+- AdminEzySeoLinkValidator validates link type only for nonblank and length <=25, not characters. SitemapFileWriter embeds it directly into `sitemap-${linkType}.xml`; slashes and `..` reach path construction. Parent runtime confirms a self-contained directory-seed (`x/y`) plus traversal write sequence in a disposable sandbox, bounded by generated XML content, the 25-character write-side type limit and process permissions. This requires SEO-management/admin capability; the separate public read path is unauthenticated once the directory precondition exists, but is not a fresh-install zero-auth exploit by itself.
 - UrlXmlSerializer and SitemapXmlSerializer concatenate URLs/types into XML without XML escaping. A linkUri containing &, <, quotes, or control characters can produce malformed XML or inject XML nodes.
-- The setting ezyseo_link_uri_converter_script exists, but artifact 0.1.2 contains no ScriptEngine/eval usage or other consumer inside the plugin. Prior claims that it is a server-side JavaScript execution surface are not proven by this artifact; it may be dead configuration or consumed outside the plugin.
+- The setting ezyseo_link_uri_converter_script is a confirmed server-side JavaScript execution surface through core `AdminJavascriptService`; parent runtime proof shows generated output in public sitemap XML.
 - robots.txt content is administrator-controlled plaintext served publicly.
 
 ### Upgrade/rollback risk
@@ -574,11 +577,11 @@ No schema rollback is needed for the plugin itself, but configuration/files/them
 | New sandbox behavior verification | Not run in this lane; all uncertain behavior remains in open questions |
 
 ### Corpus delta
-Corrects the script-execution claim: no evaluator exists inside plugin 0.1.2. Adds artifact-proven linkType path construction, non-atomic writes, and missing XML escaping.
+Adds linkType path construction, non-atomic writes, missing XML escaping and settings/file lifecycle hazards. Its original script-consumer correction is itself corrected by parent javap/runtime evidence: the converter is live through core JavaScript execution.
 
 ### Open questions
-- Can an encoded slash in public `{linkType}` reach file traversal/read paths, or is it rejected before routing?
-- Is ezyseo_link_uri_converter_script consumed by core or legacy code outside this plugin artifact?
+- Encoded slash in public `{linkType}` is answered by parent runtime: it reaches traversal/read paths and discloses app-tree `.xml` files when the lexical intermediate directory exists. Remaining question: what exact upstream patch/proxy rule closes it without breaking legitimate types?
+- Which beans/settings/files/network/process capabilities can core JavaScript execution reach from ezyseo scripts?
 - Are generated sitemap files atomic enough for crawlers under concurrent writes?
 - Should link types be restricted to a strict enum/regex?
 

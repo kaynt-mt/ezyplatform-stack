@@ -1,0 +1,53 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "entries": [
+    {
+      "id": "R1",
+      "claim": "certbot arithmetic execution",
+      "status": "CONFIRM",
+      "evidence": "400 message 4011"
+    },
+    {
+      "id": "R2",
+      "claim": "password mask/blank/nonblank semantics",
+      "status": "CONFIRM",
+      "evidence": "204 matrix and ciphertext state"
+    },
+    {
+      "id": "R3",
+      "claim": "ciphertext resubmission double-encrypts",
+      "status": "CONFIRM",
+      "evidence": "length 44 to 88"
+    },
+    {
+      "id": "R4",
+      "claim": "nginx encoded traversal read",
+      "status": "CONFIRM",
+      "evidence": "EZYSUPPORT-CANARY"
+    },
+    {
+      "id": "R5",
+      "claim": "domain deletion deletes outside lexical config path",
+      "status": "CONFIRM",
+      "evidence": "canary deleted"
+    },
+    {
+      "id": "R6",
+      "claim": "sparse settings PUT partially mutates despite 500",
+      "status": "CONFIRM",
+      "evidence": "settings rows after RxException"
+    },
+    {
+      "id": "R7",
+      "claim": "anonymous contact-us active HTML stored",
+      "status": "CONFIRM",
+      "evidence": "exact ezymail row"
+    },
+    {
+      "id": "R8",
+      "claim": "social javascript URLs persist",
+      "status": "CONFIRM",
+      "evidence": "database row"
+    }
+  ]
+}

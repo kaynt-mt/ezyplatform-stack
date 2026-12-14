@@ -1,0 +1,13 @@
+{
+  "slug": "demo-app",
+  "title": "Demo",
+  "summary": "",
+  "store": "local",
+  "language": "vi",
+  "requirements": [],
+  "roles": [
+    {"code": "staff", "name": "Nhân viên", "permissions": ["request.create"]},
+    {"code": "manager", "name": "Quản lý", "permissions": ["*"]}
+  ],
+  "api": {"base": ""}
+}

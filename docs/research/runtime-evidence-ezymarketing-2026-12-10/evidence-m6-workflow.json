@@ -1,0 +1,163 @@
+{
+ "wf_add_empty": [
+  400,
+  "{'name': 'required'}"
+ ],
+ "wf_add_bogus": [
+  200,
+  "{'addedId': 1}",
+  {
+   "name": "ProbeWF",
+   "type": "BOGUS_TYPE",
+   "status": "ACTIVATED",
+   "description": "probe",
+   "displayOrder": 1
+  }
+ ],
+ "step_empty": [
+  500,
+  "{'error': 'javax.persistence.PersistenceException'}",
+  {}
+ ],
+ "step_js_benign": [
+  200,
+  "{'addedId': 1}",
+  {
+   "workflowId": 1,
+   "stepOrder": 1,
+   "stepName": "s1",
+   "handlerName": "java_script_worflow_handler",
+   "handlerScript": "1+1",
+   "handlerScriptType": "JAVASCRIPT",
+   "delayValue": 0,
+   "delayUnit": "SECONDS",
+   "status": "ACTIVATED"
+  }
+ ],
+ "step_bogus_handler": [
+  500,
+  "{'error': 'javax.persistence.PersistenceException'}",
+  {
+   "workflowId": 1,
+   "stepOrder": 2,
+   "stepName": "s2",
+   "handlerName": "BOGUS_HANDLER",
+   "handlerScript": "x",
+   "handlerScriptType": "BOGUS",
+   "delayValue": -5,
+   "delayUnit": "BOGUS_UNIT",
+   "status": "BOGUS_STATUS"
+  }
+ ],
+ "wf_cols": [
+  "id",
+  "name",
+  "description",
+  "workflow_type",
+  "display_order",
+  "run_count",
+  "status",
+  "creator_admin_id",
+  "creator_user_id",
+  "updated_by_admin_id",
+  "updated_by_user_id",
+  "last_run_time",
+  "created_at",
+  "updated_at"
+ ],
+ "wf_rows": "1\tProbeWF\tBOGUS_TYPE\tACTIVATED",
+ "step_rows": "1\t1\ts1\tjava_script_worflow_handler\tJAVASCRIPT\t0\tSECONDS\tACTIVATED",
+ "step_invalid_js": [
+  200,
+  "{'addedId': 2}"
+ ],
+ "step_neg_delay": [
+  500,
+  "{'error': 'javax.persistence.PersistenceException'}"
+ ],
+ "step_rows2": "1\ts1\t0\tSECONDS\t3\tACTIVATED\n2\ts3\t0\tSECONDS\t17\tACTIVATED",
+ "short_valid_internal": [
+  200,
+  "{'id': 1, 'shortedUri': 'l98f', 'title': 'probe1', 'actualUrl': '/web', 'fromSourceType': None, 'fromSourceId': 0, 'byUserId': 0, 'byAdminId': 1, 'status': 'ACTIVATED', 'createdAt': 1796916031213}",
+  {
+   "title": "probe1",
+   "actualUrl": "/web",
+   "status": "ACTIVATED"
+  }
+ ],
+ "short_valid_external": [
+  200,
+  "{'id': 2, 'shortedUri': 'lj8q', 'title': 'probe2', 'actualUrl': 'https://example.com/probe', 'fromSourceType': None, 'fromSourceId': 0, 'byUserId': 0, 'byAdminId': 1, 'status': 'ACTIVATED', 'createdAt",
+  {
+   "title": "probe2",
+   "actualUrl": "https://example.com/probe",
+   "status": "ACTIVATED"
+  }
+ ],
+ "short_rows": "1\tl98f\t/web\tACTIVATED\n2\tlj8q\thttps://example.com/probe\tACTIVATED\n3\tcijl\t/x\tBOGUS\n4\tc4ig\tjavascript:alert(1)\tACTIVATED",
+ "short_uris": [
+  "c4ig",
+  "cijl",
+  "l98f",
+  "lj8q"
+ ],
+ "redir_ERROR": [
+  404,
+  ""
+ ],
+ "redir_1054": [
+  404,
+  ""
+ ],
+ "redir_(42S22)": [
+  404,
+  ""
+ ],
+ "short_bogus_status": [
+  200,
+  "{'id': 3, 'shortedUri': 'cijl', 'title': 'probe3', 'actualUrl': '/x', 'fromSourceType': None, 'fromSourceId': 0, 'byUserId': 0, 'byAdminId': 1, 'status': 'BOGUS', 'createdAt': 1796916031247}",
+  {
+   "title": "probe3",
+   "actualUrl": "/x",
+   "status": "BOGUS"
+  }
+ ],
+ "short_javascript_scheme": [
+  200,
+  "{'id': 4, 'shortedUri': 'c4ig', 'title': 'probe4', 'actualUrl': 'javascript:alert(1)', 'fromSourceType': None, 'fromSourceId': 0, 'byUserId': 0, 'byAdminId': 1, 'status': 'ACTIVATED', 'createdAt': 179",
+  {
+   "title": "probe4",
+   "actualUrl": "javascript:alert(1)",
+   "status": "ACTIVATED"
+  }
+ ],
+ "short_cols": [
+  "id",
+  "shorted_uri",
+  "title",
+  "actual_url",
+  "from_source_type",
+  "from_source_id",
+  "by_user_id",
+  "by_admin_id",
+  "status",
+  "created_at",
+  "updated_at"
+ ],
+ "redir_c4ig": [
+  302,
+  "javascript:alert(1)"
+ ],
+ "redir_cijl": [
+  302,
+  "http://127.0.0.1:18080/x"
+ ],
+ "redir_l98f": [
+  302,
+  "http://127.0.0.1:18080/web"
+ ],
+ "redir_lj8q": [
+  302,
+  "https://example.com/probe"
+ ]
+}

@@ -1,215 +1,146 @@
 # ezymarketing
 
-Marketing automation — campaigns with participant segments, **a state-machine drip-workflow engine with triggers/delays/exit-policies**, follow-up workflows, on-site advertisements with cost tracking, **conversion attribution with cost-per-acquisition economics**, URL shortener, competitor/industry data center.
+Marketing automation — campaigns, static/dynamic participant segments, drip/follow-up workflow engines, mail-step handlers, on-site advertisements, cost/charge accounting, conversion attribution, URL shortener, and competitor/industry reference data.
 
-- **Marketplace version on core 1.6.1:** `0.3.8` · **Verified:** 2026-11-30 on sandbox (deps ecommerce, ezymail).
-- **Method:** dev-first; complete endpoint extraction; entity model from sandbox `information_schema`.
+- **Marketplace version analyzed:** `0.3.8` on core `1.6.3` · artifact sha256 `512fd843695959b2c70d487b7f1d9fdee1c3c3f7c79467c199ba5ef786da3a64`.
+- **Evidence status:** artifact + bounded isolated-runtime cross-check, 2026-12-10. Detailed evidence: [../research/ezymarketing-deep-dive-2026-12-10.md](../research/ezymarketing-deep-dive-2026-12-10.md).
 
-> **Headline:** ezymarketing is not a newsletter tool — it is a full marketing-automation suite. The workflow engine has anchor-time-relative delays, overdue policies, enrollment triggers on arbitrary items/actions, and exit-on-purchase/unsubscribe semantics. The ads subsystem tracks costs per platform with rate histories and conversion attribution with configurable attribution windows — this is budgeted performance marketing, not just email blasts.
+> **Production posture:** unsafe for production-like marketing automation use without strict role separation and compensating controls. In particular, dynamic participant segments are a verified arbitrary JPQL read channel, workflow scripts reach server-side JavaScript infrastructure, short URLs accept unsafe schemes/statuses, and attribution/mail automation depends on fragile cross-plugin background workers.
 
----
+## What it is
 
-## Feature inventory
+Ezymarketing is not just a newsletter tool. It combines:
 
-| Feature | Status | Evidence |
-|---|---|---|
-| **Direct enrollment (OQ-011 corrected)** | ⚠️ | `POST /campaign-participant-segments/add`, `/participant-segments/add` exist for the campaign/segment path. **Correction (verified 2026-11-30):** there is **no direct-enrollment endpoint for follow-up workflows** — enrollment there is trigger/event-driven only. A `workflow-runs/add` enrollment shortcut previously cited here is a fabrication: that route does not exist (probing returns the HTML error page). For follow-up drips, participants enroll when the trigger fires — see the execution-validated section below |
-| Campaigns full CRUD | ✅ | add (incl. `add-from-mail-template` — template-bootstrapped campaigns), search/suggest, funnel counters on-row (`total_participants, sent/read/open/click/bounce_count`) |
-| **Participant segments with script-based fetching** | ✅ schema | `participant_segments.fetch_participants_script` + `run_count` + `GET .../participants-from-script` — **segments can be defined by executable fetch scripts** (dynamic audiences, not just static lists); polymorphic participants (`participant_type/participant_id`) |
-| **Workflow engine — state machine** | ✅ schema | `workflow_participants` carries full execution state: `last_run_step_id/order`, `next_step_id`, `next_run_time`, anchor (`anchor_item_type/id`, `anchor_action_type`, `anchor_time`) — per-participant position in the drip sequence |
-| Workflow steps — rich scheduling | ✅ schema | `workflow_steps` (25 cols): `step_order`, `delay_value/unit`, **delay relative to another step or to an anchor time** (`delay_relative_to_step_id`, `delay_anchor_time/type`), **overdue policy** + `max_late_value/unit` — what happens when a step fires late |
-| Workflow triggers | ✅ schema | `workflow_triggers` (20 cols): `trigger_type`, polymorphic item (`item_type/item_id`) + `action_type` — **enroll when X happens to Y**; `enroll_policy`, `exit_on_unsubscribe`, `exit_on_purchase`, `max_duration` — complete lifecycle semantics |
-| Workflow runs — cron-scheduled batch execution | ✅ schema+routes | `workflow_runs` carries `cron_expression`, `max_run_count`, `run_count`, `parameters` — campaigns can run on cron schedules; run participants tracked per-step (`workflow_run_participant_segment_participants.last_run_step_index`) |
-| Step execution logs | ✅ schema | `workflow_participant_step_logs` — per-participant per-step `result/message/scheduled_time/run_time` — full execution audit |
-| Workflow statistics | ✅ schema+routes | `workflow_statistics` key-value metrics + `GET/PUT .../statistics` + `/statistics/recalculate` |
-| **Dual executors** | ✅ routes | separate start/stop/restart control for `marketing-workflow-executor` AND `marketing-follow-up-workflow-executor` — campaign workflows and follow-up workflows run in independent engines |
-| **Advertisements with positions + popup** | ✅ routes | `GET /advertisements/positions/{position}` + `/advertisements/popup` — on-site ad serving by placement, popup support; ads carry `tracking_code`, `request_count/click_count` |
-| **Cost economics** | ✅ schema+routes | `cost_rates` (time-bounded unit prices per source) + `daily_costs` + `cost-rate-histories` + overview endpoints per campaign/advertisement + total-costs — **full marketing-spend accounting** |
-| **Conversion attribution** | ✅ schema | `conversion_events` (14 cols): `conversion_type`, `tracking_code`, `advertisement_id`, `session_id`, `amount/currency` + `conversion_types` with **`attribution_window_days`** — configurable attribution windows, amount-bearing conversions; `POST /conversion-events/add` ingestion API |
-| Daily statistics rollup | ✅ schema | `daily_statistics` polymorphic (`source_type/source_id`, `metric`, per campaign/channel/currency) |
-| URL shortener | ✅ routes+schema | `shorted_urls` with source attribution (`from_source_type/id`) — campaign link tracking |
-| Data center | ✅ routes | `GET /data-center/competitors` `/industries` — reference data for competitive analysis |
-| Scale | measured | 89 API routes, 140 total route lines, 19 tables / 286 columns |
+- campaign and participant-segment management;
+- cron/batch campaign workflow runs;
+- trigger-driven follow-up workflows for registration, item actions, abandoned carts and purchases;
+- mail steps through ezymail, including new-post digests and product-rating solicitations;
+- ads by position/popup with click/impression costs and contract charges;
+- conversion ingestion and multi-touch attribution;
+- short URLs with source attribution;
+- marketing-cost and ROI reporting.
 
-### What ezymarketing does NOT do / gaps
+Exact route inventory in the deep dive: **85 unique admin API method+URI routes**, **35 admin view routes**, and **9 web routes** including the `/s/{uri}` short-url alias. The older “89 API routes” corpus count is superseded.
 
-| Gap | Status |
+## Critical security boundaries
+
+| Boundary | Current verdict |
 |---|---|
-| Mail delivery itself | ❌ — delegates to ezymail (composition) |
-| Workflow handler catalog | ✅ **catalogued 2026-11-30** | 4 built-in handlers verified live — see "Workflow handler catalog" section below |
-| A/B testing | ❌ no evidence in schema/routes |
-| Script sandboxing for segment fetch scripts | ❓ security-relevant — what language/sandbox? unextracted |
+| Dynamic participant segments | **Critical.** `fetchParticipantsScript` is not JavaScript; it is SQL/JPQL-like query text passed verbatim to JPA `createQuery(...).getResultList()`. Runtime confirmed arbitrary field-read capability with benign length-only probes against `User.password`/`User.activationKey`. Mutation statements are rejected, so this is a read/exfiltration channel, not a write channel. The read endpoint also lacks the common page-size cap on `limit`. Restrict `campaigns_management` as database-read-equivalent until upstream constrains it; the workflow executor also executes stored scripts, so revoking access alone does not neutralize existing segments |
+| Workflow JavaScript | **Critical/high.** `java_script_worflow_handler` (misspelled upstream) executes step scripts through core `AdminJavascriptService.execute(String,Map)`. Existing core evidence verifies unsandboxed Rhino with Java/bean access. Ezymarketing runtime confirmed scripts are saved without parse validation; end-to-end execution remains untested in this plugin |
+| Shorted URLs | **High.** Creation validates only presence of `actualUrl`/`status`, not URL scheme or status vocabulary. Runtime stored `javascript:alert(1)` and `/shorted/{uri}` returned it verbatim as a `302 Location`; a bogus-status row also redirected. External redirects are intrinsic to a shortener, but unsafe schemes are defects; runtime proved only that an unrecognized status still redirects, not a valid INACTIVATED row |
+| Delayed redirect mode | **Conditional SSRF risk.** Non-immediate mode server-side fetches the stored target through ezyarticle `Jsoup.connect` metadata extraction (3s timeout, follows redirects) and renders extracted metadata. Default mode is immediate; runtime verification remains open |
+| Admin stored XSS | **Artifact-confirmed surface.** 0.3.8 fixed delete-modal escaping, but campaign/workflow list JavaScript still interpolates raw names/display names into HTML strings inserted with `.html(...)`. Browser exploit execution was not runtime-tested |
 
----
+## Validation and runtime facts
 
-## Complete endpoint inventory — 89 API routes
+Positive controls are real but narrow:
 
-Grouped (all under `/ezymarketing/api/v1/`):
+- admin APIs are authenticated; anonymous admin probes return 401;
+- conversion ingestion derives `userId` server-side, validates activated `ON_SITE` conversion types, embeds user id in event keys, and has `UNIQUE KEY key_event_key`;
+- exact replay of a conversion returns the same id without duplicate rows;
+- invalid conversion types are rejected.
 
-### Campaigns + enrollment (21)
+Major validation defects:
 
-`GET/POST /campaigns` `[/add]` `[/add-from-mail-template]` `/search` `/suggest` · `GET/PUT/DELETE /campaigns/{id}` · segment linkage: `GET/POST /campaign-participant-segments` `[/add]` `/search` `/suggest` · `GET/PUT/DELETE .../{id}` · segments proper: `GET/POST /participant-segments` `[/add]` `/search` `/suggest` · `GET/PUT/DELETE .../{id}` · `GET .../participants-from-script` · `DELETE .../participants/{participantId}`
+- campaign `type`/`status` accept and persist bogus values despite exact enums;
+- workflow `type` accepts bogus values;
+- negative campaign start/end times return success but silently become `NULL`;
+- empty campaign/step bodies and invalid step enum values become bare 500 persistence errors rather than clean 400s;
+- bogus/unrecognized short-url statuses persist and still redirect; whether genuinely INACTIVATED rows are blocked is untested;
+- anonymous conversion submission does not create rows but errors as bare 500 rather than clean 401; exact failure layer unresolved.
 
-### Workflows (26)
+## Conversion and attribution trust model
 
-`GET/POST /workflows` `[/add]` · `GET/PUT/DELETE /workflows/{id}` · steps: `GET/POST /workflow-steps` `[/add]` `/search` `/suggest` · `GET/PUT/DELETE .../{stepId}` · runs: `GET/POST /workflow-runs` `[/add]` · `GET/PUT/DELETE .../{runId}` · handler metadata: `GET /workflow-handlers/{handlerName}/parameters-template` · follow-up workflows: `POST /follow-up-workflows/add` · `GET/PUT/DELETE .../{id}` + `GET .../participants` `/statistics` · `PUT .../statistics/recalculate` `/status`
+The public conversion endpoint does **not** let the caller choose `userId` — that part is sound. The remaining problem is tracking-code trust: `AdminMarketingConversionEventAppender` resolves a client-supplied `trackingCode` directly to an advertisement before falling back to user/IP session attribution. Nothing proves the submitter owned or legitimately received that tracking code. Any authenticated user can therefore distort conversion statistics for arbitrary known/guessed ad tracking codes.
 
-### Executor control (7)
+Do not generalize those public-endpoint controls to the internal `ezymarketing_add_conversion_event` system-event contract: that trusted path accepts supplied user id, amount, currency, timestamp and exact event key and is intended only for trusted server/plugin callers. Whether external system-event bridges can reach it depends on whitelist configuration and remains open.
 
-`PUT /settings` · `PUT /settings/marketing-workflow-executor/start|stop|restart` · `PUT /settings/marketing-follow-up-workflow-executor/start|stop|restart`
+ERP integration is real but operational, not statutory accounting proof: ezymarketing registers an `ADVERTISING` contract type, validates charge sources, submits deterministic-key click/impression charges to ezyerp, mirrors BUY charge-added events into daily marketing costs, and suspends/resumes ads on contract status changes. ERP-side batch insertion dedupes existing charge keys, but marketing daily-cost mirroring does not independently dedupe by charge key, so reconcile ERP charges and marketing cost reports before relying on either.
 
-### Advertisements (15)
+The internal `create_shorted_url` system event is similarly trust-sensitive: it creates ACTIVATED short URLs from supplied actual URLs and returns public `/s/{uri}` links. Treat both system events as trusted-server-only contracts until bridge exposure is verified.
 
-`GET/POST /advertisements` `[/add]` · `PUT/DELETE .../{id}` + activate/deactivate · `GET /advertisements/popup` `/positions/{position}` `/settings` · costs: `GET/PUT .../costs` `DELETE .../costs/{costId}` `PUT .../cost-rates` · platform stats: `GET/PUT .../platform-statistics` `DELETE .../{statisticId}` · `GET /advertisement-contracts/suggest`
+Two artifact-only advertising hazards matter before production use: direct click URLs fetch ads by id without checking lifecycle status, so deactivated ads may still redirect/track; and sell-contract currency mismatch is treated as handled without either an ERP charge or fallback daily cost, causing silent cost loss.
 
-### Marketing economics (8)
+Order attribution additionally depends on ezyrating journey progress. `AdminMarketingAdvertisementOrderAppender` consumes ecommerce order histories only up to `ezyrating_journey_orders_appender_page_token`; if ezyrating is absent/off/behind, marketing attribution stalls. Multi-touch paid-order attribution uses first/last/linear/assist metrics and divides linear amount with scale 4 `HALF_UP`; non-default-currency amounts are zeroed rather than converted.
 
-`GET /marketing-costs` `[/overview]` `/conversions` `/cost-rate-histories` · `GET .../campaigns/total-costs` `/campaigns/{campaignId}/overview` `/advertisements/{advertisementId}/overview` · `PUT /marketing-costs` · `POST /conversion-events/add`
+## Workflow operations
 
-### Utility (12)
+Two custom executors exist, separate from normal data appenders:
 
-`GET/POST /shorted-urls` `[/add]` · `PUT/DELETE .../{id}` · `GET /data-center/competitors` `/industries` + admin UI pages + static assets (51 non-API route lines total: campaign/workflow/ad management UIs)
+- `marketing-workflow-executor`;
+- `marketing-follow-up-workflow-executor`.
 
----
+Both are off unless explicitly enabled through settings. Runtime confirmed start/stop generally respond, but `marketing-workflow-executor/restart` once produced no response within 8 seconds. Treat restart as an operational hazard and probe only in a sandbox with timeouts/thread dumps.
 
-## Entity model — 19 tables (286 cols)
+Campaign workflow execution has additional artifact-only ordering hazards: immediate no-delay steps invoke handlers before the last-run-step guard, so duplicate side effects are possible under pagination/retry/repeated scans; and handler exceptions are not isolated per participant, so one failure can abort the rest of a run batch. Runtime execution was not verified.
 
-**Campaign core:** `campaigns` (25 — funnel counters inline) ← `campaign_participant_segments` (24 — per-segment funnel: sent/read/open/click/bounce/subscribe/register counts + priority) → `participant_segments` (15 — with `fetch_participants_script`) → `participant_segment_participants` (12 — polymorphic membership).
+Follow-up enrollment scans trigger events in batches. Per-event enrollment exceptions are caught, but the trigger cursor still advances to the last scanned event, so transient failures can permanently skip enrollment. There is no dead-letter/retry state.
 
-**Workflow engine (7 tables):** `workflows` → `workflow_steps` (ordered, anchor-relative delays) + `workflow_triggers` (enrollment semantics) · execution: `workflow_runs` (cron) + `workflow_participants` (state machine position) + `workflow_run_participant_segment_participants` + `workflow_participant_step_logs` (audit) + `workflow_statistics`.
+Trigger vocabulary is exact: post actions, product actions, registration, abandoned cart and purchase. `PURCHASED` includes both `UNPAID` and `PAID` order-history rows, so do not interpret the trigger name as paid-only.
 
-**Ads + economics (6 tables):** `advertisements` (16 — `campaign_id`, `contract_id`, channel, position, counters) · `cost_rates` (time-bounded pricing per source) · `daily_costs` · `daily_statistics` · `conversion_events` + `conversion_types` (with attribution windows) — the ROI chain: cost tables × conversion tables = acquisition economics per campaign/channel.
+Unsubscribe handling is conditional: when `exitOnUnsubscribe=true`, the executor checks ezymail suppression before each due step and exits the participant instead of sending. This is not proof of global suppression for workflows configured with the flag false or for other ezymail send paths.
 
-**Utility:** `shorted_urls` (11 — polymorphic source attribution).
+## Automation default state
 
-**Relationships:** campaigns←→segments many-to-many through campaign_participant_segments (which carries the per-link funnel stats); workflow participants are polymorphic (`participant_type/id` — users, customers, or entities); conversion events link backward to advertisements via `tracking_code`/`advertisement_id`. Platform-standard logical references.
+No ezymarketing data appender overrides `defaultStarted`; custom executor settings are absent/false on fresh install. This is a safe privacy/egress default, but it means a configured campaign can be completely inert until operators enable:
 
-## Integration surfaces
+- index appenders;
+- mail sent/read/click/unsubscribe incrementers;
+- advertisement session/order/conversion/cost appenders;
+- both workflow executors.
 
-- **Executor control APIs** — both engines externally controllable (start/stop/restart): automation can quiesce marketing before maintenance.
-- **Conversion ingestion API** — `POST /conversion-events/add`: any system (ecommerce checkout, external POS) can report conversions into the attribution model.
-- **Workflow handler registry** — pluggable step handlers, catalogued below; custom plugins can register new step types through the `WorkflowHandlerParametersTemplateFetcher` mechanism — confirmed extension point.
-- **Script-defined segments** — `fetch_participants_script` + `/participants-from-script`: dynamic audience definitions; composition power + security question.
+## Schema and migration boundary
 
-## Composable behaviors
+19 plugin-owned tables / 286 columns, 15 unique keys, zero foreign keys. Runtime fresh-install inventory matched those 19 tables.
 
-- **Depends on** ezymail (delivery) + ecommerce (conversion sources, participant identities).
-- **ezycrm complement**: ezycrm owns customer master + RFM portraits; ezymarketing consumes segments of those customers for campaigns. The portrait `segment` column and marketing `participant_segments` are different granularity — CRM segmentation is analytical, marketing segmentation is operational.
-- **ezyoa composition**: marketing mails go through ezymail; **no built-in ZNS step type exists** (catalog below) — ZNS composition requires the `java_script_worflow_handler` calling ezyoa's API or a custom plugin registering a dedicated handler.
-- The follow-up-workflow engine + ezypayment subscription appenders = the renewal-reminder chain architecture (OQ-004's missing link candidates).
+Migration risk is broader than most plugins:
 
-## Workflow handler catalog — verified 2026-11-30
+- `alter-tables-2.sql` drops legacy per-IP ad tables and columns; raw historical rows are irrecoverable once executed;
+- `alter-tables-100.sql` mutates indexes on ezyrating tables, ecommerce order tables and core `ezy_data_meta`;
+- no rollback/down scripts exist;
+- migration files are unchanged 0.3.7→0.3.8, so these hazards are not new in the latest patch, but they matter for older upgrades;
+- the filename-keyed migration mechanism means edited old files may not rerun on existing installs.
 
-`GET /ezymarketing/api/v1/workflow-handlers/{name}/parameters-template` returns each handler's parameter schema live. **4 built-in handlers** (bytecode + endpoint-verified):
+`module.properties` declares `ecommerce,ezyarticle,ezymail,ezysupport`, yet artifact bytecode, compile metadata and SQL hard-require ezyrating. Whether a minimal marketplace install auto-installs ezyrating or fails is unresolved.
 
-| Handler name | Parameters template | What it does (bytecode-verified) |
-|---|---|---|
-| `send_email_to_one_user` | `{"mailTemplateName":""}` | Resolves user from participant, renders campaign mail template, sends via `AdminMailDeliver` — the generic email step |
-| `send_new_post_email_to_one_user` | `{"mailTemplateName":"","parentPostSlug":"","postTypes":"","postPublishedAtGte":""}` | **New-content digest**: finds posts newer than `postPublishedAtGte` under `parentPostSlug`/`postTypes`, tracks `segment_last_notified_post_id` in data-meta so each participant gets only unnotified posts — a stateful newsletter step |
-| `send_product_rating_email_to_one_user` | `{"productCode":"","mailTemplateName":"user_product_rating"}` | **ezyrating composition**: builds `/ezyrating/user-ratings/products/{product}?fromUserUuid=...` rating link with user attribution, sends review-request mail — post-purchase review solicitation |
-| `java_script_worflow_handler` *(sic — misspelled upstream)* | `{}` | **Escape hatch**: executes arbitrary JavaScript through `AdminJavascriptService` — the custom-logic step for anything the built-ins don't cover (and the sandboxing question, OQ-19, applies here directly) |
+## Release delta 0.3.7 → 0.3.8
 
-**Structural facts:** every handler receives `campaignParticipantSegmentId`, `participantType`, `participant`, `locale` + custom `parameters`; handlers validate `mailTemplateName is empty` / `participant is invalid` and write workflow-run state. **Endpoint returns `{}` for unknown names instead of 404** — discovery-by-probing is impossible, this catalog is the authoritative list absent upstream docs.
+- zero `.class` differences in sdk/admin/web jars;
+- zero SQL differences;
+- four detail templates hardened delete-confirmation interpolation using `data-*` + `encodeURIComponent`;
+- compile dependency metadata versions bumped.
 
-**What's absent:** no wait/condition/branch step types as separate handlers (delays are the state machine's anchor-relative mechanism, not handler steps); **no ZNS/OA-message handler** — a ZNS step requires either the javascript handler calling ezyoa's API or a custom plugin registering a handler (the registry IS pluggable via `WorkflowHandlerParametersTemplateFetcher`, so custom step types are a supported extension point).
+This is a partial template-XSS hardening release, not a behavior or migration release. The list-rendering injection surface remains.
 
-## Execution-validated follow-up drip recipe (verified live 2026-11-30)
+## Workflow handler catalog
 
-A blind executor built a real 2-step drip campaign end-to-end. The state machine genuinely ran:
-trigger-driven enrollment → step 1 executed → participants waited exactly `delay_value` → step 2
-executed → `COMPLETED`. This is the corrected recipe, including the traps the docs previously got
-wrong or omitted. **Each correction was hit as a real failure.**
+Verified built-ins:
 
-### Executor vs appender — they are NOT the same control plane
+| Handler | Purpose |
+|---|---|
+| `send_email_to_one_user` | render/send a configured mail template to one participant |
+| `send_new_post_email_to_one_user` | digest new ezyarticle posts with per-participant last-notified tracking |
+| `send_product_rating_email_to_one_user` | send product-review solicitation linked to ezyrating |
+| `java_script_worflow_handler` *(sic)* | arbitrary server-side JavaScript escape hatch through core script service |
 
-The two workflow executors (`marketing-workflow-executor`, `marketing-follow-up-workflow-executor`)
-are **NOT data-appenders** — they do not appear in `GET /api/v1/settings/data-appenders` at all.
-They are a separate control plane, started via:
-```
-PUT /ezymarketing/api/v1/settings/marketing-follow-up-workflow-executor/start   → 204
-```
-Persisted as `ezy_settings.ezymarketing_marketing_follow_up_workflow_executor=true`. **Both
-executors are OFF by default on a fresh install** — nothing in the corpus or UI warns you that a
-follow-up workflow silently does nothing until you start the executor. For a FOLLOW_UP drip, the
-`marketing-follow-up-workflow-executor` is the processor that does trigger-scanning, enrollment,
-step execution, and statistics-writing.
+The parameters-template endpoint returns `{}` for unknown handler names rather than a useful error.
 
-### The corrected drip sequence
+## Corrected operating recipe notes
 
-```
-1. Create the mail template (ezymail):
-   POST /ezymail/api/v1/templates/add-or-update
-   {"templateName":"drip_welcome","titleTemplate":"...","contentTemplate":"... ${toEmail} ...",
-    "contentType":"HTML","status":"COMPLETED"} → 200 {"templateId":N}
-   (retrieve via GET /ezymail/api/v1/template-by-name/drip_welcome — NOT /templates/template-by-name,
-    which returns the HTML error page trap)
-2. Create the follow-up workflow WITH trigger + steps in one body:
-   POST /ezymarketing/api/v1/follow-up-workflows/add
-   {..., "trigger":{"triggerType":"USER_REGISTER","enrollFromTime":<epoch-millis>,
-     "enrollPolicy":"ONCE_PER_USER","exitOnUnsubscribe":true,"maxDurationValue":30,"maxDurationUnit":"DAYS"},
-    "steps":[{"handlerName":"send_email_to_one_user","delayValue":0,"delayUnit":"MINUTES",
-     "delayAnchorType":"PARTICIPANT_ANCHOR_TIME","parameters":{"mailTemplateName":"drip_welcome"}}, ...]}
-   → 200 {"addedId":N}
-3. START the follow-up executor (step above) — nothing runs until you do.
-4. Participants enroll when the trigger fires; steps execute on the configured delays.
-```
+- There is no direct follow-up enrollment endpoint; enrollment is trigger/event-driven.
+- `enrollFromTime` is epoch milliseconds. Pre-existing users are excluded unless it is backdated; new registrations can enroll within seconds once the executor is running.
+- “workflow step succeeded” is not proof of mail delivery. Inspect ezymail delivery status/provider state separately.
+- ezymail's sandbox delivery service is a blackhole; `SENT` there does not mean inbox delivery.
 
-### Corrections + traps (each verified by a real failure)
+## What remains unverified
 
-- **`enrollFromTime` is the make-or-break detail.** It is epoch-**milliseconds**. If omitted or `0`
-  it defaults to **now**, which means the trigger only enrolls users who register *after* that
-  moment — pre-existing users are silently never enrolled. To enroll existing users you must set it
-  into the past. Enrollment requires `anchorTime >= enrollFromTime`.
-- **A follow-up USER_REGISTER drip only enrolls users who register after `enrollFromTime`.** It is
-  not a tool for enrolling your existing user base — the scan picks up registrations by
-  `id > last_scanned_id` using `created_at` as anchor.
-- **But enrollment of NEW registrations is effectively real-time once the executor is genuinely
-  running.** Verified 2026-12-01 by adversarial reproduction (3 independent trials, zero
-  manipulation): a freshly registered user is enrolled as a workflow participant within **1-2
-  seconds** of creation (`AdminEzyMarketingFollowUpWorkflowExecutor` is a tight polling scan loop
-  keyed on `lastScannedId`). This corrects the earlier belief that enrollment always required
-  backdating/DB manipulation — manipulation is only needed to enroll *pre-existing* users, not new
-  registrations. Note the executor is a **separate control plane** from the data-appenders (start it
-  via its own endpoint, not the appenders list).
-- **Validation constraints:** `delayAnchorType` accepts ONLY `PARTICIPANT_ANCHOR_TIME` /
-  `PREVIOUS_STEP`; `delayUnit` accepts ONLY `MINUTES`/`HOURS`/`DAYS`/`WEEKS`; `overduePolicy` must be
-  `RUN` or `SKIP_IF_LATE`.
-- **"send mail successfully" ≠ delivered.** The step log reports success because the send is async —
-  actual delivery can still fail (`SEND_ERROR`) on a separate thread. Always check
-  `ezymail_mails.status` for the real outcome.
-- **Mail-template variable syntax is flat-only:** `${toEmail}` renders; nested `${user.email}`
-  renders empty.
-
-### The mail case-sensitivity defect (cost the most time — undocumented anywhere)
-
-`PUT /ezymail/api/v1/settings/mail-delivery-services/{code}/set-as-default` writes the `{code}`
-path segment **verbatim** into `ezy_settings.ezymail_default_delivery_service`. But
-`SandboxMailDeliveryService.getCode()` returns uppercase **`SANDBOX`** and the delivery manager
-keys its lookup map by `getCode()` **case-sensitively**. So `set-as-default/sandbox` (lowercase)
-stores `sandbox`, and at send time delivery fails with
-`java.lang.IllegalStateException: mail delivery service with name: sandbox not found` — even though
-the service IS configured. **Fix: set the default using the uppercase path `SANDBOX`.** Symptom in
-DB: `ezymail_mails.status=SEND_ERROR` while the workflow step log says "send mail successfully".
-
-### `SANDBOX` is a blackhole — SENT does not mean delivered
-
-The `SANDBOX` delivery service is a dev/null provider: mails are logged `SENT` but **discarded, never
-delivered to any inbox**. This is correct for a disposable test instance. For real delivery you must
-configure a real provider (Gmail/SMTP) in ezymail. Treat `status=SENT` as "handed to the configured
-delivery service without error", and know what that service is before drawing conclusions.
-
-## Known gaps
-
-- ~~Workflow handler catalog~~ — **resolved 2026-11-30**, catalogued above.
-- Segment fetch script language/sandboxing ❓.
-- Conversion event auth (who may post conversions — the endpoint's trust model) ❓.
-- Executor default state (running or stopped after install?) — check data-appenders — cheap probe, unverified ❓.
-
-## Evidence log — 2026-11-30
-
-1. Complete route extraction: 89 API routes + 51 UI/asset lines (inventory above).
-2. Schema extraction: 19 tables / 286 columns — workflow state machine, cost economics, attribution windows confirmed in column detail.
-3. Dual executor control routes verified present.
-4. `add-from-mail-template`, script-based segments, cron-expression workflow runs verified in schema/routes.
+- end-to-end workflow JavaScript execution through a real enrolled participant;
+- unsubscribe enforcement in a full mail/send rehearsal;
+- ad serving, click aggregation, contract charging and impression charging end to end;
+- delayed-mode server-side metadata-fetch behavior and browser impact of unsafe redirect schemes;
+- minimal-install behavior when ezyrating is absent;
+- migration behavior on a real old-version upgraded database;
+- consent, retention, suppression and legal/compliance posture.
 
 [Back to the plugin index](README.md)

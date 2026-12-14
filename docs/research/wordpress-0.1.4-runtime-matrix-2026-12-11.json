@@ -1,0 +1,108 @@
+{
+  "plugin": "wordpress",
+  "version": "0.1.4",
+  "date": "2026-12-11",
+  "evidenceClass": "controlled-disposable-sandbox-runtime",
+  "independentCrossCheck": "not available: child-session creation failed with out_of_quota on 2026-12-11",
+  "environment": {
+    "sandbox": "disposable full-install core sandbox",
+    "admin": "127.0.0.1:19090",
+    "web": "127.0.0.1:18080",
+    "sourceFixture": "MySQL database wp_source containing only fake rows",
+    "safety": "source database was read-only in the probes; no production or real WordPress data used"
+  },
+  "artifactInstallation": {
+    "installed": "extracted 0.1.4 admin/web plugin payload copied into sandbox plugin directories and activated in both plugin lists",
+    "result": "admin and web restarted healthy; 14 distinct public media mappings appeared in web startup log",
+    "cleanup": "plugin directories removed, original plugin lists restored, wordpress settings/fixture rows deleted, wp_source dropped, admin/web restarted healthy"
+  },
+  "positiveControls": [
+    {
+      "control": "correct MariaDB driver connect",
+      "input": "org.mariadb.jdbc.Driver plus jdbc:mariadb://mysql:3306/wp_source",
+      "observed": "HTTP 204",
+      "meaning": "source JDBC connect works when the driver exists in the admin container classpath"
+    },
+    {
+      "control": "default media serving",
+      "input": "hello fixture under the default wordpress upload folder",
+      "observed": "GET /wp-content/uploads/2024/01/hello.txt and /public/media/2024/01/hello.txt both returned HTTP 200 with expected body",
+      "meaning": "both compatibility prefixes serve the same in-place file"
+    },
+    {
+      "control": "restart idempotency for an already imported post",
+      "input": "restart-data-migration with only wp_posts selected after prior import",
+      "observed": "HTTP 204; imported post count remained 1; state became MIGRATED for wp_posts",
+      "meaning": "wpPostId meta skip prevents duplicate insertion in this tested shape"
+    }
+  ],
+  "negativeControls": [
+    {
+      "control": "missing/incorrect driver",
+      "input": "default request driver com.mysql.cj.jdbc.Driver while runtime only ships mariadb-java-client",
+      "observed": "HTTP 400 connection_failed_please_check_your_connection_information",
+      "meaning": "the default UI driver is incompatible with this runtime classpath even for a MariaDB URL"
+    },
+    {
+      "control": "literal traversal segment",
+      "input": "/public/media/2024/01/../hello.txt with curl --path-as-is",
+      "observed": "HTTP 400",
+      "meaning": "segment validation rejects literal .."
+    },
+    {
+      "control": "encoded traversal segment",
+      "input": "/public/media/2024/01/%2e%2e/hello.txt",
+      "observed": "HTTP 400",
+      "meaning": "decoded/encoded traversal reaches the same rejection in this runtime"
+    },
+    {
+      "control": "stock UI migration start method",
+      "input": "browser-equivalent AJAX method exactly POSt",
+      "observed": "HTTP 501",
+      "meaning": "the stock migration template start button path is broken by method case; correcting to POST returned 204"
+    },
+    {
+      "control": "reconnect while already connected",
+      "input": "second connect using bogus database/password without disconnecting first",
+      "observed": "HTTP 204 and stored setting still pointed at wp_source rather than bogus DB",
+      "meaning": "connect is a no-op while connected; it neither revalidates nor updates credentials"
+    }
+  ],
+  "migrationRuntimeFacts": {
+    "finalState": "all selected migrators reached MIGRATED even though duplicate fixture rows failed",
+    "failedRowsObserved": [
+      "wp_users duplicate-email row was absent from target while batch last id advanced",
+      "wp_posts duplicate-slug row was absent from target while batch last id advanced"
+    ],
+    "stateAdvancesAfterFailure": true,
+    "errorSurfacing": "exceptions only in logs; API returns success and migration completion event still fires",
+    "targetPostCount": "1 of 2 fixture posts imported",
+    "targetUserCount": "1 of 2 fixture users imported",
+    "commentImported": true,
+    "postTermLinkCountForImportedSlug": 0,
+    "postTermRootCause": "source relationship term_taxonomy_id=99 did not equal term_id=50; plugin queried wp_terms by 99 and therefore found no term",
+    "activeHtmlPreserved": "fixture post content containing a normal script tag survived migration unchanged",
+    "passwordHashCopied": "wpUserPassword meta existed for the imported fixture user; values were not republished",
+    "menus": "no menu fixture was migrated in this probe; menu behavior remains artifact-only"
+  },
+  "mediaRuntimeFacts": {
+    "rootTraversalSegmentsBlocked": true,
+    "configuredRootExposure": "after setting wordpressUploadFolderPath to /tmp, public request returned the controlled canary file from /tmp; restoring the setting made the canary 404 again",
+    "rootValidation": "no validation restricted the root to a WordPress upload folder or the platform upload tree",
+    "publicAccess": "web media endpoints required no authentication"
+  },
+  "credentialRuntimeFacts": {
+    "pageSource": "authenticated migration page contained the JDBC URL and stored datasource password value",
+    "settingsStorage": "SQL boolean comparison confirmed stored settings object contained the exact JDBC password and URL; underlying values were not printed",
+    "cleanup": "wordpress_datasource_properties/wordpress_migration_state/wordpress_upload_folder_path rows were deleted and verified absent"
+  },
+  "unverifiedOrOutOfScope": [
+    "low-privilege admin feature matrix for devops/settings_management/media routes",
+    "large real-world WordPress source",
+    "custom taxonomy/menu hierarchy/order fidelity",
+    "remote network SSRF policy beyond artifact-level URL acceptance",
+    "rollback of partially migrated rows",
+    "actual login usability of copied bcrypt-compatible hashes",
+    "WpGetMediaFilePathEventHandler effect on unrelated normal media resolution"
+  ]
+}

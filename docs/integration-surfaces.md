@@ -68,7 +68,7 @@ everything else.
 plugin is callable programmatically with an admin access token. You do not need
 plugin code to integrate with the platform — you need a token.
 
-### Facts (verified from ezylogin 0.4.8 artifact + official guides)
+### Facts (verified from ezylogin 0.4.9 artifact + official guides; see the 2026-12-10 deep-dive for user-lane token/session and OIDC custody caveats)
 
 - Admin authentication issues access tokens stored server-side (the
   `ezy_admin_access_tokens` mechanism per the official admin-authentication
@@ -115,163 +115,77 @@ API?"** If yes, your integration work may be configuration + scripting, not Java
 
 ---
 
-## 2. The GraphQL plugin — the platform's low-code engine (free, 0.3.2)
+## 2. The GraphQL plugin — the platform's low-code engine (free, 0.3.3)
 
-This is the most under-documented major surface in the ecosystem. The graphql
-plugin is not a GraphQL server in the usual sense — it is a **low-code runtime**
-with five distinct capabilities. Install: `dependencies=ezyarticle,ecommerce`
-(declared); free on the marketplace.
+The graphql plugin is not a standards-complete GraphQL server. It is a **low-code runtime** combining script fetchers, event handlers, outbound webhooks, an inbound event bridge, controlled database reads, dynamic REST exposure, and MCP tooling. Deep-dive evidence: [research/graphql-deep-dive-2026-12-11.md](research/graphql-deep-dive-2026-12-11.md).
+
+**Security posture first:** in 0.3.3, treat admin MCP and script publication as privileged code/database capability. Runtime proves an `ai_tools`-only admin can use MCP to publish a public server-side JavaScript fetcher even when denied direct REST authoring. Do not use `ai_tools` as a least-privilege machine-account boundary until upstream fixes the mismapped per-tool checks.
 
 ### 2a. Script fetchers — admin-authored API logic without Java
 
-- **What they are**: GraphQL fields whose logic is **Mozilla Rhino JavaScript
-  stored as CMS posts** (slug = field name, summary = JSON schema of args/response,
-  content = the script). This is why the plugin depends on ezyarticle — posts
-  give it storage, draft/publish lifecycle, and versioning-adjacent workflows.
-- **Served at** `POST /graphql` on the web runtime (body: `query`, `variables`;
-  custom parser — use `{ my_fetcher(id: $id) { * } }` form, no typed variable
-  declarations). Web authentication is the normal session/cookie context;
-  per-fetcher login-required flags exist as query metadata, and scripts can
-  check `userId`/`userRoles` themselves.
-- **Script environment**: `queryArguments` (Java Map — `.get('name')`), `query`,
-  `requestArguments`, `userId`, `userRoles`, `getBean(name)` — **this is the
-  power and the danger: scripts can call any bean in the JVM they can name**,
-  including all plugin services. Admin fetchers additionally get `adminId`/`adminRoles`.
-  `properties`, `logger` available. No npm/require/async.
-- **Hot reload**: scripts re-read from DB per request — no build/deploy/restart
-  cycle. Iteration speed is orders of magnitude faster than Java plugin dev.
-- **Segregation**: web fetchers (public `/graphql`) vs admin fetchers (separate
-  post type, admin context, never exposed publicly). Use web-scoped beans in web
-  fetchers, admin-scoped in admin fetchers.
-- **Not read-only**: official docs demonstrate CRUD fetchers (a full task app in
-  the Chapter 9 example). The read-only restrictions apply only to the separate
-  data-fetching MCP tool (2d), not to fetcher scripts.
-- **Governance**: authoring requires admin permission; drafts never execute;
-  publication is the deployment gate. Treat published fetchers as production code:
-  review them, because they are effectively unprivileged inside the JVM.
-
-**When this replaces a custom plugin:** thin read APIs over existing data, glue
-endpoints for a frontend, form handlers, simple write operations composed from
-existing plugin services, template-time server functions. When it does not:
-correctness-critical state machines, concurrency-sensitive writes, heavy domain
-logic, anything needing real transactions or tests — see §7.
+- Script logic is Mozilla Rhino JavaScript stored as ezyarticle posts: slug = field name, summary = custom schema JSON, content = script. Post types are `WEB_GRAPHQL_FETCHER_SCRIPT` and `ADMIN_GRAPHQL_FETCHER_SCRIPT`.
+- Served through `POST /graphql` on the web runtime and authenticated `/graphql` on the admin runtime. The parser is a custom subset: use `{ my_fetcher(id: $id) { * } }` and pass `variables` separately; typed variable declarations are unsupported.
+- Script environment includes `queryArguments`, `query`, `requestArguments`, nullable `userId`/`userRoles`, `getBean(name)`, `beanContext`, `properties`, `logger`, and `console`. Java maps require `.get('name')`, not dot access.
+- **Custom web fetchers are public by default.** Runtime proves anonymous execution with null user context. Built-in fetchers can opt into authentication individually; custom scripts must explicitly enforce `userId`/`userRoles`.
+- Hot lifecycle: draft posts return 404; publishing makes the same field executable immediately without restart.
+- Runtime proves Rhino can reach Java classes with a benign property probe; artifact shows no sandbox/timeout/memory/instruction governance in the core execution path. Review published scripts as production code.
+- The maintainer-authored `get_graphql_fetcher_runtime_catalog` MCP tool is canonical usage guidance: bean naming, schema format, examples, data-meta rules, and Rhino warnings. Use it instead of inventing conventions.
+- Reuse boundary: script fetchers fit thin read APIs, frontend glue, form handlers, and simple orchestration over existing services. Do not use them for correctness-critical state machines, concurrency-sensitive writes, heavy domain logic, or code that needs real tests/transactions; build a Java plugin for those.
 
 ### 2b. Event handler scripts — logic triggered inside the platform, no Java
 
-- Same post-based authoring for **event handlers**: `eventName` + Rhino script
-  with `eventData` (Java Map). Handlers fire when platform/modules fire the event
-  internally — they are **not** HTTP endpoints by themselves.
-- Resolution: first non-null result wins; return null/undefined to defer.
-- Events are enumerable: MCP tools `get_admin_event_schema`/`get_web_event_schema`
-  list what exists (module-registered events like ecommerce's order-notification
-  events, pre-registration validation hooks, media hooks...).
-- **Ezy Functions** special case: handlers named `ezy_function_*` callable from
-  Thymeleaf templates server-side (`ezyfunctions.call('short_name')`) — server-
-  rendered dynamic data in pages without Java.
+- Event handlers are `EVENT_HANDLER_SCRIPT` posts with `event_name` metadata. They are not HTTP endpoints by themselves.
+- Published handlers execute hot once their event is whitelisted/invoked. Runtime proof: `eventData.value` returned null; `eventData.get("value")` returned the correct value.
+- Resolution uses first non-null result; return null/undefined to defer to the next handler.
+- Ezy Functions (`ezy_function_*`) are callable from trusted server-side templates. Naming a script alone does not execute it.
 
-### 2c. System endpoints — OUTBOUND webhooks to other systems
+### 2c. System endpoints — outbound webhooks
 
-**Correcting the most common misreading of this feature**: system endpoints are
-not configurable inbound APIs. They are **outbound webhook targets** — URLs of
-*other* systems that this instance POSTs events to.
+System endpoints are outbound webhook targets, not configurable inbound APIs.
 
-- Data model (0.3.2 artifact, `graphql_webhooks` table): `event_name`,
-  `webhook_type`, `endpoint_url`, `bearer_token` (**encrypted at rest** since
-  0.3.2), `description`, `status` (ACTIVATED/inactivated — 0.3.2 replaced the
-  older visible/hidden semantics; **endpoints created pre-0.3.2 do not migrate —
-  re-add after upgrade**, per release notes).
-- Flow: business modules fire the internal `ezy_system_event` with payload
-  `{"eventName": ..., "data": {...}}` → the relay enumerates active endpoints of
-  type `SYSTEM_ENDPOINT` → POSTs the payload to each with
-  `Authorization: Bearer <token>` → failures log warnings and the relay continues
-  with the others (no retry, no durable queue — fire-and-forget).
-- Documented intent: "**Đây là một trong những tính năng cần thiết để EzyPlatform
-  hoạt động trong môi trường microservices**" — this is the platform's built-in
-  inter-instance/system event-push mechanism. The canonical receiver is another
-  EzyPlatform instance's `/graphql/api/v1/system-event` (see 2d) or any compatible endpoint.
-- Real example: ecommerce fires order-notification events with
-  `eventName = ezy_sytem_event_user_order_notification` — **the typo `sytem` is
-  in the actual constant; use exact strings**, the docs warn explicitly.
-- Reliability posture: **this is not a durable eventing system** — no outbox, no
-  retries, no delivery guarantees. For money-critical flows you still need your
-  own durable pattern. For notifications, sync hints, cache invalidation, audit
-  mirrors — it is exactly the right weight.
+- Storage: one plugin-owned table `graphql_webhooks` with event name/type/URL/bearer token/description/status/timestamps.
+- Token custody: nonblank bearer tokens are encrypted through core settings encryption and omitted from API responses. Runtime row inspection confirmed ciphertext-shaped storage. 0.3.3 wires re-encryption into the core key-rotation interface.
+- Dispatch is artifact-confirmed fire-and-forget: internal `ezy_system_event` payloads are POSTed with `Authorization: Bearer <decrypted-token>` to activated endpoints; errors are caught/logged; no retry queue, delivery ledger, response-status validation or dead-letter state exists. Runtime delivery semantics remain open.
+- Ecommerce emits order-notification events whose payload event-name constant contains the upstream typo `ezy_sytem_event_user_order_notification`; use exact strings.
+- Endpoint validation requires a token and length-checks the URL but does not constrain scheme/host. Treat configuration as privileged egress/SSRF-capable control.
 
 ### 2d. Inbound event bridge — `/graphql/api/v1/system-event`
 
-- External systems (or other instances) POST `{"eventName": ..., "data": {...}}`
-  → the platform looks up handlers (Java singletons first, then published script
-  handlers) → first non-null result becomes the response (204 if none).
-- **Whitelist-gated**: only event names in the `allowing_handling_system_event_names`
-  admin setting are accepted; everything else gets 403.
-- **Authentication — verified 2026-11-30** ([plugins/graphql.md](plugins/graphql.md)):
-  the endpoint lives on the **admin lane only** (web lane 404 both anonymous and
-  token). Anonymous POST → `401 {"token":"invalid"}`; valid admin token + a
-  non-whitelisted event → `403` with the `eventName` error key. **Both auth AND
-  the whitelist are enforced** — secure by default. Federation implication:
-  instance-to-instance event exchange requires the receiving instance's admin
-  token + whitelisted event names — configuration-only.
-- **This pair (2c+2d) is the federation-relevant discovery**: two instances can
-  exchange events with zero custom code — outbound system endpoints on one side,
-  inbound whitelisted event bridge on the other. See the federation doc's reuse
-  revision for how much of the custom work this absorbs.
+- External systems POST `{"eventName": ..., "data": {...}}` to the **admin lane**. The bridge looks up Java handlers then published script handlers and returns the first non-null result.
+- Runtime confirms anonymous 401 and valid-admin/non-whitelisted 403. Whitelisting a custom event allowed immediate script execution.
+- Reserved internal `ezy_system_event` cannot be invoked through this endpoint.
+- Federation pair: outbound system endpoints on one instance + inbound whitelisted bridge on another can exchange events configurationally, but transport uses the receiving instance's admin token and lacks durable delivery guarantees.
 
-### 2e. Data fetching — controlled read-only SQL/JPQL
+### 2e. Data fetching — controlled read-only JPQL and native SQL
 
-- Through the MCP tool `admin_graphql_data_fetching` (admin-authenticated,
-  feature-permission-checked): `queryType` SQL|JPQL, `queryString` must be a
-  single SELECT — enforced: no multi-statements, no comments, no DDL/DML, no
-  lock clauses, no system schemas (`information_schema`, `mysql`, etc.), no
-  dangerous functions (`sleep`, `benchmark`, `load_file`...), length-limited,
-  execution timeout, `limit` max 1000. Rows return as arrays in SELECT order
-  (no column metadata — alias explicitly).
-- Companion: `GET /graphql/api/v1/sql-scripts` returns concatenated migration SQL from
-  all active modules — the schema-discovery mechanism (agents read real table
-  names instead of guessing; `information_schema` is blocked by design).
-- The direct (non-MCP) admin HTTP API **`POST /graphql/api/v1/fetch-data`** is
-  **probe-verified** — see [plugins/graphql.md](plugins/graphql.md). Body
-  `{"queryType":"JPQL","queryString":"SELECT ...","limit":N}` → `{"success":true,"rowCount":N,"rows":[[...]]}`.
-  **Important:** queries are JPQL against entity names, not raw SQL against table
-  names — raw SQL fails with SQLGrammarException. Rows return as arrays with no
-  column metadata (alias explicitly). Correct mount is `/graphql/api/v1/`, not
-  `/api/v1/`.
+- `POST /graphql/api/v1/fetch-data` and MCP `admin_graphql_data_fetching` support JPQL and native SQL. Runtime confirms both select modes return rows.
+- Correction: raw native SQL is not broken; use `queryType=SQL` for tables and `queryType=JPQL` for entities.
+- Validation requires a single normalized leading `select`, rejects comments/semicolons/multiple statements, many DDL/DML/transaction/locking/dangerous patterns, negative skip, invalid limits, and overlong queries. Artifact caps length 8192, limit 1000, timeout hint 30s.
+- Validation failures return HTTP 200 with structured `success:false`. This is still broad cross-plugin database read power; scope the `graphql` feature accordingly.
+- `GET /graphql/api/v1/sql-scripts` exposes concatenated module migration SQL for schema discovery.
 
 ### 2f. MCP server — the platform as an AI-agent toolset
 
-- JSON-RPC 2.0 at `POST /graphql/mcp` (plus `/mcp` alias; a separate web-runtime
-  MCP server setting exists in 0.3.2). Auth: admin bearer token; the server
-  injects `adminId`/roles/token into tool params — agents never pass adminId.
-- **Event-driven adapter**: every MCP capability is an event handler named by
-  convention (`<tool>_mcp_tool_event` + schema) — extensible without touching
-  the controller. Registry cached in memory; new MCP handlers need a plugin restart.
-- Shipped tool families: schema discovery (class/event/view/swagger/ezy-function
-  schemas for both admin+web), `get_sql_scripts`, data fetching, **fetcher
-  authoring** (create draft → validate → preview schema → save/publish),
-  **event-handler authoring**, server info, ecommerce helpers (checkout-link
-  prompt, product price), skill library. Guide resources teach agents safe
-  authoring workflows.
-- **Why this matters for this repo's agents**: an agent connected to an instance's
-  MCP server can inspect live schemas, read real data, author fetchers/handlers,
-  and iterate — the feedback loop that Java plugin development entirely lacks.
-  Treat it as the primary agent-integration channel.
+- Admin MCP JSON-RPC: `GET/POST /graphql/mcp`, authenticated admin lane, feature `ai_tools`; 78 tools on 0.3.3. Tool metadata is also exposed through `GET /graphql/api/v1/mcp/tools` and `/mcp/web/tools`.
+- Central dispatch has no authz. Individual tools inconsistently perform their own checks. Correct enforcement exists for data fetching and `search_posts`, but save/authoring/page-fragment checks use unregistered URIs and are bypassable through MCP.
+- Runtime proof: `ai_tools`-only fixture could publish public fetcher scripts and mutate/create page fragments while being denied direct REST access. `get_graphql_fetcher_by_name` also returned full script source.
+- Web MCP is default-off. When enabled it is intentionally anonymous-accessible and exposes five commerce/skill utilities (`ping`, `get_skill`, `search_skills`, `create_product_checkout_link`, `fetch_product_price`).
+- Management introspection (`/management/api/v1/...`) exposes schemas/swagger/singleton/event/view metadata. Runtime confirms invalid/anonymous tokens get 401 and valid admin bearer/custom management header get 200.
+
+### 2g. Dynamic REST/docs and scanner coupling
+
+- `graphql.packages_to_scan` dynamically exposes ezyarticle/ecommerce web controllers as web REST APIs. Runtime positive control: `/api/v1/products` returned JSON. Default packages: `org.youngmonkeys.ezyarticle.web.controller.view`, `org.youngmonkeys.ezyarticle.web.controller.api`, `org.youngmonkeys.ecommerce.web.controller.view`, `org.youngmonkeys.ecommerce.web.controller.api`.
+- Sparse settings writes are destructive: `PUT {}` returns 204 but writes false toggles/empty whitelist and a config file containing only `graphql.packages_to_scan_changed=true`; after restart scanned controllers can disappear while post-backed fetchers still execute.
+- Docs are default-off. Explicit true settings enable `/api/v1/graphql/schema.graphql`, `/api/v1/rest/swagger.yaml`, `/graphql/schema` without restart. Public swagger UI path is `/rest/swagger`; `/graphql` GET is GraphQL execution, not swagger UI.
+- Disabled/missing views may render themed Not-found HTML with HTTP 200; inspect content type/body rather than trusting status.
 
 ### GraphQL plugin honest limits
 
-- The GraphQL API does NOT auto-expose plugin entities — schema = registered
-  fetchers only. REST exposure of existing plugin controllers is a separate
-  mechanism: `graphql.packages_to_scan` config lists controller packages
-  (defaults cover ezyarticle+ecommerce web controllers), applied at web restart.
-  This is the **low-code way to turn on REST APIs for installed plugins** —
-  central to the official low-code workflow.
-- No hardening/rate-limit documentation for public fetcher invocation
-  **[VERIFY before exposing write-fetchers publicly]**.
-- `graphql.enable` / `graphql.authenticated` keys exist in `graphql.properties` —
-  **verified 2026-11-30** ([plugins/graphql.md](plugins/graphql.md)):
-  `graphql.enable=true` on both lanes (gates the lane); `graphql.authenticated=true`
-  on the admin lane — admin GraphQL requires auth, consistent with the observed
-  401 enforcement.
-- Version caveat: the stack's plugin catalog documents 0.3.1; marketplace now
-  serves **0.3.2** (2026-11-30) with the webhook-table migration. Pin knowingly.
+- GraphQL schema = registered fetchers only; no automatic entity exposure, no standard introspection proof, no mutation/subscription implementation in the inspected artifact.
+- Exact snake_case fetcher names matter. `get_user_unread_notification_count` works; camelCase names 404.
+- Script/event content is stored in generic ezyarticle post/meta/term machinery and persists independently of `graphql_webhooks`; backup/review it as code.
+- Socket plugin `allowRequest=false`; it contributes shared commerce/MCP handlers but no external socket request surface. Socket-host runtime behavior is unproven.
+- Compile metadata lags the current release wave (ecommerce 1.6.0/ezylogin 0.4.8/ezysupport 0.6.3 pins); tested paths worked on newer runtime artifacts but this is not a broad compatibility guarantee.
 
 ---
 
@@ -284,13 +198,24 @@ are already admin-API-complete**.
 | Plugin | Key existing surfaces | Notes for integration |
 |---|---|---|
 | **ezypayment** 0.2.5 | Checkout pages for **Pay2S, PayFS, SePay, PayPal** (`/checkout/pay2s` etc.); order bank-transfer confirmation endpoints (web lane, user-authenticated) `PUT /api/v1/{pay2s,payfs,sepay}/orders/{orderId}/bank-transferred`; payment plans + subscriptions full CRUD (admin lane `GET/POST/PUT /ezypayment/api/v1/payment-plans[/add]`, `/ezypayment/api/v1/payment-subscriptions`); web lane `POST /api/v1/ezypayment/subscriptions/create-from-product` | **✅ VERIFIED 2026-11-30 — see the [deep-dive](plugins/ezypayment.md).** Bank-transferred = buyer-side declaration to merchant-review state, distinct from the also-existing automatic webhook detection pipeline (`/payment/verify/{code}`). Renewal automation exists (3 appenders) but is **off by default** — start via data-appenders API. **Mount correction: admin APIs are at `/ezypayment/api/v1/...`, not `/api/v1/...` — the web lane has no plugin prefix** (verified: `/api/v1/payment-plans` admin-shaped path → HTML error; `/ezypayment/api/v1/payment-plans` → JSON 200). Vietnamese providers Pay2S/SePay already integrated, incl. automatic detection machinery |
-| **ezyoa** 0.4.3 | OA service management; `POST /api/v1/oa-services/{code}/send-message`, `send-notification`, `send-extension-message`, `send-task-list-message`; `fetch-all-followers`; webhook endpoints `GET/POST /api/v1/oa/{code}/webhook`; notification templates with CRUD; event handlers `AdminSendOaMessageEventHandler` + payment-confirmation notification handlers | **✅ VERIFIED 2026-11-30 — see the [deep-dive](plugins/ezyoa.md).** Genuine Zalo OA integration, not an abstract layer: `handlingService` options exactly `MESSENGER, TELEGRAM_BOT, ZALO, ZALO_SANDBOX`; real Zalo Open API v3/v4 endpoints in bytecode + ZNS templated-notification senders hitting `business.openapi.zalo.me/message/template`; webhook ingress, template management, and payment-confirmation-notification event handlers built. The "6-8 weeks Zalo integration" in use-case docs is obsolete — the work is OA setup + credentials + template approval, not greenfield development |
+| **ezyoa** 0.4.4 | OA service management; `POST /api/v1/oa-services/{code}/send-message`, `send-notification`, `send-extension-message`, `send-task-list-message`; `fetch-all-followers`; webhook endpoints `GET/POST /api/v1/oa/{code}/webhook`; notification templates with CRUD; event handlers `AdminSendOaMessageEventHandler` + payment-confirmation notification handlers | **⚠️ CORRECTED 2026-12-10 — see the [deep-dive](plugins/ezyoa.md).** Genuine Zalo OA integration, not an abstract layer, but not reliable/privacy-safe as-is because of the follow-up enum crash, webhook-secret dependence, active-template/script boundary and missing suppression/audit controls: `handlingService` options exactly `MESSENGER, TELEGRAM_BOT, ZALO, ZALO_SANDBOX`; real Zalo Open API v3/v4 endpoints in bytecode + ZNS templated-notification senders hitting `business.openapi.zalo.me/message/template`; webhook ingress, template management, and payment-confirmation-notification event handlers built. The "6-8 weeks Zalo integration" in use-case docs is obsolete — the work is OA setup + credentials + template approval, not greenfield development |
 | **ezychat** 0.3.9 | Full channel/message CRUD on both admin and web lanes; **outbound webhook ingress `POST /ezychat/api/v1/webhooks/{id}/{token}/messages`** — external systems post messages into channels with a per-webhook token | Cross-system message injection exists today — no custom code needed to pipe external events into chat channels |
-| **ezymail** 0.3.4 | Templates CRUD, `POST /api/v1/send`, `resend`, delivery-service test sends | **⚠️ PARTIAL — see the [deep-dive](plugins/ezymail.md) before integrating.** The direct-compose `POST /send` path is **broken in 0.3.4** (500 NPE in `MailAttachmentService` even on valid payloads). The working path is the **templated-mail system event** `ezymail_send_templated_mail` fired at `POST /graphql/api/v1/system-event` after whitelisting — verified end-to-end 2026-11-30. Caveat: the system-event bridge carries **raw JSON, not typed objects** — strings+parameters-only payloads process cleanly; typed fields (emails, ids) die on ClassCastException (OQ-33). Mount correction: admin APIs at `/ezymail/api/v1/...`, not `/api/v1/...` |
-| **ezymarketing** | Campaigns, follow-up workflows, segments — full admin CRUD | **✅ VERIFIED 2026-11-30 — direct enrollment EXISTS** ([plugins/ezymarketing.md](plugins/ezymarketing.md)): `POST /ezymarketing/api/v1/campaign-participant-segments/add`, `POST /participant-segments/add`, `POST /workflow-runs/add` (direct execution trigger) — automation-complete enrollment without UI, not only event-driven |
+| **ezymail** 0.3.4 | Direct compose `/send`/`/save`, template CRUD, templated-mail system event, resend, provider test sends, tracking/unsubscribe | **⚠️ HIGH-RISK — see the [deep-dive](plugins/ezymail.md) before integrating.** Direct compose works only with exact key `attachmentMediaIds` (use `[]` when empty); omitted/null causes a 500 NPE. `/send` renders inline content and does not server-load templates. Templated system events require `toEmails` as a list of strings; recipient entity ids/types are metadata-only and do not resolve recipients. `JAVASCRIPT` and correctly written THYMELEAF content execute server-side, so compose/template permissions are code-execution-equivalent. Mount correction: admin APIs at `/ezymail/api/v1/...`, not `/api/v1/...` |
+| **ezymarketing** 0.3.8 | Campaigns, segments, workflows/runs/triggers, follow-up workflows, ads, costs, conversion ingestion, short URLs — broad admin/web automation surface | **⚠️ VERIFY BEFORE INTEGRATING — see the [deep-dive](research/ezymarketing-deep-dive-2026-12-10.md).** Campaign/segment/workflow APIs exist, but follow-up enrollment is trigger/event-driven only and a previously cited “direct follow-up enrollment” interpretation of workflow-run creation is wrong. Dynamic segment fetch scripts are arbitrary JPQL read surfaces, workflow scripts reach core JavaScript, conversion ingestion trusts tracking codes for attribution, and short URLs lack scheme/status validation. Use strict role separation and sandbox rehearsal before composing automation |
+| **ezyseo** 0.1.2 | 8 admin APIs (links/settings/sitemap regeneration) + crawler-facing robots and `/api/v1/sitemaps[/linkType]`; zero own tables | **⚠️ VERIFY BEFORE INTEGRATING — see the [deep-dive](plugins/ezyseo.md).** `seo_management` is server-side JavaScript-execution-equivalent through the converter and carries a bounded filesystem-write primitive through the sitemap writer. The public sitemap route is runtime-confirmed conditional encoded `.xml` traversal once the lexical intermediate directory exists. Settings PUT is replacement-style, XML is unescaped, atomicity/cleanup are absent, and stale sitemap files can remain public. Integrate only behind strict role/proxy control and monitor generated files rather than trusting 204 |
+| **ezyrating** 0.4.6 | 48 admin APIs + 10 web routes for ratings, behavior ingestion, statistics, journeys, attribution and settings; trusted system-event ingestion; embed/main JS widgets | **⚠️ HIGH-RISK — see the [deep-dive](research/ezyrating-deep-dive-2026-12-10.md).** Rating/action capture is powerful but untrusted input: anonymous victim attribution, nonexistent items, bogus types/outlier points, cooldown bypass and stored feedback XSS are runtime-proven. Settings PUT is destructive/nontransactional for sparse bodies, Excel import is partial browser fan-out, aggregation is nontransactional, and revenue attribution depends on watermark/currency assumptions. Integrate only behind edge rate/CORS controls, strict roles, output sanitization and reconciliation monitoring |
 | **ezycrm** | Customers, tags, groups, assigned staff, custom data key-value | Customer records API-complete |
-| **task** | Issues, sprints, campaigns, KPI — full CRUD surface | Despite being young (see work-plugins.md), the API surface is broad |
-| **meeting** | Meetings, rooms, notes, transcripts, providers (LiveKit/Jitsi setup endpoints exist) | Much broader surface than its reputation — but still verify actual runtime behavior before depending |
+| **task** `0.0.3` | 133 authenticated admin API routes: projects, boards/backlogs, issues, sprints, versions/releases, campaigns, KPI; no web controllers | 0.0.3 introduces real project object permissions, but MEMBER is broad and KPI/output/migration boundaries remain unsafe without controls; see the [deep-dive](plugins/task.md) |
+| **meeting** 0.0.1 | Meetings, invitations/guest access, notes/transcripts/chat, physical rooms, virtual backgrounds, provider management, embedded LiveKit/Jitsi host setup | **⚠️ HIGH-RISK / NOT A COMPLETE CONFIDENTIAL-MEETING BOUNDARY — see the [deep-dive](research/meeting-deep-dive-2026-12-10.md).** Useful orchestration APIs exist, but moderation is split across meeting rows, ezychat membership and provider bearer tokens. Runtime proves banned participants can still post to the meeting-created private ezychat channel, kick is immediately rejoinable, provider failure leaves JOINED residue, and guest registration creates anonymous users before passcode validation. Provider setup is privileged host/supply-chain administration. No real media session has been verified |
+| **ezychat** 0.4.2 | Channels/messages/support profiles, realtime socket commands, webhook ingress, protected media, notification devices/services, presence, polls/reminders, MLS-shaped E2EE orchestration | **⚠️ HIGH-RISK PRIVACY/REALTIME SUBSTRATE — see the [deep-dive](research/ezychat-deep-dive-2026-12-10.md).** Strict token/membership controls and protected-media enforcement are real, but server-side E2EE is opaque orchestration rather than verified cryptography. Runtime proves cross-channel device metadata enumeration, global device-token rekeying, replayable token-only webhooks, destructive settings replacement, and fragile socket startup. Do not use as a confidential-chat boundary without client crypto verification and upstream authorization fixes |
+| **ezylogin** 0.4.9 | Registration/login/reset, anonymous/open registration, access/socket tokens, 2FA, sessions, CLI device authorization, inbound OAuth/SSO, user/admin OIDC-shaped provider lanes | **⚠️ HIGH-RISK IDENTITY TRUST BOUNDARY — see the [deep-dive](research/ezylogin-deep-dive-2026-12-10.md).** Positive controls include strong CLI PKCE design, working user TOTP partitioning, encrypted TOTP secrets, reset cleanup, and OIDC revocation. Runtime also proves exact anonymous account enumeration, absent default lockout, persistent/replayable plaintext browser auth codes, plaintext access/refresh tokens, missing PKCE, non-rotating refresh tokens, broken PAR, pre-2FA token persistence, cookie weaknesses and session/token divergence. Downstream plugins inherit these properties |
+| **ezydefence** 0.1.6 | Admin policy APIs, web/admin interceptors, exact blacklist/URI whitelist/admin-IP controls, rate blocking, Rhino region scripts, request telemetry, monitored-service probes | **⚠️ COARSE SECURITY CONTROL / TRUST-BOUNDARY — see the [deep-dive](research/ezydefence-deep-dive-2026-12-11.md).** Useful exact-IP emergency controls are runtime-proven, but not a comprehensive WAF: no CIDR semantics, fixed-window local non-atomic rate limiting, XFF trusted-proxy bypass from Jetty pre-rewriting, fail-open region semantics, stored-XSS telemetry chain, plaintext defence-token custody, SSRF-capable monitored services and high-risk migrations. Use edge/network controls and verify exact deployment behavior |
+| **ezyaccount** 0.2.4 | Self account/profile update, member bindings/activity SPI, plus activation of core account/media/letter/notification APIs | **⚠️ IDENTITY/PII INTEGRATION BRIDGE — see the [deep-dive](research/ezyaccount-deep-dive-2026-12-11.md).** Useful authenticated self-service APIs are real, but stock HTML account pages are absent, member-add is nonfunctional without integrator role registration, membership is not automatic authorization, sparse settings/profile writes are destructive, and ezycrm integration can expose arbitrary self user meta (including reset-token-shaped keys) while creating CRM customer/history rows. Do not treat it as organization accounts or ACLs out-of-the-box |
+| **ezyai** 0.2.0 | AI provider profiles/chatbot services, cross-plugin MCP/tool invocation, keyword/index knowledge retrieval, and marketplace skill-library package/catalog/commerce lifecycle | **⚠️ HIGH-RISK AI/TOOL/SUPPLY-CHAIN GATEWAY — see the [deep-dive](research/ezyai-deep-dive-2026-12-11.md).** Fake-provider chat, seller/package/purchase controls and socket auth positives are real, but execution-time tool allowlisting is absent, detail knowledge lookup bypasses configured post types, endpoint mutation can redirect a preserved masked credential, stock admin chat is broken, scripts are accepted unsigned, paid `/files` previews are public, rich descriptions can publish active HTML, and state spans settings/ezychat/ezyarticle/ecommerce/filesystem. Use only behind strict roles, egress allowlists, execution-time tool scopes, sanitization and atomic backup/rollback rehearsals |
+| **ezyrag** 0.0.7 | RAG ingestion/search, OpenAI embeddings, Qdrant/EzyVector adapters, chunk/metadata storage, socket-side EzyAI knowledge bridge | **⚠️ HIGH-RISK RETRIEVAL/PROVIDER-EGRESS BOUNDARY — see the [deep-dive](research/ezyrag-deep-dive-2026-12-11.md).** Controlled-provider pipeline positives are real, but runtime proves draft/private content egress, global-service/backend-label mismatch, broken default overwrite, inactive status non-enforcement, stale cross-collection embeddings, nontransactional collection/chunk lifecycle, credential redirection and provider-key log leakage. Exact end-to-end EzyAI chat invocation remains open; do not treat it as tenant-safe memory |
+| **ezyvector** 0.0.5 | Embedded vector collection create/read/upsert/search/delete over web HTTP; filesystem vector/HNSW storage; ezyrag `EZYVECTOR` HTTP backend | **⚠️ HIGH-RISK VECTOR STORAGE/AUTH BOUNDARY — see the [deep-dive](research/ezyvector-deep-dive-2026-12-11.md).** Real cosine exact/HNSW search works, but fresh install without a key is unauthenticated, query-string keys are logged, one global key covers all collections, XFF/proxy hygiene and sparse settings can weaken/remove IP allowlists, wrong-dimensional rows persist after 400, point id zero differs between exact/indexed search, rollups/status are dead, and deletion does not erase vector bytes. Use only behind a controlled edge, header auth, strong key, single writer and rehearsed DB+filesystem backup |
+| **sites** 0.0.4 | Shared-database fleet registry, heartbeat-derived lane status, cross-node HTTP proxying, socket command proxying | **⚠️ HIGH-RISK FLEET/LATERAL-MOVEMENT CONTROL PLANE — see the [deep-dive](research/sites-deep-dive-2026-12-11.md).** Multi-node registration and HTTP/socket proxy positives are real, but arbitrary registered URLs receive caller bearer tokens, bounded ADMIN/NODE proxy chaining works, heartbeat is read-time/self-reported rather than central live health, sparse writes are destructive, and socket execution uses a shared devops service account. Use only with strict DevOps/settings role control, externally validated URLs, narrow command rules and rehearsed migration/rollback |
+| **wordpress** 0.1.4 | WordPress JDBC connection, import start/stop/restart controls, settings, and public `/wp-content/uploads`/`/public/media` compatibility serving | **⚠️ NOT A TURNKEY MIGRATION — see the [deep-dive](research/wordpress-deep-dive-2026-12-11.md).** Narrow fixture import and media serving work, but migration can finish `MIGRATED` while rows are missing, post-term lookup uses the wrong id, raw active HTML survives, media is served in place rather than copied, role-aware admin selection/comment filtering/password reset/content transformation are absent, JDBC credentials are exposed to migration-page readers, and the media root can expose arbitrary readable files. Use only as reference evidence inside the official custom-migration workflow |
 | **ecommerce** 1.6.0 | Catalog, orders, checkout, vouchers, warehouses, commissions, affiliates, invoices — full inventory in the [deep-dive](plugins/ecommerce.md) | **⚠️ Storefront APIs require the graphql plugin.** The web-lane storefront surface (`POST /api/v1/checkout`, `POST /api/v1/orders/create`, cart/order endpoints) is **NOT mounted by default** — it only appears after the **graphql plugin** is installed, because graphql's `packages_to_scan` auto-covers ecommerce web controllers (verified end-to-end 2026-11-30, zero config). Without graphql the web lane exposes only product detail + payment pages. See [plugins/ecommerce.md](plugins/ecommerce.md) and [plugins/graphql.md](plugins/graphql.md). So: install graphql → restart web → full headless purchase flow available via API |
 
 ---
@@ -333,7 +258,41 @@ what changes is how much of the surrounding machinery no longer needs building.
 
 ---
 
-## 5. Verify-first list (cheapest verification per item)
+## 5. Plugin integration trust-boundary corrections (2026-12-10)
+
+These corrections matter before choosing an integration pattern:
+
+- **Ezyarticle rendering is shared trusted infrastructure, not passive content storage.** Ezymail template rendering, ecommerce product descriptions, GraphQL script posts and theme page composition all reuse ezyarticle content or system events. Exact `JAVASCRIPT`/`THYMELEAF` content types are server-side execution/rendering boundaries. Runtime 1.5.9 evidence additionally confirms anonymous normal-web `POST /api/v1/convert-content` executes exact `JAVASCRIPT`; do not treat content tooling as a safe public utility. See [plugins/ezyarticle.md](plugins/ezyarticle.md) and [research/ezyarticle-deep-dive-2026-12-10.md](research/ezyarticle-deep-dive-2026-12-10.md).
+
+- **Freestyle is a behavioral rendering boundary, not a passive reference template.** It re-exposes inherited ezyarticle controllers, adds public content APIs, writes shared settings/post-meta state, intentionally renders active HTML, and runtime confirms draft/internal metadata disclosure by id, stored comment DOM XSS and executable `javascript:` menu links. Reuse its two-jar architecture cautiously; do not copy its unencoded client-side concatenation or status-unfiltered id lookup. See [plugins/freestyle.md](plugins/freestyle.md) and [research/freestyle-deep-dive-2026-12-11.md](research/freestyle-deep-dive-2026-12-11.md).
+
+- **Markdown conversion is shared active-content infrastructure, not a safe formatting utility.** It exposes identical unauthenticated public aliases, integrates into ezyarticle post/page/comment editing/rendering, accepts caller-controlled event value maps, and runtime confirms active URL/HTML pass-through plus browser execution. Reuse it only behind trusted-author or downstream-sanitizer boundaries. See [plugins/markdown.md](plugins/markdown.md) and [research/markdown-deep-dive-2026-12-11.md](research/markdown-deep-dive-2026-12-11.md).
+- **PostgreSQL is a core migration-control and sensitive observability boundary, not a self-contained database migration solution.** Its converter is invoked inside core startup migration execution; alter fragment failures can be swallowed yet marked run; conversion has semantic-loss/unsupported MySQL edges and does not cover runtime plugin SQL or existing data. Its dashboard is read-only/static-SQL but exposes JDBC metadata and active query prefixes to feature admins. Rehearse full boot, schema comparison, data conversion and PostgreSQL-native backup/rollback before composing a database cutover on it. See [plugins/postgresql.md](plugins/postgresql.md) and [research/postgresql-deep-dive-2026-12-11.md](research/postgresql-deep-dive-2026-12-11.md).
+- **EzyBlockchain is a public infrastructure-disclosure and non-canonical indexing boundary, not payment truth or strong wallet identity.** Anonymous chain APIs expose complete RPC URL sets; authorized chain registration creates server-side egress without `eth_chainId` validation; scanner state is local/non-resuming and lacks reorg/lease semantics; wallet proof is real personal_sign but nonceless and runtime-replayable across accounts; NFT transfer direction and selective-indexing completeness are artifact-defective. Do not compose payment settlement, token gating, withdrawals or multi-node indexing directly on it without external verification. See [plugins/ezyblockchain.md](plugins/ezyblockchain.md) and [research/ezyblockchain-deep-dive-2026-12-11.md](research/ezyblockchain-deep-dive-2026-12-11.md).
+- **Wordpress is a migration-control and public filesystem boundary, not reusable migration truth.** Runtime 0.1.4 evidence proves partial rows can be missing while state says `MIGRATED`, source JDBC credentials are stored/rendered, reconnect while connected is a no-op, active HTML survives, taxonomy links can vanish, and a configured media root can expose arbitrary readable files publicly. Integrations should consume only its documented meta-key/shape conventions and implement migration correctness externally. See [plugins/wordpress.md](plugins/wordpress.md) and [research/wordpress-deep-dive-2026-12-11.md](research/wordpress-deep-dive-2026-12-11.md).
+- **Ezyarticle system events are trusted-server contracts with fragile exact keys.** `fetch_post_by_id` returns raw content/summary/status without visibility filtering; `ezyarticle_save_post` requires the misspelled `byAminId`, while ecommerce sends `byAdminId`; ecommerce existence checks call `fetch_post_by_id` but read `existed`, which only `check_post_exists_by_id` returns. Null event results collapse multiple failure modes together. Whitelist these events only for trusted callers and test exact payload keys end-to-end.
+- **Do not rely on event-handler exceptions for integration correctness.** Core `AbstractEventHandler` catches exceptions and returns null, so missing handlers, bad payload types, validation failures and internal errors can look identical to callers. Build reconciliation reads after writes.
+- **Feature permissions are broader than their names imply.** `post_management` can reach active HTML/server-side content and association mutations; `page_management` reaches template resources; menu management can persist scheme-valid dangerous links; `mail_compose`/`mail_template_management` are server-code-execution-equivalent through the ezyarticle rendering pipeline. System-account tokens should be scoped accordingly.
+- **Ezyblog is an output-encoding boundary for shared EzyArticle data.** Runtime 0.1.1 evidence confirms active post/page HTML, comment/recent-post/recent-comment DOM XSS in enabled-comment or malicious persisted-data configurations, and active `javascript:` menu custom links after real clicks. Any integration that imports titles, comments, menus or custom links into EzyArticle must sanitize before storage or assume ezyblog will render active HTML. See [research/ezyblog-deep-dive-2026-12-10.md](research/ezyblog-deep-dive-2026-12-10.md).
+- **Ezyseo turns shared link/settings data into crawler-facing public files.** Runtime 0.1.2 evidence confirms server-side converter execution, unescaped sitemap XML, replacement-style settings writes, self-contained privileged filesystem-write traversal, conditional unauthenticated encoded `.xml` file disclosure after privileged nested-type directory seeding, silent non-atomic file failures, and stale extinct-type files. Any integration that creates shared `ezy_links` rows or edits SEO settings must validate XML/path safety and inspect generated output/files. See [research/ezyseo-deep-dive-2026-12-10.md](research/ezyseo-deep-dive-2026-12-10.md).
+- **Ezyrating is a trusted analytics sink for untrusted behavioral input.** Runtime 0.4.6 evidence confirms anonymous-capable ingestion, mutable-tuple cooldown bypass, arbitrary/nonexistent rating targets, unauthenticated victim email/phone attribution in anonymous mode, and stored feedback XSS through ezyarticle/public rendering. Its trusted `ezyrating_add_user_item_action` system event bypasses web validation/cooldown and must be whitelisted only for trusted server plugins. Do not feed ezyrating events into omnichannel/marketing automation or financial reporting without fraud filtering, watermark monitoring and reconciliation. See [research/ezyrating-deep-dive-2026-12-10.md](research/ezyrating-deep-dive-2026-12-10.md).
+- **Ezysupport is a host-control-plane integration boundary.** Runtime 0.6.4 evidence confirms certbot shell interpolation, encoded nginx path traversal, and a `domain_management` confused-deputy chain that deletes host files on domain deletion. `ezysupport_domain_setting_deleted` must be treated as a trusted-server-only event; contact spam hooks fail open; public contact input lands in ezymail as sender-controlled active HTML/PII. Do not automate domain/nginx/certbot/contact flows without validation, least-privilege network controls and reconciliation. See [research/ezysupport-deep-dive-2026-12-10.md](research/ezysupport-deep-dive-2026-12-10.md).
+- **Consulting is an intake/privacy boundary over shared mail/content/commerce stores, not a standalone workflow.** Runtime 0.1.7 evidence confirms anonymous registration bypasses the ezysupport spam wrapper and dedupe-free creates ezymail rows; registration active HTML reaches ezymail admin iframe rendering; client-controlled phone cookies expose victim consultation history; and document detail is a generic displayable-product alias rather than category-enforced. Do not synchronize consulting registrations into CRM/OA automation or customer-facing status pages until identity proof, sanitization, outbound-rate limits and category semantics are fixed. See [research/consulting-deep-dive-2026-12-10.md](research/consulting-deep-dive-2026-12-10.md).
+- **Lucky Wheel is an anonymous realtime trust boundary, not a reward integration.** Runtime 0.0.1 evidence confirms arbitrary valid usernames/passwords become anonymous socket users, invalid names normalize to generated guests, every accepted `spin` consumes one shared global stock pool, and the win counter is double-decremented without audit or fulfillment. Do not wire it into ecommerce/ezygame/wallet flows or real promotions without replacing identity, stock accounting, TLS/proxy exposure, rate limits and prize persistence. See [research/lucky-wheel-deep-dive-2026-12-10.md](research/lucky-wheel-deep-dive-2026-12-10.md).
+- **Task is an internal work/KPI authority boundary with versioned project permissions.** Runtime 0.0.1 evidence proved project membership did not constrain issue operations, but 0.0.3 introduces and enforces project object permissions. The residual boundary is narrower rather than gone: MEMBER can manage sprints/versions, lead transfer is additive until old membership is revoked, KPI plans can still be owned by nonexistent subjects, duplicate progress entries sum repeatedly, issue-KPI contribution values are manually mutable, and task-generated issues link directly into ezymarketing campaigns. Do not use it for segregation-of-duties, compensation/performance accounting, or automated campaign execution without external approval, reconciliation and sanitization controls. See [research/task-0.0.3-deep-dive-2026-12-13.md](research/task-0.0.3-deep-dive-2026-12-13.md).
+
+- **Meeting is a privacy-sensitive media/chat orchestration boundary, not a complete confidential-room access system.** Runtime 0.0.1 evidence proves banned participants retain direct ezychat access, kick is non-durable, failed provider joins leave JOINED residue, guest registration creates anonymous users before passcode admission, room policies are not inherited, and sparse settings PUT resets feature booleans. Integrations must enforce moderation/revocation across ezychat and the actual media provider, not just meeting participant rows. See [research/meeting-deep-dive-2026-12-10.md](research/meeting-deep-dive-2026-12-10.md).
+- **Ezylogin is the identity trust boundary for all downstream user-facing plugins.** Runtime 0.4.9 evidence proves exact anonymous account enumeration, default-off password lockout, activation-bypassing registration modes when enabled, plaintext/replayable browser OIDC credentials, missing PKCE, broken PAR, pre-2FA token persistence, cookie weaknesses and token/session lifecycle divergence. Ezychat, meeting, ecommerce, support and custom integrations must add external anti-abuse, token revocation and privacy controls rather than assuming identity hardening. See [research/ezylogin-deep-dive-2026-12-10.md](research/ezylogin-deep-dive-2026-12-10.md).
+- **Ezychat is a realtime/privacy substrate, not a proven confidential-chat boundary.** Runtime 0.4.2 evidence proves strict socket token authentication and channel membership controls, but also cross-channel E2EE device metadata enumeration, device-token reassignment, replayable public webhook ingress, claim-before-send unread-notification loss, anonymous account-existence prechecks through the stock login dependency, and destructive settings replacement. Meeting/ezyoa/custom integrations must enforce revocation, identity proof, anti-abuse and notification reconciliation externally. See [research/ezychat-deep-dive-2026-12-10.md](research/ezychat-deep-dive-2026-12-10.md).
+- **EzyOA is an external customer-communication trust and privacy boundary, not a reliable OA inbox as-is.** Runtime 0.4.4 evidence proves blank Telegram webhook secrets allow forged inbound writes, follow-up OA text can crash before persistence through the `SocketUserType.ezyoa_oa_users` enum mismatch, settings notification conditions execute server-side JavaScript, cloned-service metadata reaches an unescaped DOM sink, and ZNS notification sending can egress user phone numbers without built-in consent/suppression. Treat payment/order-to-OA event composition as useful but operationally unsafe until webhook secrets, upstream enum repair, consent/audit controls, retries, and template governance are externalized. See [research/ezyoa-deep-dive-2026-12-10.md](research/ezyoa-deep-dive-2026-12-10.md).
+- **Ezyarticle socket packaging is not evidence of a socket API.** The 1.5.9 socket jar is effectively empty and `allowRequest=false`; internal event handlers may still exist. Verify realtime exposure separately rather than assuming either presence or absence from the module list.
+- **Logs-monitor is a sensitive observability/egress/retention boundary, not a passive viewer.** Runtime 0.0.5 evidence proves a seller-only admin can read live logs, view the unmasked webhook URL, configure an arbitrary outbound webhook, trigger WARN test delivery, and configure destructive log retention. The socket module contributes no request API (`commands:null`); do not expose admin credentials or integrate webhook automation without edge egress controls, high-trust account scoping and retention change control. See [research/logs-monitor-deep-dive-2026-12-11.md](research/logs-monitor-deep-dive-2026-12-11.md).
+- **Socket-monitor is a sensitive realtime observability boundary, not a low-risk stats widget.** Runtime 0.0.3 evidence proves token-only socket login, seller-only denial, and full command access for any accepted role (`super_admin`/`devops`/`socket_management`) regardless of `devops`/`management` feature labels. `zoneList`/`serverCommands` expose cross-zone command inventory, `settings` exposes ports/session/threadpool/rate configuration, and `activeThreads` exposes JVM thread metadata. Sites socket proxying can expose the same surface through shared `sites_socket_connector` devops identity; scope socket proxy rules narrowly and protect tokens/network paths. See [research/socket-monitor-deep-dive-2026-12-11.md](research/socket-monitor-deep-dive-2026-12-11.md).
+- **Ezydefence is a coarse application-lane emergency brake, not a trustworthy traffic/privacy boundary by itself.** Runtime 0.1.6 evidence proves exact web blacklist/URI ACL/rate/admin-IP controls, but also non-CIDR literal matching, fixed-window local non-atomic enforcement, XFF trusted-proxy bypass, fail-open regions, private/local bypasses, telemetry stored-XSS input chains, plaintext defence-token custody, monitored-service SSRF/ignored conditions/restart hangs, and high-write no-retention traffic aggregates. Integrations that depend on client identity, geo restrictions or abuse throttling must implement/prove those controls at a correctly configured edge rather than assuming ezydefence supplies them. See [research/ezydefence-deep-dive-2026-12-11.md](research/ezydefence-deep-dive-2026-12-11.md).
+
+---
+
+## 6. Verify-first list (cheapest verification per item)
 
 1. ~~**[VERIFY] ezypayment bank-transferred flow**~~ **DONE 2026-11-30** —
    answered in [plugins/ezypayment.md](plugins/ezypayment.md): buyer-side
@@ -360,7 +319,7 @@ what changes is how much of the surrounding machinery no longer needs building.
 
 ---
 
-## 6. What this document changes elsewhere in the repo
+## 7. What this document changes elsewhere in the repo
 
 - **federation-architecture-review.md** — revised: instance-to-instance event
   exchange exists today via system endpoints + system-event bridge (rungs 4+5);

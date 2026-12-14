@@ -1,0 +1,22 @@
+{
+ "p9_ledger_account_create": [
+  405,
+  "{'error': '405'}"
+ ],
+ "p9_ledger_account_add": [
+  400,
+  "{'currencyTracking': 'required'}"
+ ],
+ "p9_detail_rule_nonexistent": [
+  400,
+  "{'detailType': 'invalid', 'required': 'invalid', 'status': 'invalid'}"
+ ],
+ "p9_taxrate_150": [
+  400,
+  "{'fields': 'invalid'}"
+ ],
+ "p9_paymentterm_bad_days": [
+  400,
+  "{'fields': 'invalid'}"
+ ]
+}

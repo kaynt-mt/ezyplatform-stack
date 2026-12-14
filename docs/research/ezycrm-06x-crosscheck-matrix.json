@@ -1,0 +1,188 @@
+{
+ "title": "ezycrm 0.6.2→0.6.3 cross-check matrix",
+ "date": "2026-12-10",
+ "artifact_sha256": {
+  "0.6.2": "dc302b80104e2068a2199690adc56dadd309a2b191e09eba591a272d1a71a711",
+  "0.6.3": "90892997e404534b1045d7ac30ae851b0086a6a76e21770d800403f365736663"
+ },
+ "verdict_counts": {
+  "CONFIRM": 12,
+  "REFINE": 1,
+  "INSUFFICIENT": 5
+ },
+ "rows": [
+  {
+   "id": "R1",
+   "claim": "0.6.3 delta shape",
+   "evidence": "class counts identical 285/294/128 both versions; 6 changed non-META classes; EzyCRMDataMappingRepository changed in all three modules — data-mapping query correction is the release core",
+   "citation": "byte diff",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "R2",
+   "claim": "alter-customer-data-value-size same-filename hazard",
+   "evidence": "0.6.2: varchar(350); 0.6.3 same file: varchar(300) DEFAULT '' — filename-keyed runner never re-runs for existing installs",
+   "citation": "SQL diff",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "schema drift by install generation: upgraders keep 350, fresh installs get 300 — same plugin version, divergent schema"
+  },
+  {
+   "id": "R3",
+   "claim": "role-history index migration repair",
+   "evidence": "alter_user_group_member_role_history.sql edited (drop index_main_pagination→index_pagination) + NEW alter_tables_3 re-adds index_main_pagination — repair pair with DROP-of-nonexistent-index fragility",
+   "citation": "SQL diff",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "ordering/failure semantics of errored script insufficient"
+  },
+  {
+   "id": "R4",
+   "claim": "schema destructive/FK/unique profile",
+   "evidence": "zero DROP TABLE; zero FK; 18 UNIQUE KEY; no cross-plugin table mutation; 19 tables",
+   "citation": "all 45 scripts",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "contrast ezydelivery which alters core ezy_users"
+  },
+  {
+   "id": "R5",
+   "claim": "web route wiring",
+   "evidence": "@Controller PRESENT in WebEzyCRMApiCustomerController+WebEzyCRMApiSubscriberController; ABSENT in event/event-participant/check-in controllers",
+   "citation": "constant-pool scan",
+   "classification": "artifact-confirmed",
+   "verdict": "REFINE",
+   "confidence": "high",
+   "corrected_wording": "wiring is per-controller mixed — customer+subscriber web APIs live, event/check-in dead — do not generalize the ezydelivery dead-code pattern to ezycrm"
+  },
+  {
+   "id": "R6",
+   "claim": "corpus: all appenders default-off",
+   "evidence": "11 appenders, zero defaultStarted overrides — all inherit core FALSE",
+   "citation": "appender bytecode scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "fresh installs run no CRM aggregation/intake until operator enables each"
+  },
+  {
+   "id": "R7",
+   "claim": "corpus: no event auto-provisions CRM customers",
+   "evidence": "zero addCustomer/createCustomer in any appender; order appender creates user EVENTS; subscriber appender consumes ezymarketing rows into user-groups",
+   "citation": "appender constant scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "customers are manual/intake-form creations only"
+  },
+  {
+   "id": "R8",
+   "claim": "portrait appender architecture",
+   "evidence": "AdminCustomerPortraitAppender extends AdminDataAppender<Void,Void,Void> — scheduled batch recompute not row-consumer",
+   "citation": "class declaration",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "R9",
+   "claim": "ecommerce commerce consumption",
+   "evidence": "order-history consumption by OrderStatus filter; denormalized aggregates (total_revenue/total_orders/last_order_at/average_order_value) on customer row",
+   "citation": "appender constants + DDL",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "medium",
+   "corrected_wording": "exact computation/idempotency insufficient"
+  },
+  {
+   "id": "R10",
+   "claim": "ezymarketing subscriber bridge",
+   "evidence": "subscriber appender consumes ezycrm_subscriber table rows + getSubscriberRoleId into user-group membership",
+   "citation": "AdminEzyCRMSubscriberAppender",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high"
+  },
+  {
+   "id": "R11",
+   "claim": "consent enforcement",
+   "evidence": "email_opt_in/sms_opt_in/gdpr_consent_at columns exist structurally; no enforcement machinery visible",
+   "citation": "DDL + scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "medium",
+   "corrected_wording": "consent is stored not enforced — enforcement downstream duty"
+  },
+  {
+   "id": "R12",
+   "claim": "server-side execution surface",
+   "evidence": "no Rhino/formula/script surface found",
+   "citation": "scan",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "contrast accounting Rhino formulas"
+  },
+  {
+   "id": "R13",
+   "claim": "pipeline free-text validation",
+   "evidence": "customer_status/lead_stage/lifecycle_stage are varchar columns; validator coverage untraced",
+   "citation": "DDL",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "R14",
+   "claim": "portrait/RFM computation idempotency",
+   "evidence": "untraced in budget",
+   "citation": "-",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "R15",
+   "claim": "per-path actor attribution",
+   "evidence": "history tables exist; attribution quality untraced",
+   "citation": "-",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "R16",
+   "claim": "CustomerMediaService 0.6.3 change semantics",
+   "evidence": "changed in release but untraced",
+   "citation": "diff list",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "-"
+  },
+  {
+   "id": "R17",
+   "claim": "privacy density",
+   "evidence": "customers table: identity/consent/behavioral/score/company-tax columns + customer_data key-value extension + check-in/out timestamps",
+   "citation": "DDL",
+   "classification": "artifact-confirmed",
+   "verdict": "CONFIRM",
+   "confidence": "high",
+   "corrected_wording": "highest-density PII plugin in the chain so far; zero referential protection"
+  },
+  {
+   "id": "R18",
+   "claim": "accounting integration",
+   "evidence": "no accounting references in scanned appenders",
+   "citation": "scan",
+   "classification": "insufficient",
+   "verdict": "INSUFFICIENT",
+   "confidence": "medium",
+   "corrected_wording": "none observed but not exhaustively proven"
+  }
+ ]
+}

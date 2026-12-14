@@ -1,0 +1,113 @@
+{
+  "report": "socket-monitor-0.0.3-runtime-matrix-2026-12-11",
+  "status": "PARENT-ONLY DONE_WITH_CONCERNS",
+  "independent_lanes": "none; child-session creation failed out_of_quota",
+  "environment": "disposable sandbox only; loopback/container-network websocket probes; no public exposure or destructive load test",
+  "positive_controls": [
+    {
+      "probe": "websocket handshake + admin login using valid adminAccessToken but intentionally wrong username/password",
+      "result": "LOGIN response zone admin, socketUserType ADMIN, socketUserUuid of token owner",
+      "verdict": "token alone authenticates; username/password fields are not validated in this path"
+    },
+    {
+      "probe": "same login with empty password",
+      "result": "LOGIN success as same ADMIN identity",
+      "verdict": "password field irrelevant when token valid"
+    },
+    {
+      "probe": "PLUGIN_INFO socket-monitor after login",
+      "result": "40 [8,socket-monitor]",
+      "verdict": "plugin discovery works"
+    },
+    {
+      "probe": "socket_management fixture admin commands",
+      "result": "liveTime/zoneList/concurrentSessions/concurrentUsers/settings/activeThreads all returned data",
+      "verdict": "socket_management positive authorization confirmed"
+    },
+    {
+      "probe": "super_admin fixture token commands",
+      "result": "all 12 implemented read commands returned data except networkTraffic returned empty object",
+      "verdict": "read-only monitoring surface functional"
+    },
+    {
+      "probe": "settings output",
+      "result": "raw TCP 3005, websocket 2208, UDP 2611, five zones, detailed thread pools and session rate limit; admins password/accessToken values masked as ******* while username admin visible",
+      "verdict": "sensitive topology exposure with partial serializer masking confirmed"
+    },
+    {
+      "probe": "socket startup role bootstrap",
+      "result": "ezy_admin_role_names row socket_management/Socket Management priority 127 created at first socket startup time",
+      "verdict": "persistent role bootstrap confirmed"
+    }
+  ],
+  "negative_and_boundary_controls": [
+    {
+      "probe": "bad adminAccessToken",
+      "result": "LOGIN_ERROR [4,invalid token]",
+      "verdict": "bad token rejected"
+    },
+    {
+      "probe": "missing token in admin zone",
+      "result": "LOGIN_ERROR [4,invalid token]",
+      "verdict": "guest login denied in admin zone"
+    },
+    {
+      "probe": "default admin/admin without token",
+      "result": "LOGIN_ERROR [4,invalid token]",
+      "verdict": "default XML administrator did not authenticate through the custom token login path in this runtime"
+    },
+    {
+      "probe": "valid admin token supplied in user accessToken field",
+      "result": "LOGIN_ERROR [4,invalid token]",
+      "verdict": "admin token must be supplied in adminAccessToken field"
+    },
+    {
+      "probe": "seller-only fixture admin",
+      "result": "LOGIN and PLUGIN_INFO succeeded; liveTime/zoneList/concurrentSessions/settings all returned [403,forbidden]",
+      "verdict": "socket-monitor authorization is enforced after login, but plugin metadata/discovery is still visible"
+    },
+    {
+      "probe": "socket_management fixture admin",
+      "result": "commands labelled management and devops both succeeded",
+      "verdict": "feature labels do not narrow access beyond coarse accepted-role gate"
+    },
+    {
+      "probe": "adminAccessToken used on chat zone",
+      "result": "LOGIN success as ADMIN identity",
+      "verdict": "admin token can authenticate beyond the admin zone; zone membership does not isolate credential type"
+    },
+    {
+      "probe": "networkTraffic",
+      "result": "returned {}",
+      "verdict": "artifact-predicted broken serialization confirmed"
+    },
+    {
+      "probe": "unknown command noSuch",
+      "result": "no response frame before timeout after authorization passed",
+      "verdict": "unknown commands fail silently rather than structured unknown-command error in this websocket probe"
+    }
+  ],
+  "sensitive_output": {
+    "zoneList_serverCommands": "full cross-zone app/plugin command inventory including chat/E2EE/chatBot/MCP-shaped commands and lucky-wheel spin",
+    "settings": "ports, zone/plugin/session/threadpool/rate configuration and socket admin username; password/accessToken values were masked",
+    "activeThreads": "complete thread names/ids/cpu-time inventory",
+    "trafficDetails": "packet/session/user counters plus typo key wesocket"
+  },
+  "cleanup": {
+    "fixture_admins_deleted": true,
+    "fixture_tokens_deleted": true,
+    "fixture_role_assignments_deleted": true,
+    "socket_stopped": true,
+    "socket_disabled": true,
+    "runtime_socket_info_removed": true,
+    "post_cleanup_counts": {
+      "fixture_admins": 0,
+      "fixture_tokens": 0,
+      "fixture_role_assignments": 0,
+      "socket_processes": 0
+    },
+    "admin_health": "302 login redirect",
+    "web_health": 200,
+    "left_behind_intentionally": "bootstrapped core role-name row socket_management remains because it is plugin-created persistent platform state, not fixture data"
+  }
+}

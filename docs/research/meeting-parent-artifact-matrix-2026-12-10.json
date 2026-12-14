@@ -1,0 +1,150 @@
+{
+  "artifact": "meeting 0.0.1",
+  "generated": "2026-12-10",
+  "entries": [
+    {
+      "id": "A01",
+      "claim": "exact artifact/version/module/schema inventory",
+      "verdict": "CONFIRM",
+      "evidence": "zip sha256 bbdffaedbc0150b3344179dc0da39b4540bebfb2aeb1782270618a4d67063884; module.properties version 0.0.1; 56 admin API + 28 web API + 3 web page handlers; scripts.sql 8 tables/113 columns/0 foreign keys"
+    },
+    {
+      "id": "A02",
+      "claim": "kick is not durable meeting access control; KICKED is not blocked and is not admitted, so saveParticipant overwrites it on rejoin",
+      "verdict": "CONFIRM",
+      "evidence": "WebMeetingJoinValidator blocks only BANNED; WebMeetingJoinControllerService persists/replaces participant before join"
+    },
+    {
+      "id": "A03",
+      "claim": "participant is saved JOINED before external provider room creation/token creation",
+      "verdict": "CONFIRM",
+      "evidence": "WebMeetingJoinControllerService.saveParticipant then createJoinInfo/createRoom/startMeeting order"
+    },
+    {
+      "id": "A04",
+      "claim": "meeting moderation does not remove ezychat channel membership",
+      "verdict": "CONFIRM",
+      "evidence": "kick/ban paths update meeting participant status and LiveKit media removal only; no channel-member removal call exists"
+    },
+    {
+      "id": "A05",
+      "claim": "join tokens remain reusable after kick/ban until expiry because no revocation exists",
+      "verdict": "ARTIFACT-ONLY-CONFIRMED-CHAIN",
+      "evidence": "HS256 tokens are bearer JWTs with exp only; removeParticipant disconnects current LiveKit participant; no revocation/rotation store exists"
+    },
+    {
+      "id": "A06",
+      "claim": "meeting room policy fields are not inherited by meetings created with roomId",
+      "verdict": "CONFIRM",
+      "evidence": "Web/Admin create converters copy roomId but not room provider/access/passcode/guest/lobby/transcription values"
+    },
+    {
+      "id": "A07",
+      "claim": "deleting a meeting room leaves orphan room_id references",
+      "verdict": "CONFIRM",
+      "evidence": "AdminMeetingRoomController.deleteRoom performs no meeting-reference validation; schema has no foreign key"
+    },
+    {
+      "id": "A08",
+      "claim": "meeting-room suggest ignores per-admin ownership scoping",
+      "verdict": "ARTIFACT-ONLY-CONFIRMED-CHAIN",
+      "evidence": "suggestRooms reads global data index ids and returns rooms by id without validateAccessibleRoom or owner filter"
+    },
+    {
+      "id": "A09",
+      "claim": "passcodes are BCrypt-hashed; invitation tokens are 32-byte random base64url values stored only as SHA-256 hashes",
+      "verdict": "CONFIRM",
+      "evidence": "MeetingService passwordManager; MeetingRandoms TOKEN_BYTES=32 SecureRandom and hashToken SHA-256"
+    },
+    {
+      "id": "A10",
+      "claim": "invitation max-uses increment is atomic at database level",
+      "verdict": "CONFIRM",
+      "evidence": "MeetingInvitationRepository conditional UPDATE usedCount+1 WHERE active and usedCount<maxUses"
+    },
+    {
+      "id": "A11",
+      "claim": "guest registration creates an activated anonymous platform user before passcode validation",
+      "verdict": "CONFIRM",
+      "evidence": "WebMeetingGuestApiController validates guest-joinable meeting only; service creates anonymous user and sets access-token cookies"
+    },
+    {
+      "id": "A12",
+      "claim": "web/admin create capabilities are asymmetric",
+      "verdict": "CONFIRM",
+      "evidence": "WebCreateMeetingRequest has allowGuests but no transcriptionEnabled; AdminCreateMeetingRequest has transcriptionEnabled but no allowGuests"
+    },
+    {
+      "id": "A13",
+      "claim": "transcript writes are participant-controlled claims, not machine-attested transcription",
+      "verdict": "CONFIRM",
+      "evidence": "REST request supplies content/language/durationMs/confidence; service stores supplied values"
+    },
+    {
+      "id": "A14",
+      "claim": "browser templates escape meeting notes/chat/transcript/user display content in inspected rendering paths",
+      "verdict": "CONFIRM",
+      "evidence": "room-notes.html and related fragments interpolate through ezyweb.escapeHtml before insertAdjacentHTML"
+    },
+    {
+      "id": "A15",
+      "claim": "LiveKit/Jitsi provider bearer tokens are locally generated HS256 JWTs signed with stored provider secrets",
+      "verdict": "CONFIRM",
+      "evidence": "LiveKitMeetingProviderService/JitsiMeetingProviderService MeetingJwts.createHs256Token(config.apiSecret)"
+    },
+    {
+      "id": "A16",
+      "claim": "Jitsi can operate without token when api secret is blank",
+      "verdict": "CONFIRM",
+      "evidence": "JitsiMeetingProviderService isTokenEnabled false path returns tokenless joinUrl"
+    },
+    {
+      "id": "A17",
+      "claim": "LiveKit installer downloads and executes a binary without checksum/signature verification",
+      "verdict": "ARTIFACT-ONLY-CONFIRMED-CHAIN",
+      "evidence": "AdminLiveKitServerManager download/install/start process flow; no digest/signature verification observed"
+    },
+    {
+      "id": "A18",
+      "claim": "Jitsi Docker setup emits a manual sudo script embedding generated secrets",
+      "verdict": "CONFIRM",
+      "evidence": "AdminJitsiDockerManager generated bash heredoc writes JWT_APP_SECRET/passwords into .env; plugin returns command rather than auto-running it"
+    },
+    {
+      "id": "A19",
+      "claim": "maxParticipants enforcement is count-then-insert and not atomic",
+      "verdict": "ARTIFACT-ONLY-CONFIRMED-CHAIN",
+      "evidence": "validator/service count JOINED/INVITED participants before save; no conditional SQL capacity update or lock observed"
+    },
+    {
+      "id": "A20",
+      "claim": "breakout meetings and content_post_id are schema-visible but not implemented through public create paths",
+      "verdict": "CONFIRM",
+      "evidence": "BREAKOUT rejected by both create validators; contentPostId never set by create converters and has no management route"
+    },
+    {
+      "id": "A21",
+      "claim": "virtual custom backgrounds require non-guest USER actor, owned IMAGE/AVATAR media, and owner/shared authorization for image reads",
+      "verdict": "CONFIRM",
+      "evidence": "WebMeetingVirtualBackground validator/controller service"
+    },
+    {
+      "id": "A22",
+      "claim": "any authenticated actor can fetch basic meeting metadata by roomName even without participation, while description is hidden from non-admitted actors",
+      "verdict": "CONFIRM",
+      "evidence": "WebMeetingApiController detail response decorators and runtime probe"
+    },
+    {
+      "id": "A23",
+      "claim": "chat channel creation/join failure is swallowed to chatChannelId 0",
+      "verdict": "CONFIRM",
+      "evidence": "WebMeetingChatControllerService catches broad Exception and returns 0"
+    },
+    {
+      "id": "A24",
+      "claim": "provider secrets use PASSWORD settings and API responses expose only apiSecretSaved",
+      "verdict": "CONFIRM",
+      "evidence": "AdminMeetingProviderSettingService setPasswordValue; runtime DB PASSWORD type length 88 and detail response without apiSecret"
+    }
+  ]
+}

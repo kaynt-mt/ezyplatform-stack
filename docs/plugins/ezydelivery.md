@@ -2,8 +2,9 @@
 
 Delivery operations — in reality a **cross-border freight-forwarding and consolidation platform**, not a carrier integration: customer delivery-order-code declaration and allocation, barcode-scan warehouse workflows (input/receiving/sensitive/photo-required/rejected), product-package consolidation with cargo-type flags, **shop vehicle fleet management with drivers, renters, border gates and inspection tracking**, collaborator networks with per-customer commission settlement, per-user formula-driven shipping rates, debtor management with QR-payment generation and OA outstanding-balance dunning — the shape of a **Vietnam–China consolidation freight forwarder** (mua hộ / ký gửi) digitized end to end.
 
-- **Marketplace version on core 1.6.3:** `0.7.9` · **Verified:** 2026-11-30 endpoint/schema inventory on sandbox; artifact and web-registration behavior cross-checked on core 1.6.3 on 2026-12-04 (deps ecommerce, accounting, ezyarticle — all active).
-- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); complete endpoint extraction from runtime route registrations; entity model from `information_schema` on the sandbox MySQL; live endpoint probes with admin token.
+- **Marketplace version on core 1.6.3:** `0.7.9` · **Verified:** 2026-11-30 endpoint/schema inventory on sandbox; artifact/runtime deep dive cross-checked on core 1.6.3 on 2026-12-10 (deps ecommerce, accounting, ezyarticle — all active).
+- **Controlling deep dive:** [../research/ezydelivery-deep-dive-2026-12-10.md](../research/ezydelivery-deep-dive-2026-12-10.md) — artifact diff, migration evidence, carrier trust boundary, declaration/allocation integrity, formula/debt integration, appenders, vehicle/fleet validation and corrected runtime verdicts.
+- **Method:** dev-first per [../verification-playbook.md](../verification-playbook.md); endpoint/schema extraction, isolated sandbox probes, artifact/bytecode comparison and independent-lane cross-checks. **Operational posture: unsafe for production-like freight/money use without compensating controls** — declaration can partial-write then return 500, allocation/debt depends on fragile accounting account provisioning, carrier callbacks are weakly authenticated for several providers, and most automation is off until explicitly enabled.
 
 ---
 
@@ -13,7 +14,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Scale | measured | **115 admin API routes — 4th-largest admin surface in the ecosystem** (after ecommerce 341, ezyarticle 135, task 119); 39 admin pages; 8 own tables / 178 columns — but see the architecture note: **the delivery-order core entities live in ecommerce tables** |
+| Scale | measured | **113 admin API methods in exact 0.7.9 artifact scan — 4th-largest admin surface in the ecosystem** (after ecommerce 341, ezyarticle 135, task 119); 39 admin pages; 8 own tables / 178 columns — but see the architecture note: **the delivery-order core entities live in ecommerce tables** |
 | **Delivery-order-code lifecycle** | ✅ routes | 14 `delivery-order-codes` routes: declare (`add`, `add-code`), validate, allocate to customers, per-state declaration lanes — **sensitive** (`/sensitive/add`), **photo-required** (`/photo-required/add`), **rejected** (`/rejection/add`), with `change-sensitive-to-normal` reclassification |
 | **Barcode-scan warehouse workflow** | ✅ routes + pages | admin pages `/scan-delivery-order-codes` (probe → 200) + `/scan-product-package-codes`; scan lists: `scanned-input-delivery-order-codes`, warehouse movement `PUT /product-packages/{label}/scan-into-receiving-warehouse`; **ships `success.mp3`/`error.mp3` scan-feedback audio** — handheld/barcode-scanner UX confirmed |
 | Order-code allocation model | ✅ routes | `POST /delivery-order-codes/allocate` + `DELETE .../allocate/{id}` — codes are declared (by customer or staff) then **allocated/matched to customer accounts**; `order-code-allocation-customers` (4 routes incl. exportable, per-customer code lookup) + `unknown-customer-delivery-order-codes` orphan lane + `customer-delivery-order-codes` per-customer view + `user-allocated-delivery-order-codes` — a **declare-then-match pipeline** for parcels arriving with only a code |
@@ -45,7 +46,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 | Gap | Status |
 |---|---|
-| Carrier API booking | 🫙 ViettelPost integrated in 0.7.9 artifact; GHN/GHTK absent | 0.7.9 ships `ViettelPostDeliveryService`, credential validation/save classes, embedded `/user/LoginVTP`, `/order/createOrder`, `/order/getPriceAllNlp`, status mapping, token-expiry metadata, and `AdminViettelPostDeliveryOrderDataSyncAppender`. Live carrier flow remains unverified because real credentials are required. **The plugin still primarily digitizes the forwarder's own operations** |
+| Carrier API booking | 🫙 partial carrier SPI implementations | 0.7.9 ships ViettelPost/GHTK/SPX/247Express-facing service classes and a ViettelPost sync appender, but inbound verification is shared-secret equality for GHTK/ViettelPost/247Express and SPX HMAC freshness/replay is unresolved. Live carrier flow remains unverified because real credentials are required. **The plugin still primarily digitizes the forwarder's own operations** |
 | End-user web routes live | ❌ on sandbox — zero ezydelivery web-lane routes in runtime extraction; web module ships them per artifact, so activation/registration differs — see Known gaps |
 | GPS/real-time vehicle tracking | ❌ — no location telemetry tables or endpoints; tracking means scan events, not GPS |
 | Proof-of-delivery capture | ❓ — media attachments exist on codes/vehicles but no dedicated POD flow verified |
@@ -54,7 +55,7 @@ Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown (→
 
 ## Complete endpoint inventory
 
-All 115 admin API routes (runtime-extracted, deduped) + 39 admin page routes. **No web-lane routes registered on the sandbox** (artifact-only — see Known gaps). Admin mount prefix `/ezydelivery/api/v1/`; admin pages under `/ezydelivery/`.
+Exact artifact scan finds 113 admin API methods + the runtime-extracted admin surface; 39 admin page routes. Earlier “115” was extraction-method-dependent and is corrected by the 0.7.9 deep dive. **No web-lane routes registered on the sandbox** (artifact-only — see Known gaps). Admin mount prefix `/ezydelivery/api/v1/`; admin pages under `/ezydelivery/`.
 
 ### Delivery order codes — declaration + lifecycle (14)
 
@@ -167,8 +168,13 @@ Extracted from sandbox `information_schema`. **Architectural key: the delivery o
 
 ## Known gaps + open questions
 
-- **Web-lane absence root-caused on core 1.6.3:** zero ezydelivery routes register because the six customer-facing API classes in `ezydelivery-web-plugin-0.7.9` carry `@Api` but neither `@Controller` nor `IRequestController`; they instantiate as services but are not eligible for either normal controller registration or the GraphQL secondary scan. Treat end-user tracking/shipping-request APIs as absent until upstream fixes the annotations/interfaces. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §6.
-- End-to-end flow never executed: no scan→allocate→consolidate→load→deliver cycle run on the sandbox (empty tables, no seed data) — state machine vocabularies (`status`/`detailed_status` values, package status flow) unextracted.
+- **Web-lane absence root-cause corrected:** zero customer ezydelivery routes register because the six customer-facing API classes in `ezydelivery-web-plugin-0.7.9` carry `@Api` but neither `@Controller` nor `IRequestController`; they are dead unwired code. Treat end-user tracking/shipping-request APIs as absent until upstream fixes the annotations/interfaces. This is stronger evidence than the older transitive-accounting-dependency hypothesis.
+- **Declaration/lineage integrity:** runtime confirmed declaration can persist rows and return HTTP 500 when random warehouse selection fails; exact replay can rewrite the delivery order to a fresh ecommerce order and orphan the original lineage. See the deep dive before building any automated declaration client.
+- **Allocation/debt correctness:** allocation replay is not idempotent and nonexistent/blank customer codes can become unknown-customer user flows. Known-customer debt depends on accounting CREDIT/DEBIT account provisioning; missing accounts can make pending debt rows ineffective. QR/debt/dunning end-to-end remains untested.
+- **Carrier trust boundary:** GHTK/ViettelPost/247Express inbound verification is shared-secret equality, not payload signing; SPX is stronger but timestamp freshness/replay remains unresolved. Callback history duplication is unresolved even though DELIVERED entity mutation is protected.
+- **Shipping-request conversion:** artifact strongly indicates bogus/unsupported delivery-method handling can fall into a non-express path that marks input delivery orders DELIVERED, with weak current-state/reuse validation. Runtime confirmation is still open.
+- **Weight correction:** artifact shows zero-weight acceptance and incomplete multi-delete cleanup loops; runtime confirmation is still open.
+- End-to-end flow never executed: no complete scan→allocate→consolidate→load→deliver cycle run on the sandbox (empty tables, no seed data) — state machine vocabularies (`status`/`detailed_status` values, package status flow) remain partially unverified.
 - `external-shipment-tracking-service` setting exists but what implements it (and whether carrier callbacks at `/delivery/callback/{code}` feed ezydelivery or only ecommerce) unverified.
 - Border-gate master data: `from/to_border_gate_id` reference something — but no border-gate tables exist in either plugin's schema; presumably ecommerce or core geography-adjacent entities — unverified where gates are administered.
 - Commission calculation inputs (weight? revenue? per-item?) — the formula `seller_commission_rate_calculation_per_customer_delivery_order_item` takes `weightInKg,price,defaultCommissionRate` but settlement math unverified end-to-end.

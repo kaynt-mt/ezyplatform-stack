@@ -1,0 +1,28 @@
+{
+ "tables": "ezycrm_customer_data\nezycrm_customer_histories\nezycrm_customer_portrait_counters\nezycrm_customer_portrait_interests\nezycrm_customer_portrait_statistics\nezycrm_customer_portraits\nezycrm_customers\nezycrm_event_location_sessions\nezycrm_event_locations\nezycrm_event_participant_histories\nezycrm_event_participants\nezycrm_event_user_groups\nezycrm_events\nezycrm_user_group_member_histories\nezycrm_user_group_member_role_histories\nezycrm_user_group_member_roles\nezycrm_user_group_members\nezycrm_user_group_roles\nezycrm_user_groups",
+ "settings": "NONE",
+ "web__api_v1_ezycrm_customers": [
+  404,
+  "None"
+ ],
+ "web__ezycrm_api_v1_customers": [
+  404,
+  "None"
+ ],
+ "web__api_v1_ezycrm_subscribers": [
+  404,
+  "None"
+ ],
+ "web__api_v1_subscribers": [
+  404,
+  "None"
+ ],
+ "anon_admin_customers": [
+  401,
+  "{'token': 'invalid'}"
+ ],
+ "admin_customers": [
+  200,
+  "{'items': [{'id': 5, 'username': 'unknown_customer', 'displayName': 'Unknown Customer', 'nickName': '', 'identifierCode': '', 'customerType': '', 'customerStatus': '', 'leadStage': '', 'lifecycleStage': '', 'ownerAdminId': 0, 'ownerUserId': 0, 'assig"
+ ]
+}

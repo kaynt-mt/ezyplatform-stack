@@ -27,6 +27,19 @@ A focused cockpit rehearsal verified the existing order → SePay manual-transfe
 
 ---
 
+
+---
+
+## Focused 1.6.2 deep dive — critical runtime findings (2026-12-10)
+
+The full evidence report is [../research/ecommerce-deep-dive-2026-12-10.md](../research/ecommerce-deep-dive-2026-12-10.md), with independent artifact/migration and runtime cross-checks linked there. Operators should treat ecommerce 1.6.2 as **unsafe for real customers without compensating controls** until upstream fixes or site-level mitigations exist:
+
+- **Critical — runtime-confirmed unauthenticated account takeover:** public quick checkout reuses an existing account by bare email/phone and, when ezylogin is installed, issues working access-token cookies for that account.
+- **Critical — runtime-confirmed quick-order undercharge:** quantity 3 was recorded while total money remained one unit price.
+- **Critical — runtime-confirmed admin order free-for-all:** arbitrary nonblank approve statuses write directly into both order `status` and `payment_status`; invalid transitions succeed; deletion is actorless and orphans child rows.
+- **High — automation is off by default:** stock decrement/restock, expiry, delivery-order generation, payment-request and commission appenders do not run on fresh installs. The quantity appender does work once enabled with valid `PAID`/`UNPAID` semantics, but meaningless statuses such as `APPROVED` are accepted and never trigger inventory movement.
+- **Positive control:** normal cart checkout is much stronger than quick checkout: server-side line price/quantity/discount validation and oversell/cross-user protections were runtime-confirmed. Do not extrapolate the quick-order compromise to the normal cart path.
+
 ## Feature inventory
 
 Status: ✅ dev-verified · 🫙 artifact-only · ❌ absent · ❓ unknown
@@ -204,16 +217,17 @@ This is the layer a builder most needs to understand before trusting the hot pat
 
 ### The lifecycle machinery that IS solid ✅
 
-- **Imperative transitions with guards** — `OrderService.updateOrderStatusToWaitingForConfirm` /
-  `approveOrder` / `rejectOrder` validate-then-mutate with `ForbiddenActionException` guards; every
-  transition writes an `OrderHistory` row tagged with a `method_call: [...]` provenance string (you can
-  reconstruct exactly which code path mutated an order). `approveOrder` only writes history when status
-  actually changed — a light idempotency guard.
-- **Webhook idempotency is genuinely well-built** — `WebPaymentCallbackController` uses a **per-order
-  in-memory lock** (`EzyConcurrentHashMapLockProvider.provideLock(orderId)`, lock→process→unlock→removeLock),
-  an `isPayableOrderStatus` gate, exact-amount match (`verifyPaymentResult` requires `compareTo==0`), and a
-  **`paymentVerifiedCount` + `paymentVerifyCallIp` data-meta forensic marker**. Correct *because the platform
-  is single-node*.
+- **Imperative transitions are only partially guarded** — `updateOrderStatusToWaitingForConfirm` has a
+  current-state guard, but 1.6.2 runtime evidence refutes the older generalized claim for `approveOrder`/
+  `rejectOrder`: arbitrary nonblank approve statuses and cross-state transitions succeed. Every mutation
+  still writes an `OrderHistory` row tagged with a `method_call: [...]` provenance string, so history is
+  useful forensically even though it is not a correctness guard. `approveOrder` only writes history when
+  status text actually changed — a weak dedupe detail, not lifecycle validation.
+- **Webhook processing has useful but limited idempotency controls** — `WebPaymentCallbackController` uses a
+  per-order JVM-local in-memory lock, an `isPayableOrderStatus` gate, exact-amount comparison, and
+  `paymentVerifiedCount`/`paymentVerifyCallIp` forensic metadata. Do not overstate this as exactly-once
+  payment processing: there is no database idempotency key, the lock does not coordinate multiple nodes, and
+  `paymentVerifiedCount` counts successful verification callbacks even when no financial mutation occurs.
 - **Scan-and-fire appenders as the retry/housekeeping engine** — `AdminExpiredOrderAppender` (flips expired
   `WAITING_FOR_PAYMENT`/`PAYMENT_ERROR` orders to `EXPIRED` + **transactionally rolls back voucher/affiliate**),
   `AdminAutoApproveFreeOrderAppender` (zero-cost orders auto-approve). All extend `AdminDataAppender` — a paged
@@ -289,7 +303,7 @@ Relationship style: no FK enforcement (platform standard); soft references by id
 - **Web lane (default):** product detail page + payment flow routes only. Full storefront API requires graphql packages-to-scan activation.
 - **Events:** `OrderActionEvent` (APPROVED/REJECTED fired by payment verification); order-history appenders chain (`AdminAbstractOrderHistoryAppender` is the extension point ezypayment's subscription processor subclasses — verified in ezypayment deep-dive).
 - **SPI:** `PaymentService` — implement to add a payment provider; register in payment-service settings with a code.
-- **Socket plugin:** ships a socket-plugin lane (not started by this compose service — unverified).
+- **Socket plugin:** ships a socket-plugin lane, but in 1.6.0–1.6.2 it is only a one-class stub; do not infer realtime commerce behavior from it.
 
 ## Composable behaviors
 

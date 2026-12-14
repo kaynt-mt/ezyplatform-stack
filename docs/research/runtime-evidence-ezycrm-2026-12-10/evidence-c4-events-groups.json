@@ -1,0 +1,39 @@
+{
+ "event_empty": [
+  500,
+  "{'error': 'java.lang.NullPointerException'}",
+  {}
+ ],
+ "event_bogus": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "E",
+   "status": "BOGUS",
+   "type": "BOGUS"
+  }
+ ],
+ "event_valid": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "ProbeEvent"
+  }
+ ],
+ "event_rows": "",
+ "group_empty": [
+  500,
+  "{'error': 'java.lang.NullPointerException'}",
+  {}
+ ],
+ "group_bogus": [
+  400,
+  "{'fields': 'invalid'}",
+  {
+   "name": "G",
+   "type": "BOGUS",
+   "status": "BOGUS"
+  }
+ ],
+ "group_rows": ""
+}

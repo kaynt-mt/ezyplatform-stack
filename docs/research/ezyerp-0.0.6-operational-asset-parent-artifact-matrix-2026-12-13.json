@@ -1,0 +1,80 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "lane": "PARENT-ONLY",
+  "plugin": "ezyerp",
+  "version": "0.0.6",
+  "independent_cross_check": false,
+  "zip_sha256": "01b9a067318c9bc5674323ef1f090b9ae142e8f4b8c0ebcb27c184ad9df48e7c",
+  "entries": [
+    {
+      "id": "ERP006X-A01",
+      "classification": "artifact_confirmed_release_delta",
+      "claim": "operational asset management was introduced in 0.0.5 and is unchanged in 0.0.6",
+      "evidence": "asset.sql absent in 0.0.4/present in 0.0.5/0.0.6; asset.sql 0.0.5=0.0.6 sha256 f621d1ef3ae24dc786e61083a4c1ac20b499b2f05546aceaa888ab0246382bde; asset-named classes 0.0.5->0.0.6: 0 changed/0 added/0 removed",
+      "legal_impact": "release narrative and regression scope"
+    },
+    {
+      "id": "ERP006X-A02",
+      "classification": "artifact_confirmed_carryforward",
+      "claim": "payroll/PIT/insurance/einvoice/attendance findings are not remediated by 0.0.6",
+      "evidence": "byte-identical class-name groups 0.0.4->0.0.6: sdk/admin payroll 259/180, pit 41/24, insurance 172/124, taxdeclaration 26/37, taxfinalization 64/51, withholding 22/21, einvoice 34/19, attendance 258/148, leave 88/46; matching SQL files byte-identical",
+      "legal_impact": "prior statutory findings carry forward subject to configuration/data context"
+    },
+    {
+      "id": "ERP006X-A03",
+      "classification": "artifact_confirmed_capability_gap",
+      "claim": "asset count output lacks original-cost and remaining-value columns required by TT99 Form 05-TSCĐ substance",
+      "evidence": "print template count.html and Excel fields contain quantity/location/holder/condition/member/signature data but no book/actual/difference original cost or remaining value",
+      "legal_impact": "not sufficient alone as statutory fixed-asset inventory minute"
+    },
+    {
+      "id": "ERP006X-A04",
+      "classification": "artifact_confirmed_lifecycle_gap",
+      "claim": "allocation rejection writes rejection but does not restore asset/holding; receiver methods are uncalled in shipped artifacts",
+      "evidence": "ErpAssetPostingService respondAllocation has no reversal; no web operational asset controllers; admin endpoints are operator-on-behalf",
+      "legal_impact": "custody/audit lifecycle incomplete without manual recovery"
+    },
+    {
+      "id": "ERP006X-A05",
+      "classification": "artifact_confirmed_audit_defect",
+      "claim": "asset-count resolution is marked DOCUMENT_CREATED at draft creation rather than completion",
+      "evidence": "AdminErpAssetCountControllerService creates draft then calls markAssetCountItemsResolved; AdminErpAssetCountingService stores resolution DOCUMENT_CREATED/document id immediately; deleteDraftDocument deletes draft rows/items without clearing that backreference",
+      "legal_impact": "inventory discrepancy can appear resolved while unposted/deleted"
+    },
+    {
+      "id": "ERP006X-A06",
+      "classification": "artifact_confirmed_conversion_risk",
+      "claim": "conversion from accounting silently skips invalid cards and creates rows in nontransactional loops",
+      "evidence": "createAssetsFromGlFixedAssets/createAssetsFromGlTools skip missing/decreased/linked/unmapped cards; API returns 204; no transaction/idempotency report",
+      "legal_impact": "silent-partial migration/conversion reconciliation risk"
+    },
+    {
+      "id": "ERP006X-A07",
+      "classification": "artifact_confirmed_integrity_risk",
+      "claim": "operational fixed-asset card creation uses allocation document date as increase and depreciation-start date and hardcodes straight-line/residual-zero",
+      "evidence": "AdminErpAssetAccountingService createFixedAssetCard builder exact fields",
+      "legal_impact": "requires accountant review; insufficient evidence for statutory violation"
+    },
+    {
+      "id": "ERP006X-A08",
+      "classification": "artifact_confirmed_access_boundary",
+      "claim": "branch filtering is null-unrestricted during bootstrap/no-permission rows and cached for 30 seconds",
+      "evidence": "AdminErpGlBranchAccessService fetchAccessibleBranchIds returns null when multiBranch off/super/no permission rows; cache ttl 30000 ms",
+      "legal_impact": "deployment-sensitive least-privilege boundary"
+    },
+    {
+      "id": "ERP006X-A09",
+      "classification": "artifact_confirmed_schema_integrity_boundary",
+      "claim": "asset schema uses unique keys/indexes but no foreign keys",
+      "evidence": "asset.sql 0.0.5/0.0.6 table definitions; no FOREIGN KEY clauses",
+      "legal_impact": "service-layer integrity dependence"
+    },
+    {
+      "id": "ERP006X-A10",
+      "classification": "artifact_confirmed_statutory_carryforward",
+      "claim": "fixed-asset depreciation engine is unchanged across 0.0.4/0.0.5/0.0.6",
+      "evidence": "ErpGlFixedAssetHistory byte-identical; only filter/request/UI-adjacent classes changed",
+      "legal_impact": "prior depreciation formula concerns carry forward"
+    }
+  ]
+}

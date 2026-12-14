@@ -1,121 +1,96 @@
 # ezychat
 
-Channels, messages, profiles — team/community/support chat with **MLS-shaped end-to-end encryption**, polls, reminders, reactions, threading, per-user channel controls, webhook ingress, presence analytics, and a socket lane.
+Channels, messages, support profiles, realtime socket chat, polls, reminders, reactions, threading, webhook ingress, notification devices/services, presence analytics, protected media, and an **MLS-shaped end-to-end-encryption orchestration layer**.
 
-- **Marketplace version on core 1.6.1:** `0.3.9` (admin+web+socket-plugin+socket-app) · **Verified:** 2026-11-30 on sandbox.
-- **Method:** dev-first; complete endpoint extraction from runtime registrations; entity model from sandbox `information_schema`. Socket lane not started in dev compose — realtime delivery remains the one unverifiable area.
+> **0.4.2 maturity/security caveat — read before depending on this plugin.** Runtime evidence now proves the socket lane can enforce strict bearer tokens and exact channel membership, but **ezychat is not a proven end-to-end encrypted zero-trust system**. The server accepts opaque fixture keys/group-info/ciphertext and does not validate MLS cryptography. It also has decisive privacy/reliability boundaries: cross-channel E2EE device metadata enumeration, global device-token reassignment when web device registration is enabled, replayable token-only webhook ingress, destructive replacement-style settings writes, and claim-before-send unread-notification loss. Treat it as a powerful but sensitive integration substrate, not a confidential-chat guarantee.
+
+- **Marketplace version on core 1.6.3:** `0.4.2`.
+- **Verified:** 2026-12-10 on the disposable sandbox; artifact/runtime deep dive in [../research/ezychat-deep-dive-2026-12-10.md](../research/ezychat-deep-dive-2026-12-10.md), with [artifact cross-check](../research/ezychat-parent-artifact-crosscheck-2026-12-10.md) and [runtime cross-check](../research/ezychat-0.4.2-runtime-crosscheck-2026-12-10.md).
+- **Independent-lane caveat:** no independent lane evidence exists; decisive claims are parent artifact/runtime evidence.
 
 ---
 
 ## Feature inventory
 
-| Feature | Status | Evidence |
+Status: ✅ live-verified · 🫙 artifact/bytecode verified · ❌ absent/refuted · ❓ unresolved
+
+| Feature | Status | Evidence / correction |
 |---|---|---|
-| Channels full lifecycle | ✅ | create/list/delete, activate/archive, lock/unlock, mute/unmute, spam/unspam, password protection, display-name, per-channel chat-bot toggle — all route-verified |
-| Channel types/format model | ✅ schema | `ezychat_channels`: `channel_type, visibility, conversation_type, channel_format`, hierarchy `parent_id`, `chat_profile_id` scoping, `description_post_id` (CMS-backed descriptions) |
-| **Members with roles** | ✅ | `channel_members` carries `member_type/member_id` (polymorphic — users, admins, or external identities) + `role_id/role_type/role_name` + read-state (`read_message_count, last_read_time`). Member-user linking APIs: `create-user`, `link-user`, `unlink-user` — **guest members can materialize into platform users** |
-| Rich messaging | ✅ | threading (`thread_id, parent_id, replied_message_id`), edit `PUT /messages/{messageId}`, delete, delete-for-me, **revoke** (unsend), pin/unpin/pinned-list, `/around` context loading, per-message read statuses, `POST /message/stream` streaming |
-| Message reactions | ✅ | add/remove reactions with `reaction_type` + `quantity` (multi-react) |
-| **Polls** | ✅ schema | full poll model: options, votes (`voter_type/voter_id`), `answer_type`, `voter_visibility`, `add_option_permission`, close scheduling |
-| **Reminders** | ✅ schema | per-channel reminders with `repeat_type`, `remind_at/next_remind_at`, `fired_count`, permission controls |
-| Channel notes | ✅ | notes CRUD per channel (`GET/POST /notes[/add]`, `PUT/DELETE /notes/{noteId}`) |
-| **E2EE — MLS protocol shape** | ✅ schema | **8 dedicated tables implementing an MLS-style protocol**: `e2ee_identities` (identity keys), `e2ee_devices` (per-device signature keys + certificates), `e2ee_key_packages` (prekey-style key packages), `e2ee_channel_groups` (per-channel `cipher_suite` + `current_epoch` + group info), `e2ee_commits` (epoch commits with added/removed devices), `e2ee_welcomes` (member-join welcome messages), `e2ee_epoch_key_backups` + `e2ee_key_backups` (key recovery with `kdf` params + `encrypted_private_key`). This is a serious E2EE implementation (Messaging Layer Security primitives: epochs, commits, welcomes), not a toy |
-| E2EE files | ✅ | encrypted file sharing: `POST /e2ee-files/add`, `GET /e2ee-files/{fileId}` |
-| **Webhook ingress — full management surface** | ✅ | channel webhooks CRUD: `GET/POST /channels/{id}/webhooks`, `PUT/DELETE .../{webhookId}`, `POST .../token` (rotate), plus cross-channel management `/management/channel-webhooks`. Token-authenticated injection: `POST /webhooks/{id}/{token}/messages`. Storage is `token_hash` — **hashed at rest, correct practice** |
-| Chat profiles (embeddable support widget) | ✅ | `chat_profiles` (29 cols): `embed_key`, launcher customization (button style/position/size/color, launcher image+effects), `web_url`, `allowed-origins` CRUD — **embeddable customer-support chat widget** with origin whitelisting |
-| Support channels | ✅ | `POST /support/channels/add` `/add-new` — dedicated support-conversation creation; per-user `support-messages` retrieval; `PUT /channels/{id}/supporters/me` — supporter role self-service |
-| Per-user channel settings | ✅ schema | `user_channel_settings` (20 cols): spam/muted/hidden/blocked flags, **personal channel locking** (`lock_password_hash` + `unlock_token`), `show_seen_status` privacy toggle, per-user custom settings key-value |
-| **Presence analytics** | ✅ | `online-histories` event log + `online-daily-statistics` (`online_seconds`, `session_count` per user per day) + query endpoints — built-in presence reporting |
-| Scale | measured | 79 API routes total, 27 tables, 25+ migrations — one of the most mature plugins |
+| Channels, members, support channels | ✅ | exact membership checks runtime-proven; polymorphic USER/ADMIN-like member typing; staff-only controls for archive/display/lock/spam |
+| HTTP messaging | ✅ | member/nonmember/MLS controls verified; plaintext fallback on MLS returns 403 `channel encrypted` |
+| Socket realtime messaging | ✅ partial | valid token login, strict wrong/missing-token rejection, member/nonmember controls, encrypted-message validation verified; full production delivery matrix not run |
+| Socket startup | ✅ negative operational evidence | compose does not start it; stock script can run without ezychat classes unless full module classpath/resources are included |
+| MLS/E2EE orchestration | ✅ runtime-corrected | identities/devices/groups/epochs/commits/welcomes/backups exist and execute structurally, but server accepts arbitrary opaque keys/group-info/ciphertext |
+| E2EE device privacy | ✅ defect runtime-verified | nonmember can enumerate arbitrary sequential device ids and receive member id, identity key, device certificate/name/status |
+| Identity/device lifecycle | ✅ positive | changed identity without replace 409; replace rotates identity and revokes prior device |
+| E2EE files/media authorization | ✅ strong controls | membership required; physical membership removal revokes access; media is private/PROTECTED for E2EE |
+| Webhook ingress | ✅ mixed | token is random 48 chars and SHA-256-hashed; wrong/inactive rejected; correct posts; replayable and in-memory rate-limited |
+| Notification services/devices | ✅ mixed | service secrets encrypted at rest/omitted; web device registration default off but global device-token rekeying/hijack runtime-proven when enabled |
+| Unread notifications | 🫙 artifact reliability risk | encrypted previews suppressed, but claim-before-send can permanently skip notification after transient failure |
+| Mentions/threads/replies/reactions/pins | ✅ routes + artifact | 0.4.2 feature lane exists; mentions filtered to actual members; pin/unpin is any-member collaborative behavior |
+| Polls/reminders | 🫙 artifact | socket-only lanes with membership validation, option/cardinality/creator controls; runtime scheduling/firing not exercised |
+| Per-user channel lock | 🫙 artifact | HMAC-SHA256 + pepper, random 40-char unlock token, 1,440-minute validity; fast-hash offline-guessing caveat |
+| Chat profiles/support widget | ✅ artifact + dependency runtime | origin policy is exact-match only after configured; absent allowlist means all origins; not anti-bot protection |
+| Guest support users | ✅ | stock widget creates durable `guest.<random>` platform users through open registration |
+| Account-existence precheck | ✅ privacy defect in dependency path | anonymous `/ezylogin/api/v1/users/contains` reveals username/email/phone existence exactly |
+| Presence analytics | 🫙 artifact/routes | online histories/daily statistics tables and endpoints exist; socket lifecycle contributes events |
+| Settings management | ✅ destructive behavior | sparse `PUT {}` returns 204 and writes false/zero/blank replacement values across 34 keys |
+| Scale | measured | 88 admin API routes, 28 web API routes, 45 socket commands; 31 tables / 361 columns / 0 foreign keys |
 
-### What ezychat does NOT do / gaps
+## Decisive security/integrity findings
 
-| Gap | Status |
-|---|---|
-| Socket realtime delivery | ❓ socket lane never started in dev compose — message-push mechanics, presence broadcast, E2EE handshake transport all unverified end-to-end (structural evidence only) |
-| E2EE key-ceremony client implementation | ❓ server-side tables verified; client-side protocol execution (who computes what) unverifiable without socket+client |
-| Voice/video | ❌ absent — that's `meeting` |
+1. **Do not market this as proven E2EE.** MLS-shaped server orchestration is real, but the cryptographic protocol is client-side and unverified. Runtime proves the server accepts arbitrary fixture identity keys, certificates, group info and ciphertext.
+2. **E2EE device metadata is cross-channel enumerable.** `e2eeGetDevices` has no shared-channel authorization check. Device ids are sequential and expose identity/device metadata to any authenticated socket user.
+3. **Device-token registration is not per-user isolated.** The global `deviceToken` lookup moves an existing row to the later registrant. Keep `ezychat_allow_web_users_to_add_devices` off unless token custody is controlled.
+4. **Webhook URLs are bearer capabilities.** Token hashing at rest is good, but ingress is public, replayable, non-idempotent, and rate-limited only per process.
+5. **Unread notification delivery is at-most-once after claim.** `notifiedMessageCount` is advanced before send; failed sends are swallowed and not retried for the same messages.
+6. **Support embedding is not abuse-proof.** Embed keys are public-by-design; origin checks are exact-match configuration, permissive by default, and client-controllable outside browsers. There is no CAPTCHA in this path.
+7. **The login dependency exposes account enumeration.** Exact username/email/phone existence is anonymously queryable and used by the stock widget.
+8. **Replacement-style settings writes are dangerous.** Never sparse-PUT settings; always read/render the full form state and send complete intentional values.
+9. **Socket deployment is fragile.** A process can appear healthy while ezychat controllers are absent. Verify logs for ezychat plugin/app startup before trusting realtime behavior.
+10. **There are no foreign keys.** Cross-table/cross-plugin cleanup, membership removal, media references, E2EE state and meeting/ezyoa links require reconciliation.
 
----
+## Positive controls worth reusing
 
-## Complete endpoint inventory
-
-79 routes total (admin+web share the `/ezychat/api/v1/` surface; the lanes differ by auth context). Grouped:
-
-### Channels core (51)
-
-| Cluster | Routes |
-|---|---|
-| Lifecycle | `POST /channels` · `GET /channels` · `DELETE /channels/{id}` · `PUT .../activate` `/archive` `/lock` `/unlock` (POST) `/mute` `/unmute` `/spam` `/unspam` `/display-name` `/password` `/chat-bot` |
-| Discovery | `POST /channels/find-by-password` · `GET /channels/last-message` · `PUT /channels/{id}/read` |
-| Members | `GET/POST /channels/{id}/members` · `DELETE .../members/{memberId}` · `GET .../members/{memberType}/{memberId}` · `POST .../create-user` `/link-user` · `DELETE .../unlink-user` |
-| Messages | `GET /channels/{id}/messages` `/pinned` · `POST .../message/stream` · `PUT/DELETE .../messages/{messageId}` · `GET .../around` `/statuses` · `DELETE .../for-me` · `PUT .../pin` `/unpin` `/revoke` |
-| Reactions | `POST .../reactions/add` · `DELETE .../reactions` `/{reactionType}` |
-| Notes | `GET/POST /channels/{id}/notes` `[/add]` · `PUT/DELETE .../notes/{noteId}` |
-| Webhooks | `GET/POST /channels/{id}/webhooks` · `PUT/DELETE .../webhooks/{webhookId}` · `POST .../webhooks/{webhookId}/token` |
-| E2EE files | `POST /channels/{id}/e2ee-files/add` · `GET .../e2ee-files/{fileId}` |
-| Support | `GET /channels/{channelId}/users/{userId}/support-messages` · `PUT /channels/{id}/supporters/me` |
-| Resources | `GET /channels/{id}/resources` |
-
-### Profiles, management, presence (28)
-
-| Cluster | Routes |
-|---|---|
-| Chat profiles | `POST /chat-profiles/add` · `GET /chat-profiles` `/joined` `/suggest` · `PUT/DELETE .../{id}` · `GET/POST/DELETE .../{id}/allowed-origins` `[/add]` — embeddable widget management |
-| Profile members | `POST /chat-profile-members/add` · `GET/PUT/DELETE ...` — staffing |
-| Cross-channel management | `GET /management/channels` · `PUT .../channels/{id}/display-name` · `GET/DELETE /management/channel-webhooks` |
-| Support channels | `POST /support/channels/add` `/add-new` |
-| Identity | `GET /chat/me` `/admins` |
-| Presence | `GET /online-histories` `/online-daily-statistics` |
-| Settings | `PUT /settings` `/settings/channel` |
-| Injection | `POST /webhooks/{id}/{token}/messages` — token-authenticated external message ingress |
-
----
-
-## Entity model — 27 tables, with relationships
-
-**Channel core:**
-- `ezychat_channels` (22) — the channel: `chat_profile_id` scopes it to an embeddable profile, `parent_id` threads channels, `description_post_id` → ezyarticle.
-- `ezychat_channel_members` (11) — polymorphic membership (`member_type/member_id` — the same user-polymorphism pattern as ezycrm groups) + roles + read-cursor.
-- `ezychat_channel_webhooks` (10) — per-channel integration endpoints, `token_hash` (never plaintext), `creator_type/id`.
-- `ezychat_user_channel_settings` (20) — per-user-per-channel personalization layer.
-
-**Messaging:**
-- `ezychat_messages` (23) — `channel_id` parent, threading triple `thread_id/parent_id/replied_message_id`, `template_id` (message templates), `media_id` attachments, `message_type/message_action/content_type` typing.
-- `ezychat_message_statuses` — per-receiver read receipts (`receiver_type/receiver_id`, `received_at`).
-- `ezychat_message_reactions` — per-reactor rows, typed + quantified.
-- `ezychat_message_actions` — action audit (pin/revoke/edits).
-- `ezychat_chat_message_resources` — resources attached to messages (resource_type/category/id polymorphic).
-
-**Engagement features:** `ezychat_chat_polls` + `_options` + `_votes` (polls hang off `channel_id`+`message_id` — a poll IS a message); `ezychat_chat_reminders` (channel-scoped, message-linked, repeating).
-
-**Profiles:** `ezychat_chat_profiles` (29) — the embeddable widget configuration; `ezychat_chat_profile_members` — staffing with roles + optional `webhook_id` binding.
-
-**E2EE (MLS-shaped, 8 tables):** identities → devices (per-member key material) → key_packages (prekey distribution) → channel_groups (per-channel epoch state) → commits/welcomes (group evolution) → key backups (recovery). Relationships: `e2ee_devices.member_type/member_id` ↔ channel members polymorphic identity; `e2ee_channel_groups.channel_id` → channels.
-
-**Presence:** `ezychat_online_histories` (event log) + `ezychat_online_daily_statistics` (aggregates) — user-scoped, polymorphic `user_type/user_id`.
+- Socket access-token authentication is strict when ezychat is actually loaded.
+- Exact channel membership gates socket messages, HTTP message reads/posts, protected media, E2EE file download and channel-group reads.
+- Plaintext HTTP/socket fallback is rejected on MLS channels.
+- Webhook tokens are random, long, and stored only as SHA-256 hashes with constant-time comparison.
+- Notification-service secrets are encrypted at rest and omitted from list responses.
+- Identity replacement is explicit and revokes old devices.
+- Encrypted channels/messages are excluded from notification previews.
+- Stock browser rendering escapes message text before Markdown parsing; raw active content is not directly injected in inspected stock paths.
 
 ## Integration surfaces
 
-- **Admin+web APIs:** full inventory above; lanes share paths, differ in auth context (admin bearer vs user session/token).
-- **Webhook ingress:** per-channel token-injected messages — the simplest external-notification channel in the ecosystem; management APIs verified present.
-- **Socket:** socket-plugin + socket-app lanes (chat realtime + lucky-wheel-style apps) — unverified in this compose.
-- **Settings keys:** `PUT /settings`, `/settings/channel` endpoints exist.
+- **Admin API:** 88 method+URI routes under the mounted admin `/ezychat/api/v1` surface (controller annotation `/api/v1`).
+- **Web API:** 28 method+URI routes under `/ezychat/api/v1`, user-token authenticated except public webhook ingress.
+- **Socket:** zone `chat`, app `ezychat`, 45 commands including messaging, presence, polls/reminders, connector and E2EE lanes.
+- **Webhook ingress:** `POST /ezychat/api/v1/webhooks/{id}/{token}/messages` — external-to-channel bearer injection.
+- **Shared dependencies:** `ezyarticle` declared in admin/web modules; media access uses core media authorization events; ezylogin supplies user registration/login/socket access tokens; meeting/ezyoa compose on top of ezychat channels.
+- **Notification egress:** Firebase/APNs-shaped push and email notification service implementations; unread appender is master-server gated but operationally fragile.
 
-## Composable behaviors
+## What ezychat does not do
 
-- **ezycrm** customer auto-provisioning consumes chat activity (the chat-bot row — chat is a CRM data source).
-- **ezyoa** depends on ezychat — OA conversations surface as chat channels (OA = external identity in the polymorphic member model).
-- **meeting** depends on ezychat for in-meeting chat.
-- **The polymorphic `member_type/member_id` model is the federation-relevant design**: channels can include members that are not local users — the structural foundation for cross-instance chat.
-- **ezychat is the notification-delivery substrate**: webhook ingress + support channels + bot identity make it the natural target for system notifications alongside ezyoa/ezymail.
+| Gap | Status |
+|---|---|
+| Server-side proof of MLS cryptographic correctness | ❌ not implemented/verified — clients own cryptography |
+| Distributed webhook rate limiting/idempotency | ❌ absent |
+| Durable notification outbox/retry | ❌ absent |
+| Automatic socket startup in stock compose | ❌ absent in sandbox evidence |
+| CAPTCHA/bot protection for embed support creation | ❌ absent in artifact |
+| Foreign-key enforced cleanup | ❌ absent |
 
-## Evidence log — 2026-11-30
+## Evidence log — 2026-12-10
 
-1. Complete route extraction: 79 routes from live admin+web registrations (full inventory above).
-2. Schema extraction: 27 tables, 302 columns from sandbox information_schema — all table details above.
-3. E2EE table inventory verified: 8 tables with MLS primitive names (epochs, commits, welcomes, key packages, cipher suites).
-4. Webhook management routes verified including token rotation; `token_hash` storage column confirmed.
-5. `GET /ezychat/api/v1/channels` admin probe → 200 pagination envelope.
+1. Exact artifact hashes/module inventory above; runtime schema exactly 31 tables / 361 columns / 0 foreign keys.
+2. Socket valid/wrong/missing-token matrix runtime-verified after manual correct startup.
+3. MLS plaintext/malformed/nonmember negative controls and opaque encrypted positive control runtime-verified.
+4. E2EE device-enumeration defect and identity-replacement revocation runtime-verified.
+5. Webhook token positive/negative controls runtime-verified.
+6. Protected media/E2EE-file membership and removal controls runtime-verified with manual fixture rows because sandbox upload returned `fileUpload.disabled`.
+7. Device-token global hijack and notification-secret custody runtime-verified.
+8. Sparse settings destructive behavior runtime-verified; probe-created settings removed.
+9. Fixture users/channels/messages/webhook/device/notification/E2EE rows, fixture media, socket enablement setting, and manual socket process were cleaned up; verification counts were zero.
 
 [Back to the plugin index](README.md)

@@ -1,0 +1,4 @@
+{
+ "sub_before_enable": "1\tACTIVATED\t2026-12-09 00:00:00\tNULL",
+ "appender_settings": "ezypayment_expired_payment_subscription_appender_started\ttrue\nezypayment_process_payment_subscription_order_appender_started\ttrue\nezypayment_request_payment_subscription_appender_started\ttrue"
+}

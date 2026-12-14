@@ -28,19 +28,20 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 |---|---|---|---|---|
 | User registration + login | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
 | Email activation flow | ezylogin | ✅ live-tested | full | [ezylogin](plugins/ezylogin.md) |
-| **2FA — email code + authenticator app (TOTP), both users AND admins** | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
-| Password recovery | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md) |
-| Access token lifecycle (renew/revoke) | ezylogin | ✅ | full (scopes ❓ OQ-009) | [ezylogin](plugins/ezylogin.md) |
-| **Geo+device session fingerprinting** (per-session device/country/lat-long, revoked-reason) | ezylogin | ✅ schema | full | [ezylogin](plugins/ezylogin.md) |
+| **2FA — email code + authenticator app (TOTP), both users AND admins** | ezylogin | ⚠️ partial | user TOTP end-to-end positive, but pre-existing tokens remain valid after enablement; email/admin lanes not fully replayed | [ezylogin](plugins/ezylogin.md) |
+| Password recovery | ezylogin | ⚠️ partial | flow works and reset invalidates old token, but reset token is plaintext/no-expiry in ezylogin meta model | [ezylogin](plugins/ezylogin.md) |
+| Access token lifecycle (renew/revoke) | ezylogin | ⚠️ partial | renewal extends/reuses rather than rotates; deletion invalidates tokens but can diverge from session rows; scope model partly undocumented | [ezylogin](plugins/ezylogin.md) |
+| Session inventory/token lifecycle | ezylogin | ⚠️ partial | IP/user-agent plus token-hash custody real; geo/device fields are schema-only in normal writer, repeated logins reuse one token, and token deletion can diverge from session status | [ezylogin](plugins/ezylogin.md) |
 | Multiple named admin tokens + auto-renewal | ezylogin | ✅ | full | [ezylogin](plugins/ezylogin.md), [integration-surfaces](integration-surfaces.md) |
-| OAuth2/OIDC **client** (login with external providers) | ezylogin | ✅ routes | partial — google/facebook/ezyplatform provider settings pages exist | [ezylogin](plugins/ezylogin.md) |
-| **OAuth2/OIDC server ×2 — dual lanes (user + admin), full modern OIDC** | ezylogin | ✅ routes | full-looking — authorize/token/jwks/introspect/**PAR**/revoke/userinfo + `.well-known` discovery + consent screens; admin identity federates separately from users | [ezylogin](plugins/ezylogin.md) |
-| **Cross-instance federation** (one EzyPlatform as IdP for others) | ezylogin | ✅ inference | full-looking — OIDC server + ezyplatform inbound provider | [ezylogin](plugins/ezylogin.md) |
+| OAuth2/OIDC **client** (login with external providers) | ezylogin | ⚠️ partial | provider settings/routes exist; non-SSO callback uses `state` as return URL rather than server-bound CSRF state, real-provider matrix open | [ezylogin](plugins/ezylogin.md) |
+| **OAuth2/OIDC server ×2 — dual lanes (user + admin)** | ezylogin | ⚠️ partial | basic user-lane authorize/token/userinfo/introspect/revoke works, but browser flow lacks PKCE, uses persistent replayable plaintext codes/tokens, does not rotate refresh tokens, and PAR is broken in 0.4.9 | [ezylogin](plugins/ezylogin.md) |
+| **Cross-instance federation** (one EzyPlatform as IdP for others) | ezylogin | ⚠️ partial | architectural surfaces exist, but browser OIDC custody/PAR defects make it unsafe as a production IdP without upstream fixes/compensating controls | [ezylogin](plugins/ezylogin.md) |
 | OIDC client management + redirect-uri whitelists + SSO audit logs | ezylogin | ✅ routes+schema | full | [ezylogin](plugins/ezylogin.md) |
-| JWT key rotation | ezylogin | ✅ route | full | [ezylogin](plugins/ezylogin.md) |
-| CLI device-authorization token flow | ezylogin | ✅ | full (powers all ezy-* tooling) | [ezylogin](plugins/ezylogin.md) |
-| Anonymous/guest accounts | ezylogin | ✅ routes | full | [ezylogin](plugins/ezylogin.md) |
-| Multi-member organization accounts | ezyaccount | ✅ routes | full — double-polymorphic membership (any member type × any entity) + HTTP-shaped audit | [ezyaccount](plugins/ezyaccount.md) |
+| JWT/encryption-key rotation support | ezylogin | ⚠️ partial | TOTP re-encryption classes exist in 0.4.9, but rotation trigger/partial-failure behavior unrehearsed | [ezylogin](plugins/ezylogin.md) |
+| CLI device-authorization token flow | ezylogin | ✅ artifact-strong | loopback-only, S256 PKCE, single-use, short expiry, constant-time comparison; full approval flow not replayed in this pass | [ezylogin](plugins/ezylogin.md) |
+| Anonymous/guest accounts | ezylogin | ⚠️ partial | off by default; enabling creates durable ACTIVATED users and anonymous registration returns usable random credentials directly | [ezylogin](plugins/ezylogin.md) |
+| Multi-member organization accounts | ezyaccount | ⚠️ runtime-corrected 2026-12-11 | not stock-functional — broad polymorphic schema/SPI exists, but stock API is user+blank-entity only, role registry is empty, member-add cannot work without integrator registration, and no controller enforces the permission SPI | [ezyaccount](plugins/ezyaccount.md) |
+| Self-service account/profile + inbox/media activation | ezyaccount | ✅ runtime 2026-12-11 | partial — strong auth/ownership/password positives, but HTML shell absent, sparse writes destructive, malformed business contact data accepted, and ezycrm integration can expose arbitrary self meta/create credential-bearing CRM history | [ezyaccount](plugins/ezyaccount.md) |
 | RBAC admin roles | core | ✅ | granularity ❓ OQ-007 | integration-surfaces §1 |
 | OTP (SMS/email one-time-passcode beyond 2FA email) | — | ❓ | — | not yet surveyed |
 
@@ -95,8 +96,8 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Per-mailbox app passwords (bcrypt) for SMTP/IMAP auth | mail-server | ✅ live-probed | full | [mail-server](plugins/mail-server.md) |
 | Webmail (read/send mail in admin UI) | mail-server | ✅ routes+schema | full | [mail-server](plugins/mail-server.md) |
 | SMS | — | ❌ absent | build (or external) | — |
-| Chat webhook ingress (external → channel, token-rotatable, hashed at rest) | ezychat | ✅ routes+schema | full | [ezychat](plugins/ezychat.md) |
-| Realtime socket delivery | ezychat + socket lane | ❓ | unverified — socket lane IS bootable (see [socket-plugin-development](socket-plugin-development.md)) but most socket plugins fail to load on the mutated sandbox (OQ-063) | [ezychat](plugins/ezychat.md) |
+| Chat webhook ingress (external → channel, token-rotatable, hashed at rest) | ezychat | ⚠️ partial | token custody/auth positive, but ingress is replayable and per-process rate-limited | [ezychat](plugins/ezychat.md) |
+| Realtime socket delivery | ezychat + socket lane | ⚠️ partial | strict token/membership controls verified after manual classpath startup, but stock compose/script startup is fragile and controllers can be absent | [ezychat](plugins/ezychat.md) |
 | Social cross-posting (Facebook pages) | omnichannel | ✅ routes | partial — OAuth connect flow exists; needs real platform credentials | [omnichannel](plugins/omnichannel.md) |
 | Ad-platform event forwarding (Pixel/GA4/TikTok) | omnichannel | 🫙 artifact+ | partial — handlers in bytecode; nothing flowed end-to-end | [omnichannel](plugins/omnichannel.md) |
 | External developer-app registration | omnichannel | ✅ routes | full-looking | [omnichannel](plugins/omnichannel.md) |
@@ -105,31 +106,36 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| AI chat-service configuration (ChatGPT/Claude/DeepSeek adapters) | ezyai | ✅ routes | partial — adapters in artifact; no provider configured or called | [ezyai](plugins/ezyai.md) |
-| Skill library publish/install workflow (marketplace skills) | ezyai | ✅ routes | full-looking (publish/revision-approve/download) | [ezyai](plugins/ezyai.md) |
-| RAG pipeline (chunk → embed → vector store → retrieval) | ezyrag | ✅ routes | partial — pluggable embedding + vector services; no ingestion verified | [ezyrag](plugins/ezyrag.md) |
-| Embedded vector storage (collections/segments/points) | ezyvector | ✅ routes | partial — scale ceiling and search semantics unverified | [ezyvector](plugins/ezyvector.md) |
-| Chat-tool knowledge search over collections | ezyai + ezyrag socket lanes | 🫙 artifact | ❓ socket lane unexercised in dev compose | [ezyai](plugins/ezyai.md), [ezyrag](plugins/ezyrag.md) |
+| AI chat-service configuration (ChatGPT/Claude/DeepSeek/Gemini/Grok/Qwen adapters) | ezyai | ⚠️ runtime-corrected 2026-12-11 | fake-provider end-to-end positive control exists, but stock admin stream is null-profile broken; endpoint mutation can redirect a preserved masked key, and no real provider compatibility is proven | [ezyai](plugins/ezyai.md) |
+| Skill library publish/install workflow (marketplace skills) | ezyai | ⚠️ runtime-corrected 2026-12-11 | workflow/revision/package/purchase locking is real, but scripts are accepted unsigned/unscanned, `/files` preview is public for paid packages, seller currency selection is artifact-defective, and rich descriptions can become active public HTML | [ezyai](plugins/ezyai.md) |
+| AI skill tool execution boundary | ezyai + cross-plugin MCP handlers | ⚠️ runtime-corrected 2026-12-11 | per-skill allowed-tool-names filters provider-advertised tools only; runtime proves non-advertised registered tools execute, so do not treat it as least privilege | [ezyai](plugins/ezyai.md) |
+| RAG pipeline (chunk → embed → vector store → retrieval) | ezyrag | ⚠️ runtime-corrected 2026-12-11 | controlled-provider pipeline works end-to-end, but lifecycle is nontransactional, draft/private content can egress, inactive status is not enforced, and cross-collection vectors can go stale | [ezyrag](plugins/ezyrag.md) |
+| Embedded vector storage (collections/segments/points) | ezyvector | ⚠️ runtime-corrected 2026-12-11 | real cosine exact/HNSW search works, but fresh-install blank-key bypass, query-key logging, sparse-settings fail-open, nontransactional writes, zero-id exact/index divergence, dead rollups and no byte-erasure deletion make it unsafe without controls | [ezyvector](plugins/ezyvector.md) |
+| Chat-tool knowledge search over collections | ezyai + ezyrag socket lanes | ⚠️ partial runtime 2026-12-11 | ezyrag socket startup/plugin visibility is proven and bridge classes are artifact-backed, but exact EzyAI chat/tool invocation and collection isolation remain unresolved | [ezyai](plugins/ezyai.md), [ezyrag](plugins/ezyrag.md) |
 
 ## Security and operations
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| IP blacklist/whitelist enforcement (**time-bounded blocks** with admin attribution) | ezydefence | ✅ routes+schema + interceptor artifact | partial — interceptors verified present; blocking behavior untested | [ezydefence](plugins/ezydefence.md) |
-| Admin-panel IP restriction | ezydefence | ✅ routes | full-looking — highest-value hardening feature | [ezydefence](plugins/ezydefence.md) |
-| Region-based IP rules | ezydefence | ✅ routes | ❓ script-extensible semantics unverified | [ezydefence](plugins/ezydefence.md) |
-| Observed-traffic recording (IP × URI aggregate counters, multi-domain aware) | ezydefence | ✅ schema | partial — pruning/volume behavior unverified | [ezydefence](plugins/ezydefence.md) |
-| **Active service health-checking** (probe URL + ok-condition + interval, shop/user-linkable) | ezydefence | ✅ routes+schema | full-looking — controllable appender | [ezydefence](plugins/ezydefence.md) |
+| IP blacklist/URI whitelist enforcement (**time-bounded blocks** with admin attribution) | ezydefence | ✅ runtime 2026-12-11 | partial — exact-string policies only; CIDR-shaped rows do not act as networks; whitelist edit defect; web-lane enforcement only | [ezydefence](plugins/ezydefence.md) |
+| Admin-panel IP restriction | ezydefence | ✅ runtime 2026-12-11 | partial — exact-IP gate works and token bypass works, but token custody is weak and backend errors fail open | [ezydefence](plugins/ezydefence.md) |
+| Region-based IP rules | ezydefence | ✅ runtime+artifact 2026-12-11 | partial — Rhino-backed custom scripts enforce after async load, but absent/unsupported regions fail open and local/private IPs bypass | [ezydefence](plugins/ezydefence.md) |
+| Observed-traffic recording (IP × URI aggregate counters, multi-domain aware) | ezydefence | ✅ runtime+artifact 2026-12-11 | partial — aggregate rows increment correctly but unvalidated client strings can carry stored-XSS input; 3 writes/request, no pruning, queue cap 10000 | [ezydefence](plugins/ezydefence.md) |
+| **Active service health-checking** (probe URL + nominal ok-condition + interval, shop/user-linkable) | ezydefence | ✅ runtime 2026-12-11 | partial — loopback/private URLs accepted, 404 counts as UP, `ok_condition` ignored, restart-after-stop can hang | [ezydefence](plugins/ezydefence.md) |
 | **Realtime backup client-fleet** (db snapshots + platform-file replication + S3 + multi-instance server) | data-backup | ✅ live-probed with operational caveat | snapshot+binlog+manual PITR replay verified after exact-version MySQL tooling; restore path still external/manual; container recreation loses ad-hoc tooling so deployment must bake it in | [data-backup](plugins/data-backup.md) |
 | Backup DB privilege provisioning (least-privilege backup accounts) | data-backup | ✅ live-probed | privileges were provisioned successfully in sandbox, but repeatable deployment must automate them together with exact-version client tools | [data-backup](plugins/data-backup.md) |
-| Log browsing/tail/search + Slack forwarding | logs-monitor | ✅ routes | full-looking | [logs-monitor](plugins/logs-monitor.md) |
-| PostgreSQL monitoring dashboard (active queries/connections/tables) | postgresql | ✅ routes | full-looking — read-only | [postgresql](plugins/postgresql.md) |
-| **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ✅ routes+schema | full-looking — **security-critical**, per-lane health | [sites](plugins/sites.md) |
-| WordPress content migration (resumable) | wordpress | ✅ routes | partial — mapping detail unverified, needs fixture WP db | [wordpress](plugins/wordpress.md) |
+| Markdown conversion/editing | markdown | ⚠️ runtime-corrected 2026-12-11 | partial/high-sensitivity — conversion/editor integration works, but public unauthenticated aliases are not sanitizers, active HTML/URL schemes pass through, admin lane is coarse/uncapped, and output reaches active ezyarticle rendering | [markdown](plugins/markdown.md) |
+| Aware-theme rendering + interface settings | freestyle | ⚠️ runtime-corrected 2026-12-11 | partial/high-sensitivity — feature-gated settings and normal rendering work, but public id-based draft/internal metadata disclosure, stored comment DOM XSS, executable custom links, destructive sparse settings and orphan meta require controls | [freestyle](plugins/freestyle.md) |
+| Log browsing/tail/search + Slack forwarding | logs-monitor | ⚠️ runtime-corrected 2026-12-11 | partial/high-sensitivity — real log browsing/tail/history and webhook delivery work, but any authenticated admin role can read/configure, arbitrary webhook egress is possible, retention is destructive, and socket streaming is absent | [logs-monitor](plugins/logs-monitor.md) |
+| PostgreSQL monitoring dashboard (active queries/connections/tables) | postgresql | ⚠️ runtime-corrected 2026-12-11 | sensitive read-only — static SQL/auth/feature gate/escaping positive, but feature admins can see JDBC metadata, DB usernames and first 300 chars of active query literals; auto-refresh opens repeated direct JDBC connections | [postgresql](plugins/postgresql.md) |
+| MySQL→PostgreSQL startup migration conversion | postgresql | ⚠️ runtime-corrected 2026-12-11 | partial/high-blast-radius — real core migration integration and positive first-party non-alter rehearsal, but alter failures can be marked run, semantic-loss/unsupported MySQL edges remain, runtime plugin SQL and existing data are outside scope | [postgresql](plugins/postgresql.md) |
+| **Multi-node fleet management + cross-node HTTP/socket proxying** | sites | ⚠️ runtime-corrected 2026-12-11 | partial/high-risk — shared-database heartbeat registry and real HTTP/socket proxying, but arbitrary registered URLs receive caller tokens, ADMIN/NODE proxy chaining works, and socket delegation uses shared devops service identity | [sites](plugins/sites.md) |
+| Socket realtime observability/introspection (read-only monitoring commands) | socket-monitor | ⚠️ runtime-corrected 2026-12-11 | partial/high-sensitivity — commands work, but token-only login plus coarse role gate exposes full topology/settings/thread inventory; `networkTraffic` broken and feature labels do not narrow access | [socket-monitor](plugins/socket-monitor.md) |
+| WordPress content migration (resumable) | wordpress | ⚠️ runtime-corrected 2026-12-11 | partial/high-risk — fixture import works narrowly but is not turnkey: row failures can still finish `MIGRATED`, post-term mapping is defective, raw active HTML survives, media is not copied, comments/roles are not filtered, credentials are exposed, and rollback/browser verification are absent | [wordpress](plugins/wordpress.md) |
 | Markdown→HTML rendering service + editor assets | markdown | ✅ routes | full | [markdown](plugins/markdown.md) |
-| **Multi-chain blockchain scanning** (processor lifecycle, per-business scan cursors) | ezyblockchain | ✅ routes+schema + live RPC probe | partial — scanner never run on sandbox; reorg handling ❓ OQ-30 | [ezyblockchain](plugins/ezyblockchain.md) |
-| Block-explorer infrastructure (normalized blocks/transactions/transfers incl. NFTs) | ezyblockchain | ✅ schema+routes | full-looking | [ezyblockchain](plugins/ezyblockchain.md) |
-| Wallet linking (users + admins) | ezyblockchain | ✅ routes | partial — proof-of-ownership ❓ OQ-29, security-critical | [ezyblockchain](plugins/ezyblockchain.md) |
+| **Multi-chain blockchain scanning** (processor lifecycle, per-business scan cursors) | ezyblockchain | ⚠️ runtime-corrected 2026-12-11 | partial/high-sensitivity — controlled empty-block scan works, but scanner is local/non-resuming after restart, lacks reorg/confirmation/lease semantics, chain edit can reset cursor, and delete orphans indexed data | [ezyblockchain](plugins/ezyblockchain.md) |
+| Block-explorer infrastructure (normalized blocks/transactions/transfers incl. NFTs) | ezyblockchain | ⚠️ runtime-corrected 2026-12-11 | partial — normalized explorer surface/schema exists and real RPC works, but public output is non-canonical analytics rather than settlement truth; selective/NFT-heavy indexing unproven | [ezyblockchain](plugins/ezyblockchain.md) |
+| Wallet linking (users + admins) | ezyblockchain | ⚠️ runtime-corrected 2026-12-11 | weak/high-sensitivity — real personal_sign proof exists, but message is only the address with no nonce/expiry/domain; same static signature runtime-replayed across two users; malformed signatures error 500 | [ezyblockchain](plugins/ezyblockchain.md) |
 | **Scriptable OCR pipelines** (Python business scripts, draft→publish) | ezyocr | ✅ live-probed | full — seeded CN-waybill script verified; desktop station app | [ezyocr](plugins/ezyocr.md) |
 | OCR desktop-app update distribution (signed, cached) | ezyocr | ✅ live-probed | full | [ezyocr](plugins/ezyocr.md) |
 | IoT device registry (MQTT credential shape, live connection status) | ezyiot | ✅ schema+routes | partial — registry only, no telemetry | [ezyiot](plugins/ezyiot.md) |
@@ -187,12 +193,12 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Marketing campaigns | ezymarketing | ✅ | full — incl. template-bootstrapped campaign creation | [ezymarketing](plugins/ezymarketing.md) |
 | **Drip workflow engine — anchor-relative delays, overdue policies, exit-on-purchase/unsubscribe, cron runs** | ezymarketing | ✅ schema+routes | full-looking — state machine execution per participant. **Handler catalog verified 2026-11-30**: 4 built-ins (send_email, send_new_post digest, send_product_rating, javascript escape hatch); **no ZNS/OA step — requires javascript-handler or custom plugin** | [ezymarketing](plugins/ezymarketing.md) |
 | **Dual workflow executors** (campaign + follow-up, independent control) | ezymarketing | ✅ routes | full | [ezymarketing](plugins/ezymarketing.md) |
-| **Direct enrollment API** (answer: yes, exists) | ezymarketing | ✅ | full | [ezymarketing](plugins/ezymarketing.md) |
-| Participant segments (incl. **script-defined dynamic audiences**) | ezymarketing | ✅ routes+schema | full (scripting sandbox ❓ OQ-19) | [ezymarketing](plugins/ezymarketing.md) |
+| **Direct enrollment API** | ezymarketing | ⚠️ corrected | campaign/segment management exists, but follow-up enrollment is trigger/event-driven only; workflow-run creation is not a participant-enrollment shortcut | [ezymarketing](plugins/ezymarketing.md) |
+| Participant segments (incl. **query-defined dynamic audiences**) | ezymarketing | ✅ runtime-verified mechanism | powerful but dangerous — fetch text is arbitrary JPQL/SQL-like query input, not sandboxed JavaScript; restrict feature access | [ezymarketing](plugins/ezymarketing.md) |
 | **Marketing cost economics** (time-bounded cost rates, daily costs, CPA overviews) | ezymarketing | ✅ schema+routes | full | [ezymarketing](plugins/ezymarketing.md) |
-| **Conversion attribution** (attribution windows, amount-bearing, ingestion API) | ezymarketing | ✅ schema+routes | full | [ezymarketing](plugins/ezymarketing.md) |
+| **Conversion attribution** (attribution windows, amount-bearing, ingestion API) | ezymarketing | ✅ artifact+partial runtime | full-looking but trust-sensitive — endpoint idempotence/user binding verified; client trackingCode attribution can be manipulated | [ezymarketing](plugins/ezymarketing.md) |
 | On-site advertisements (positions, popup, contracts) | ezymarketing | ✅ routes | full-looking | [ezymarketing](plugins/ezymarketing.md) |
-| Campaign URL shortener with source attribution | ezymarketing | ✅ routes+schema | full | [ezymarketing](plugins/ezymarketing.md) |
+| Campaign URL shortener with source attribution | ezymarketing | ✅ runtime-verified redirects | functional but unsafe validation — no scheme/status enforcement; bogus statuses still redirect and unsafe schemes propagate verbatim | [ezymarketing](plugins/ezymarketing.md) |
 | Contact forms pipeline | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 | FAQs + recruitment | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 
@@ -200,16 +206,16 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
-| Projects + issues + comments | task | ✅ routes | ❓ 0.0.1 maturity — pilot required | [task](plugins/task.md) |
-| Sprints + versions | task | ✅ routes | ❓ same caveat | [task](plugins/task.md) |
-| **KPI subsystem** (metric dictionary, plan chaining, target bands, carry-over, daily retrospectives) | task | ✅ schema+routes | ❓ same caveat — unusually deep for 0.0.1 | [task](plugins/task.md) |
-| Online meetings (LiveKit/Jitsi orchestration) | meeting | ✅ routes | partial — media server not included; 0.0.1 maturity | [meeting](plugins/meeting.md) |
-| Meeting guest registration + invitations | meeting | ✅ routes | full-looking | [meeting](plugins/meeting.md) |
-| Meeting notes + in-meeting chat | meeting | ✅ routes | full-looking | [meeting](plugins/meeting.md) |
-| Team/community chat channels | ezychat | ✅ | full — polymorphic members incl. non-user identities | [ezychat](plugins/ezychat.md) |
-| **E2EE chat — MLS protocol shape** (epochs/commits/welcomes/key-packages) | ezychat | ✅ schema | partial — server tables verified; client ceremony unverifiable without socket | [ezychat](plugins/ezychat.md) |
+| Projects + issues + comments | task | ✅ runtime | ⚠️ 0.0.3 object permissions verified; lead revocation and operational controls still required | [task](plugins/task.md) |
+| Sprints + versions | task | ✅ runtime/artifact | ⚠️ MEMBER can manage both; treat as operator/planner authority | [task](plugins/task.md) |
+| **KPI subsystem** (metric dictionary, plan chaining, target bands, carry-over, daily retrospectives) | task | ✅ runtime | ⚠️ real but not authority-safe: owner unchecked, duplicate progress counts, issue-link actuals manual | [task](plugins/task.md) |
+| Online meetings (LiveKit/Jitsi orchestration) | meeting | ⚠️ partial | moderation split-brain; real media server/token revocation unverified; 0.0.1 maturity | [meeting](plugins/meeting.md) |
+| Meeting guest registration + invitations | meeting | ⚠️ partial | invitations strong; guest registration creates anonymous users before passcode admission | [meeting](plugins/meeting.md) |
+| Meeting notes + in-meeting chat | meeting | ⚠️ partial | notes strict; banned participants retain direct ezychat access | [meeting](plugins/meeting.md) |
+| Team/community chat channels | ezychat | ✅ | full-looking — polymorphic members incl. non-user identities; exact membership controls runtime-proven | [ezychat](plugins/ezychat.md) |
+| **E2EE chat — MLS protocol shape** (epochs/commits/welcomes/key-packages) | ezychat | ⚠️ partial | server orchestration exists and socket commands execute, but cryptography is client-side/unverified; cross-channel device metadata enumeration proven | [ezychat](plugins/ezychat.md) |
 | Chat polls + reminders + reactions + threading | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
-| **Embeddable support-chat widget** (launcher customization, origin whitelisting) | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
+| **Embeddable support-chat widget** (launcher customization, origin whitelisting) | ezychat | ⚠️ partial | full feature surface, but guest-account creation and account-existence precheck are privacy/spam-sensitive | [ezychat](plugins/ezychat.md) |
 | Presence analytics (online-time per user per day) | ezychat | ✅ schema+routes | full | [ezychat](plugins/ezychat.md) |
 
 ## Finance and fulfillment
@@ -231,6 +237,7 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | **HR core + leave + attendance** (polymorphic employees, departments/managers, leave types/policies/balances, shifts, locations, device/manual punches, daily recalculation, periods/locks) | ezyerp 0.0.3 | ✅ live partial | partial — employee create/read and manual-punch→recalculate verified; shift/overtime/leave/device correctness unverified | [ezyerp](plugins/ezyerp.md) |
 | **Payroll/insurance/PIT framework** (salary components/formulas, templates/assignments, payroll items/values/sources, payment batches, insurance submissions/reconciliation/benefits, PIT declarations/finalization) | ezyerp 0.0.3 | 🫙 artifact+seeded config | framework present and seeded, but calculation correctness/current Vietnamese legal values unverified | [ezyerp](plugins/ezyerp.md) |
 | **Inventory/stock ledger** (items/units/BOM, warehouses, balances/costs/reservations, documents, ledger, lots/serials) | ezyerp 0.0.3 | 🫙 artifact+routes | framework present, composed on ecommerce variant dimensions; no end-to-end stock movement verified | [ezyerp](plugins/ezyerp.md) |
+| **Operational asset custody/count/lease/document layer** (assets, holdings/history, allocation/transfer/recovery/loss/repair/maintenance/lease, QR scan/count import/export, asset requests, accounting conversion) | ezyerp 0.0.5/0.0.6 | ✅ targeted runtime + artifact | real machinery but unsafe as statutory fixed-asset control plane: fresh migration conflict, draft-resolution audit gap, cross-branch scan dead-end, allocation rejection non-reversal, no receiver web surface, TT99 value-substance gap | [ezyerp](plugins/ezyerp.md) |
 | **E-invoice/e-filing/bank/tax integration SPI** | ezyerp 0.0.3 | ✅ framework live-probed | manual/sandbox/internal providers + encrypted config + activation/test verified; real vendor connectors absent and require custom SPI implementation | [ezyerp](plugins/ezyerp.md) |
 | **Cross-border freight forwarding** (declare-then-match, consolidation warehouses, VN–CN shape) | ezydelivery | ✅ routes+schema | full-looking — barcode-scan warehouse stations | [ezydelivery](plugins/ezydelivery.md) |
 | Fleet management (owner/driver/renter parties, border-gate routes) | ezydelivery | ✅ schema | full-looking — border-gate masterdata ❓ OQ-24 | [ezydelivery](plugins/ezydelivery.md) |
@@ -244,12 +251,13 @@ Machine-readable capability index for consulting. Rows are capabilities; columns
 | Capability | Provider | Status | Completeness | Deep-dive |
 |---|---|---|---|---|
 | System-account bearer automation over all admin APIs | core + all plugins | ✅ | full — 1000+ admin routes measured across plugins | [integration-surfaces](integration-surfaces.md) |
-| Outbound webhooks (platform → external) | graphql plugin | 🫙 artifact | config (fire-and-forget, no retry) | integration-surfaces §2c — deep-dive pending |
+| Outbound webhooks (platform → external) | graphql plugin | 🫙 artifact custody/dispatch | config — encrypted-shaped token custody verified; fire-and-forget/no retry artifact-only | [graphql](plugins/graphql.md) |
 | Inbound event bridge `/graphql/api/v1/system-event` | graphql plugin | ✅ | config — auth + whitelist both enforced | [graphql](plugins/graphql.md) |
-| Low-code Rhino fetchers/handlers | graphql plugin | ✅ authoring API verified | partial — hardening ❓ OQ-008 | [graphql](plugins/graphql.md) |
-| MCP server for agent operation | graphql plugin | ✅ | full — 78 admin tools enumerated | [graphql](plugins/graphql.md) |
-| Controlled read-only JPQL data fetching | graphql plugin | ✅ | full — JPQL-against-entities is the practical mode | [graphql](plugins/graphql.md) |
-| REST exposure of plugin web controllers (packages_to_scan) | graphql plugin | ✅ | automatic — default scan covers ezyarticle+ecommerce; override for custom packages | [graphql](plugins/graphql.md) |
+| Low-code Rhino fetchers/handlers | graphql plugin | ✅ | full execution lifecycle — published post-backed scripts run hot; unsandboxed trusted-code boundary | [graphql](plugins/graphql.md) |
+| MCP server for agent operation | graphql plugin | ✅ | full surface — 78 admin tools; **authz inconsistent, ai_tools is not least-privilege in 0.3.3** | [graphql](plugins/graphql.md) |
+| Controlled read-only JPQL/native-SQL data fetching | graphql plugin | ✅ | full select-only reads across plugin schema — validator hardened, power remains broad | [graphql](plugins/graphql.md) |
+| REST exposure of plugin web controllers (packages_to_scan) | graphql plugin | ✅ | automatic — sparse settings/config can silently unmount scanned controllers on restart | [graphql](plugins/graphql.md) |
+| Public web MCP utility server | graphql plugin | ✅ | default-off; when enabled intentionally anonymous ping/tools/commerce lookup surface | [graphql](plugins/graphql.md) |
 | Host infrastructure management (nginx/certbot/cron) | ezysupport | ✅ routes | full — **security-critical surface** | [ezysupport](plugins/ezysupport.md) |
 | Runtime i18n message editing | ezysupport | ✅ | full | [ezysupport](plugins/ezysupport.md) |
 

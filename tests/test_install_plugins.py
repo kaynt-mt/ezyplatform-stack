@@ -232,7 +232,7 @@ class MeetingDependencyClosureTests(unittest.TestCase):
 
 
 class TaskDependencyClosureTests(unittest.TestCase):
-    """Task 0.0.1 transitive closure derived from the observed module.properties.
+    """Task 0.0.3 transitive closure derived from the observed module.properties.
 
     admin-plugin dependencies=ecommerce,ezymarketing
     web-plugin   dependencies=(none)
@@ -243,7 +243,7 @@ class TaskDependencyClosureTests(unittest.TestCase):
     """
 
     TASK_MANIFEST = {
-        "task": ("0.0.1", "0.0.1", ["admin-plugin", "web-plugin"]),
+        "task": ("0.0.3", "0.0.3", ["admin-plugin", "web-plugin"]),
         "ecommerce": ("1.5.9", "1.5.9", ["admin-plugin", "web-plugin", "socket-plugin"]),
         "ezymarketing": ("0.3.8", "0.3.8", ["admin-plugin", "web-plugin"]),
         "ezysupport": ("0.6.4", "0.6.4", ["admin-plugin", "web-plugin"]),

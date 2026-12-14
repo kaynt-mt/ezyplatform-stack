@@ -1,0 +1,23 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "socket": {
+    "valid_token": "USER#12",
+    "wrong_or_missing": "invalid token"
+  },
+  "object_controls": {
+    "mls_plaintext": "400 encryptedMessage",
+    "nonmember": "404 channelNotFound",
+    "http_plaintext": "403 channel encrypted"
+  },
+  "privacy": {
+    "e2ee_get_devices_cross_channel": "exposed",
+    "account_contains": "anonymous oracle"
+  },
+  "settings_sparse_put": {
+    "status": 204,
+    "materialized_rows": 34,
+    "false": 12,
+    "zero": 9,
+    "blank": 11
+  }
+}

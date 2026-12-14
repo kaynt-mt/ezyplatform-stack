@@ -1,0 +1,85 @@
+{
+  "status": "DONE_WITH_CONCERNS PARENT-ONLY",
+  "entries": [
+    {
+      "id": "R01",
+      "claim": "blacklist exact IP blocks web requests with bare 406 and deletion restores access",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R02",
+      "claim": "blacklist is not admin-lane enforcement",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R03",
+      "claim": "rate limit max=2 produced 200,200 then 406 and expired",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R04",
+      "claim": "URI whitelist exact IP allow/deny works and deletion restores",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R05",
+      "claim": "whitelist edit retaining existing IP fails 500 and does not apply",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R06",
+      "claim": "admin-IP exact restriction and defence-token/cookie bypass work",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R07",
+      "claim": "CIDR blacklist rows are accepted but matched only as literal strings",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R08",
+      "claim": "invalid non-IP blacklist strings accepted",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R09",
+      "claim": "custom trustedProxies does not protect the XFF path because Jetty pre-rewrites remoteAddr; X-Real-IP is correctly ignored when XFF absent",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R10",
+      "claim": "custom region script hot-discovered and enforcement works after async fetch",
+      "status": "RUNTIME_CONFIRMED"
+    },
+    {
+      "id": "R11",
+      "claim": "region enforcement fail-open before ranges/unsupported region and allows private IP",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R12",
+      "claim": "monitored service accepts loopback, dead endpoint DOWN, 404 UP despite condition",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R13",
+      "claim": "restart after stop hangs without response",
+      "status": "RUNTIME_CONFIRMED_DEFECT"
+    },
+    {
+      "id": "R14",
+      "claim": "unvalidated XFF HTML-ish string persisted and returned raw",
+      "status": "RUNTIME_CONFIRMED_INPUT_CHAIN"
+    },
+    {
+      "id": "R15",
+      "claim": "sparse settings PUT rejected without write",
+      "status": "RUNTIME_CONFIRMED_POSITIVE"
+    },
+    {
+      "id": "R16",
+      "claim": "fresh migration noisy but converges to 7 tables",
+      "status": "RUNTIME_CONFIRMED_LIMITED"
+    }
+  ]
+}

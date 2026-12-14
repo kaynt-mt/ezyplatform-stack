@@ -1,105 +1,73 @@
 # socket-monitor
 
-Socket-lane monitoring — an `admin`-zone socket plugin exposing module/settings/statistics request handlers over the realtime channel, with its own admin-role/permission model inside the socket lane.
+Socket-lane monitoring — an `admin`-zone socket plugin exposing read-only module/settings/statistics commands over the realtime channel. Version `0.0.3` adds a coarse role gate, but any accepted role gets the whole monitoring surface.
 
-- **Marketplace version on core 1.6.1:** `0.0.3` (socket-plugin lane only) · **Verified:** 2026-11-30 — install confirmed on sandbox (`socket-monitor is already installed` during the group install run); runtime activation unverifiable in dev compose (no socket service). Artifact scan carried forward.
-- **Method:** artifact-first in the original pass. Round-2 correction: the socket lane can run inside the same container, but it is not auto-started by compose; it requires invoking `socket/start-service.sh` from `/app/ezyplatform` with explicitly expanded plugin/app lib classpaths (use `bash` explicitly in environments where `/bin/sh` is not Bash). Judge success by zone/plugin/app startup logs, not merely listener binding. See [../verification/ezyplatform-1.6.3-runtime-runbook.md](../verification/ezyplatform-1.6.3-runtime-runbook.md) §10.
+- **Marketplace version on core 1.6.3:** `0.0.3` · **Verified:** 2026-12-11 parent artifact + disposable-sandbox runtime; no independent lane because `out_of_quota` blocked child-session creation.
+- **Deep dive:** [../research/socket-monitor-deep-dive-2026-12-11.md](../research/socket-monitor-deep-dive-2026-12-11.md) · parent cross-checks: [artifact](../research/socket-monitor-parent-artifact-crosscheck-2026-12-11.md), [runtime](../research/socket-monitor-0.0.3-runtime-crosscheck-2026-12-11.md).
+- **Exact artifact:** zip sha256 `4f36871d327b552382021fcebbe4ade76589dcededb1d8a4b7e506c4f25488c9`; jar sha256 `69da9ee9ce1b9d7afdb9d668f3a5f8b030afa57222f1de8ab8f2283750a67b3a`; 24 classes, socket-plugin only.
 
 ---
 
-## Feature inventory
+## What it is
 
-| Feature | Status | Evidence |
-|---|---|---|
-| Socket-lane presence | 🫙 artifact | `EntryLoader` in zone **`admin`** — the plugin attaches to the administrative socket zone, not the public chat zone |
-| Monitoring request handlers | 🫙 artifact | `ModuleRequestController`, `SettingsRequestController`, `StatisticsRequestController` — remote inspection of socket modules, settings, statistics over the socket protocol itself |
-| Socket-native admin auth | 🫙 artifact | `AdminLoginController` + `SocketMonitorAdminPermissionService` + `SocketMonitorAdminRoleRepository/Service` — **the socket lane carries its own admin-role model**, meaning socket operations authenticate independently of HTTP admin sessions |
-| Request interception | 🫙 artifact | `SocketMonitorAdminRequestInterceptor` — permission enforcement on inbound socket requests |
-| HTTP/UI surface | ❌ absent | zero HTTP annotations, zero templates, zero static assets — this is a pure socket-protocol plugin; operators interact through socket clients, not browsers |
+Exactly 12 artifact-implemented commands, all read-only monitoring/introspection:
 
-## Entity model
+`liveTime`, `concurrentSessions`, `concurrentUsers`, `trafficDetails`, `cpuUsage`, `memoryUsage`, `networkTraffic`, `threadCount`, `activeThreads`, `zoneList`, `serverCommands`, `settings`.
 
-No tables — no CREATE TABLE in package; role/permission data presumably lives in socket-lane storage or core tables ❓ unverified.
+There are **no HTTP routes, browser UI, plugin-owned tables or migration scripts**. The plugin binds to socket zone `admin` and listens to `USER_LOGIN`.
 
-## Integration surfaces + composable behaviors
+## Access model — verified correction
 
-- The socket lane is the platform's realtime infrastructure (chat, games, presence). socket-monitor is its **operations window** — the tooling answering "is the realtime layer healthy, what modules are loaded, what do statistics say" without HTTP access to the socket process.
-- Relevant operators: anything running ezychat realtime, ezygame/game-master-server, lucky-wheel socket-apps — the realtime-heavy deployments.
-- The admin-zone choice means access is operator-only by design (contrast with the `chat` zone where ezychat/ezyai/ezyrag handlers live).
+Socket login is token-only in the custom admin path: a valid `adminAccessToken` authenticates even if username/password are wrong. Bad/missing tokens fail. Once logged in, socket-monitor allows the command only if the admin has one of:
 
-## Known gaps
+- `super_admin`
+- `devops`
+- `socket_management`
 
-- ~~Everything behavioral~~ — **partially resolved 2026-12-01.** The socket lane CAN run in the
-  compose setup — the earlier note "the socket lane does not run in the dev compose setup" is
-  **wrong**. It is enable-able at runtime via the REST control plane (see below), and a full
-  handshake/login/app-access exchange was execution-verified live. What remains unverified: the
-  socket-monitor plugin's own statistics/permission semantics in detail.
-- How the socket service itself is deployed in production — see the execution-validated topology
-  notes below.
-- Relationship between socket-lane admin roles and HTTP admin roles — still unverified, but note
-  the socket zone-settings XML ships a **default administrator credential `admin/admin` with
-  access-token `admin`** (see security note below) — implying a separate socket-lane admin model.
+Runtime confirmed a seller-only admin can login and discover the plugin but receives `403 forbidden` on commands. Runtime also confirmed `socket_management` can execute both `management`-labelled and `devops`-labelled commands, even with no feature rows assigned. Therefore the effective boundary is the coarse role gate, not fine-grained `@EzyFeature` labels.
 
-## Execution-validated socket-lane facts (verified live 2026-12-01)
+`0.0.1`/`0.0.2` already had the same command inventory but lacked this interceptor/role-bootstrap chain. Upgrade to `0.0.3` before exposing the lane.
 
-- **The socket lane exists but is stopped by default; enable it via REST:**
-  `POST /api/v1/enable?target=socket` then `POST /api/v1/start?target=socket` (both → 204,
-  idempotent). A `SocketStartup` JVM process then runs inside the container.
-- **Listeners (inside the container):** TCP socket `3005` (MsgPack codec), websocket `2208`
-  (Jackson codec, context `/ws` + `/management`), UDP `2611`. Websocket SSL port `2812` is NOT
-  listening — although `ezy-settings.xml` sets `ssl-active=true`, `config.properties` overrides
-  with `websocket.ssl.enable=false`, so WSS is effectively OFF unless you install a keystore and
-  enable it.
-- **Ports are NOT host-published** in the compose setup — the socket is only reachable inside the
-  container/compose network. This is by design (troubleshooting.md). Production exposure is via
-  reverse proxy — see [official/ezysupport/21](official/ezysupport/21-mo-ta-tinh-nang-cai-dat-socket-voi-ezysupport.md)
-  which documents proxying `/ws/` → port 2208 with `Upgrade`/`Connection` header passthrough.
-- **Wire protocol:** JSON text frames `[cmdId, dataArray]`. Command ids include HANDSHAKE=11,
-  PING=12, PONG=13, LOGIN=20, LOGIN_ERROR=21, APP_ACCESS=30, PLUGIN_INFO=40. Client connects →
-  sends HANDSHAKE → server returns session key+id → client sends LOGIN
-  `[zoneName, username, password, {adminAccessToken|accessToken}]` → server returns
-  `socketUserType`/`socketUserUuid`. Reverse-engineered from `ezyclient-1.0.5.js` — no corpus doc
-  covers this.
-- **Auth is token-only — the username/password fields are NOT validated when a valid token is
-  present** (red-team verified 2026-12-01: a real `adminAccessToken` with a WRONG username, a WRONG
-  password, or an EMPTY password all yield `LOGIN_OK` as the same socket user; correct password with
-  empty token yields LOGIN_ERROR). The socket login credential is the token alone, and the returned
-  `socketUserUuid` binds to the token owner's real identity. Consequence: socket security reduces
-  entirely to token secrecy — combined with cleartext token-at-rest (security-hardening.md §1b),
-  protect tokens accordingly. Invalid token → LOGIN_ERROR `[21,[4,"invalid token"]]` + session close.
-  Guest login is disabled on the admin zone.
-- **`/management/health-check` shares port 2208** and answers `200 OK` with no auth
-  (`management-enable=true`). Small surface (other management paths 404) and unreachable from the
-  host — but it is unauthenticated within the network, so protect it if you ever expose the lane.
-- **`websocket_url` setting defaults to `ws://localhost:2208/ws`** — non-TLS localhost; must be
-  set to the real public `wss://` origin for production browsers.
+## What authorized operators can see
 
-### ⚠ Security note — default socket admin credential
+- `zoneList`/`serverCommands`: cross-zone app/plugin command inventory, including chat/E2EE/chatBot/MCP-shaped commands when installed. Runtime also exposed a platform-injected `mcpToolList` entry that socket-monitor itself does not implement.
+- `settings`: raw TCP `3005`, websocket `2208`, UDP `2611`, zone/plugin/session/threadpool/rate configuration and socket admin username. Password/access-token values were masked as `*******` in runtime output, but the plugin simply returns the settings map.
+- `activeThreads`: detailed JVM thread names/ids/CPU time.
 
-The `<administrators>` block of `socket/settings/ezy-settings.xml` ships a **default administrator
-credential `admin` / `admin` with access-token `admin`** (note: it is in `ezy-settings.xml`, NOT
-`admin-zone-settings.xml` as sometimes misstated). On any real deployment this must be changed
-before the lane is exposed — otherwise anyone who can reach the socket can authenticate as a socket
-admin. Treat this as a production-hardening item on par with the first-admin urgency for the HTTP
-panel.
+This makes the plugin operationally useful but also a high-quality reconnaissance surface. There is no narrower built-in “read statistics but not topology/settings” role.
 
-### WSS keystore path correction
+## Correctness defects
 
-For production WSS, the keystore goes under **`socket/settings/ssl/`** (e.g.
-`socket/settings/ssl/ssl-keystore.txt` — the path is relative to the socket settings dir), NOT
-`socket/ssl/`. Enable with `websocket.ssl.enable=true` in `socket/settings/config.properties` and
-restart the socket lane. See official/ezysupport/21 for the full Let's Encrypt keystore procedure.
+- `networkTraffic` runtime output is `{}` because the artifact data class lacks getters.
+- `trafficDetails` exposes typo key `wesocket`.
+- `TrafficDetails.getCurrentOutputDataTransferRate()` adds socket output twice rather than socket+websocket output.
+- Unknown command probes produced no response frame before timeout rather than a structured unknown-command error.
+- Command lists can serialize as `null` when a module context lacks the `commands` property.
 
-## Evidence log — 2026-11-30
+## Socket lane facts (previously execution-validated)
 
-1. Install state confirmed on sandbox (already-installed during group install).
-2. Artifact scan (carried forward from 1.5.9; identical 0.0.3 artifact confirmed by marketplace HEAD): 24 top-level classes, controllers/services as listed, zone `admin`.
-3. Zero HTTP routes in runtime extraction — consistent with socket-only design.
----
+- The socket lane is stopped by default in the compose setup; enable/start it via the REST control plane (`POST /api/v1/enable?target=socket`, then `POST /api/v1/start?target=socket`).
+- Listeners inside the container: raw TCP `3005`, websocket `2208`, UDP `2611`; ports are not host-published by the sandbox compose project.
+- `/management/health-check` shares port `2208` and answers unauthenticated when management is enabled.
+- Websocket frames are JSON `[commandId, dataArray]`; the relevant path is handshake command `11`, login `20`, plugin-info `40`, plugin-request `41`.
+- WSS remains a production-hardening task; the sandbox has plaintext websocket settings and no host exposure.
+- The socket XML ships default administrator-shaped settings; do not expose the lane before rotating/hardening socket credentials and network access.
 
-## Lane-B artifact refresh — 2026-12-10 (artifact-only)
+## Persistence / backup / removal
 
-The 0.0.3 artifact for core 1.6.3 is unchanged enough that prior corpus analysis carries forward. It remains a socket-only management surface inside the socket lane; artifact evidence adds no new runtime proof for statistics, permission persistence, or `listen_events=USER_LOGIN` wiring. The socket lane's token-only/default-credential exposure documented elsewhere remains the dominant risk. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#6-socket-monitor).
+The plugin ships no schema. On first socket startup it inserts shared core role-name row `socket_management` / `Socket Management` priority `127` if absent. Role assignments live in shared core admin-role tables. Uninstalling/disabling the plugin does not clean up the row or assignments; backup/restore must include core role tables even though socket-monitor itself has no tables.
 
+## Integration warning — Sites socket proxying
+
+Sites can execute socket commands through the shared internal `sites_socket_connector` admin with the `devops` role. Because `devops` is accepted by socket-monitor and the role gate is coarse, a Sites socket-proxy rule can expose the entire socket-monitor read surface through that shared identity. Scope proxy rules command-by-command; never leave command lists empty as wildcard grants.
+
+## Operational guidance
+
+1. Treat socket-monitor as a sensitive observability/reconnaissance API, not a harmless stats widget.
+2. Keep raw TCP `3005`/websocket `2208` private or tightly proxied; use WSS and rotated credentials in production.
+3. Assign `socket_management` only to operators trusted with full topology/settings/thread disclosure.
+4. Protect socket/admin tokens as high-value credentials: token alone is the login credential, and runtime showed the same admin token can authenticate in zone `chat` even though monitor handlers are zone `admin`.
+5. Do not rely on `networkTraffic`; independently validate traffic-rate decisions because of the output/math defects.
+6. If removing the plugin, audit leftover `socket_management` role names and assignments.
 
 [Back to the plugin index](README.md)

@@ -1,0 +1,11 @@
+{
+ "j1_qr_enum_victim_order": [
+  500,
+  "None"
+ ],
+ "j2_cols": "id\tbigint unsigned\tNO\tPRI\tNULL\tauto_increment\npayment_service_code\tvarchar(60)\tNO\tUNI\tNULL\t\npayment_service_name\tvarchar(120)\tNO\tUNI\tNULL\t\npayment_service_version\tvarchar(50)\tNO\t\tNULL\t\npayment_service_url\tvarchar(300)\tYES\t\tNULL\t\npayment_service_api_url\tvarchar(300)\tYES\t\tNULL\t\ncallback_url\tvarchar(300)\tYES\t\tNULL\t\nlogo_image_id\tbigint unsigned\tNO\t\t0\t\nbanner_image_id\tbigint unsigned\tNO\t\t0\t\nclient_key\tvarchar(300)\tYES\t\tNULL\t\nbank_id\tbigint unsigned\tNO\t\t0\t\ncurrency_id\tbigint unsigned\tNO\t\tNULL\t\npriori",
+ "j2_rows": "",
+ "j3_qr_unauth_after_bank": "500  0",
+ "j3b_qr_user1_order4": "500",
+ "j3c_qr_mismatch": "500"
+}
