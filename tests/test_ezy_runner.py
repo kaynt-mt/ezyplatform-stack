@@ -2,6 +2,7 @@ import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -84,6 +85,137 @@ class ComposeCoreImageTests(unittest.TestCase):
                 RUNNER.compose_core_image(root)
 
 
+class PortableImageTests(unittest.TestCase):
+    def test_compose_build_block_uses_project_local_context(self):
+        block = RUNNER.compose_build_block(REPO)
+
+        self.assertIn("context: ./ezyplatform-image", block)
+        self.assertIn('EZ_VERSION: "1.6.3"', block)
+        self.assertIn('EZYARTICLE_VERSION: "1.5.8"', block)
+        self.assertIn("python:3.14-alpine@sha256:", block)
+        self.assertIn("eclipse-temurin:11-jre@sha256:", block)
+
+    def test_portable_image_keeps_pinned_tag_but_uses_local_namespace(self):
+        self.assertEqual(
+            RUNNER.portable_core_image(REPO),
+            "ezyplatform-local/core:1.6.3-1.5.8-4cd08df",
+        )
+
+    def test_inject_build_block_is_exact_and_idempotent(self):
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        block = RUNNER.compose_build_block(REPO)
+
+        first, changed = RUNNER.inject_build_block(compose, block)
+        second, changed_again = RUNNER.inject_build_block(first, block)
+
+        self.assertTrue(changed)
+        self.assertFalse(changed_again)
+        self.assertEqual(first, second)
+        self.assertIn("context: ./ezyplatform-image", first)
+        self.assertIn("    platform: linux/amd64", first)
+
+    def test_make_project_portable_copies_build_context(self):
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            (project / "docker-compose.yml").write_text(
+                "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n",
+                encoding="utf-8",
+            )
+
+            changed = RUNNER.make_project_portable(REPO, project)
+
+            self.assertTrue(changed)
+            for name in RUNNER.IMAGE_BUILD_FILES:
+                self.assertTrue((project / "ezyplatform-image" / name).is_file())
+            self.assertIn("context: ./ezyplatform-image", (project / "docker-compose.yml").read_text(encoding="utf-8"))
+
+    def test_inject_rejects_changed_upstream_compose_shape(self):
+        with self.assertRaisesRegex(ValueError, "upstream local image shape"):
+            RUNNER.inject_build_block("services: {}\n", RUNNER.compose_build_block(REPO))
+
+    def test_inject_rejects_custom_existing_build_section(self):
+        compose = (
+            "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n"
+            "    build:\n      context: custom\n    platform: linux/amd64\n"
+        )
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(compose, RUNNER.compose_build_block(REPO))
+
+    def test_inject_refreshes_stale_generated_build_args(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        stale = generated.replace('EZ_VERSION: "1.6.3"', 'EZ_VERSION: "1.6.2"')
+
+        refreshed, changed = RUNNER.inject_build_block(stale, block)
+
+        self.assertTrue(changed)
+        self.assertEqual(refreshed, generated)
+
+    def test_replace_rejects_malformed_ezyplatform_image_build_block(self):
+        compose = (
+            "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n"
+            "    build:\n      context: ./ezyplatform-image\n    platform: linux/amd64\n"
+        )
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(compose, RUNNER.compose_build_block(REPO))
+
+    def test_implicit_build_image_must_equal_current_portable_tag(self):
+        expected = "ezyplatform-local/core:1.6.3-1.5.8-4cd08df"
+        self.assertTrue(RUNNER.can_implicitly_build_image(expected, expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("ezyplatform-local/core:old", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("ezyplatform-stack/core:1.6.3-1.5.8-4cd08df", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("cppai/ezyplatform-app:1.6.1", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("example.com/custom/core:1", expected))
+        self.assertFalse(RUNNER.can_implicitly_build_image("", expected))
+
+    def test_replace_rejects_extra_service_keys_inside_build_span(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        customized = generated.replace("    platform: linux/amd64", "    labels:\n      custom: value\n    platform: linux/amd64")
+
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(customized, block)
+
+    def test_replace_rejects_custom_dockerfile_inside_generated_recipe(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        customized = generated.replace("      context: ./ezyplatform-image\n", "      context: ./ezyplatform-image\n      dockerfile: CustomDockerfile\n")
+
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(customized, block)
+
+    def test_replace_rejects_changed_build_context(self):
+        block = RUNNER.compose_build_block(REPO)
+        compose = "services:\n  ezyplatform:\n    image: ${EZY_IMAGE}\n    platform: linux/amd64\n"
+        generated, _ = RUNNER.inject_build_block(compose, block)
+        customized = generated.replace("context: ./ezyplatform-image", "context: ./custom-image")
+
+        with self.assertRaisesRegex(ValueError, "custom build section"):
+            RUNNER.inject_build_block(customized, block)
+
+    def test_copy_image_build_context_normalizes_crlf_and_preserves_mode(self):
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            source = workspace / "stack" / ".upstream" / "ezyplatform-docker"
+            source.mkdir(parents=True)
+            for name in RUNNER.IMAGE_BUILD_FILES:
+                (source / name).write_bytes(name.encode() + b"\r\nline\r\n")
+            entrypoint = source / "entrypoint.sh"
+            entrypoint.chmod(0o755)
+            project = workspace / "project"
+
+            RUNNER.copy_image_build_context(workspace / "stack", project)
+
+            copied = (project / "ezyplatform-image" / "entrypoint.sh").read_bytes()
+            self.assertNotIn(b"\r", copied)
+            self.assertIn(b"\nline\n", copied)
+            if os.name == "posix":
+                self.assertTrue((project / "ezyplatform-image" / "entrypoint.sh").stat().st_mode & 0o100)
+
+
 class LocalImageNeedTests(unittest.TestCase):
     def test_only_new_local_or_both_need_the_image_before_prompting(self):
         self.assertFalse(RUNNER.needs_local_image(["root", "--version"]))
@@ -97,6 +229,79 @@ class LocalImageNeedTests(unittest.TestCase):
         self.assertEqual(RUNNER.requested_new_mode(["app", "--m", "local"]), "local")
         self.assertIsNone(RUNNER.requested_new_mode(["app", "--", "--mode", "local"]))
         self.assertIsNone(RUNNER.requested_new_mode(["app", "--modefoo", "local"]))
+
+    def test_new_local_invocation_patches_generated_compose(self):
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            root = workspace / "checkout"
+            package = root / ".upstream" / "ezyplatform-cli" / "src" / "ezyplatform_cli"
+            package.mkdir(parents=True)
+            (package / "__init__.py").write_text("", encoding="utf-8")
+            (package / "cli.py").write_text(
+                "def main():\n"
+                "    from . import project_new\n"
+                "    return project_new.run()\n",
+                encoding="utf-8",
+            )
+            (package / "project_new.py").write_text(
+                "from pathlib import Path\n"
+                "import sys\n"
+                "from . import local_stack\n"
+                "def run():\n"
+                "    root = Path(sys.argv[2])\n"
+                "    root.mkdir(exist_ok=True)\n"
+                "    local_stack.write_files(root, print)\n"
+                "    return 0\n",
+                encoding="utf-8",
+            )
+            (package / "local_stack.py").write_text(
+                "import os\n"
+                "from pathlib import Path\n"
+                "def write_files(root, report):\n"
+                "    root = Path(root)\n"
+                "    (root / 'docker-compose.yml').write_text(\n"
+                "        'services:\\n  ezyplatform:\\n    image: ${EZY_IMAGE}\\n    platform: linux/amd64\\n'\n"
+                "    )\n"
+                "    (root / '.env').write_text('EZY_IMAGE=' + os.environ.get('EZY_LOCAL_IMAGE', '') + '\\n')\n"
+                "    return {'EZY_IMAGE': os.environ.get('EZY_LOCAL_IMAGE', '')}\n",
+                encoding="utf-8",
+            )
+            docker_source = root / ".upstream" / "ezyplatform-docker"
+            docker_source.mkdir(parents=True)
+            for name in RUNNER.IMAGE_BUILD_FILES:
+                (docker_source / name).write_text("# test fixture\n", encoding="utf-8")
+            (root / "compose.yaml").write_text((REPO / "compose.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+
+            old_argv = sys.argv[:]
+            old_cwd = Path.cwd()
+            old_image = os.environ.pop("EZY_LOCAL_IMAGE", None)
+            fake_source = str(root / ".upstream" / "ezyplatform-cli" / "src")
+            try:
+                os.chdir(workspace)
+                result = RUNNER.main([str(root), "new", "app", "--mode", "local"])
+            finally:
+                os.chdir(old_cwd)
+                sys.argv[:] = old_argv
+                if fake_source in sys.path:
+                    sys.path.remove(fake_source)
+                for module_name in list(sys.modules):
+                    if module_name == "ezyplatform_cli" or module_name.startswith("ezyplatform_cli."):
+                        sys.modules.pop(module_name)
+                if old_image is not None:
+                    os.environ["EZY_LOCAL_IMAGE"] = old_image
+                else:
+                    os.environ.pop("EZY_LOCAL_IMAGE", None)
+
+            self.assertEqual(result, 0)
+            generated = workspace / "app"
+            compose = (generated / "docker-compose.yml").read_text(encoding="utf-8")
+            self.assertIn("context: ./ezyplatform-image", compose)
+            self.assertIn('EZ_VERSION: "1.6.3"', compose)
+            self.assertEqual(
+                (generated / ".env").read_text(encoding="utf-8"),
+                "EZY_IMAGE=ezyplatform-local/core:1.6.3-1.5.8-4cd08df\n",
+            )
+            self.assertTrue((generated / "ezyplatform-image" / "Dockerfile").is_file())
 
 
 class EzydevPatchTests(unittest.TestCase):
@@ -147,6 +352,10 @@ class LauncherIntegrationTests(unittest.TestCase):
         skills = package / "skills" / "ezy-develop" / "scripts"
         skills.mkdir(parents=True)
         (skills / "ezydev.sh").write_text(SCAFFOLD_SNIPPET, encoding="utf-8")
+        docker_source = root / ".upstream" / "ezyplatform-docker"
+        docker_source.mkdir(parents=True)
+        for name in RUNNER.IMAGE_BUILD_FILES:
+            (docker_source / name).write_text("# test fixture\n", encoding="utf-8")
         (package / "cli.py").write_text(
             "import os\n"
             f"SKILLS = {str(package / 'skills')!r}\n"
@@ -173,7 +382,7 @@ class LauncherIntegrationTests(unittest.TestCase):
 
             for mode_args in (("--mode", "local"), ("--mo", "local"), ("--mod=both",)):
                 first = self.run_ezy(ezy, "new", "app", *mode_args)
-                self.assertIn("image=ezyplatform-stack/core:1.6.3-1.5.8-4cd08df", first.stdout)
+                self.assertIn("image=ezyplatform-local/core:1.6.3-1.5.8-4cd08df", first.stdout)
 
             env = os.environ.copy()
             env["EZY_LOCAL_IMAGE"] = "example/custom:1"
@@ -219,7 +428,7 @@ class LauncherIntegrationTests(unittest.TestCase):
             result = self.run_ezy(ezy, "new", "app", "--mode", "local", check=False)
 
             self.assertEqual(result.returncode, 1)
-            self.assertIn("cannot determine the stack's local core image", result.stderr)
+            self.assertIn("cannot prepare the portable local core image", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
 
     def test_only_dev_create_uses_patched_copy(self):
