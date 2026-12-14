@@ -15,6 +15,7 @@ than duplicating them — the detail lives in the runbooks, skills, and gotchas.
 |---|---|
 | Web `/` returns 404 right after start | Normal during first boot (Java + migrations). Wait for `up.sh` readiness; see [README](../README.md) first-start note. |
 | `docker compose` fails pulling an image, HTTP 429 | Docker Hub rate limit. `up.sh` auto-falls back to `mirror.gcr.io`. See [README "Docker Hub rate limits"](../README.md). |
+| A generated local project fails with `pull access denied` for `ezyplatform-stack/core:...` | That tag was local-only and was never published. Projects generated after the portable-image fix build the pinned image locally; repair older projects with `python3 scripts/repair-ezy-local-project.py /path/to/project` (`--check` previews). See [README "Create an application on the core"](../README.md#create-an-application-on-the-core). |
 | Windows: `.sh` script does nothing / wrong env | You invoked the WSL shim `bash`. Use the `.ps1`/`.bat` wrappers. See [docs/cross-platform.md](cross-platform.md). |
 | Port already in use | Set `EZY_ADMIN_PORT`/`EZY_WEB_PORT` in `.env` or for one run. See [README](../README.md). |
 | Tests fail after a pin change | Re-run `./scripts/sync-agent-skills.sh`; check the pin matches `compose.yaml` build args. See [README "Update upstream pins"](../README.md). |

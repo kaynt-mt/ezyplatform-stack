@@ -35,6 +35,9 @@ CREATE_POM_CHECK_PATCHED = '''    if [ ! -f "$out/$name/pom.xml" ]; then
     fi
 '''
 
+IMAGE_BUILD_FILES = ("Dockerfile", "preinstall-modules.py", "entrypoint.sh")
+GENERATED_IMAGE_NEEDLE = "    image: ${EZY_IMAGE}\n    platform:"
+
 
 def without_yaml_comment(line):
     """Remove a YAML plain-scalar comment, honoring single and double quotes."""
@@ -73,6 +76,90 @@ def yaml_scalar(text):
         if quote == "'":
             value = value.replace("''", "'")
     return value
+
+
+def compose_build_block(root):
+    """The ezyplatform service's build block from the stack compose file."""
+    in_service = False
+    in_build = False
+    block = []
+    for raw_line in (root / "compose.yaml").read_text(encoding="utf-8").splitlines():
+        line = raw_line.rstrip()
+        if re.match(r"^  ezyplatform:\s*$", line):
+            in_service = True
+            continue
+        if in_service and re.match(r"^  [A-Za-z0-9_-]+:\s*$", line):
+            in_service = False
+        if not in_service:
+            continue
+        if re.match(r"^    build:\s*$", line):
+            in_build = True
+            block = [line]
+            continue
+        if in_build:
+            if re.match(r"^    \S", line):
+                break
+            block.append(line)
+    if not block:
+        raise ValueError("compose.yaml does not define the ezyplatform build block")
+    text = "\n".join(block) + "\n"
+    if "context: .upstream/ezyplatform-docker" not in text:
+        raise ValueError("compose.yaml ezyplatform build context no longer matches the expected upstream path")
+    return text.replace("context: .upstream/ezyplatform-docker", "context: ./ezyplatform-image", 1)
+
+
+def portable_core_image(root):
+    """Local-only image tag used for generated projects; it is built, never pulled."""
+    image = compose_core_image(root)
+    if ":" not in image:
+        raise ValueError("compose.yaml ezyplatform image does not include a tag")
+    return "ezyplatform-local/core:" + image.rsplit(":", 1)[1]
+
+
+def validate_portable_inputs(root):
+    """Fail early when the pinned upstream Docker build context is incomplete."""
+    compose_build_block(root)
+    source = root / ".upstream" / "ezyplatform-docker"
+    missing = [name for name in IMAGE_BUILD_FILES if not (source / name).is_file()]
+    if missing:
+        raise ValueError(
+            "pinned ezyplatform-docker build context is incomplete; run python3 scripts/sync-upstream.py --runtime-only first"
+        )
+
+
+def copy_image_build_context(stack_root, project_root):
+    """Copy the small pinned image build context into a generated site project."""
+    source = stack_root / ".upstream" / "ezyplatform-docker"
+    target = project_root / "ezyplatform-image"
+    target.mkdir(parents=True, exist_ok=True)
+    for name in IMAGE_BUILD_FILES:
+        shutil.copy2(source / name, target / name)
+
+
+def inject_build_block(compose_text, build_block):
+    """Add the local image build recipe to the upstream generated compose text."""
+    if "context: ./ezyplatform-image" in compose_text:
+        return compose_text, False
+    if "    build:" in compose_text:
+        raise ValueError("generated docker-compose.yml already has a custom build section")
+    if GENERATED_IMAGE_NEEDLE not in compose_text:
+        raise ValueError("generated docker-compose.yml no longer matches the upstream local image shape")
+    replacement = "    image: ${EZY_IMAGE}\n" + build_block + "    platform:"
+    return compose_text.replace(GENERATED_IMAGE_NEEDLE, replacement, 1), True
+
+
+def make_project_portable(stack_root, project_root):
+    """Make a generated local project build its core image instead of pulling it."""
+    validate_portable_inputs(stack_root)
+    copy_image_build_context(stack_root, project_root)
+    compose_path = project_root / "docker-compose.yml"
+    if not compose_path.is_file():
+        raise ValueError("generated project does not contain docker-compose.yml")
+    compose_text = compose_path.read_text(encoding="utf-8")
+    updated, changed = inject_build_block(compose_text, compose_build_block(stack_root))
+    if changed:
+        compose_path.write_text(updated, encoding="utf-8")
+    return changed
 
 
 def compose_core_image(root):
@@ -161,14 +248,39 @@ def main(argv):
         return 1
     sys.path.insert(0, str(source))
 
-    if needs_local_image(argv) and "EZY_LOCAL_IMAGE" not in os.environ:
+    portable_local_project = needs_local_image(argv) and "EZY_LOCAL_IMAGE" not in os.environ
+    if portable_local_project:
         try:
-            os.environ["EZY_LOCAL_IMAGE"] = compose_core_image(root)
+            validate_portable_inputs(root)
+            os.environ["EZY_LOCAL_IMAGE"] = portable_core_image(root)
         except (OSError, ValueError) as error:
-            print(f"ezy: cannot determine the stack's local core image: {error}", file=sys.stderr)
+            print(f"ezy: cannot prepare the portable local core image: {error}", file=sys.stderr)
             return 1
 
     from ezyplatform_cli import cli
+
+    if portable_local_project:
+        try:
+            from ezyplatform_cli import local_stack
+        except ImportError:
+            local_stack = None
+        if local_stack is not None:
+            upstream_write_files = local_stack.write_files
+
+            def write_files_with_build_context(project_root, report):
+                env = upstream_write_files(project_root, report)
+                try:
+                    changed = make_project_portable(root, Path(project_root))
+                except (OSError, ValueError) as error:
+                    print(f"ezy: project files were written but portable image setup failed: {error}", file=sys.stderr)
+                    raise SystemExit(1) from error
+                if hasattr(report, "append"):
+                    report.append("  ~ ezyplatform-image/ (pinned local image build inputs)")
+                    if changed:
+                        report.append("  ~ docker-compose.yml (+ pinned local image build)")
+                return env
+
+            local_stack.write_files = write_files_with_build_context
 
     sys.argv = [str(root / "scripts" / "ezy"), *argv[1:]]
     if len(argv) > 2 and argv[1] == "dev" and argv[2] == "create":
