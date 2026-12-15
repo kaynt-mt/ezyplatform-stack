@@ -84,7 +84,7 @@ python -m unittest discover -s tests -v
 
 ## CLI, plugins, and skills for agents
 
-The [catalog of 19 Ezy skills](skills/README.md) explains when to use each skill. All 19 upstream copies are tracked in [`skills/upstream/`](skills/upstream/) for reading on GitHub; the agent copies are synced to `.agents/skills/`.
+The [catalog of 36 Ezy skills](skills/README.md) explains when to use each skill. All 36 upstream copies are tracked in [`skills/upstream/`](skills/upstream/) for reading on GitHub; the agent copies are synced to `.agents/skills/`.
 
 ```bash
 ./scripts/sync-agent-skills.sh

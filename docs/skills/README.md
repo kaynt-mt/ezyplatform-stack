@@ -51,7 +51,7 @@ So: to read a skill's name, use `title`/`slug` (there is no `name`); to tell fre
 
 ## Catalog
 
-The skill library holds 16 skills (2026-12-13). Fifteen are vendored in `skills/upstream/`; the CapCut video bundle (`1705`) is deliberately catalog-only because it is not EzyPlatform tooling. Skills through `1680` already have an evidence-layer deep-dive or are covered within one; `1699`/`1700` are covered together in the WordPress-migration deep-dive.
+The skill library holds 17 skills (2026-12-15). Sixteen are vendored in `skills/upstream/`; the CapCut video bundle (`1705`) is deliberately catalog-only because it is not EzyPlatform tooling. Skills through `1680` already have an evidence-layer deep-dive or are covered within one; `1699`/`1700` are covered together in the WordPress-migration deep-dive.
 
 | Skill | Library id | Deep-dive | Verification status |
 |---|---|---|---|
@@ -71,6 +71,7 @@ The skill library holds 16 skills (2026-12-13). Fifteen are vendored in `skills/
 | `bo-skill-video-capcut` | `1705` | covered within [ezyplatform-wordpress-migration.md](ezyplatform-wordpress-migration.md#why-skill-1705-is-not-vendored) | catalog-only, deliberately not vendored — non-EzyPlatform CapCut/YouTube tooling with packaging hazards; package updated again on 2026-12-10 |
 | `ezyplatform-marketplace-docs` | `1720` | [../research/upstream-release-recheck-2026-12-13.md](../research/upstream-release-recheck-2026-12-13.md) | **PINNED-ARTIFACT** — package/static review only; marketplace-write workflow not runtime-reviewed |
 | `ezyplatform-consulting-demo` | `1721` | [../research/upstream-release-recheck-2026-12-13.md](../research/upstream-release-recheck-2026-12-13.md) | **PINNED-ARTIFACT** — package/static review only; powerful demo-site automation not runtime-reviewed |
+| `ezyplatform-mail-server-setup` | `1730` | [ezyplatform-mail-server-setup.md](ezyplatform-mail-server-setup.md) — live-site Mail Server setup workflow | **PINNED-ARTIFACT + bounded dry-run** — package/static/API-shape evidence only; live certbot/DNS/socket/mail flow not runtime-reviewed; notable hostname-validation and backup-permission hardening gaps |
 
 ## Detection note
 
@@ -78,6 +79,6 @@ The skill library is a public unauthenticated JSON API: `GET
 https://ezyplatform.com/api/v1/skill-library/skills?limit=100` (send a `User-Agent`). Diff the `id`s /
 skill names against the `skill_library` pins in `upstream.lock.json` to detect what is NEW — the same
 diff technique as the plugin marketplace (see [verification-playbook.md](../verification-playbook.md)
-§1b). On 2026-12-03 the library held 11 skills; ids `1679`/`1680` were the two not yet vendored. On 2026-12-10 it held 14; ids `1699`/`1700` were vendored, while `1705` is recorded but excluded. On 2026-12-13 it held 16; ids `1720`/`1721` were vendored after static package review, while `1705` remains excluded.
+§1b). On 2026-12-03 the library held 11 skills; ids `1679`/`1680` were the two not yet vendored. On 2026-12-10 it held 14; ids `1699`/`1700` were vendored, while `1705` is recorded but excluded. On 2026-12-13 it held 16; ids `1720`/`1721` were vendored after static package review, while `1705` remains excluded. On 2026-12-15 it held 17; id `1730` was vendored after package/static/bounded dry-run review, while `1705` remains excluded.
 
 [Back to the docs index](../README.md) · [Plugin catalog](../plugins/README.md) · [Skill catalog](../../skills/README.md)
