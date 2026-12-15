@@ -100,6 +100,18 @@ Until the first super admin is created, `/setup-admin` is unauthenticated. Treat
 - Do **not** expose EzyPlatform Socket ports (`3005`, `2208`, `2812/udp`) unless your base bundle explicitly requires the Socket runtime.
 - **Then read [security-hardening.md](security-hardening.md) before considering the instance production-ready** — it documents execution-verified application-level findings this deployment checklist does not cover: at-rest credential storage (unencrypted JWT key, cleartext session tokens), disabled-by-default login lockout, CORS/header gaps, and the critical ezysupport host-control command-injection surface (never grant the `devops` role). Also see [observability.md](observability.md) for how to monitor the instance correctly (the `/management/health-check` endpoint and the catch-all trap that makes naive uptime probes lie).
 
+### Admin password recovery (verified 2026-12-15)
+
+There is **no self-service "forgot password" on the admin login page** — no link, no unauthenticated endpoint (artifact-verified). Recovery depends on who still has access:
+
+- **Another admin still has access** — no database needed, three lanes (all need the `admin_management` feature):
+  - `PUT /api/v1/admins/{username}/update-password` — set a new password directly, no old password required.
+  - `POST /api/v1/admins/{username}/generate-reset-password-uri` — returns a one-use reset link as `text/plain`; hand it over out-of-band (works even with no mail configured).
+  - `POST /api/v1/admins/{username}/request-reset-password` — emails the reset link. **Warning:** returns `204` even when no mail plugin/provider is configured (the drop is only a log line); verify SMTP works first.
+  - Reset links are `SHA256`-protected, single-use, and invalidate the admin's access tokens.
+- **Sole super admin lost** — the only path is a database-level BCrypt reset (`ezy_admins.password`, `$2a$10$`) via the upstream `ezyplatform-reset-admin-password` skill or equivalent. Admin reset tokens cannot be reversed from the DB, and no self-service endpoint exists — plan for this before it happens (keep a second privileged admin, or documented DB access).
+- **Operational trap:** when restarting the admin inside the container, use `bash cli.sh "restart admin"` from the ezyplatform home — a bare `admin/start-service.sh` silently drops all plugin admin APIs (including the mail sender). Full evidence: [research/admin-credential-lifecycle-2026-12-15.md](research/admin-credential-lifecycle-2026-12-15.md).
+
 ### Domain naming behind Cloudflare (hard-won lesson)
 
 Cloudflare Universal SSL covers only the apex and **single-level** subdomains (`example.com`, `*.example.com`). It does **not** cover multi-level subdomains such as `admin.site-a.example.com` — the TLS handshake fails at the Cloudflare edge before reaching the origin (Windows schannel `SEC_E_ILLEGAL_MESSAGE`), regardless of origin certificates. Therefore:
