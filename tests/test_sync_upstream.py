@@ -379,8 +379,7 @@ class AgentKitSyncTests(unittest.TestCase):
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
             }
-            with mock.patch.dict("os.environ", {"AGENTKIT_API_KEY": "dummy"}), \
-                 mock.patch.object(SYNC, "ensure_ak_cli", side_effect=OSError("unreachable")):
+            with mock.patch.object(SYNC, "ensure_ak_cli", side_effect=OSError("unreachable")):
                 self.assertEqual(SYNC.sync_agentkit(config, require=False, root=root), [])
                 with self.assertRaisesRegex(OSError, "unreachable"):
                     SYNC.sync_agentkit(config, require=True, root=root)
@@ -396,51 +395,10 @@ class AgentKitSyncTests(unittest.TestCase):
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
             }
-            with mock.patch.dict("os.environ", {"AGENTKIT_API_KEY": "dummy"}), \
-                 mock.patch.object(SYNC, "ensure_ak_cli", side_effect=ValueError("AgentKit installer SHA-256 mismatch")):
+            with mock.patch.object(SYNC, "ensure_ak_cli", side_effect=ValueError("AgentKit installer SHA-256 mismatch")):
                 self.assertEqual(SYNC.sync_agentkit(config, require=False, root=root), [])
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     SYNC.sync_agentkit(config, require=True, root=root)
-
-    @posixbash.requires_posix_native
-    def test_missing_agentkit_key_skips_before_installing_cli(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            config = {
-                "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
-                "channel": "stable",
-                "target": "portable",
-                "kits": {"engineer": "3.2.0"},
-            }
-            with mock.patch.dict("os.environ", {}, clear=True), \
-                 mock.patch.object(SYNC, "ensure_ak_cli", side_effect=AssertionError("should not install without a key")):
-                self.assertEqual(SYNC.sync_agentkit(config, require=False, root=root), [])
-                with self.assertRaisesRegex(ValueError, "AgentKit not authenticated"):
-                    SYNC.sync_agentkit(config, require=True, root=root)
-
-    @posixbash.requires_posix_native
-    def test_cached_agentkit_kits_do_not_require_cli_or_network(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            config = {
-                "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
-                "channel": "stable",
-                "target": "portable",
-                "kits": {"engineer": "3.2.0"},
-            }
-            kit_dir = root / ".upstream" / "agentkit" / "kits" / "engineer"
-            make_skill(kit_dir / "skills", "ak-plan", "cached")
-            (kit_dir / ".pin.json").write_text(json.dumps({
-                "cli_version": "3.2.0",
-                "channel": "stable",
-                "target": "portable",
-                "version": "3.2.0",
-            }))
-            with mock.patch.dict("os.environ", {}, clear=True), \
-                 mock.patch.object(SYNC, "ensure_ak_cli", side_effect=AssertionError("should not install")):
-                self.assertEqual(SYNC.sync_agentkit(config, require=True, root=root), [kit_dir / "skills"])
 
     @posixbash.requires_posix_native
     def test_skips_unlicensed_kit_without_blocking_licensed_kit(self):

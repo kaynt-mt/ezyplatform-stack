@@ -15,17 +15,17 @@
 
 ## Sync behavior correction
 
-`sync-agent-skills.sh` already bypasses AgentKit entirely when `AGENTKIT_API_KEY` is absent. `sync-upstream.py` now matches that documented behavior when invoked directly without a key: it does not download or install the AgentKit CLI only to discover that no kit export can be authenticated. In default/non-required mode, installer network or verification failures also skip AgentKit with a notice instead of aborting the otherwise usable Ezy-only sync; `--require-agentkit` still fails closed.
+`sync-agent-skills.sh` already bypasses AgentKit entirely when `AGENTKIT_API_KEY` is absent. Direct `sync-upstream.py` keeps the saved-login path: it must still ensure the pinned CLI before it can tell whether an interactive AgentKit login is available. The behavior correction is narrower: in default/non-required mode, installer network or verification failures skip AgentKit with a notice instead of aborting the otherwise usable Ezy-only sync; `--require-agentkit` still fails closed.
 
-Complete cached kit exports can be reused without invoking the CLI again. The cache pin still includes the CLI/kit versions, target, and channel, so this does not silently accept a different kit payload.
+Cached kit exports are not treated as a complete AgentKit installation unless the matching pinned CLI is also usable. That preserves the `scripts/ak` launcher contract and avoids hiding CLI recovery when a key or saved login is available.
 
 ## Verification performed on 2026-12-15
 
 - `AK_VERSION=3.3.2 AK_INSTALL_DIR=<temporary> sh install.sh` → `ak 3.3.2`.
 - `env -u AGENTKIT_API_KEY ./scripts/sync-agent-skills.sh` → exit 0, `35 skills in .agents/skills`.
-- `env -u AGENTKIT_API_KEY python3 scripts/sync-upstream.py` → exit 0, notice `AgentKit not authenticated: set AGENTKIT_API_KEY before sync; skipping AgentKit skills.`, then `35 skills in .agents/skills`.
+- `env -u AGENTKIT_API_KEY python3 scripts/sync-upstream.py` → exit 0, notice `AgentKit not authenticated: set AGENTKIT_API_KEY or run './scripts/ak login'; skipping AgentKit skills.`, then `35 skills in .agents/skills`.
 - `AGENTKIT_API_KEY=<licensed-key> ./scripts/sync-agent-skills.sh` → exit 0; installer completed the authenticated `3.3.2` pin path, exported `agentkit/engineer: 3.3.2` and `agentkit/marketing: 3.3.2`, and produced `183 skills in .agents/skills`.
-- `python3 -m unittest discover -s tests -v` → **211 tests, OK**.
+- `python3 -m unittest discover -s tests -v` → **209 tests, OK**.
 
 ## Boundaries and follow-up
 
