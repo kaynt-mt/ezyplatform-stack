@@ -152,8 +152,8 @@ Restarting the admin app inside the container the naive way silently drops
   assumed from annotation only).
 - `getAdminResetPasswordTokenExpiredInDay` default value unextracted (expiry
   observed ≈ 1 day in generated URIs).
-- The `fixturevictim` sandbox user's password was changed during rehearsal
-  (`UserNew888!x`); it is a throwaway fixture.
+- The `fixturevictim` sandbox user's password was changed during rehearsal;
+  it is a throwaway fixture (value intentionally not recorded here).
 
 *Evidence class: artifact (CFR decompile of `ezyplatform-admin-0.0.2.jar`,
 `ezymail-sdk-0.3.4.jar`, ezylogin `0.4.9` sources) + runtime-confirmed
