@@ -2,7 +2,7 @@
 
 The commerce core: catalog, shops, orders, checkout, vouchers, warehouses, commissions, affiliates, invoices — and the payment SPI that ezypayment builds on.
 
-- **Version verified:** `1.6.0` (admin-plugin + web-plugin + socket-plugin) on core 1.6.1 — the version the stack manifest pins (moved up from 1.5.9). This deep-dive documents 1.6.0 behavior. **Drift note 2026-12-10:** the marketplace now serves `1.6.2` as latest, so the pinned 1.6.0 is no longer installable through the CLI `latest` download — the issue-48 drift recurring. Pinned 1.6.0 remains the tested version; see [test-report.md](test-report.md) §pin-drift.
+- **Version verified:** `1.6.0` (admin-plugin + web-plugin + socket-plugin) on core 1.6.1 — the version the stack manifest pins (moved up from 1.5.9). This deep-dive documents 1.6.0 behavior. **Drift note 2026-12-15:** the marketplace now serves `1.6.4` as latest, so the pinned 1.6.0 is no longer installable through the CLI `latest` download — the issue-48 drift recurring. Pinned 1.6.0 remains the tested version; `1.6.3/1.6.4` are artifact-only until the delivery matrix below passes. See [test-report.md](test-report.md) §pin-drift.
 - **Verification date:** 2026-11-30, **re-verified 2026-12-10** (routes re-probed on the 1.6.1 sandbox) · **Environment:** sandbox compose project.
 - **Method:** dev-first; route inventory from runtime logs, entity extraction from `information_schema`, selective bytecode analysis.
 
@@ -371,3 +371,12 @@ Operational consequence: clients must distinguish order status from payment stat
 - Therefore the empty table after correct manual SePay orders is consistent with current design, not proof of a lost payment-history write.
 - The durable audit evidence that does exist is `ecommerce_order_histories`: buyer creation/confirmation rows carry `added_by_user_id`, staff approval rows carry `added_by_admin_id`, and `payment_service_code` remains on the order/history rows.
 - Remaining reconciliation gap: there is no durable bank transaction reference, external transaction id, or checksum stored for manual transfer confirmation. Treat that as a feature/audit gap requiring upstream clarification or an explicit extension, not as a proven defect in the existing manual flow.
+
+## Release delta 1.6.3/1.6.4 — delivery validation risk (artifact-only, 2026-12-15)
+
+`ecommerce-1.6.4.zip` is 11,036,304 bytes, 521 entries, SHA-256 `5af9f1a42bd73fb956b6de0c47a8760ae8ec9ac8652546d250309c9eeb43f2d7`. Release notes and artifacts show two post-1.6.2 changes:
+
+- `1.6.3` normalizes agency membership recognition across admin/user account entity types through canonical `ezy_users`/`ezy_admins` mapping.
+- `1.6.4` creates a delivery order when an admin delivers a recipient if none exists, but first rejects non-deliverable products and products absent from every activated warehouse. `AdminOrderRecipientValidator.validateDeliverableOrderRecipient` can reject with product-name detail; changed delivery classes include the appender, recipient controller/service, delivery service and validator.
+
+This is not a narrow UI patch: it changes order acceptance/rejection behavior. Do not adopt 1.6.4 until a live warehouse/delivery matrix covers active/inactive warehouses, deliverable/non-deliverable products, mixed recipients, repeated delivery, partial failure and rollback/idempotency. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).

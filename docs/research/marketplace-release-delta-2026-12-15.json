@@ -1,0 +1,110 @@
+{
+  "generated_at_utc": "2026-12-15",
+  "status": "DONE_WITH_CONCERNS",
+  "evidence_labels": {
+    "VERIFIED-DEV": "executed in disposable local Docker sandbox",
+    "VERIFIED-ARTIFACT-ONLY": "observed in public artifact bytecode/resources/metadata without runtime proof",
+    "INFERRED": "recommendation derived from verified evidence",
+    "UNVERIFIED": "not executed"
+  },
+  "coordinator_crosscheck": {
+    "market_items_count": 66,
+    "ezyplatform_disk_space_present": true,
+    "task_0_0_4_sha256": "b2572077458627bedc6286cb6d939322c69c8e49367a4766eba8c1193c084355",
+    "mail_server_0_0_2_sha256": "35fe8f0cef22b02fd37bbdc45272a1c488637ae9c1fd52a175e0363adf993de4"
+  },
+  "core": {
+    "latest_public_version": "1.6.3",
+    "stack_compose_pin": "1.6.3",
+    "verdict": "current"
+  },
+  "catalog": {
+    "market_items_count": 66,
+    "released_projects_count": 62,
+    "released_projects_exclusions": [
+      "ezyplatform-app",
+      "ezyplatform-backup",
+      "ezyplatform-disk-space",
+      "ezyplatform-scanner"
+    ]
+  },
+  "priority_releases": [
+    {
+      "project": "task",
+      "version": "0.0.4",
+      "sha256": "b2572077458627bedc6286cb6d939322c69c8e49367a4766eba8c1193c084355",
+      "evidence": "VERIFIED-ARTIFACT-ONLY",
+      "recommendation": "pin candidate after live KPI role matrix",
+      "priority": "high"
+    },
+    {
+      "project": "mail-server",
+      "version": "0.0.2",
+      "sha256": "35fe8f0cef22b02fd37bbdc45272a1c488637ae9c1fd52a175e0363adf993de4",
+      "evidence": "VERIFIED-DEV plus VERIFIED-ARTIFACT-ONLY",
+      "recommendation": "documented/optional adoption only after port, TLS, keystore and renewal policy decision",
+      "priority": "high"
+    },
+    {
+      "project": "ezychat",
+      "version": "0.4.3",
+      "sha256": "1e32bbef3c69b5e2d285940f12e91f281ae99aba12724f1cf3c078b5311216ec",
+      "evidence": "VERIFIED-ARTIFACT-ONLY",
+      "recommendation": "pin candidate after 0.4.2 regression matrix and pinned-feed verification",
+      "priority": "medium"
+    },
+    {
+      "project": "ezycrm",
+      "version": "0.6.4",
+      "sha256": "4ca3b019131400a33ba4ff945b9bd6c6d263efea39e3ca26ff1043f928c41433",
+      "evidence": "VERIFIED-ARTIFACT-ONLY",
+      "recommendation": "pin candidate after pagination/model-hydration regression",
+      "priority": "medium"
+    },
+    {
+      "project": "ecommerce",
+      "version": "1.6.4",
+      "sha256": "5af9f1a42bd73fb956b6de0c47a8760ae8ec9ac8652546d250309c9eeb43f2d7",
+      "evidence": "VERIFIED-ARTIFACT-ONLY",
+      "recommendation": "defer until warehouse/delivery behavior matrix passes",
+      "priority": "high"
+    },
+    {
+      "project": "ezyerp",
+      "version": "0.0.9",
+      "sha256": "f4f5b4ac421070009c9e6198a474ee4705ea1b2568df5eb7838b56d2ae57776d",
+      "evidence": "VERIFIED-ARTIFACT-ONLY",
+      "recommendation": "do not introduce as default pin; requires targeted operational/statutory verification",
+      "priority": "high"
+    },
+    {
+      "project": "ezyplatform-disk-space",
+      "version": "0.0.1",
+      "evidence": "UNVERIFIED",
+      "recommendation": "resolve distribution endpoint/artifact provenance before any adoption",
+      "priority": "medium"
+    }
+  ],
+  "mail_server_runtime": {
+    "install_activate_http": 204,
+    "module_version": "0.0.2",
+    "mail_server_tables": 14,
+    "dashboard_http": 200,
+    "mail_server_route_count": 79,
+    "invalid_allowed_ip_http": 400,
+    "invalid_allowed_ip_body": "{\"smtpAllowedIps\":\"invalid\"}",
+    "blocked_ip_banner": "554 5.7.1 Access denied",
+    "submission_allowlist_affects_port_587": true,
+    "submission_allowlist_affects_port_25": false,
+    "tls": "not tested; disabled without socket keystore"
+  },
+  "verification_backlog": [
+    "ERP data-scope enforcement coverage and migration compatibility",
+    "Ecommerce warehouse/delivery matrix",
+    "Task KPI authority matrix",
+    "EzyCRM pagination/model-hydration regression",
+    "Ezychat pinned-feed response and permission matrix",
+    "ezyplatform-disk-space artifact distribution endpoint",
+    "Mail-server production port/TLS/renewal operations"
+  ]
+}

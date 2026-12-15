@@ -1424,6 +1424,45 @@ class DeepDiveDocsTests(unittest.TestCase):
                 self.assertIn("OPEN", row)
 
 
+    def test_marketplace_release_delta_records_2026_12_15_evidence(self):
+        index = self.read("README.md")
+        delta = self.read("research/marketplace-release-delta-2026-12-15.md")
+        machine = self.read("research/marketplace-release-delta-2026-12-15.json")
+        open_questions = self.read("open-questions.md")
+        mail_server = self.read("plugins/mail-server.md")
+        task = self.read("plugins/task.md")
+        ecommerce = self.read("plugins/ecommerce.md")
+        ezycrm = self.read("plugins/ezycrm.md")
+        ezychat = self.read("plugins/ezychat.md")
+        ezyerp = self.read("plugins/ezyerp.md")
+        self.assertIn("research/marketplace-release-delta-2026-12-15.md", index)
+        self.assertIn("research/marketplace-release-delta-2026-12-15.json", index)
+        for required in [
+            "`GET /api/v1/market/items?limit=100&lang=en` returned **66** items",
+            "b2572077458627bedc6286cb6d939322c69c8e49367a4766eba8c1193c084355",
+            "35fe8f0cef22b02fd37bbdc45272a1c488637ae9c1fd52a175e0363adf993de4",
+            "ecommerce → accounting → ezyarticle → ezymail → ezycrm → ezylogin → ezyerp",
+            "Do not bulk-update plugin pins",
+            "affected submission port 587 but **not** receiving port 25",
+            "ezyplatform-disk-space 0.0.1",
+        ]:
+            with self.subTest(required=required):
+                self.assertIn(required, delta)
+        self.assertIn('"market_items_count": 66', machine)
+        self.assertIn('"mail_server_route_count": 79', machine)
+        self.assertIn('"submission_allowlist_affects_port_25": false', machine)
+        for number in range(404, 411):
+            row = next(line for line in open_questions.splitlines() if line.startswith(f"| {number} |"))
+            with self.subTest(open_question=number):
+                self.assertIn("OPEN", row)
+        self.assertIn("554 5.7.1 Access denied", mail_server)
+        self.assertIn("GET /task/api/v1/all-kpi-plans", task)
+        self.assertIn("validateDeliverableOrderRecipient", ecommerce)
+        self.assertIn("UserGroupMemberRoleModel", ezycrm)
+        self.assertIn("/messages/pinned", ezychat)
+        self.assertIn("ezyerp_hr_permissions", ezyerp)
+
+
     def test_ezyerp_006_deep_dive_records_production_costing_statutory_verdicts(self):
         index = self.read("README.md")
         deep_dive = self.read("research/ezyerp-0.0.6-production-costing-statutory-deep-dive-2026-12-13.md")

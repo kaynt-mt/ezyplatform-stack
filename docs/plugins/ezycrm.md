@@ -2,7 +2,7 @@
 
 Customer relationship management — **in reality a broad CRM suite**: B2B-shaped customer records with Vietnamese company/tax data, sales-pipeline state, customer-portrait/RFM analytics, staff assignment with commissions, user groups with roles, subscriber-role intake, and an events-management subsystem with locations, sessions, participants and check-in state.
 
-- **Marketplace version inspected:** `0.6.3` · **Core:** 1.6.3 · **Deep dive:** [../research/ezycrm-deep-dive-2026-12-10.md](../research/ezycrm-deep-dive-2026-12-10.md)
+- **Marketplace version inspected:** runtime/artifact deep dive `0.6.3`; latest artifact-reviewed release `0.6.4` (runtime not yet verified) · **Core:** 1.6.3 · **Deep dive:** [../research/ezycrm-deep-dive-2026-12-10.md](../research/ezycrm-deep-dive-2026-12-10.md)
 - **Method:** runtime route/schema extraction plus artifact/runtime cross-check on 2026-12-10.
 - **Safety posture:** unsafe for production-like customer/PII use without compensating controls. The most serious issue is that customer-history snapshots replicate user password hashes and activation keys into the CRM history table.
 
@@ -166,5 +166,13 @@ Do not enable these wholesale.
 3. Runtime evidence: customer overwrite, bogus vocabulary persistence, subscriber gate/validation/idempotency, metadata gating, appender default-off state.
 4. Runtime + artifact evidence: password hash/activation-key replication into customer history, with values redacted/length-only.
 5. Central report: [../research/ezycrm-deep-dive-2026-12-10.md](../research/ezycrm-deep-dive-2026-12-10.md)
+
+## Release delta 0.6.4 — pagination + model hydration correction (artifact-only, 2026-12-15)
+
+`ezycrm-0.6.4.zip` is 1,812,039 bytes, 182 entries, SHA-256 `4ca3b019131400a33ba4ff945b9bd6c6d263efea39e3ca26ff1043f928c41433`. The release note says paging was added for customer portrait interests, event participant history, user group roles, group member roles and their change history. Artifact comparison shows admin +19 classes, web +19 classes, SDK +66 classes and five changed classes.
+
+Two model corrections matter operationally: `UserGroupMemberRoleModel` moves to `(id,userGroupMemberId,userGroupRoleId,createdAt)`, and event participant history moves to `eventParticipantId` while adding notes/check-in/check-out fields and removing `updatedAt`. There is no SQL delta because the 0.6.3 schema already contained the newer shape; treat 0.6.4 partly as a hydration/mapping correction, not just a pagination feature.
+
+Do not bump the pin until seeded rows for roles/history/events/interests prove pagination output matches SQL rows without shifted or null fields. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).
 
 [Back to the plugin index](README.md)
