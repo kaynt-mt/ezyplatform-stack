@@ -22,13 +22,13 @@
     "1721": ["ezyplatform-consulting-demo", "8ae081a90bb8889ae4382cfd9cca3e659c5c958d110f9a8a23916465c871f62e"]
   },
   "agentkit": {
-    "cli_version": "3.3.2",
-    "installer_sha256": "259e3e776c830bb246948015f80fa9ff7b605e5660c1ee7b1899e2cf4d891a0a",
+    "cli_version": "3.4.0",
+    "installer_sha256": "7aed9c8b5bb40dbbd968164bb30f7c3929d5247a026df0364739620996fa4142",
     "channel": "stable",
     "target": "portable",
     "kits": {
-      "engineer": "3.3.2",
-      "marketing": "3.3.2"
+      "engineer": "3.4.0",
+      "marketing": "3.4.0"
     }
   }
 }

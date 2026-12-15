@@ -244,7 +244,7 @@ def sync_agentkit(config, require=False, root=ROOT):
 
     try:
         ak_bin = ensure_ak_cli(cli_version, installer_sha256, root=root)
-    except (OSError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if require:
             raise
         print(f"Notice: AgentKit CLI install failed ({error}); skipping AgentKit skills.", file=sys.stderr)

@@ -385,6 +385,22 @@ class AgentKitSyncTests(unittest.TestCase):
                     SYNC.sync_agentkit(config, require=True, root=root)
 
     @posixbash.requires_posix_native
+    def test_installer_hash_mismatch_skips_in_default_mode_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            config = {
+                "cli_version": "3.2.0",
+                "installer_sha256": "a" * 64,
+                "channel": "stable",
+                "target": "portable",
+                "kits": {"engineer": "3.2.0"},
+            }
+            with mock.patch.object(SYNC, "ensure_ak_cli", side_effect=ValueError("AgentKit installer SHA-256 mismatch")):
+                self.assertEqual(SYNC.sync_agentkit(config, require=False, root=root), [])
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    SYNC.sync_agentkit(config, require=True, root=root)
+
+    @posixbash.requires_posix_native
     def test_skips_unlicensed_kit_without_blocking_licensed_kit(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
