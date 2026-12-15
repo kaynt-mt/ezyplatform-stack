@@ -7,7 +7,7 @@ ecosystem, and currently the **best reference implementation for how to build a 
 plugin** (it is written by `tvd12`, the platform's creator, so it is canonical by definition).
 
 - **Marketplace:** https://ezyplatform.com/market/items/mail-server · package `org.youngmonkeys.mail.server`
-- **Version verified:** `0.0.1` (free, Java 1.8, released 2026-11-30). Download count was 1 at probe time — brand new.
+- **Version verified:** deep verification on `0.0.1` (free, Java 1.8, released 2026-11-30); targeted `0.0.2` release delta verified on 2026-12-15. Download count was 1 at the original probe time — brand new.
 - **Artifact:** freely downloadable without auth from
   `https://ezyplatform.com/api/v1/released-projects/mail-server/latest/download?platformVersion=1.6.1`
   (zip `mail-server-0.0.1.zip`, 2,739,511 bytes).
@@ -299,5 +299,20 @@ username+password pair for both SMTP and IMAP logins. Username is the mailbox ad
 
 `mail-server 0.0.1` is much deeper than a simple mailbox UI: artifact evidence shows a pure-Java SMTP + IMAP implementation in a custom socket zone, outbound direct-MX and relay transport providers, queue retry/test tooling, 14 mail tables, webmail APIs, aliases/mailing lists/app passwords, and a transport-credential `ReEncryptor`. Operationally this turns the deployment into a public-internet mail server: open relay, spam abuse, PTR/SPF/DKIM reputation, outbound port-25 blocking, and IMAP edge-case correctness are production liabilities. Runtime evidence remains limited to the sandbox install/TLS/authenticated probes already documented; do not expose it publicly without a dedicated mail-server security rehearsal. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#12-mail-server).
 
+
+## Release delta 0.0.2 — dashboard + IP access controls (2026-12-15)
+
+**Status: VERIFIED-DEV for install/dashboard/settings/IP behavior; TLS and real mail delivery remain unverified.** Artifact `mail-server-0.0.2.zip` is 2,765,863 bytes, 91 entries, SHA-256 `35fe8f0cef22b02fd37bbdc45272a1c488637ae9c1fd52a175e0363adf993de4`. There is no SQL migration delta from 0.0.1.
+
+Runtime evidence from a disposable Docker sandbox:
+
+- Install/activation of `mail-server 0.0.2` returned 204; all three lanes reported `version=0.0.2`; exactly 14 `mail_server_*` tables existed after activation.
+- `GET /mail-server/dashboard` returned 200. Route inventory contained 79 mail-server routes, including the dashboard and settings PUT.
+- Invalid input `smtpAllowedIps=999.999.999.999` was rejected with HTTP 400 `{"smtpAllowedIps":"invalid"}`.
+- Socket startup bound SMTP 25, submission 587 and IMAP 143. STARTTLS/implicit TLS remained disabled because no socket keystore existed.
+- `smtpBlockedIps=127.0.0.1` caused both port 25 and 587 to return initial banner `554 5.7.1 Access denied` before normal greeting/EHLO.
+- A submission allowlist that excluded loopback blocked 587 but did **not** block receiving port 25, matching the UI copy. Restoring empty allow/block lists returned both ports to `220 ... ESMTP ready`.
+
+Artifact evidence adds `AdminMailServerDashboardController`, `MailServerIpAccessService`, `MailServerIpRanges`, and `SocketMailServerIpAccessService`. Validator bounds include connection/auth/recipient throttles and IP lists up to 1,000 entries. These results improve confidence in 0.0.2, but they do not approve public exposure: production use still requires explicit decisions for published ports, DNS/PTR reputation, keystore/TLS/renewal, mailbox fixtures, outbound delivery, and rollback. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).
 
 [Back to the plugin index](README.md)

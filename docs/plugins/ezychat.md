@@ -4,7 +4,7 @@ Channels, messages, support profiles, realtime socket chat, polls, reminders, re
 
 > **0.4.2 maturity/security caveat — read before depending on this plugin.** Runtime evidence now proves the socket lane can enforce strict bearer tokens and exact channel membership, but **ezychat is not a proven end-to-end encrypted zero-trust system**. The server accepts opaque fixture keys/group-info/ciphertext and does not validate MLS cryptography. It also has decisive privacy/reliability boundaries: cross-channel E2EE device metadata enumeration, global device-token reassignment when web device registration is enabled, replayable token-only webhook ingress, destructive replacement-style settings writes, and claim-before-send unread-notification loss. Treat it as a powerful but sensitive integration substrate, not a confidential-chat guarantee.
 
-- **Marketplace version on core 1.6.3:** `0.4.2`.
+- **Marketplace version on core 1.6.3:** runtime/artifact deep dive `0.4.2`; latest artifact-reviewed release `0.4.3` (runtime not yet verified).
 - **Verified:** 2026-12-10 on the disposable sandbox; artifact/runtime deep dive in [../research/ezychat-deep-dive-2026-12-10.md](../research/ezychat-deep-dive-2026-12-10.md), with [artifact cross-check](../research/ezychat-parent-artifact-crosscheck-2026-12-10.md) and [runtime cross-check](../research/ezychat-0.4.2-runtime-crosscheck-2026-12-10.md).
 - **Independent-lane caveat:** no independent lane evidence exists; decisive claims are parent artifact/runtime evidence.
 
@@ -92,5 +92,11 @@ Status: ✅ live-verified · 🫙 artifact/bytecode verified · ❌ absent/refut
 7. Device-token global hijack and notification-secret custody runtime-verified.
 8. Sparse settings destructive behavior runtime-verified; probe-created settings removed.
 9. Fixture users/channels/messages/webhook/device/notification/E2EE rows, fixture media, socket enablement setting, and manual socket process were cleaned up; verification counts were zero.
+
+## Release delta 0.4.3 — pinned-message feed (artifact-only, 2026-12-15)
+
+`ezychat-0.4.3.zip` is 3,937,223 bytes, 162 entries, SHA-256 `1e32bbef3c69b5e2d285940f12e91f281ae99aba12724f1cf3c078b5311216ec`. The release delta is narrow: only `AdminApiChatMessageFeedController` changed in the admin plugin, SDK `MessageFilter` and its builder changed, and a new `/messages/pinned` route string exists. No schema, template, socket-app or socket-plugin changes were found.
+
+Adoption still requires preserving the 0.4.2 realtime/media evidence above and then verifying pinned/unpinned feed responses, filters and permission behavior live. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).
 
 [Back to the plugin index](README.md)

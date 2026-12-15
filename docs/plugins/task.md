@@ -2,7 +2,7 @@
 
 Jira-style admin work management — projects, boards, backlogs, sprints, epics, issues, versions/releases — plus a KPI planning subsystem and ezymarketing-campaign task instantiation. The 2026-12-13 release recheck corrects the security boundary by version: **0.0.1 project membership is not authorization**, but **0.0.2/0.0.3 introduce real project object permissions and 0.0.3 runtime enforces them**. The current release is a major security improvement, with residual lead-lifecycle, KPI-ownership/idempotency and migration-hygiene defects.
 
-- **Marketplace version:** `0.0.3` · **Artifact sha256:** `137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21`.
+- **Marketplace/deep-dive version:** runtime deep dive `0.0.3` · artifact sha256 `137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21`; latest artifact-reviewed release `0.0.4` (runtime not yet verified).
 - **Latest deep dive:** [../research/task-0.0.3-deep-dive-2026-12-13.md](../research/task-0.0.3-deep-dive-2026-12-13.md), with parent artifact/runtime matrices beside it.
 - **Historical baseline:** [../research/task-deep-dive-2026-12-10.md](../research/task-deep-dive-2026-12-10.md) for 0.0.1, sha256 `b996c35d1440232d4d69d48704e0519d24f6b97601f9c3970afcb27a5584715a`.
 - **Verification:** core 1.6.3 disposable sandbox with task and dependency closure installed. Parent-only because independent lanes hit `out_of_quota`; no independent lane evidence exists.
@@ -122,5 +122,11 @@ HTML/Markdown are stored raw. Stock admin templates escape decisive fields and r
 7. Expect duplicate-index migration noise on fresh 0.0.3 installs; inspect migration history before acting.
 
 Detailed evidence: [../research/task-0.0.3-deep-dive-2026-12-13.md](../research/task-0.0.3-deep-dive-2026-12-13.md)
+
+## Release delta 0.0.4 — KPI authority hardening (artifact-only, 2026-12-15)
+
+`task-0.0.4.zip` is 1,599,801 bytes, 78 entries, SHA-256 `b2572077458627bedc6286cb6d939322c69c8e49367a4766eba8c1193c084355`. There is no SQL delta and no class-count expansion. Artifact evidence shows nine KPI-related admin/controller/service/validator classes changed. `AdminKpiPlanValidator` introduces `GET /task/api/v1/all-kpi-plans` as the all-plan authority; without it, KPI plan access is owner-only, saving a non-self owner is forbidden, and parent/previous related plans must also be self-owned.
+
+This is a strong security-bump candidate because it directly addresses the owner-control weakness above, but artifact presence is not coverage proof. Before adopting 0.0.4, run a live matrix with two non-super admins plus one all-plan role across self/other/parent/previous plan cases and every changed KPI route. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).
 
 [Back to the plugin index](README.md)
