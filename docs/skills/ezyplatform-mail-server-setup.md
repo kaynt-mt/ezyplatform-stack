@@ -50,12 +50,15 @@ Two behavior claims remain below runtime proof: inbound handling for `PENDING_VE
 
 1. **Hostname/cert-lineage validation is missing in `socket_tls.sh` (hardening gap).** `MAIL_HOST`/`CERT_NAME` influence paths, nginx config, certbot arguments, and the deploy-hook filename. Operator input reduces remote-exploit risk, but the script runs as root and should validate strict DNS/lineage tokens before use.
 2. **Let's Encrypt backup permissions are too permissive by default.** `/root/backup/letsencrypt-<stamp>.tgz` can contain private keys, yet the script does not force `umask 077`, `chmod 700 /root/backup`, or `chmod 600` on the tarball.
-3. **ezymail default-service detection is locale-fragile.** `ezymail_smtp.py` scrapes rendered HTML for English strings such as `Name Default Actions`, `Yes`, and `Set As`; localized admin templates may make detection return unknown and weaken the guard against overwriting a default SMTP service.
-4. **App-password cleanup is manual after partial failure.** The password is not printed and is passed through a temporary JSON file, but a failure after creation can leave an orphaned credential; operators must delete it in Admin > Mail Server > App passwords.
-5. **`socket_tls.sh` queries `https://api.ipify.org` even in dry-run mode.** This is read-only but discloses network presence/IP information to a third-party service; use `--server-ip` or explicit approval if that becomes available.
-6. **Certbot uses `--register-unsafely-without-email`.** No expiry-notification email is registered unless another monitor exists.
-7. **`--expand` on a brand-new lineage and hot-renewal behavior are not runtime-proven here.**
-8. Positive properties: no `shell=True`/`os.system` use was found in the Python helper, subprocess invocation is list-based, and the skill repeatedly requires confirmation before writes.
+3. **Existing nginx virtual hosts can be overwritten when the mail host is already configured.** `nginx -T | grep -q` runs under `set -o pipefail`; an early `grep` match can close the pipe, make `nginx -T` fail with SIGPIPE, and make the pipeline test behave as if no match existed. The script can then replace `/etc/nginx/sites-available/$MAIL_HOST` with its `return 404` block.
+4. **ezymail default-service detection is locale-fragile and fails open.** `ezymail_smtp.py` scrapes rendered HTML for English strings such as `Name Default Actions`, `Yes`, and `Set As`; localized admin templates may make detection return unknown. Because only an exact `SMTP` result triggers the replacement guard, unknown detection can overwrite live SMTP settings without `--replace-default`.
+5. **Staging SMTP can still change the live sender.** Even without `--set-default`, supplying `--sender` writes the site-wide default sender while the previous provider may still be live and able to reject that address.
+6. **`--set-default` runs even when sender/test steps fail.** The script prints HTTP errors for sender update and test mail but does not stop before switching SMTP to the default service. The documented test target is also a local mailbox, so success is not proof of outside delivery.
+7. **App-password cleanup is manual after partial failure.** The password is not printed and is passed through a temporary JSON file, but a failure after creation can leave an orphaned credential; operators must delete it in Admin > Mail Server > App passwords.
+8. **`socket_tls.sh` queries `https://api.ipify.org` even in dry-run mode.** This is read-only but discloses network presence/IP information to a third-party service; use `--server-ip` or explicit approval if that becomes available.
+9. **Certbot uses `--register-unsafely-without-email`.** No expiry-notification email is registered unless another monitor exists.
+10. **`--expand` on a brand-new lineage and hot-renewal behavior are not runtime-proven here.**
+11. Positive properties: no `shell=True`/`os.system` use was found in the Python helper, subprocess invocation is list-based, and the skill repeatedly requires confirmation before writes.
 
 ## Adoption boundary
 
