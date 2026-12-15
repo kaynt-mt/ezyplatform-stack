@@ -1407,12 +1407,14 @@ class DeepDiveDocsTests(unittest.TestCase):
         ]:
             with self.subTest(required=required):
                 self.assertIn(required, recheck)
-        self.assertIn("16 skills (2026-12-13)", skills_index)
+        self.assertIn("17 skills (2026-12-15)", skills_index)
         self.assertIn("ezyplatform-marketplace-docs", skills_index)
         self.assertIn("ezyplatform-consulting-demo", skills_index)
-        self.assertIn("35 upstream Ezy skills", runnable_skills)
+        self.assertIn("36 upstream Ezy skills", runnable_skills)
         self.assertIn('"1720": ["ezyplatform-marketplace-docs"', lock)
         self.assertIn('"1721": ["ezyplatform-consulting-demo"', lock)
+        self.assertIn('"1730": ["ezyplatform-mail-server-setup"', lock)
+        self.assertIn("a0928250b05b63753364cba61bb12f5d797b73497a7f3008bba7f722b634e13c", lock)
         self.assertIn('"cli_version": "3.4.0"', lock)
         self.assertIn('"installer_sha256": "7aed9c8b5bb40dbbd968164bb30f7c3929d5247a026df0364739620996fa4142"', lock)
         self.assertIn('"engineer": "3.4.0"', lock)
