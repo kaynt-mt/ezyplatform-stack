@@ -43,6 +43,8 @@ docker build \
 2. If you have private/paid plugin ZIPs, store a `.tar.gz` containing those ZIPs in private storage and set repository secrets `PRIVATE_MODULES_TAR_URL` (and optionally `PRIVATE_MODULES_AUTH_HEADER`).
 3. Run `.github/workflows/build-golden-image.yml` (`workflow_dispatch`) with an immutable version tag like `1.6.3-base.1`, or push a Git tag `golden-1.6.3-base.1`. Never deploy `:latest`.
 
+**Automatic release on core upgrades:** the same workflow also runs on every push to `main`. In that mode it derives the release tag from the `EZY_GOLDEN_IMAGE` pin in `deploy/dokploy-template/blueprints/ezyplatform-base/template.toml` — the exact tag derived projects pull — and builds+pushes it when that immutable tag is not yet present in GHCR (an already-published tag is never rebuilt or overwritten). The run fails loudly when the template pin does not start with the workflow's pinned core version (`<EZ_VERSION>-base.`), so upgrading the core without updating the template pin — or forgetting the release — cannot slip through silently. When upgrading the core, update the template pin (e.g. `1.6.4-base.1`) in the same commit as the version bump; the merge to `main` then releases it automatically.
+
 ---
 
 ## 2. Connect Private Registry & Custom Template in Dokploy

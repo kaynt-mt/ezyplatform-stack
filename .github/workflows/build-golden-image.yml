@@ -12,6 +12,8 @@ on:
         type: boolean
         default: true
   push:
+    branches:
+      - main
     tags:
       - "golden-*"
 
@@ -35,10 +37,21 @@ jobs:
       - name: Resolve Golden Image tag
         id: meta
         run: |
+          OWNER_LOWER="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          IMAGE_BASE="ghcr.io/${OWNER_LOWER}/ezyplatform-golden"
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             TAG="${{ inputs.golden_version }}"
-          else
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF_NAME#golden-}"
+          else
+            # Main-branch pushes release exactly what the Dokploy base template
+            # pins: that pin is what derived projects pull, so it is the source
+            # of truth. A mismatch with the pinned core fails loudly here so a
+            # missing release cannot be forgotten.
+            python3 deploy/golden/resolve-golden-tag.py \
+              --ez-version "$EZ_VERSION" \
+              --expected-image "$IMAGE_BASE" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           if [[ -z "$TAG" || "$TAG" == "latest" ]]; then
             echo "Error: golden image tag must be an explicit immutable version, not 'latest'" >&2
@@ -48,17 +61,37 @@ jobs:
             echo "Error: golden image tag '$TAG' must start with '$EZ_VERSION-base.' for the pinned core" >&2
             exit 1
           fi
-          OWNER_LOWER="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${OWNER_LOWER}/ezyplatform-golden:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=${IMAGE_BASE}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        if: ${{ github.event_name == 'push' || inputs.push == true }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check whether the immutable tag is already published
+        id: exists
+        run: |
+          if docker manifest inspect "${{ steps.meta.outputs.image }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${{ steps.meta.outputs.image }} is already published; skipping rebuild to keep golden tags immutable."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Validate Dokploy template contracts
+        if: ${{ steps.exists.outputs.exists != 'true' }}
         run: python3 deploy/dokploy-template/manage-template.py --check
 
       - name: Sync pinned upstream Docker source
+        if: ${{ steps.exists.outputs.exists != 'true' }}
         run: python3 scripts/sync-upstream.py --runtime-only
 
       - name: Fetch private/paid module ZIP bundle (optional secret hook)
+        if: ${{ steps.exists.outputs.exists != 'true' }}
         env:
           PRIVATE_MODULES_TAR_URL: ${{ secrets.PRIVATE_MODULES_TAR_URL }}
           PRIVATE_MODULES_AUTH_HEADER: ${{ secrets.PRIVATE_MODULES_AUTH_HEADER }}
@@ -76,15 +109,8 @@ jobs:
           fi
 
       - name: Set up Docker Buildx
+        if: ${{ steps.exists.outputs.exists != 'true' }}
         uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        if: ${{ github.event_name == 'push' || inputs.push == true }}
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       # Build the pinned core base image and the golden image in a single bake
       # invocation. Baking wires the core target's result into the golden build
@@ -94,6 +120,7 @@ jobs:
       # driver -- `--load` lands in the buildkit container's store, and the golden
       # build's `FROM` would wrongly resolve the core image against docker.io.
       - name: Build core and golden images (bake)
+        if: ${{ steps.exists.outputs.exists != 'true' }}
         env:
           GOLDEN_TAG: ${{ steps.meta.outputs.tag }}
           GOLDEN_IMAGE: ${{ steps.meta.outputs.image }}
@@ -104,6 +131,7 @@ jobs:
             golden
 
       - name: Smoke-test Golden Image entrypoint & heap options
+        if: ${{ steps.exists.outputs.exists != 'true' }}
         run: |
           docker run --rm \
             -e ADMIN_MIN_HEAP_SIZE=128m \
@@ -114,5 +142,5 @@ jobs:
             "${{ steps.meta.outputs.image }}"
 
       - name: Push Golden Image to private GHCR
-        if: ${{ github.event_name == 'push' || inputs.push == true }}
+        if: ${{ (github.event_name == 'push' || inputs.push == true) && steps.exists.outputs.exists != 'true' }}
         run: docker push "${{ steps.meta.outputs.image }}"
