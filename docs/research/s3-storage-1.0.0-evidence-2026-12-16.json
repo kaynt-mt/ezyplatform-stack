@@ -1,0 +1,1562 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-16T04:18:12Z",
+  "subject": "s3-storage 1.0.0 deep runtime verification and trial deployment",
+  "status": "DONE_WITH_CONCERNS",
+  "environment": {
+    "core": "1.6.3",
+    "plugin": "1.0.0",
+    "backend": "MinIO RELEASE.2024-12-18T13-15-44Z path-style",
+    "sandbox": "disposable compose project, torn down with lane-created volumes"
+  },
+  "artifact": {
+    "path": "/tmp/s3-storage-triage/s3-storage-1.0.0.zip",
+    "sha256": "c4e8cf2e970536f041292f307375e8bee89265a16c7ec4fadf24a3f453a9550a",
+    "size": 283613
+  },
+  "entries": [
+    {
+      "id": "artifact.identity",
+      "topic": "Artifact identity",
+      "status": "VERIFIED",
+      "summary": "Exact marketplace zip used for runtime triage was s3-storage 1.0.0, 283,613 bytes, SHA-256 c4e8cf2e970536f041292f307375e8bee89265a16c7ec4fadf24a3f453a9550a. Artifact analysis found no module dependency beyond core; admin and web modules both embed the same sdk jar.",
+      "evidence": [
+        {
+          "path": "/tmp/s3-storage-triage/s3-storage-1.0.0.zip",
+          "sha256": "c4e8cf2e970536f041292f307375e8bee89265a16c7ec4fadf24a3f453a9550a",
+          "size": 283613
+        }
+      ],
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "deployment.install_activate",
+      "topic": "Install/activation",
+      "status": "VERIFIED",
+      "summary": "Disposable sandbox ran EzyPlatform core 1.6.3 with s3-storage 1.0.0 installed and activated as admin-plugin and web-plugin. Plugin routes were mounted under /s3-storage/api/v1/. The sandbox also ran MinIO RELEASE.2024-12-18T13-15-44Z as the S3-compatible backend.",
+      "evidence": [
+        {
+          "compose": "sandbox-compose.yaml",
+          "module_versions": "/app/ezyplatform/admin/plugins/s3-storage/module.properties:version=1.0.0\n/app/ezyplatform/web/plugins/s3-storage/module.properties:version=1.0.0\n"
+        }
+      ],
+      "impact": null,
+      "limitations": "MinIO was compiled from the exact upstream source tag because public image/binary distribution endpoints were unavailable from this VM. This validates S3 behavior against MinIO, not AWS S3."
+    },
+    {
+      "id": "api.authentication",
+      "topic": "Settings API authentication",
+      "status": "VERIFIED",
+      "summary": "Unauthenticated GET /s3-storage/api/v1/settings returned 401 {\"token\":\"invalid\"}; authenticated access returned the settings JSON.",
+      "evidence": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 401,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "19"
+          },
+          "body": {
+            "json": {
+              "token": "invalid"
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "147"
+          },
+          "body": {
+            "json": {
+              "endpoint": "",
+              "region": "",
+              "bucket": "",
+              "accessKey": "",
+              "secretKeySet": false,
+              "pathStyle": true,
+              "prefix": "",
+              "presignExpirySeconds": 3600,
+              "publicBaseUrl": "",
+              "complete": false,
+              "active": false
+            }
+          }
+        }
+      ],
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "settings.validation",
+      "topic": "Settings validation",
+      "status": "VERIFIED",
+      "summary": "Invalid endpoint-with-path, uppercase bucket, traversal prefix, and expiry outside 60..604800 were rejected with HTTP 400 field errors.",
+      "evidence": [
+        {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "30"
+          },
+          "body": {
+            "json": {
+              "endpoint": "invalidEndpoint"
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "30"
+          },
+          "body": {
+            "json": {
+              "bucket": "invalidBucketName"
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "26"
+          },
+          "body": {
+            "json": {
+              "prefix": "invalidPrefix"
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "37"
+          },
+          "body": {
+            "json": {
+              "presignExpirySeconds": "outOfRange"
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "37"
+          },
+          "body": {
+            "json": {
+              "presignExpirySeconds": "outOfRange"
+            }
+          }
+        }
+      ],
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "connection.failure_matrix",
+      "topic": "Connection test failure matrix",
+      "status": "VERIFIED",
+      "summary": "Connection tests return HTTP 200 with a success object rather than throwing: correct settings success=true; wrong secret success=false reason=accessDenied detail=AccessDenied; missing bucket reason=bucketNotFound; closed endpoint reason=unreachable detail=ConnectException.",
+      "evidence": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/test-connection",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "44"
+          },
+          "body": {
+            "json": {
+              "success": true,
+              "reason": null,
+              "detail": null
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/test-connection",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "65"
+          },
+          "body": {
+            "json": {
+              "success": false,
+              "reason": "accessDenied",
+              "detail": "AccessDenied"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/test-connection",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "57"
+          },
+          "body": {
+            "json": {
+              "success": false,
+              "reason": "bucketNotFound",
+              "detail": null
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/test-connection",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "68"
+          },
+          "body": {
+            "json": {
+              "success": false,
+              "reason": "unreachable",
+              "detail": "ConnectException"
+            }
+          }
+        }
+      ],
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "connection.probe_write_delete",
+      "topic": "Connection/readability probe writes",
+      "status": "VERIFIED",
+      "summary": "With bucket versioning temporarily enabled for observation, the successful connection probe left one object version of 66 bytes plus a delete marker under fixture/.s3-storage-probe-*.txt. Public/private readability probes left 73/74-byte versions plus delete markers. Current object listing contained no probe objects afterward.",
+      "evidence": {
+        "connection_versions": [
+          {
+            "key": "fixture/.s3-storage-probe-0b7f84ae-ad26-4f16-a87b-23e00cb4b3a3.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "740c06d3-2b4"
+          },
+          {
+            "key": "fixture/.s3-storage-probe-0b7f84ae-ad26-4f16-a87b-23e00cb4b3a3.txt",
+            "type": "version",
+            "size": 66,
+            "versionId": "25fc4181-f64"
+          }
+        ],
+        "readability_versions": [
+          {
+            "key": "fixture/.s3-storage-probe-0b7f84ae-ad26-4f16-a87b-23e00cb4b3a3.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "740c06d3-2b4"
+          },
+          {
+            "key": "fixture/.s3-storage-probe-0b7f84ae-ad26-4f16-a87b-23e00cb4b3a3.txt",
+            "type": "version",
+            "size": 66,
+            "versionId": "25fc4181-f64"
+          },
+          {
+            "key": "fixture/private/.s3-storage-probe-0ecff3c5-7dc9-44fb-bba4-fe35e4080e9c.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "3509ba65-17b"
+          },
+          {
+            "key": "fixture/private/.s3-storage-probe-0ecff3c5-7dc9-44fb-bba4-fe35e4080e9c.txt",
+            "type": "version",
+            "size": 74,
+            "versionId": "202dc3b0-ec4"
+          },
+          {
+            "key": "fixture/private/.s3-storage-probe-a613d7d5-155d-4f2f-a435-659e275530e9.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "e8fd788e-2f9"
+          },
+          {
+            "key": "fixture/private/.s3-storage-probe-a613d7d5-155d-4f2f-a435-659e275530e9.txt",
+            "type": "version",
+            "size": 74,
+            "versionId": "4456c516-44a"
+          },
+          {
+            "key": "fixture/private/.s3-storage-probe-dee3c8f4-c894-40ff-b1ff-43fb4857485f.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "54dbcfac-b8e"
+          },
+          {
+            "key": "fixture/private/.s3-storage-probe-dee3c8f4-c894-40ff-b1ff-43fb4857485f.txt",
+            "type": "version",
+            "size": 74,
+            "versionId": "7e964b51-a09"
+          },
+          {
+            "key": "fixture/public/.s3-storage-probe-7168733f-61aa-43f1-8f73-43b0357880bd.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "e882e6d6-be9"
+          },
+          {
+            "key": "fixture/public/.s3-storage-probe-7168733f-61aa-43f1-8f73-43b0357880bd.txt",
+            "type": "version",
+            "size": 73,
+            "versionId": "00c922c0-c51"
+          },
+          {
+            "key": "fixture/public/.s3-storage-probe-930708a1-ecda-44eb-aad3-d1c6db1c23d1.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "73d723fa-0c5"
+          },
+          {
+            "key": "fixture/public/.s3-storage-probe-930708a1-ecda-44eb-aad3-d1c6db1c23d1.txt",
+            "type": "version",
+            "size": 73,
+            "versionId": "b2f8c65d-b7f"
+          },
+          {
+            "key": "fixture/public/.s3-storage-probe-e0528b3b-376c-45e4-9684-28cad5d5baf7.txt",
+            "type": "deleteMarker",
+            "size": null,
+            "versionId": "a898b103-897"
+          },
+          {
+            "key": "fixture/public/.s3-storage-probe-e0528b3b-376c-45e4-9684-28cad5d5baf7.txt",
+            "type": "version",
+            "size": 73,
+            "versionId": "2f19fd0d-d76"
+          }
+        ],
+        "objects_after_tests": []
+      },
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "settings.secret_storage",
+      "topic": "Secret-key storage and API non-exposure",
+      "status": "VERIFIED",
+      "summary": "API responses expose only secretKeySet=true and never return secretKey. In MySQL, s3_storage_secret_key is data_type=PASSWORD with stored length 88 and did not contain the plaintext MinIO secret; s3_storage_settings JSON did not contain the plaintext secret or a secretKey field.",
+      "evidence": {
+        "api_save": {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "241"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": false
+            }
+          }
+        },
+        "api_get": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "183"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": false
+            }
+          }
+        },
+        "db_shape": {
+          "rows": [
+            {
+              "name": "s3_storage_secret_key",
+              "data_type": "PASSWORD",
+              "length": 88,
+              "contains_minio_secret": false,
+              "json_has_secretKey_field": null
+            },
+            {
+              "name": "s3_storage_settings",
+              "data_type": "JSON",
+              "length": 206,
+              "contains_minio_secret": false,
+              "json_has_secretKey_field": false
+            }
+          ],
+          "raw_rows": {
+            "error": "mysql binary-to-utf8 conversion error while reading encrypted secret row; ciphertext bytes redacted"
+          }
+        }
+      },
+      "impact": null,
+      "limitations": "This verifies non-plaintext/encrypted-at-rest behavior and API non-exposure, not the encryption algorithm, key management, or key rotation."
+    },
+    {
+      "id": "policy.make_public_readable",
+      "topic": "Make public readable bucket-policy mutation",
+      "status": "VERIFIED",
+      "summary": "Initial public-read status was NOT_READABLE. POST made it READABLE. MinIO policy afterwards contained exactly one statement Sid=S3StoragePublicRead, Effect=Allow, Principal AWS=*, Action s3:GetObject, Resource arn:aws:s3:::ezy-s3-fixture/fixture/public/* only.",
+      "evidence": {
+        "initial": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/public-read",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "103"
+          },
+          "body": {
+            "json": {
+              "status": "NOT_READABLE",
+              "publicPrefix": "ezy-s3-fixture/fixture/public/",
+              "reason": null,
+              "detail": null
+            }
+          }
+        },
+        "post": {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/public-read",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "97"
+          },
+          "body": {
+            "json": {
+              "status": "READABLE",
+              "publicPrefix": "ezy-s3-fixture/fixture/public/",
+              "reason": null,
+              "detail": null
+            }
+          }
+        },
+        "policy_after": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "S3StoragePublicRead",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": [
+                  "*"
+                ]
+              },
+              "Action": [
+                "s3:GetObject"
+              ],
+              "Resource": [
+                "arn:aws:s3:::ezy-s3-fixture/fixture/public/*"
+              ]
+            }
+          ]
+        },
+        "after": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/public-read",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "99"
+          },
+          "body": {
+            "json": {
+              "status": "READABLE",
+              "publicPrefix": "ezy-s3-fixture/fixture/public/",
+              "reason": null,
+              "detail": null
+            }
+          }
+        }
+      },
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "policy.private_exposure_detection",
+      "topic": "Private-prefix exposure detection",
+      "status": "VERIFIED",
+      "summary": "When the bucket policy was temporarily broadened to anonymous read over the entire bucket, the plugin reported PRIVATE_EXPOSED. Restoring the scoped policy returned READABLE.",
+      "evidence": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/public-read",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "106"
+          },
+          "body": {
+            "json": {
+              "status": "PRIVATE_EXPOSED",
+              "publicPrefix": "ezy-s3-fixture/fixture/public/",
+              "reason": null,
+              "detail": null
+            }
+          }
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/public-read",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "99"
+          },
+          "body": {
+            "json": {
+              "status": "READABLE",
+              "publicPrefix": "ezy-s3-fixture/fixture/public/",
+              "reason": null,
+              "detail": null
+            }
+          }
+        }
+      ],
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "enable.settings",
+      "topic": "Enable behavior",
+      "status": "VERIFIED",
+      "summary": "Enable returned active=true and wrote ezyplatform_media_up_down_loader_name=s3-storage while preserving the previous loader name setting.",
+      "evidence": {
+        "enable": {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/enable",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "240"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": true
+            }
+          }
+        },
+        "settings": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "180"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": true
+            }
+          }
+        },
+        "db": "ezyplatform_media_up_down_loader_name\tSTRING\t10\ts3-storage\ns3_storage_previous_media_up_down_loader_name\tSTRING\t0\t"
+      },
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "migration.basic",
+      "topic": "Local-to-S3 migration",
+      "status": "VERIFIED",
+      "summary": "One media file uploaded before enable migrated successfully: state COMPLETED, total=1, processed=1, migrated=1, skipped=0, missing=0, failed=0. The object appeared under fixture/public/images/<version>/<generated-name>.png. The local file remained in the runtime upload directory; migration copies and does not delete local files.",
+      "evidence": {
+        "initial": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/migration/progress",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "150"
+          },
+          "body": {
+            "json": {
+              "state": "NOT_STARTED",
+              "running": false,
+              "interrupted": false,
+              "total": 0,
+              "processed": 0,
+              "migrated": 0,
+              "skipped": 0,
+              "missing": 0,
+              "failed": 0,
+              "startedAt": 0,
+              "finishedAt": 0,
+              "lastMediaId": 0,
+              "recentErrors": []
+            }
+          }
+        },
+        "start": {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/migration/start",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "201"
+          },
+          "body": {
+            "json": {
+              "state": "RUNNING",
+              "running": true,
+              "interrupted": false,
+              "total": 1,
+              "processed": 0,
+              "migrated": 0,
+              "skipped": 0,
+              "missing": 0,
+              "failed": 0,
+              "startedAt": 1797393340066,
+              "finishedAt": 0,
+              "lastMediaId": 0,
+              "recentErrors": []
+            }
+          }
+        },
+        "final": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/migration/progress",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "172"
+          },
+          "body": {
+            "json": {
+              "state": "COMPLETED",
+              "running": false,
+              "interrupted": false,
+              "total": 1,
+              "processed": 1,
+              "migrated": 1,
+              "skipped": 0,
+              "missing": 0,
+              "failed": 0,
+              "startedAt": 1797393340066,
+              "finishedAt": 1797393340173,
+              "lastMediaId": 1,
+              "recentErrors": []
+            }
+          }
+        },
+        "objects": [
+          {
+            "key": "fixture/public/images/20261216035540083-6f3d9a61/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png",
+            "size": 73,
+            "etag": "b26b54932ddc1fe476d8a3cb213156d9"
+          }
+        ],
+        "local_files_before_cleanup": "/app/ezyplatform/upload/images/3daa08e286fcd8d055615af99e9fa39604c0a76bcf740fc3dcf0919ab9aaa970.png\n/app/ezyplatform/upload/images/5a2e5fa55e00c33cddaf61b709daa7b30631675dd3eb7451fa6b906324d76671.png\n/app/ezyplatform/upload/images/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png\n/app/ezyplatform/upload/images/ac103d2a4347ba658a67cee74fdc0b52b6aaf17bbc1158a3267708df1071dd4b.png\n/app/ezyplatform/upload/images/c920d5c2a73a59470d84012571579d00fad968ce559e093ec783b0fe91fd875d.png\n/app/ezyplatform/upload/images/dc914a6bc7cff3416090166315d5a63076d52c7a2aceb6c450258403fcb94f1f.png\n/app/ezyplatform/upload/images/ff0661ae41272873963fd132580095168e0d27809d8044e3780aa02a877adfc9.png\n"
+      },
+      "impact": null,
+      "limitations": "Only a one-file completed migration was runtime-tested. Interruption/resume, large batches, missing-source handling, and failure retry remain UNVERIFIED at runtime."
+    },
+    {
+      "id": "media.public_flow",
+      "topic": "Public media redirect flow",
+      "status": "VERIFIED",
+      "summary": "A public upload generated a SHA-256-like media name and an object under fixture/public/images/. Anonymous web GET /api/v1/media/{name} returned 302 to the unsigned endpoint/bucket/key URL with Cache-Control: public, no-cache. Direct anonymous fetch of that URL returned 200 and the exact uploaded bytes. Admin unauthenticated returned 401; owner admin returned 302; a second ordinary admin received 404 media.notFound.",
+      "evidence": {
+        "web_anonymous": {
+          "method": "GET",
+          "url": "http://127.0.0.1:8080/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216035940583-07ac510c/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+            "Cache-Control": "public, no-cache",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "admin_unauth": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 401,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "19"
+          },
+          "body": {
+            "json": {
+              "token": "invalid"
+            }
+          }
+        },
+        "admin_owner": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216035940583-07ac510c/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+            "Cache-Control": "public, no-cache",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "admin_other": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "20"
+          },
+          "body": {
+            "json": {
+              "media": "notFound"
+            }
+          }
+        },
+        "direct_fetch": {
+          "method": "GET",
+          "url": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216035940583-07ac510c/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 200,
+          "headers": "HTTP/1.1 200 OK\nAccept-Ranges: bytes\nCache-Control: public, max-age=31536000, immutable\nContent-Length: 73\nContent-Type: image/png\nETag: \"b26b54932ddc1fe476d8a3cb213156d9\"\nLast-Modified: Wed, 16 Dec 2026 03:59:40 GMT\nServer: MinIO\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nVary: Origin\nVary: Accept-Encoding\nX-Amz-Id-2: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8\nX-Amz-Request-Id: 18F19FF04EBBDDC8\nX-Content-Type-Options: nosniff\nX-Ratelimit-Limit: 8454\nX-Ratelimit-Remaining: 8454\nX-Xss-Protection: 1; mode=block\nx-amz-version-id: ad42b6d3-5e8d-47b2-9e59-608d0fb85ed6\nDate: Wed, 16 Dec 2026 03:59:40 GMT\n\n",
+          "body": null
+        }
+      },
+      "impact": null,
+      "limitations": "Custom publicBaseUrl/CDN and virtual-hosted-style endpoint behavior were not runtime-tested."
+    },
+    {
+      "id": "media.private_flow",
+      "topic": "Private media presigned flow",
+      "status": "VERIFIED",
+      "summary": "A private upload generated an object under fixture/private/images/. Anonymous web and second-admin admin access returned 404 media.notFound; unauthenticated admin returned 401; owner admin received 302 with Cache-Control: private, no-store and a SigV4 presigned URL. Query keys were X-Amz-Algorithm, X-Amz-Credential, X-Amz-Date, X-Amz-Expires=60, X-Amz-Signature, X-Amz-SignedHeaders. Immediate fetch returned exact bytes; unsigned direct object fetch returned 403.",
+      "evidence": {
+        "web_anonymous": {
+          "method": "GET",
+          "url": "http://127.0.0.1:8080/api/v1/media/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "20"
+          },
+          "body": {
+            "json": {
+              "media": "notFound"
+            }
+          }
+        },
+        "admin_unauth": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 401,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "19"
+          },
+          "body": {
+            "json": {
+              "token": "invalid"
+            }
+          }
+        },
+        "admin_owner": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=s3fixture%2F20261216%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261216T035940Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=8a169f4a4f4270f4bc6965415cdd5e46f892120dad40dd20f4e9b2ee11f732a5",
+            "Cache-Control": "private, no-store",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "admin_other": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "20"
+          },
+          "body": {
+            "json": {
+              "media": "notFound"
+            }
+          }
+        },
+        "query_keys": [
+          "X-Amz-Algorithm",
+          "X-Amz-Credential",
+          "X-Amz-Date",
+          "X-Amz-Expires",
+          "X-Amz-Signature",
+          "X-Amz-SignedHeaders"
+        ],
+        "expires": [
+          "60"
+        ],
+        "immediate_fetch": {
+          "method": "GET",
+          "url": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=s3fixture%2F20261216%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261216T035940Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=8a169f4a4f4270f4bc6965415cdd5e46f892120dad40dd20f4e9b2ee11f732a5",
+          "status": 200,
+          "headers": "HTTP/1.1 200 OK\nAccept-Ranges: bytes\nCache-Control: private, max-age=0, no-store\nContent-Length: 73\nContent-Type: image/png\nETag: \"b26b54932ddc1fe476d8a3cb213156d9\"\nLast-Modified: Wed, 16 Dec 2026 03:59:40 GMT\nServer: MinIO\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nVary: Origin\nVary: Accept-Encoding\nX-Amz-Id-2: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8\nX-Amz-Request-Id: 18F19FF04F30785B\nX-Content-Type-Options: nosniff\nX-Ratelimit-Limit: 8454\nX-Ratelimit-Remaining: 8454\nX-Xss-Protection: 1; mode=block\nx-amz-version-id: 9f954ccb-3b76-4027-a582-791484e9eff5\nDate: Wed, 16 Dec 2026 03:59:40 GMT\n\n",
+          "body": null
+        },
+        "unsigned_fetch": {
+          "method": "GET",
+          "url": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 403,
+          "headers": "HTTP/1.1 403 Forbidden\nAccept-Ranges: bytes\nContent-Length: 555\nContent-Type: application/xml\nServer: MinIO\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nVary: Origin\nVary: Accept-Encoding\nX-Amz-Id-2: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8\nX-Amz-Request-Id: 18F19FF04FEA212C\nX-Content-Type-Options: nosniff\nX-Ratelimit-Limit: 8454\nX-Ratelimit-Remaining: 8454\nX-Xss-Protection: 1; mode=block\nDate: Wed, 16 Dec 2026 03:59:40 GMT\n\n",
+          "body": null
+        }
+      },
+      "impact": null,
+      "limitations": "Only admin-owner restricted media was tested. End-user ownership, role-specific media access, and payment/owner-only combinations were not tested."
+    },
+    {
+      "id": "media.presigned_expiry",
+      "topic": "Presigned URL expiry",
+      "status": "VERIFIED",
+      "summary": "With presignExpirySeconds=60, the exact presigned URL returned 200 immediately and 403 after waiting until more than 60 seconds had elapsed.",
+      "evidence": {
+        "expiry_wait_seconds": 50,
+        "expired_fetch": {
+          "method": "GET",
+          "url": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=s3fixture%2F20261216%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261216T035940Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=8a169f4a4f4270f4bc6965415cdd5e46f892120dad40dd20f4e9b2ee11f732a5",
+          "status": 403,
+          "headers": "HTTP/1.1 403 Forbidden\nAccept-Ranges: bytes\nContent-Length: 560\nContent-Type: application/xml\nServer: MinIO\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nVary: Origin\nVary: Accept-Encoding\nX-Amz-Id-2: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8\nX-Amz-Request-Id: 18F19FFF8679CA73\nX-Content-Type-Options: nosniff\nX-Ratelimit-Limit: 8454\nX-Ratelimit-Remaining: 8454\nX-Xss-Protection: 1; mode=block\nDate: Wed, 16 Dec 2026 04:00:46 GMT\n\n",
+          "body": null
+        }
+      },
+      "impact": null,
+      "limitations": "Tested against the sandbox MinIO clock only; clock-skew behavior against AWS/other S3 implementations is UNVERIFIED."
+    },
+    {
+      "id": "media.visibility_toggle",
+      "topic": "Public/private visibility synchronization",
+      "status": "VERIFIED",
+      "summary": "PUT /api/v1/media/{name}/unpublic returned 204 and moved the object from public/ to a new private/ key; owner download then used a private presigned redirect. PUT /public returned 204 and moved it back to a new public/ key; anonymous web access again redirected to the unsigned public URL. The stale opposite-visibility key was absent after synchronization.",
+      "evidence": {
+        "unpublic": {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png/unpublic",
+          "status": 204,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "keys_after_unpublic": [
+          "fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "fixture/private/images/20261216035940790-b4e7d3b2/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "fixture/public/images/20261216035540083-6f3d9a61/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png",
+          "fixture/public/images/20261216035940637-29e219a3/db4b033a4ca6bc651b992dabac3eedc0bda9dcae4b97e3d97368682d899ba4b4.png",
+          "fixture/public/images/20261216035940660-dfb57fea/9eb04fd9c7f2fa21e1cc96784a504609a64f14e9760b6670e374b34d69d35e7c.png",
+          "fixture/public/images/20261216035940677-b32569e1/a06305613468ffadeee52ec75153637c6cad356bd4eb825b8e793d66e5a62bc4.png"
+        ],
+        "owner_download": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/private/images/20261216035940790-b4e7d3b2/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=s3fixture%2F20261216%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261216T035941Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=f2eb7fa27a5553f90dcdd9ef84945450d06e1ced6ef6513f1ec9d4a083b46cba",
+            "Cache-Control": "private, no-store",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "republic": {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png/public",
+          "status": 204,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "keys_after_republic": [
+          "fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "fixture/public/images/20261216035540083-6f3d9a61/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png",
+          "fixture/public/images/20261216035940637-29e219a3/db4b033a4ca6bc651b992dabac3eedc0bda9dcae4b97e3d97368682d899ba4b4.png",
+          "fixture/public/images/20261216035940660-dfb57fea/9eb04fd9c7f2fa21e1cc96784a504609a64f14e9760b6670e374b34d69d35e7c.png",
+          "fixture/public/images/20261216035940677-b32569e1/a06305613468ffadeee52ec75153637c6cad356bd4eb825b8e793d66e5a62bc4.png",
+          "fixture/public/images/20261216035941840-d3778f53/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png"
+        ],
+        "web_republic": {
+          "method": "GET",
+          "url": "http://127.0.0.1:8080/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216035941840-d3778f53/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+            "Cache-Control": "public, no-cache",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        }
+      },
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "media.fail_closed",
+      "topic": "Restricted-media fail-closed behavior",
+      "status": "VERIFIED",
+      "summary": "Under deliberate fault injection, the DB object mapping for a private media row was changed to a missing public/ key. Owner download returned 404 {\"media\":\"notFound\"} rather than redirecting to a public object; the corrupt mapping was not rewritten by the failed sync. This verifies the fail-closed branch for a synchronization failure.",
+      "evidence": {
+        "probe": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "20"
+          },
+          "body": {
+            "json": {
+              "media": "notFound"
+            }
+          }
+        },
+        "db": {
+          "private_mapping_before_fault": "present",
+          "fault_mapping_after_request": "fixture/public/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "fault_mapping_restored": true
+        }
+      },
+      "impact": null,
+      "limitations": "The corruption was synthetic fault injection. It proves refusal behavior when on-demand sync cannot make the key private, but does not enumerate every operational cause of such corruption."
+    },
+    {
+      "id": "media.object_key_edges",
+      "topic": "Object-key edge cases",
+      "status": "VERIFIED_WITH_LIMITS",
+      "summary": "Traversal, unicode, and 290+ character original filenames were accepted as metadata but did not influence object keys: all object keys used generated ASCII hash filenames and contained no original filename. Observed object-key lengths were 117-118 characters. Runtime prefix validation rejected ../escape.",
+      "evidence": {
+        "edge_cases": {
+          "generated_names": {
+            "public upload": "130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+            "private upload": "b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+            "edge traversal filename": "db4b033a4ca6bc651b992dabac3eedc0bda9dcae4b97e3d97368682d899ba4b4.png",
+            "edge unicode filename": "9eb04fd9c7f2fa21e1cc96784a504609a64f14e9760b6670e374b34d69d35e7c.png",
+            "edge long filename": "a06305613468ffadeee52ec75153637c6cad356bd4eb825b8e793d66e5a62bc4.png"
+          },
+          "object_keys_contain_original_filename": {
+            "public upload": false,
+            "private upload": false,
+            "edge traversal filename": false,
+            "edge unicode filename": false,
+            "edge long filename": false
+          },
+          "object_keys_unicode": false,
+          "object_key_lengths": {
+            "fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png": 118,
+            "fixture/public/images/20261216035540083-6f3d9a61/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png": 117,
+            "fixture/public/images/20261216035940583-07ac510c/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png": 117,
+            "fixture/public/images/20261216035940637-29e219a3/db4b033a4ca6bc651b992dabac3eedc0bda9dcae4b97e3d97368682d899ba4b4.png": 117,
+            "fixture/public/images/20261216035940660-dfb57fea/9eb04fd9c7f2fa21e1cc96784a504609a64f14e9760b6670e374b34d69d35e7c.png": 117,
+            "fixture/public/images/20261216035940677-b32569e1/a06305613468ffadeee52ec75153637c6cad356bd4eb825b8e793d66e5a62bc4.png": 117
+          }
+        },
+        "prefix_validation": {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "26"
+          },
+          "body": {
+            "json": {
+              "prefix": "invalidPrefix"
+            }
+          }
+        }
+      },
+      "impact": null,
+      "limitations": "A >300-character generated key could not be reached through ordinary admin upload because core-generated media names are fixed-length hashes. Artifact bytecode separately enforces validateKeyLength(300) and rejects .. in normalized paths; that branch remains UNVERIFIED at runtime."
+    },
+    {
+      "id": "restart.persistence",
+      "topic": "Restart persistence",
+      "status": "VERIFIED",
+      "summary": "After docker compose restart ezyplatform, settings remained complete/active, migration progress remained COMPLETED, public and private media still redirected, and the MinIO object key list was unchanged.",
+      "evidence": {
+        "settings": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "180"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": true
+            }
+          }
+        },
+        "migration": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/migration/progress",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "172"
+          },
+          "body": {
+            "json": {
+              "state": "COMPLETED",
+              "running": false,
+              "interrupted": false,
+              "total": 1,
+              "processed": 1,
+              "migrated": 1,
+              "skipped": 0,
+              "missing": 0,
+              "failed": 0,
+              "startedAt": 1797393340066,
+              "finishedAt": 1797393340173,
+              "lastMediaId": 1,
+              "recentErrors": []
+            }
+          }
+        },
+        "public": {
+          "method": "GET",
+          "url": "http://127.0.0.1:8080/api/v1/media/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216035941840-d3778f53/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+            "Cache-Control": "public, no-cache",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "private": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/api/v1/media/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "status": 302,
+          "headers": {
+            "Location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=s3fixture%2F20261216%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261216T035955Z&X-Amz-Expires=60&X-Amz-SignedHeaders=host&X-Amz-Signature=6a02e7a235c7c25d0fedc0188f1f3c3468e17503173a911deaa12e6c79b25918",
+            "Cache-Control": "private, no-store",
+            "Content-Length": "0"
+          },
+          "body": {
+            "text": ""
+          }
+        },
+        "object_keys_unchanged": true
+      },
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "lifecycle.media_delete",
+      "topic": "Media delete/remote object lifecycle",
+      "status": "VERIFIED",
+      "summary": "DELETE /api/v1/media/{id} returned 204 but only marked rows REMOVED; ezy_medias rows remained. S3 objects were not deleted. Instead visibility synchronization moved the former public objects to new private/ keys. Artifact bytecode confirms the media-removed handler only syncs visibility.",
+      "evidence": {
+        "delete_statuses": [
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/1",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/2",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/3",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/4",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/5",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/6",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          },
+          {
+            "method": "DELETE",
+            "url": "http://127.0.0.1:9090/api/v1/media/7",
+            "status": 204,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "text": ""
+            }
+          }
+        ],
+        "keys_after_delete": [
+          "fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "fixture/private/images/20261216040235692-236c012c/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png",
+          "fixture/private/images/20261216040235728-ce95cadc/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png",
+          "fixture/private/images/20261216040235769-f0a4adc3/db4b033a4ca6bc651b992dabac3eedc0bda9dcae4b97e3d97368682d899ba4b4.png",
+          "fixture/private/images/20261216040235794-ac3f5be7/9eb04fd9c7f2fa21e1cc96784a504609a64f14e9760b6670e374b34d69d35e7c.png",
+          "fixture/private/images/20261216040235821-2ff07dcf/a06305613468ffadeee52ec75153637c6cad356bd4eb825b8e793d66e5a62bc4.png"
+        ],
+        "media_rows_after_delete": "7",
+        "mapping_rows_after_delete": "6"
+      },
+      "impact": "Normal media deletion does not reclaim S3 storage. Because active private media and removed media share private/, a blanket lifecycle expiration on private/ would delete live private media. Reclamation requires a separate verified purge/reconciliation procedure.",
+      "limitations": null
+    },
+    {
+      "id": "disable.upload_behavior",
+      "topic": "Disable behavior for new uploads",
+      "status": "VERIFIED",
+      "summary": "POST /settings/disable returned active=false and cleared the active media up/down loader setting. Uploading after disable wrote a local file, added no new MinIO object, and anonymous web download returned the exact bytes with HTTP 200.",
+      "evidence": {
+        "disable": {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings/disable",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "241"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": false
+            }
+          }
+        },
+        "settings": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json",
+            "Content-Length": "183"
+          },
+          "body": {
+            "json": {
+              "endpoint": "http://host.docker.internal:9000",
+              "region": "",
+              "bucket": "ezy-s3-fixture",
+              "accessKey": "s3fixture",
+              "secretKeySet": true,
+              "pathStyle": true,
+              "prefix": "fixture",
+              "presignExpirySeconds": 60,
+              "publicBaseUrl": "",
+              "complete": true,
+              "active": false
+            }
+          }
+        },
+        "uploader_db": "ezyplatform_media_up_down_loader_name\t\ns3_storage_previous_media_up_down_loader_name\t",
+        "upload": {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/api/v1/media/add?notPublic=false",
+          "status": 200,
+          "headers": {
+            "Content-Length": "424"
+          },
+          "body": {
+            "json": {
+              "id": 7,
+              "name": "ff0661ae41272873963fd132580095168e0d27809d8044e3780aa02a877adfc9.png",
+              "url": null,
+              "originalName": "after-disable.png",
+              "groupName": null,
+              "uploadFrom": "ADMIN",
+              "type": "IMAGE",
+              "typeText": "IMAGE",
+              "mimeType": "image/png",
+              "ownerUserId": 0,
+              "ownerAdminId": 1,
+              "title": "",
+              "caption": "",
+              "alternativeText": "",
+              "description": "",
+              "fileSize": 73,
+              "publicMedia": true,
+              "status": "ADDED",
+              "createdAt": 1797393755592,
+              "updatedAt": 1797393755592
+            }
+          }
+        },
+        "local_download": {
+          "method": "GET",
+          "url": "http://127.0.0.1:8080/api/v1/media/ff0661ae41272873963fd132580095168e0d27809d8044e3780aa02a877adfc9.png",
+          "status": 200,
+          "headers": {
+            "Content-Type": "image/png",
+            "Content-Length": "73"
+          },
+          "body": {
+            "sha256": "f8b9599fb418b563e2882fe3d64a8a6324ae835d0ad85e95783f95e781514a66",
+            "size": 73
+          }
+        },
+        "keys_after": [
+          "fixture/private/images/20261216035940617-82242c7b/b1facf8c1245b2ed559dd2ed552a274cfc1849209ee06b7b2cff7a24a544e3a5.png",
+          "fixture/public/images/20261216035540083-6f3d9a61/6dedfc178b01d7a07cf0fc12ab482f2cfcd79ee5f20a099480938eb13d169a78.png",
+          "fixture/public/images/20261216035940637-29e219a3/db4b033a4ca6bc651b992dabac3eedc0bda9dcae4b97e3d97368682d899ba4b4.png",
+          "fixture/public/images/20261216035940660-dfb57fea/9eb04fd9c7f2fa21e1cc96784a504609a64f14e9760b6670e374b34d69d35e7c.png",
+          "fixture/public/images/20261216035940677-b32569e1/a06305613468ffadeee52ec75153637c6cad356bd4eb825b8e793d66e5a62bc4.png",
+          "fixture/public/images/20261216035941840-d3778f53/130b6135709f5ddfa44d5ece0d787fedbf96ecaec5472842866a63ad9ac7f6b8.png"
+        ]
+      },
+      "impact": null,
+      "limitations": null
+    },
+    {
+      "id": "disable.restart_required",
+      "topic": "Restart required around enable/disable",
+      "status": "VERIFIED",
+      "summary": "In the decisive restarted sequence, an S3-backed public object redirected with 302 while active. After POST /settings/disable plus a core restart, both anonymous web and owner admin download of that same object returned 404. In the reinstall/reactivation sequence, enable wrote active=true and loader=s3-storage, but an upload before another restart stayed local; the first upload after restart created an S3 object. Operationally, restart after both enable and disable.",
+      "evidence": {
+        "decisive": [
+          {
+            "label": "s3 public active web after enabled restart",
+            "status": 302,
+            "location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216040928771-96cd5202/654889681ffe0a817ab0467b1d0ef646051dce8b86589391bfa61fccdae970fe.png",
+            "contentType": null,
+            "cacheControl": "public, no-cache",
+            "size": 0
+          },
+          {
+            "label": "s3 public active admin after enabled restart",
+            "status": 302,
+            "location": "http://host.docker.internal:9000/ezy-s3-fixture/fixture/public/images/20261216040928771-96cd5202/654889681ffe0a817ab0467b1d0ef646051dce8b86589391bfa61fccdae970fe.png",
+            "contentType": null,
+            "cacheControl": "public, no-cache",
+            "size": 0
+          },
+          {
+            "label": "disable now",
+            "status": 200,
+            "active": false
+          },
+          {
+            "label": "s3 public web after disable restart decisive",
+            "status": 404,
+            "location": null,
+            "contentType": "application/json",
+            "cacheControl": null,
+            "size": 20
+          },
+          {
+            "label": "s3 public owner admin after disable restart decisive",
+            "status": 404,
+            "location": null,
+            "contentType": "application/json",
+            "cacheControl": null,
+            "size": 20
+          },
+          {
+            "label": "settings final disabled",
+            "status": 200,
+            "active": false
+          }
+        ],
+        "reenable_restart_probe": "stage4-reenable-restart-probe.raw.txt"
+      },
+      "impact": null,
+      "limitations": "The initial fresh-install enable appeared to take effect without a restart, so this is sequence-dependent. The safe production runbook should treat restart as mandatory rather than rely on hot reload."
+    },
+    {
+      "id": "deactivation.module_behavior",
+      "topic": "Module deactivation/remove behavior",
+      "status": "VERIFIED",
+      "summary": "Deactivating admin-plugin and web-plugin made /s3-storage/api/v1/settings return the admin HTML shell with HTTP 200 text/html rather than JSON. Admin/web remained healthy and uploads fell back to local storage. Settings and secret ciphertext remained in the database. After clean disable+deactivation and module remove, the same HTML-shell behavior remained and admin login was healthy.",
+      "evidence": {
+        "after_deactivation": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "text/html;charset=utf-8"
+          },
+          "body": {
+            "text": "<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n\n<!DOCTYPE html>\n<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n<html\n\txmlns=\"http://www.w3.org/1999/xhtml\"\n\txmlns:ezy=\"http://www.ezyplatform.com/thymeleaf/layout\"\n\tdir=\"ltr\">\n\n<head>\n\n<title>Admin | Easy Going Platform</title>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1 user-scalable=no\" />\n<meta name=\"title\" content=\"Easy going platform Administrator\" />\n<meta...<truncated>"
+          }
+        },
+        "upload_deactivated": {
+          "method": "POST",
+          "url": "http://127.0.0.1:9090/api/v1/media/add?notPublic=false",
+          "status": 200,
+          "headers": {
+            "Content-Length": "428"
+          },
+          "body": {
+            "json": {
+              "id": 8,
+              "name": "3daa08e286fcd8d055615af99e9fa39604c0a76bcf740fc3dcf0919ab9aaa970.png",
+              "url": null,
+              "originalName": "while-deactivated.png",
+              "groupName": null,
+              "uploadFrom": "ADMIN",
+              "type": "IMAGE",
+              "typeText": "IMAGE",
+              "mimeType": "image/png",
+              "ownerUserId": 0,
+              "ownerAdminId": 1,
+              "title": "",
+              "caption": "",
+              "alternativeText": "",
+              "description": "",
+              "fileSize": 73,
+              "publicMedia": true,
+              "status": "ADDED",
+              "createdAt": 1797393785245,
+              "updatedAt": 1797393785245
+            }
+          }
+        },
+        "after_clean_deactivation": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "text/html;charset=utf-8"
+          },
+          "body": {
+            "text": "<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n\n<!DOCTYPE html>\n<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n<html\n\txmlns=\"http://www.w3.org/1999/xhtml\"\n\txmlns:ezy=\"http://www.ezyplatform.com/thymeleaf/layout\"\n\tdir=\"ltr\">\n\n<head>\n\n<title>Admin | Easy Going Platform</title>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1 user-scalable=no\" />\n<meta name=\"title\" content=\"Easy going platform Administrator\" />\n<meta...<truncated>"
+          }
+        },
+        "after_remove": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/s3-storage/api/v1/settings",
+          "status": 200,
+          "headers": {
+            "Content-Type": "text/html;charset=utf-8"
+          },
+          "body": {
+            "text": "<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n\n<!DOCTYPE html>\n<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n<html\n\txmlns=\"http://www.w3.org/1999/xhtml\"\n\txmlns:ezy=\"http://www.ezyplatform.com/thymeleaf/layout\"\n\tdir=\"ltr\">\n\n<head>\n\n<title>Admin | Easy Going Platform</title>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1 user-scalable=no\" />\n<meta name=\"title\" content=\"Easy going platform Administrator\" />\n<meta...<truncated>"
+          }
+        },
+        "login_after_remove": {
+          "method": "GET",
+          "url": "http://127.0.0.1:9090/login",
+          "status": 200,
+          "headers": {
+            "Content-Type": "text/html;charset=utf-8"
+          },
+          "body": {
+            "text": "<!--\n ~ Copyright 2022 youngmonkeys.org\n ~ \n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in compliance with the License.\n ~ You may obtain a copy of the License at\n ~ \n ~     https://youngmonkeys.org/licenses/ezyplatform-1.0.0.txt\n ~ \n ~ Unless required by applicable law or agreed to in writing, software\n ~ distributed under the License is distributed on an \"AS IS\" BASIS,\n ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n ~ See the License for the specific language governing permissions and\n ~ limitations under the License.\n-->\n\n<!DOCTYPE html>\n<html\n        xmlns=\"http://www.w3.org/1999/xhtml\"\n        xmlns:ezy=\"http://www.ezyplatform.com/thymeleaf/layout\"\n        dir=\"ltr\">\n\n<head>\n    <title>Admin | Easy Going Platform</title>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n    <meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\n    <link rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico?v=1797393840932\">\n\n    <!-- Font: Source Sans Pro -->\n    <link rel=\"stylesheet\" href=\"/css/fonts.css?v=1797393840932\">\n    <!-- Font Awesome -->\n    <link rel=\"stylesheet\" href=\"/css/all.min.css?v=1797393840932\">\n    <!-- icheck bootstrap -->\n    <link rel=\"stylesheet\" href=\"/css/icheck-bootstrap.min.css?v=1797393840932\">\n    \n    <!-- Theme style -->\n    <link rel=\"stylesheet\" href=\"/css/adminlte.min.css?v=1797393840932\">\n    \n    \n    \n    \n    \n    \n\n    \n    <script>\n        const ezyadmin = {};\n        ezyadmin.lang = null;\n       ...<truncated>"
+          }
+        }
+      },
+      "impact": null,
+      "limitations": "Exact HTML body is application shell content; operators should detect module removal by content type/route inventory, not status code alone."
+    },
+    {
+      "id": "uninstall.state_residue",
+      "topic": "Uninstall state residue",
+      "status": "VERIFIED",
+      "summary": "After module removal, five s3_storage_* settings rows remained: migration progress, previous loader name, secret key ciphertext, settings JSON, and settings last-updated time. Module removal does not purge plugin state, media rows, object mappings, or remote objects.",
+      "evidence": {
+        "settings_count": "5",
+        "settings_names": "s3_storage_migration_progress\ns3_storage_previous_media_up_down_loader_name\ns3_storage_secret_key\ns3_storage_settings\ns3_storage_settings_last_updated_time"
+      },
+      "impact": "Rollback/uninstall is not a data wipe. This is useful for reinstall recovery, but secret ciphertext and operational state must be explicitly retained or purged according to policy.",
+      "limitations": null
+    },
+    {
+      "id": "cleanup.disposable_sandbox",
+      "topic": "Fixture cleanup",
+      "status": "VERIFIED",
+      "summary": "All fixture media/admin rows were deleted through APIs where possible; remaining disposable state was removed by tearing down only the lane-created compose project with its own volumes. Post-cleanup checks showed no ezy-s3-sandbox containers or volumes. The lane-created MinIO image, MinIO source checkout, Docker build context, and sandbox copy were removed. Credential/token files were deleted before evidence packaging.",
+      "evidence": {
+        "cleanup_state": "containers:\nvolumes:\ndirs:\nremoved <workspace>/ezy-s3-sandbox\nremoved <workspace>/minio-src\nremoved <workspace>/minio-docker\n",
+        "compose_down_tail": "er ezy-s3-sandbox-minio-1 Stopped \n Container ezy-s3-sandbox-minio-1 Removing \n Container ezy-s3-sandbox-minio-1 Removed \n Container ezy-s3-sandbox-ezyplatform-1 Stopped \n Container ezy-s3-sandbox-ezyplatform-1 Removing \n Container ezy-s3-sandbox-ezyplatform-1 Removed \n Container ezy-s3-sandbox-mysql-1 Stopping \n Container ezy-s3-sandbox-mysql-1 Stopped \n Container ezy-s3-sandbox-mysql-1 Removing \n Container ezy-s3-sandbox-mysql-1 Removed \n Volume ezy-s3-sandbox_ezyplatform-data Removing \n Volume ezy-s3-sandbox_minio-data Removing \n Volume ezy-s3-sandbox_mysql-data Removing \n Network ezy-s3-sandbox_default Removing \n Volume ezy-s3-sandbox_minio-data Removed \n Volume ezy-s3-sandbox_ezyplatform-data Removed \n Volume ezy-s3-sandbox_mysql-data Removed \n Network ezy-s3-sandbox_default Removed \n"
+      },
+      "impact": null,
+      "limitations": "The public artifact zip and local probe-output files remain in temporary storage as evidence; they contain no credential values. /tmp itself was not wiped."
+    }
+  ],
+  "unverified": [
+    {
+      "item": "AWS S3 and virtual-hosted-style access",
+      "why": "Only MinIO path-style was runtime-tested."
+    },
+    {
+      "item": "custom publicBaseUrl/CDN behavior",
+      "why": "publicBaseUrl left blank in runtime matrix."
+    },
+    {
+      "item": "large migration interruption/resume, missing files, failure retry, batch pagination",
+      "why": "Only a one-file successful migration was run."
+    },
+    {
+      "item": "end-user/private ownership combinations",
+      "why": "Restricted matrix used admin-owner media and a second admin only."
+    },
+    {
+      "item": ">300-character object-key runtime rejection",
+      "why": "Ordinary core uploads generate fixed-length ASCII hash names; artifact validation exists but the branch was not reachable through normal upload."
+    },
+    {
+      "item": "encryption algorithm/key rotation/key custody",
+      "why": "Only ciphertext shape, non-plaintext storage, and API non-exposure were verified."
+    },
+    {
+      "item": "behavior when remote writes fail during upload/delete",
+      "why": "Connection failure probes were verified, but mid-upload backend failure injection was not performed."
+    },
+    {
+      "item": "least-privilege IAM permission set",
+      "why": "MinIO root credentials were used in the disposable fixture; permission list in the runbook is inferred from observed operations, not separately minimized."
+    }
+  ],
+  "raw_evidence_files": [
+    "stage1-evidence.raw.json",
+    "stage2-evidence.raw.json",
+    "stage3-evidence.raw.json",
+    "stage4-evidence.raw.json",
+    "stage4-disable-decisive.raw.json",
+    "stage4-reenable-restart-probe.raw.txt",
+    "supplemental-environment.raw.json",
+    "sandbox-compose.yaml",
+    "sandbox-plugin-versions.tsv",
+    "minio-Dockerfile",
+    "cleanup-state.txt",
+    "compose-down.err"
+  ]
+}
