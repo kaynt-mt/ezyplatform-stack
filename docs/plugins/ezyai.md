@@ -2,8 +2,30 @@
 
 AI provider gateway, chatbot tool execution and marketplace skill library, backed by six provider adapters and McpAIChatToolProvider — the platform's AI/tool integration layer.
 
-- **Marketplace version on core 1.6.1:** `0.2.0` (admin+web+socket lanes) · **Deep-dive:** [../research/ezyai-deep-dive-2026-12-11.md](../research/ezyai-deep-dive-2026-12-11.md) · **Status:** `DONE_WITH_CONCERNS` — parent-only evidence because independent lanes were quota-blocked.
+- **Marketplace version on core 1.6.3:** latest runtime-verified `0.2.1` (2026-12-16 trial deployment — see below); deep-dived `0.2.0` on core 1.6.1 · **Deep-dive:** [../research/ezyai-deep-dive-2026-12-11.md](../research/ezyai-deep-dive-2026-12-11.md) · **Status:** `DONE_WITH_CONCERNS` — parent-only evidence because independent lanes were quota-blocked.
 - **Verdict:** unsafe as a least-privilege AI/tool gateway or paid skill marketplace without compensating controls. It is powerful and real, but the runtime-proven execution boundary is broader than the model-facing tool allowlist.
+
+## 0.2.1 trial deployment — narrow diff, but the admin chat-stream is broken (2026-12-16)
+
+Full report with both runbooks: [../research/ezyerp-0.1.0-ezyai-0.2.1-deep-verification-2026-12-16.md](../research/ezyerp-0.1.0-ezyai-0.2.1-deep-verification-2026-12-16.md); redacted machine-readable matrix: [../research/ezyerp-0.1.0-ezyai-0.2.1-evidence-2026-12-16.json](../research/ezyerp-0.1.0-ezyai-0.2.1-evidence-2026-12-16.json). Exact artifact: `ezyai-0.2.1.zip` 1,338,936 bytes, SHA-256 `4ff24bb978c3a477e1a8f8de74f6ad0e53dadd0b73e660a75ebd357e39fb8284`.
+
+- **0.2.0 → 0.2.1 is a narrow maintenance diff:** only SDK `EzyAIConstants`/`EzyAIPostKnowledgeDataFetcher` normalized class changes plus a skill-description UI addition; no plugin controller class diff. The security findings above are not fixed — and not worsened — by this release.
+- **Runtime-verified working:** install/activate on core 1.6.3 with `graphql`+`ezychat` dependency closure; profile CRUD; provider API key stored as PASSWORD-type setting and removed on profile delete; model discovery against an OpenAI-compatible endpoint.
+- **VERIFIED DEFECT — blocking:** the admin chat-stream endpoint returns HTTP 200 `text/event-stream` with an **empty body** and never calls the provider. Bytecode root cause (high confidence): the controller passes a null `ChatProfileModel` and `AbstractAIChatService` dereferences `profile.getId()`; a secondary NPE masks the error event. This confirms and sharpens the 0.2.0 "stock admin chat stream is broken" finding — it is still broken in 0.2.1.
+- **Dependency hazard verified:** with ezyai active and `ezychat` deactivated, startup hits `ClassNotFoundException` for ezychat SDK classes and cascading bean failure breaks admin. Never deactivate `graphql`/`ezychat` before ezyai.
+- **Deactivation trap:** a deactivated ezyai API can fall through to HTML 200 — smoke checks must assert `Content-Type: application/json` and JSON-shaped bodies, never bare status codes.
+
+### 0.2.1 deployment runbook (summary — full version in the research doc §8)
+
+**Do not enable ezyai as a production chatbot solely on 0.2.1 evidence.** Profile/model management is deployable; actual chat/completion is unproven and the admin stream path is defective.
+
+1. **Prereqs:** core 1.6.3; `graphql` and `ezychat` installed+active with their own closures; exact artifact checksum; provider credentials decision (the endpoint-redirection finding above still applies — restrict egress).
+2. **Install order:** `ezyarticle → ecommerce → graphql`, `ezyarticle → ezychat`, then `graphql + ezychat → ezyai`; restart after activation.
+3. **Profile config:** service profile with least-privilege provider key; verify key is stored as password setting; smoke-test model discovery returns JSON.
+4. **Completion gate before production enablement:** send a real completion through the exact production-intended path and verify the provider actually receives the request and SSE contains delta events plus terminal payload — empty HTTP 200 is failure. Until upstream fixes the admin stream path or a corrected path is verified, treat chat/completion as unproven.
+5. **Rollback:** delete test profiles (verified to remove key rows) → deactivate ezyai modules → restart → verify with content-type assertions. Never deactivate `graphql`/`ezychat` first.
+
+Remaining UNVERIFIED for 0.2.1: real external LLM provider calls/billing, socket runtime and socket chatbot path, end-to-end skill-library purchase flows under the new diff.
 
 ## What it actually is
 
