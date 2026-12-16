@@ -1,0 +1,316 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-16",
+  "status": "DONE_WITH_CONCERNS",
+  "scope": {
+    "repo_edited": false,
+    "pr_opened": false,
+    "production_written": false,
+    "sandbox": "disposable compose sandbox, admin localhost:19090, web localhost:18080"
+  },
+  "skill_1733": {
+    "name": "ezyplatform-operator",
+    "verdict": "conditional_pin_supervised_only",
+    "pin": [
+      "ezyplatform-operator",
+      "00302514838a1db0f9fb278cb3fee9a7e74faea5ad3843cd05b86baf94b49941"
+    ],
+    "dependency_pin": [
+      "ezyplatform-ezylogin-cli-login",
+      "95d8a02434e9641df8754301035ae8f503fa9b692130dae6a0a57b6e4414da3d"
+    ],
+    "package": {
+      "status": "VERIFIED",
+      "zip_bytes": 15752,
+      "sha256": "00302514838a1db0f9fb278cb3fee9a7e74faea5ad3843cd05b86baf94b49941",
+      "files": [
+        "SKILL.md",
+        "scripts/ezyops.py",
+        "references/core-api.md",
+        "references/reading-code.md",
+        "references/ssh.md"
+      ],
+      "trial_tree_matches_exact_package": true
+    },
+    "ezylogin_cli_login": {
+      "status": "VERIFIED",
+      "cli_enable_settings_save_http": 204,
+      "approval_page": "Approve CLI Login rendered and real Approve click used",
+      "token_file_mode": "0600",
+      "token_length": 128,
+      "expiry_recorded": true,
+      "whoami_success": true,
+      "interactive_enable_cli_browser_js_exact_path": "UNVERIFIED"
+    },
+    "admin_host_behavior": {
+      "status": "VERIFIED",
+      "login_without_admin_on_localhost": {
+        "exit": 3,
+        "error": "web token endpoint /ezylogin/api/v1/cli/token returns 404"
+      },
+      "login_with_admin_on_localhost": "success",
+      "discover_without_admin": "refused before network operation",
+      "discover_with_admin": "success",
+      "force_admin_site_mode_mismatch": "ez.FORCE_ADMIN is dead because ezylogin uses SITE_MODE; did not break tested discover because explicit admin endpoints are used",
+      "documentation_trap": "skill examples omit --admin for non-admin-prefixed hosts"
+    },
+    "read_only_flows": {
+      "status": "VERIFIED",
+      "discover": {
+        "platform": "1.6.3",
+        "java": 11,
+        "features": 25,
+        "super_admin": true
+      },
+      "features_grep": [
+        "settings",
+        "media",
+        "admin"
+      ],
+      "market_search_ezylogin": "0.4.9",
+      "skill_search_ezylogin": "#1679",
+      "local_setup_ezylogin": {
+        "version": "0.4.9",
+        "bundle_sha256": "2d4f94798232a8f3ddb087cd48202e840e73f07fdaed6de8eb24503b8ba9a642",
+        "started": false
+      },
+      "decompile": {
+        "cfr_version": "0.152",
+        "cfr_sha256_observed": "f686e8f3ded377d7bc87d216a90e9e9512df4156e75b06c655a16648ae8765b2",
+        "jars": 3,
+        "files": 405,
+        "hash_verified_by_skill": false
+      },
+      "index": {
+        "apis": 101,
+        "pages": 38,
+        "tables": 6,
+        "observed_prefix_duplication": "/ezylogin/ezylogin/api/v1/cli/me/token"
+      }
+    },
+    "write_flows": {
+      "status": "VERIFIED",
+      "endpoint": "PUT /api/v1/admins/me",
+      "backup_created": true,
+      "journal_created_manually": true,
+      "validation_probe": {
+        "body": {
+          "displayName": "Trial Operator"
+        },
+        "http": 400,
+        "response": {
+          "email": "required"
+        },
+        "unchanged": true
+      },
+      "successful_update": {
+        "http": 204,
+        "verified_by_get": true
+      },
+      "restore": {
+        "http": 204,
+        "verified_by_get": true
+      },
+      "platform_side_effect": "jobTitle null became empty string after partial update and did not return to null even when null was sent",
+      "enforcement": "approval, backup, and journal are documentation-only; scripts do not enforce them"
+    },
+    "redirect_token_leak": {
+      "status": "VERIFIED",
+      "method": "unmodified ezylogin.py call through controlled 302 redirector to different capture origin",
+      "authorization_header_present_at_capture": true,
+      "authorization_exactly_original_bearer": true,
+      "client_exit": 0,
+      "token_value_included": false,
+      "impact": "bearer token leaks cross-origin when urllib follows a redirect"
+    },
+    "safe_extract": "VERIFIED present and rejects escaping zip paths",
+    "untested": [
+      "SSH flow"
+    ],
+    "runbook": {
+      "allowed": [
+        "read-only discover/features/search on approved canonical URLs",
+        "browser-approved login",
+        "approved writes with prior backup and manual journal",
+        "local code reading in disposable HOME"
+      ],
+      "required": [
+        "exact package pins",
+        "controlled HOME/EZYOPS_HOME",
+        "canonical owner-approved base URLs only",
+        "pass --admin for non-admin hostnames",
+        "least privilege",
+        "manual backup/journal",
+        "no unattended writes",
+        "pin or record CFR hash",
+        "logout/revoke after use"
+      ],
+      "forbidden_without_explicit_approval": [
+        "SSH",
+        "production writes",
+        "database writes",
+        "bulk changes",
+        "production plugin install/upgrade"
+      ]
+    }
+  },
+  "skill_1734": {
+    "name": "ezyplatform-learn",
+    "verdict": "opt_in_isolated_learning_use_only",
+    "pin": [
+      "ezyplatform-learn",
+      "0ddda24ff2911cb07717fd56f319f859bbaf3b8789fd29eefc2eedabde069f92"
+    ],
+    "package": {
+      "status": "VERIFIED",
+      "zip_bytes": 34110,
+      "sha256": "0ddda24ff2911cb07717fd56f319f859bbaf3b8789fd29eefc2eedabde069f92",
+      "files": [
+        "SKILL.md",
+        "assets/docs-template.html",
+        "references/chapters.md",
+        "references/scenarios.md",
+        "scripts/capture.js",
+        "scripts/ezylearn.py"
+      ],
+      "trial_tree_matches_exact_package": true
+    },
+    "init_setup_login": {
+      "status": "VERIFIED",
+      "workspace_secrets_mode": "0700",
+      "gitignore_created": true,
+      "playwright_core_requested": "1",
+      "playwright_core_resolved": "1.66.0",
+      "playwright_integrity": "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==",
+      "chrome_path_required_on_this_vm": true,
+      "headless_login_success": true,
+      "token_file": "~/.ezyplatform/credentials.json",
+      "token_file_mode": "0600",
+      "token_fields_initial": [
+        "accessToken",
+        "source"
+      ],
+      "expiry_recorded": false,
+      "token_value_included": false
+    },
+    "capture_flows": {
+      "status": "VERIFIED",
+      "modules_success": true,
+      "pages": {
+        "admin": 59,
+        "web": 1
+      },
+      "shoot": {
+        "screenshots": 59,
+        "all_http_200": true
+      },
+      "build_docs": {
+        "pages": 59,
+        "success": true
+      },
+      "status_success": true,
+      "docs_ezylogin_count": 15,
+      "scenario": {
+        "name": "smoke",
+        "steps": 3,
+        "failed": 0,
+        "api_calls": 7,
+        "eval_executed": true,
+        "eval_result": "Admin | Easy Going Platform"
+      },
+      "db": {
+        "snapshot_tables": 47,
+        "diff_detected": "ezy_admins updated",
+        "required_manual_compose_adapter": true
+      }
+    },
+    "fetch_skills": {
+      "status": "VERIFIED",
+      "downloads_to": "~/.claude/skills",
+      "hash_or_signature_verification": false,
+      "safe_extract_positive": "rejects absolute paths, parent traversal, escaping paths, and symlinks",
+      "archives": {
+        "cai-dat-ezyplatform": "6296b95761dcf9e7ab9926a30ada4a6401aaca7808fac9c54ba3cfb2d52f6b80",
+        "dang-nhap-ezyplatform-bang-ezylogin-cli": "95d8a02434e9641df8754301035ae8f503fa9b692130dae6a0a57b6e4414da3d",
+        "van-hanh-ezyplatform-bang-ai": "00302514838a1db0f9fb278cb3fee9a7e74faea5ad3843cd05b86baf94b49941",
+        "phat-trien-theme-va-plugin-ezyplatform": "9f4de0eabba5f51e54e34286ed3c1e74df7f6c11f1ae6dc04db248f89def932a"
+      },
+      "operator_and_ezylogin_matched_known_pins_at_trial_time": true
+    },
+    "artifact_exposure": {
+      "status": "VERIFIED",
+      "generated_files_predominantly_mode": "0644",
+      "workspace_dirs_predominantly_mode": "0755",
+      "bearer_tokens_observed_in_json_artifacts": false,
+      "screenshots_can_contain_sensitive_data": true,
+      "injected_cookie_http_only": false,
+      "scenario_eval": "arbitrary authenticated JavaScript by design",
+      "request_bodies_are_masked_for_secret_like_keys": true
+    },
+    "untested": [
+      "install flow for additional marketplace plugins",
+      "native/non-Docker DB mode",
+      "visible interactive browser mode"
+    ],
+    "runbook": {
+      "allowed": [
+        "disposable sandbox learning",
+        "read-only/headless capture",
+        "docs generation",
+        "reviewed scenarios",
+        "db snapshots/diff in supported install layout"
+      ],
+      "required": [
+        "exact pin",
+        "isolated HOME and explicit workspace",
+        "disposable credentials",
+        "artifact permission review",
+        "no untrusted scenarios",
+        "pin/lock playwright",
+        "explicit CHROME_PATH when needed",
+        "out-of-band hash verification for helper skills"
+      ],
+      "forbidden_without_explicit_approval": [
+        "production captures with customer data",
+        "external sharing of artifacts before review",
+        "untrusted marketplace scenarios",
+        "unpinned recursive installation into shared HOME"
+      ]
+    }
+  },
+  "ezysmashers": {
+    "status": "VERIFIED",
+    "latest_version": "0.2.7",
+    "public_metadata_accessible": true,
+    "public_docs_accessible": true,
+    "docs_count": 10,
+    "source_download_unauthenticated": {
+      "http": 401,
+      "body": {
+        "token": "invalid"
+      }
+    },
+    "artifact_download_unauthenticated": {
+      "http": 403,
+      "body": {
+        "download": "paidProject"
+      }
+    },
+    "conclusion": "license required; no legitimate public artifact path found",
+    "runbook_note": "paid plugin, chưa thể trial deploy không license"
+  },
+  "agentkit_installer": {
+    "status": "VERIFIED",
+    "sha256": "cb4fdb1e0c830c20e97da2e31d8910582d4252bb7540ed4bd648ae9e0581291e",
+    "bytes": 35249,
+    "last_modified": "Tue, 15 Dec 2026 17:26:36 GMT",
+    "unchanged_since_prior_phase": true,
+    "recommendation": "continue stable artifact/version pinning; do not accept mutable installer hash churn without byte diff"
+  },
+  "unverified_global": [
+    "exact interactive enable_cli_browser.js manual login path",
+    "licensed ezysmashers artifact contents",
+    "1733 SSH flow",
+    "1734 install flow and native DB mode"
+  ]
+}

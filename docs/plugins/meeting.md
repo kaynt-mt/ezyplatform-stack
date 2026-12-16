@@ -4,7 +4,7 @@ Online meetings — rooms, participants, invitations, guest registration, notes,
 
 > **0.0.1 maturity/security caveat — read before depending on this plugin.** Routes, schema, installation, admission APIs and moderation probes are verified on the sandbox, but **no end-to-end live media session has been run**. More importantly, meeting moderation is split-brain across meeting rows, ezychat membership, and media-provider bearer tokens: a banned participant remained able to post directly to the meeting-created ezychat channel, kick is rejoinable, and no media-token revocation exists in the artifact. Treat meeting as a promising 0.0.1 orchestration layer, not a production-grade confidential-meeting boundary.
 
-- **Marketplace version on core 1.6.3:** `0.0.1` — youngest tier.
+- **Marketplace version on core 1.6.3:** runtime/artifact deep dive `0.0.1`; latest runtime-verified release `0.0.2` (2026-12-16 — not a moderation fix; see the delta section before upgrading).
 - **Verified:** 2026-12-10 on the disposable sandbox; artifact/runtime deep dive in [../research/meeting-deep-dive-2026-12-10.md](../research/meeting-deep-dive-2026-12-10.md), with [artifact cross-check](../research/meeting-parent-artifact-crosscheck-2026-12-10.md) and [runtime cross-check](../research/meeting-0.0.1-runtime-crosscheck-2026-12-10.md).
 - **Independent-lane caveat:** both cross-check sessions could not be created because the organization quota returned `out_of_quota`; decisive claims are parent artifact/runtime evidence, not independent lane corroboration.
 
@@ -121,5 +121,44 @@ No foreign keys exist; logical references can orphan, as runtime-proved for dele
 5. Sparse settings, create asymmetry, transcript ingestion, note authorization, room non-inheritance/orphan deletion, dead-provider JOINED residue runtime-verified.
 6. All fixture meetings/users/tokens/chat artifacts/provider secrets/settings created for probes were cleaned up in the disposable sandbox.
 7. No real LiveKit/Jitsi media server was installed or joined; no host installer command was executed.
+
+## Release delta 0.0.2 — joined-meetings admin API + runtime-verified moderation reality (2026-12-16)
+
+`meeting-0.0.2.zip` SHA-256 `1b4771b274d148c57798bb7570b4ef93e703cf2728821dcf7697445b079a9fb5`. Full verification: [../research/meeting-0.0.2-deep-verification-2026-12-16.md](../research/meeting-0.0.2-deep-verification-2026-12-16.md); redacted machine-readable matrix: [../research/meeting-0.0.2-evidence-2026-12-16.json](../research/meeting-0.0.2-evidence-2026-12-16.json). **Runtime-verified on a disposable sandbox.**
+
+Artifact delta: schema SQL byte-identical (no migration); new admin `GET /joined-meetings` endpoint with filter (`joinedAt` range, `meetingStatus`, `joined`), new `AdminJoinedMeetingResponse`, changed controller/service/filter/decorator/converter/validator, `create.html` + messages changes; web plugin classes byte-identical; **admin moderation bytecode is normalized-identical to 0.0.1** — kick/ban/unban/participant list logic unchanged.
+
+Runtime-verified behavior of the new endpoint:
+
+| Probe | Result |
+|---|---|
+| unauthenticated | 401 `{"token":"invalid"}` |
+| no meeting feature | 403 `{"permission":"denied"}` |
+| ordinary nonparticipant admin | 200 total 0 — correctly self-scoped (`participantType=ezy_admins`, current admin id) |
+| `allowAccessAllMeetings=true` | total unchanged; only `manageable` flips — not a cross-admin data leak |
+| invalid `status=BOGUS` | 400 `{"status":"invalid"}` |
+| inverted joinedAt range | 400 `{"joinedAtTo":"invalid"}` |
+| `limit` 5001/10000 | 400 `{"pageSize":"invalid"}` |
+| malformed `nextPageToken=bogus` | **500 `{"error":"java.lang.IllegalArgumentException"}`** — validation gap/minor error-mapping issue |
+| banned admin rejoin (admin lane) | 400 `{"participant":"banned"}` — correct |
+| banned admin in joined-history | 200, row still present with `participantStatus=BANNED` — `joined` is **historical** (`joinedAt IS NOT NULL`), not "still inside" |
+
+Moderation reality re-confirmed at runtime on 0.0.2 (unchanged from 0.0.1): kick → 204 but rejoinable (200, `JOINED`); banned participant can still post directly to the companion ezychat channel (200 + SSE event); no media-token revocation machinery. One new nuance: web-guest banned rejoin returns **500 empty body** while logs show the correct `BadRequestException` — an error-mapping regression/observability issue, not an access bypass. Post-revocation visibility of mutable meeting metadata through joined-meetings is INFERRED (the query joins the live meeting row) and was not separately runtime-tested.
+
+### 0.0.2 adoption/upgrade rehearsal runbook
+
+**Verdict: not a safe pin candidate for confidential or strongly moderated meetings; not a moderation/security fix.** 0.0.2 is an optional functional increment (joined-history UI) for deployments that already accept the documented 0.0.1 boundary.
+
+1. If your threat model needs kick/ban to actually exclude participants, neither 0.0.1 nor 0.0.2 qualifies — compensating control required at the ezychat layer regardless of version.
+2. If upgrading for joined-history: rehearse on a sandbox copy — backup first, upgrade in dependency order, restart, verify `/joined-meetings` scoping with a nonparticipant admin (expect total 0) and a participating admin, then re-run the moderation matrix to confirm your compensating controls still hold.
+3. No SQL migration in 0.0.2 — binary rollback is not blocked by migration state; rehearse anyway.
+4. Treat malformed-pagination 500s as an observability noise source, not a security boundary.
+
+## Evidence log — 2026-12-16 (0.0.2)
+
+1. Exact 0.0.2 artifact SHA matches the public download; schema byte-identical; moderation bytecode normalized-identical.
+2. Joined-meetings validation/scoping matrix above runtime-verified.
+3. Kick/ban/rejoin/direct-ezychat-post matrix re-verified at runtime.
+4. Fixture meetings/participants/channels/messages/users/admins/role mappings/activity histories cleaned up; mutated settings/provider state restored; disposable volumes retained unper-deletion-approval.
 
 [Back to the plugin index](README.md)
