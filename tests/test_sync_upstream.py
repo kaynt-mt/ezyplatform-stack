@@ -5,6 +5,7 @@ import json
 import os
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -259,6 +260,40 @@ class AgentKitSyncTests(unittest.TestCase):
                 ak_bin = SYNC.ensure_ak_cli("3.2.0", good, root=root)
             self.assertEqual(ak_bin.read_bytes(), script)
             self.assertTrue(os.access(ak_bin, os.X_OK))
+
+    def test_corrupted_existing_ak_is_replaced_not_fatal(self):
+        # A truncated binary left by an interrupted upgrade must not crash the
+        # version probe with an exec format error; it is treated as absent and
+        # ensure_ak_cli reinstalls.
+        script = b"#!/bin/sh\necho 'ak 3.2.0'\n"
+        buffer = io.BytesIO()
+        import tarfile as tarfile_module
+        with tarfile_module.open(fileobj=buffer, mode="w:gz") as archive:
+            info = tarfile_module.TarInfo("ak")
+            info.size = len(script)
+            info.mode = 0o755
+            archive.addfile(info, io.BytesIO(script))
+        body = buffer.getvalue()
+        good = {
+            "linux/amd64": ["https://releases.agentkit.best/binaries/3.2.0/ak.tar.gz",
+                            hashlib.sha256(body).hexdigest(), len(body)],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            ak_bin = root / ".upstream" / "agentkit" / "bin" / "ak"
+            ak_bin.parent.mkdir(parents=True)
+            ak_bin.write_bytes(b"\x7fELF truncated")
+            ak_bin.chmod(0o755)
+            if sys.platform != "win32":
+                self.assertFalse(SYNC.ak_version_matches(ak_bin, "3.2.0"))
+            resp = mock.MagicMock()
+            resp.__enter__.return_value = io.BytesIO(body)
+            with mock.patch.object(SYNC, "urlopen", return_value=resp), \
+                 mock.patch.object(SYNC, "ak_platform_key", return_value="linux/amd64"):
+                if sys.platform == "win32":
+                    self.skipTest("ak probe is never executable on Windows")
+                installed = SYNC.ensure_ak_cli("3.2.0", good, root=root)
+            self.assertEqual(installed.read_bytes(), script)
 
     def test_archive_unsupported_platform_raises_clear_error(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -135,7 +135,10 @@ def ak_version_matches(ak_bin, expected_version):
         return False
     if not ak_bin.is_file() or not os.access(ak_bin, os.X_OK):
         return False
-    probe = subprocess.run([str(ak_bin), "--version"], capture_output=True, text=True)
+    try:
+        probe = subprocess.run([str(ak_bin), "--version"], capture_output=True, text=True)
+    except OSError:
+        return False
     return probe.returncode == 0 and probe.stdout.strip() == f"ak {expected_version}"
 
 
@@ -228,8 +231,11 @@ def ensure_ak_cli(cli_version, archives, root=ROOT):
     member_name = "ak.exe" if key.startswith("windows/") else "ak"
     binary = extract_ak_binary(body, member_name)
     bin_dir.mkdir(parents=True, exist_ok=True)
-    ak_bin.write_bytes(binary)
-    ak_bin.chmod(0o755)
+    with tempfile.NamedTemporaryFile(dir=bin_dir, delete=False) as staged:
+        staged.write(binary)
+        staged_path = Path(staged.name)
+    staged_path.chmod(0o755)
+    os.replace(staged_path, ak_bin)
     if not ak_version_matches(ak_bin, cli_version):
         raise ValueError(f"Installed ak binary does not match pinned version {cli_version}")
     return ak_bin
