@@ -1,0 +1,253 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "scope": "meeting 0.0.3/0.0.4 artifact analysis and disposable-sandbox trial upgrade from existing 0.0.2 installation to 0.0.4",
+  "artifacts": {
+    "meeting-0.0.2.zip": {
+      "bytes": 13759542,
+      "sha256": "1b4771b274d148c57798bb7570b4ef93e703cf2728821dcf7697445b079a9fb5"
+    },
+    "meeting-0.0.3.zip": {
+      "bytes": 13810129,
+      "sha256": "cd1b4df0e2cf1909f61cc00b5c01c7d1e61c76259a6bd07b6308796d559e1a74"
+    },
+    "meeting-0.0.4.zip": {
+      "bytes": 13985953,
+      "sha256": "c9ace9420ad1e268b4a74a34560257dff250e762862b19c896e3e927f28e6ce0"
+    }
+  },
+  "artifactFindings": {
+    "002-to-003": {
+      "zipDiffCounts": {
+        "added": 8,
+        "removed": 4,
+        "changed": 12,
+        "unchangedCount": 65
+      },
+      "classDiffCounts": {
+        "admin": {
+          "added": 28,
+          "removed": 6,
+          "common": 143,
+          "byteChangedCommon": 8
+        },
+        "sdk": {
+          "added": 0,
+          "removed": 0,
+          "common": 186,
+          "byteChangedCommon": 4
+        },
+        "web": {
+          "added": 0,
+          "removed": 0,
+          "common": 96,
+          "byteChangedCommon": 0
+        }
+      },
+      "mainSurface": [
+        "LiveKit SSL nginx/certbot setup",
+        "updated_at index migration",
+        "LiveKit/Jitsi template edits",
+        "additional attachment/task-event admin classes"
+      ]
+    },
+    "003-to-004": {
+      "zipDiffCounts": {
+        "added": 12,
+        "removed": 4,
+        "changed": 18,
+        "unchangedCount": 63
+      },
+      "classDiffCounts": {
+        "admin": {
+          "added": 40,
+          "removed": 0,
+          "common": 171,
+          "byteChangedCommon": 25
+        },
+        "sdk": {
+          "added": 30,
+          "removed": 0,
+          "common": 186,
+          "byteChangedCommon": 18
+        },
+        "web": {
+          "added": 3,
+          "removed": 0,
+          "common": 96,
+          "byteChangedCommon": 0
+        }
+      },
+      "mainSurface": [
+        "server-side headless-Chrome recording",
+        "recording modes on meetings/rooms",
+        "recording migrations/templates/indexing",
+        "LiveKit recorder template"
+      ]
+    },
+    "dependencies": "meeting 0.0.3/0.0.4 admin module declares dependencies=ecommerce,ezychat,ezysupport; ezysupport must be installed and activated before restart or meeting bean creation fails with missing AdminSslCertificateModel",
+    "recordingSecurityModel": {
+      "callbackAuthentication": "recorder callbacks are not admin-authenticated; they use X-Meeting-Recorder-Token compared constant-time with stored hash",
+      "tokenTransport": "random token is embedded once in recorder page query string and removed from browser history by JS",
+      "tokenLifecycle": "token hash remains after end/deletion; state endpoint still accepts the token after DELETED while mutation endpoints reject notRunning",
+      "livekitJoinGrant": {
+        "roomJoin": true,
+        "canPublish": false,
+        "canSubscribe": true,
+        "canPublishData": false,
+        "hidden": true,
+        "recorder": true
+      },
+      "chunkLimits": {
+        "sequenceMin": 0,
+        "sequenceMax": 1000000,
+        "maxChunkBytes": 67108864
+      },
+      "errorMessageMismatch": "validator accepts up to 2000 chars but DB error_message is varchar(500)"
+    },
+    "chromeInstall": {
+      "scriptRequiresRoot": true,
+      "systemWidePackageInstall": true,
+      "downloadUrlTemplate": "https://dl.google.com/linux/direct/google-chrome-stable_current_<arch>.<deb|rpm>",
+      "pinnedVersion": false,
+      "pinnedHash": false,
+      "runtimeInstalledVersionInSandbox": "Google Chrome 159.0.8154.107",
+      "headlessNoSandboxWhenRoot": true
+    },
+    "livekitInstall": {
+      "githubReleaseApiUsed": true,
+      "checksumVerificationObserved": false,
+      "sandboxGithubInstall": "failed with GitHub API 403 rate limit",
+      "manualFallbackUsed": "livekit v1.14.1 linux amd64 tar.gz sha256 29343c0fec9fd0ef87e68fd339eb7aae4b8c9c22217db7b5695bb0290f91eb54",
+      "configFileMode": "rw------- and contains plaintext provider API secret"
+    },
+    "livekitSsl": "artifact-only: writes nginx configs marked meeting-livekit-ssl, proxies websocket traffic to local LiveKit, port mode defaults 7443 and uses supplied fullchain/privkey paths, subdomain mode can call certbot; authenticated settings_management API; not runtime-tested"
+  },
+  "runtime": {
+    "upgrade": {
+      "status": "VERIFIED",
+      "path": "0.0.2 existing sandbox -> official update-modules admin-plugin meeting -v -> run-update -> install+activate ezysupport -> restart",
+      "migrationRows": [
+        "create_meeting_recordings.sql",
+        "alter_to_add_meeting_recording_mode.sql",
+        "alter_to_add_meeting_updated_at_index.sql"
+      ],
+      "result": "all three migrations recorded and schema/indexes present; initial restart failed before ezysupport activation"
+    },
+    "successfulRecording": {
+      "status": "VERIFIED",
+      "recordingId": 3,
+      "statusAfterStop": "COMPLETED",
+      "mediaId": 7,
+      "bytes": 59078,
+      "durationMs": 20059,
+      "fileType": "video/mp4",
+      "sha256": "7dca60144c120b226d49699d283e7c323c5d7d91d9c99b2d1010562c9ede8e89",
+      "first16Hex": "000000246674797069736f6d00000200",
+      "note": "real Chrome connected to real local LiveKit; no independent publisher media was present, so participant-media visual/audio fidelity is UNVERIFIED"
+    },
+    "failureModes": [
+      {
+        "condition": "Chrome absent",
+        "result": "FAILED incomplete, recorder process exited"
+      },
+      {
+        "condition": "Chrome present but LiveKit absent",
+        "result": "browser loaded/join-info/complete zero chunks; FAILED no recorded data"
+      }
+    ],
+    "authorizationMatrix": {
+      "anonymous": {
+        "detailListVideoDelete": 401,
+        "startStop": 401
+      },
+      "sellerNoMeetingFeature": {
+        "detailListVideoDelete": 403,
+        "startStop": 403
+      },
+      "joinedMemberWithoutAllowAll": {
+        "detailVideoPerMeetingList": 404,
+        "globalList": "200 empty",
+        "startStop": 404
+      },
+      "nonparticipantWithMeetingFeature": {
+        "detailVideoPerMeetingList": 404,
+        "globalList": "200 empty",
+        "delete": 404,
+        "startStop": 404
+      },
+      "ownerHost": {
+        "detailVideoLists": "200",
+        "start": "200",
+        "stop": "200",
+        "delete": "204"
+      },
+      "superadminNotParticipant": {
+        "detailVideoLists": "200",
+        "startStop": "403 participant/notHost"
+      },
+      "memberWithAllowAccessAllMeetings": {
+        "detailVideoLists": "200",
+        "delete": "204",
+        "startStop": "403 participant/notHost"
+      }
+    },
+    "storage": {
+      "chunkDir": "applications/meeting-recorder/recordings/<recordingId>",
+      "profileDir": "applications/meeting-recorder/profiles/<recordingId>",
+      "logDir": "applications/meeting-recorder/logs",
+      "finalMedia": "core upload/meeting-recordings/<sha-like-name>.mp4 as protected non-public media",
+      "observedFinalFileMode": "0644 root:root inside container",
+      "cleanup": "chunks/profile/final media file removed after completion/deletion; empty directories remain"
+    },
+    "settingsValidation": {
+      "status": "VERIFIED",
+      "validDefaults": 204,
+      "invalidCases": "maxConcurrent outside 1..20, bitrate outside 300..10000, maxDuration >1440, invalid layout, unknown default recorder, relative recorderChromePath all 400"
+    },
+    "restartPersistence": {
+      "status": "VERIFIED",
+      "result": "recording row/settings/final media identical after restart; video bytes hash unchanged",
+      "localLivekit": "not auto-started because autoStart false"
+    },
+    "delete": {
+      "status": "VERIFIED",
+      "result": "delete marks recording DELETED, removes media row/file permanently, subsequent detail/video 404; allowAccessAllMeetings admin can delete another owner's ended recording"
+    },
+    "joinedMeetings": {
+      "status": "VERIFIED",
+      "result": "still scoped to current admin participant rows; nonparticipant empty; seller 403; anonymous 401; recordingMode now appears in nested meeting response; no passcode/provider secret/participant list observed"
+    },
+    "moderationSplitBrain": {
+      "status": "INFERRED_UNCHANGED",
+      "evidence": "WebMeetingParticipant/Join/Chat/Api/Guest bytecode exactly identical 0.0.2 vs 0.0.4; no runtime moderation matrix rerun in 0.0.4"
+    },
+    "autoRecordingMode": {
+      "status": "UNVERIFIED",
+      "note": "MANUAL start verified; AUTO creation-on-join/start not exercised"
+    },
+    "realPublisherMedia": {
+      "status": "UNVERIFIED",
+      "note": "successful mp4 came from recorder canvas connected to LiveKit room but no independent publishing participant"
+    },
+    "livekitSslRuntime": {
+      "status": "UNVERIFIED",
+      "note": "artifact-only; requires host nginx/certbot/DNS outside disposable container"
+    },
+    "jitsiRecording": {
+      "status": "UNVERIFIED",
+      "artifactNote": "no Jitsi recorder template; default provider recorder join-info unsupported unless overridden"
+    }
+  },
+  "cleanup": {
+    "fixtureRows": "removed: admins/roles/meta/meeting/participants/recordings; postcheck counts zero",
+    "media": "test recording deleted through API and file absent",
+    "localLivekitApp": "manual binary/config folder removed",
+    "residue": [
+      "disposable sandbox still runs meeting 0.0.4 with ezysupport activated",
+      "google-chrome-stable 159.0.8154.107 remains installed system-wide inside disposable ezyplatform container",
+      "empty applications/meeting-recorder/{logs,recordings} directories remain",
+      "container logs still contain fixture recorder tokens in plaintext, though DB fixture rows are deleted",
+      "LiveKit provider restored to blank INACTIVATED and recording settings fixture rows removed"
+    ]
+  }
+}

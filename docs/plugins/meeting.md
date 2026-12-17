@@ -161,4 +161,51 @@ Moderation reality re-confirmed at runtime on 0.0.2 (unchanged from 0.0.1): kick
 3. Kick/ban/rejoin/direct-ezychat-post matrix re-verified at runtime.
 4. Fixture meetings/participants/channels/messages/users/admins/role mappings/activity histories cleaned up; mutated settings/provider state restored; disposable volumes retained unper-deletion-approval.
 
+## Release delta 0.0.3/0.0.4 — LiveKit SSL setup + server-side recording (2026-12-17)
+
+`meeting-0.0.3.zip` SHA-256 `cd1b4df0e2cf1909f61cc00b5c01c7d1e61c76259a6bd07b6308796d559e1a74`; `meeting-0.0.4.zip` SHA-256 `c9ace9420ad1e268b4a74a34560257dff250e762862b19c896e3e927f28e6ce0`. Full verification: [../research/meeting-0.0.3-0.0.4-deep-verification-2026-12-17.md](../research/meeting-0.0.3-0.0.4-deep-verification-2026-12-17.md); machine-readable matrix: [../research/meeting-0.0.3-0.0.4-deep-verification-2026-12-17.json](../research/meeting-0.0.3-0.0.4-deep-verification-2026-12-17.json). **Runtime-verified on a disposable sandbox with real Chrome + LiveKit.**
+
+Artifact delta: 0.0.3 adds LiveKit SSL setup (nginx config writer/reloader, certbot invocation) + `alter_to_add_meeting_updated_at_index.sql`; 0.0.4 adds server-side recording — `create_meeting_recordings.sql`, `alter_to_add_meeting_recording_mode.sql`, recorder/recording templates, and `chrome/install.sh`. **New hard dependency: `ezysupport` must be installed AND activated before upgrade** — without it, meeting beans fail on missing `AdminSslCertificateModel`. Recording management/playback are admin APIs; no new public web controller.
+
+Runtime-verified recording pipeline (MANUAL mode): hidden recorder joins LiveKit with `canPublish=false/hidden=true/recorder=true` grants, uploads chunks, finalizes a protected MP4 core media; playback byte-identical after restart. Authorization matrix:
+
+| actor | read/playback | start/stop | delete |
+|---|---|---|---|
+| anonymous / no feature | 401/403 | 401/403 | 401/403 |
+| ordinary joined member / nonparticipant | 404 (not found) | 404 | 404 |
+| owner host | 200 | 200 | 204 |
+| superadmin not joined as host | 200 | **403 `participant/notHost`** | — |
+| `allowAccessAllMeetings=true` | 200 cross-admin | **403 `participant/notHost`** | **204 destructive cross-admin delete** |
+
+Security concerns that make this NOT a routine upgrade:
+
+- `chrome/install.sh` runs as root/passwordless sudo, installs floating `google-chrome-stable_current` system-wide with **no version/hash pin**; in the stock container the headless recorder Chrome runs as **root with `--no-sandbox`** — a major browser attack surface attached to meeting media infrastructure.
+- Recorder tokens leak **plaintext into admin access logs** via the query string, and tokens are not one-shot (state endpoint still answers 200 after recording DELETED, though mutations close).
+- `allowAccessAllMeetings` permits **destructive deletion of other owners' recordings**; delete is truly destructive (media row + file removed, no soft retention).
+- Built-in LiveKit GitHub installer shows no checksum verification and hit unauthenticated GitHub API 403 rate-limit in sandbox; generated `livekit.yaml` is `0600` but holds plaintext API secret.
+- LiveKit SSL setup (0.0.3) writes/reloads host nginx and can invoke certbot behind `settings_management` — artifact-only, not runtime-tested.
+- Moderation split-brain: **INFERRED unchanged** (kick/ban/rejoin/direct-chat bytecode identical 0.0.2→0.0.4).
+- Real publisher audio/video composition UNVERIFIED (no independent publisher in test room); AUTO recording mode UNVERIFIED; Jitsi recording unsupported (no Jitsi recorder template).
+
+### 0.0.2 → 0.0.4 upgrade rehearsal runbook
+
+**Verdict: adopt only if server-side recording is actually required; otherwise keep recording disabled and do not install Chrome.** Functional but supply-chain/host-mutation heavy.
+
+1. Backup database + media/upload volume + Ezy home. Decide Chrome/LiveKit strategy BEFORE upgrading: prefer controlled version-pinned Chrome and separately deployed version-pinned LiveKit over built-in installers.
+2. Install/activate `ezysupport` first; restart; verify healthy startup. Then upgrade meeting, run official update, restart.
+3. Verify migration rows in order: `create_meeting_recordings.sql` → `alter_to_add_meeting_recording_mode.sql` → `alter_to_add_meeting_updated_at_index.sql`, then schema/startup logs before enabling recording.
+4. Start with `recordingMaxConcurrent=1`; size disk for chunk staging separately from final MP4 storage (`applications/meeting-recorder/*` vs `upload/meeting-recordings/`).
+5. If using the built-in Chrome installer, accept: root/passwordless sudo, system-wide mutation, floating artifact. Never use it blindly on production — prefer image/config management with a pinned, signature-verified browser running non-root (avoids `--no-sandbox`).
+6. Treat admin/access logs as sensitive (plaintext recorder tokens); restrict/rotate; consider proxy-level redaction of `token=` query params.
+7. Grant `allowAccessAllMeetings` only to trusted operators (cross-admin destructive delete). Operators who start/stop recordings must be joined as HOST — even superadmin gets `participant/notHost` otherwise.
+8. Test LiveKit SSL setup on staging with real DNS/certbot; backup nginx config first; restrict `settings_management`.
+9. Rollback: prefer restore-from-backup. Jar-only rollback is likely tolerated (additive columns/table, no down-migration) but not runtime-tested. Never drop the new columns/table casually — filename-keyed migration history will not rerun scripts on re-upgrade. Disable recording and stop active recordings before any downgrade.
+
+## Evidence log — 2026-12-17 (0.0.3/0.0.4)
+
+1. Exact artifact SHAs match public downloads; class-level diffs inventoried per lane.
+2. End-to-end MANUAL recording verified with real Chrome 159 + LiveKit v1.14.1 in disposable sandbox: join → chunks → stop → COMPLETED MP4 59,078 bytes → byte-identical playback after restart.
+3. Authorization matrix, settings validation matrix, restart persistence, failure modes (Chrome absent / LiveKit unreachable), destructive delete all runtime-verified.
+4. Fixture cleanup completed in disposable sandbox; Chrome residue confined to the disposable container; no production/marketplace writes.
+
 [Back to the plugin index](README.md)
