@@ -1416,7 +1416,7 @@ class DeepDiveDocsTests(unittest.TestCase):
         self.assertIn('"1730": ["ezyplatform-mail-server-setup"', lock)
         self.assertIn("a0928250b05b63753364cba61bb12f5d797b73497a7f3008bba7f722b634e13c", lock)
         self.assertIn('"cli_version": "3.4.0"', lock)
-        self.assertIn('"installer_sha256": "cb4fdb1e0c830c20e97da2e31d8910582d4252bb7540ed4bd648ae9e0581291e"', lock)
+        self.assertIn('"installer_sha256": "959246b14a6eb0318362c7bdd6452362f226b7ff7892a03ad8e711c90bd22596"', lock)
         self.assertIn('"engineer": "3.4.0"', lock)
         self.assertIn('"marketing": "3.4.0"', lock)
         installer_recheck = self.read("research/agentkit-3.4.0-upgrade-2026-12-15.md")

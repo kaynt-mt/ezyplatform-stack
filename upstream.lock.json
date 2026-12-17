@@ -25,7 +25,7 @@
   },
   "agentkit": {
     "cli_version": "3.4.0",
-    "installer_sha256": "cb4fdb1e0c830c20e97da2e31d8910582d4252bb7540ed4bd648ae9e0581291e",
+    "installer_sha256": "959246b14a6eb0318362c7bdd6452362f226b7ff7892a03ad8e711c90bd22596",
     "channel": "stable",
     "target": "portable",
     "kits": {

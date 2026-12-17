@@ -23,3 +23,9 @@ This is the second beta-only drift in two days. Treating every beta-pin churn as
 3. Never auto-accept an installer hash without the byte-diff evidence above. Any change outside the beta pin block — stable artifact entries, bootstrap verifier, installer logic — is a hard stop requiring fresh review.
 
 Adopted in this change: installer SHA-256 `cb4fdb1e0c830c20e97da2e31d8910582d4252bb7540ed4bd648ae9e0581291e` replaces `7aed9c8b5bb40dbbd968164bb30f7c3929d5247a026df0364739620996fa4142` in `upstream.lock.json`. CLI/kits remain pinned at stable `3.4.0`; no beta channel is adopted.
+
+## Second drift same policy — beta.7 → beta.9 (2026-12-17)
+
+- New installer SHA-256: `959246b14a6eb0318362c7bdd6452362f226b7ff7892a03ad8e711c90bd22596`, length unchanged at 35,249 bytes.
+- Byte-diff against the `cb4fdb1e` copy: exactly **14 changed lines**, all confined to the beta generated-pin block (`3.5.0-beta.7` → `3.5.0-beta.9`, six platform artifact entries plus the beta version selector). Stable `3.4.0` entries (incl. linux/amd64 `cc9c884a...`), bootstrap verifier `2.2.0-beta.8`, and all installer logic byte-identical.
+- Same acceptance policy applied: beta-only churn accepted with evidence; stable supply chain untouched.
