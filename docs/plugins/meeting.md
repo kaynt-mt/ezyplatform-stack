@@ -208,4 +208,38 @@ Security concerns that make this NOT a routine upgrade:
 3. Authorization matrix, settings validation matrix, restart persistence, failure modes (Chrome absent / LiveKit unreachable), destructive delete all runtime-verified.
 4. Fixture cleanup completed in disposable sandbox; Chrome residue confined to the disposable container; no production/marketplace writes.
 
+## Release delta 0.0.6 — browser recording + drawing overlay; NOT a security-fix release (2026-12-17)
+
+`meeting-0.0.6.zip` SHA-256 `99193cbd36f5cc366f0844836dd0f7d63e5e245527b102fb2db31a68dca8d8ad` (14,023,297 bytes; 0.0.5 does not exist on the release endpoint). Full verification: [../research/meeting-0.0.6-deep-verification-2026-12-17.md](../research/meeting-0.0.6-deep-verification-2026-12-17.md); machine-readable matrix: [../research/meeting-0.0.6-deep-verification-2026-12-17.json](../research/meeting-0.0.6-deep-verification-2026-12-17.json). **Runtime-verified on a disposable sandbox, both recorder modes end-to-end.**
+
+0.0.6 adds browser-based recording (host's own browser records, no server Chrome needed for MANUAL), drawing-overlay compositing on screen-shares, and fullscreen templates. **No new SQL migration** — schema unchanged from 0.0.4. Both browser recording (95,300-byte MP4) and server-Chrome recording (70,191-byte MP4, byte-identical after restart) verified end-to-end.
+
+**All seven defects documented in 0.0.4 remain unfixed** (artifact or runtime-verified per item): unpinned root/system-wide `chrome/install.sh` (byte-identical), plaintext recorder tokens in admin access logs, non-one-shot tokens surviving recording deletion, `allowAccessAllMeetings` destructive cross-admin delete, LiveKit GitHub installer without checksum, moderation split-brain (bytecode identical), `error_message` varchar(500) vs 2000-char validator mismatch.
+
+**Two NEW operational traps:**
+
+1. **Behavioral default flip:** if `meeting_default_recorder_code` was never explicitly set, the fallback default changes `chrome` (0.0.4) → `browser` (0.0.6). Production keeping server-side recording MUST set the setting explicitly before/at upgrade.
+2. **Backup exclusion:** 0.0.6 auto-adds `/applications/meeting-recorder/` and `/upload/meeting-recordings/` to platform data-backup exclusions — **final meeting recordings are no longer in platform data backups**; they need an independent backup path or a consciously documented exclusion.
+
+Smaller notes: server Chrome gains hardening flags in 0.0.6 but still runs `--no-sandbox` when root; browser recordings don't count against server max-concurrent; AUTO mode still uses the server recorder; LiveKit-unreachable failures surface as misleading `no recorded data` rather than the connection cause.
+
+### 0.0.4 → 0.0.6 upgrade rehearsal runbook
+
+**Verdict: feature release, not a security fix — the 0.0.4 supply-chain/authorization posture is inherited unchanged. Upgrade only with deliberate recorder-mode and backup decisions.**
+
+1. Backup database + independent file copy of `upload/meeting-recordings/` (platform backup no longer covers it). Drain active recordings first (no rows in PENDING/STARTING/RECORDING/STOPPING/PROCESSING).
+2. Decide recorder mode explicitly: set `meeting_default_recorder_code=chrome` to keep 0.0.4 behavior, or accept browser mode constraints (host desktop browser must stay open; AUTO still needs server Chrome).
+3. Upgrade via official signed module-update flow; restart; verify admin+web both `0.0.6` and **no new migration rows** (any appearing = stop and compare against artifact SQL inventory).
+4. Chrome/LiveKit supply-chain guidance unchanged from 0.0.4: controlled pinned versions, non-root, no stock install.sh on production.
+5. Adjust backup policy: either independent backup of recordings or documented exclusion; note `meeting_data_backup_additional_exclusions_added=true` persists.
+6. RBAC/token guidance unchanged: no `allowAccessAllMeetings` for ordinary operators, treat logs as sensitive, prefer endpoint-level read-vs-delete separation.
+7. Rollback is schema-simple (no 0.0.6 migration) but: drain/delete browser recordings first (0.0.4 has no browser recorder implementation), snapshot backup-exclusion settings, and note log tokens already written are not remediated by rollback.
+
+## Evidence log — 2026-12-17 (0.0.6)
+
+1. Exact artifact SHA verified; upgrade 0.0.4→0.0.6 official flow verified; no new migrations.
+2. Browser + server-Chrome recordings both COMPLETED end-to-end with byte-verified playback; restart persistence verified.
+3. All 7 tracked defects re-verified unfixed (artifact or runtime per item); recorder-mode default flip and backup exclusion runtime-verified.
+4. Fixtures cleaned in disposable sandbox; evidence bundle redacted of tokens.
+
 [Back to the plugin index](README.md)

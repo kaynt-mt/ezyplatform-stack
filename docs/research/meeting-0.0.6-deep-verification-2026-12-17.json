@@ -1,0 +1,266 @@
+{
+  "report": "meeting-0.0.6-deep-verification",
+  "generatedAt": "2026-12-17T04:55:00Z",
+  "status": "DONE_WITH_CONCERNS",
+  "artifact": {
+    "url": "https://ezyplatform.com/api/v1/released-projects/meeting/0.0.6/download?platformVersion=1.6.3",
+    "file": "meeting-0.0.6.zip",
+    "bytes": 14023297,
+    "sha256": "99193cbd36f5cc366f0844836dd0f7d63e5e245527b102fb2db31a68dca8d8ad",
+    "zipEntries": 97,
+    "moduleDependencies": "ecommerce,ezychat,ezysupport",
+    "moduleVersion": "0.0.6"
+  },
+  "artifactDiff004To006": {
+    "zip": {
+      "added": 8,
+      "removed": 4,
+      "changed": 21,
+      "unchanged": 68,
+      "removedOnlyOld004Jars": true,
+      "newTemplateFiles": [
+        "livekit/drawing.html",
+        "livekit/fullscreen.html"
+      ]
+    },
+    "classes": {
+      "admin": {
+        "added": 4,
+        "removed": 0,
+        "common": 211,
+        "byteChangedCommon": 16
+      },
+      "sdk": {
+        "added": 0,
+        "removed": 0,
+        "common": 216,
+        "byteChangedCommon": 6
+      },
+      "web": {
+        "added": 0,
+        "removed": 0,
+        "common": 99,
+        "byteChangedCommon": 6
+      }
+    },
+    "newAdminClasses": [
+      "AdminMeetingDataBackupConfig",
+      "BrowserMeetingRecorder",
+      "AdminStartMeetingRecordingResponse",
+      "AdminStartMeetingRecordingResponseBuilder"
+    ],
+    "sqlMigrations": "byte-identical to 0.0.4; no new migration filename; runtime migration history unchanged",
+    "dependencyPins": "dependency versions unchanged except meeting.version 0.0.4 -> 0.0.6"
+  },
+  "sevenDefectTargets": [
+    {
+      "id": 1,
+      "item": "chrome/install.sh pin/root/floating package",
+      "verdict": "NOT_FIXED",
+      "label": "VERIFIED",
+      "evidence": "byte-identical SHA e145cc4f0cb2fbc4ef761f3e7ba36d549e9a9f6b712022276cc3d5c3132f2933; still requires root, downloads google-chrome-stable_current_* floating package, no version pin or hash/signature verification"
+    },
+    {
+      "id": 2,
+      "item": "recorder token plaintext in admin access logs",
+      "verdict": "NOT_FIXED",
+      "label": "VERIFIED",
+      "evidence": "runtime AdminLogInterceptor logged /meeting/recorder/{id} with parameters token=<plaintext observed, redacted in bundle>; server Chrome process command line also contained ?token=<redacted>"
+    },
+    {
+      "id": 3,
+      "item": "token not one-shot after recording DELETED",
+      "verdict": "NOT_FIXED",
+      "label": "VERIFIED",
+      "evidence": "after recording 8 was deleted, GET state with the original recorder token returned 200 {\"status\":\"DELETED\",\"stopRequested\":true}; mutation endpoints were state-gated 400"
+    },
+    {
+      "id": 4,
+      "item": "allowAccessAllMeetings destructive cross-admin delete",
+      "verdict": "NOT_FIXED",
+      "label": "VERIFIED",
+      "evidence": "mtg006_nonowner with allowAccessAllMeetings deleted owner recording 8: DELETE 204; owner detail/video then 404; media row count became 0"
+    },
+    {
+      "id": 5,
+      "item": "LiveKit GitHub installer checksum verification",
+      "verdict": "NOT_FIXED",
+      "label": "VERIFIED_ARTIFACT",
+      "evidence": "AdminLiveKitServerManager javap diff only changed setting-service injection/web-url lookup; no checksum/digest verification added around browser_download_url/tar.gz download"
+    },
+    {
+      "id": 6,
+      "item": "moderation split-brain",
+      "verdict": "NOT_FIXED_INFERRED_UNCHANGED",
+      "label": "VERIFIED_ARTIFACT_INFERRED_BEHAVIOR",
+      "evidence": "WebMeetingJoinValidator, WebMeetingParticipantControllerService, WebMeetingChatControllerService and WebMeetingParticipantService class hashes are byte-identical 0.0.4->0.0.6; WebMeetingJoinControllerService change re-fetches meeting after startMeetingIfNotStarted, not moderation/ezychat revocation"
+    },
+    {
+      "id": 7,
+      "item": "error_message varchar(500) vs validation 2000",
+      "verdict": "NOT_FIXED",
+      "label": "VERIFIED",
+      "evidence": "create_meeting_recordings.sql byte-identical and runtime information_schema remains varchar(500); AdminMeetingRecorderValidator still rejects only >2000 chars"
+    }
+  ],
+  "new006Behavior": {
+    "defaultRecorder": "browser in 0.0.6 versus chrome in 0.0.4 when meeting_default_recorder_code is absent; verified runtime start returned recorder=browser and recorderUrl",
+    "browserRecorder": "host-browser iframe recorder; start response shape {recording,recorderUrl}; start timeout 30s and heartbeat timeout 60s in bytecode; browser recordings excluded from server concurrency count",
+    "autoRecorder": "AUTO mode chooses a server recorder even when default manual recorder is browser",
+    "serverChromeHardening": "added autoplay-policy, mute-audio, disable-background-networking/component-update/default-apps/extensions/sync and disable-features flags; root still adds --no-sandbox",
+    "chunking": "recorder template now chunks MediaRecorder blobs at 512 KiB, retries embedded uploads up to 30 attempts, detects lost chunks, and uses a worker fallback for canvas drawing",
+    "backupExclusions": "first startup appends /applications/meeting-recorder/ and /upload/meeting-recordings/ to data_backup_additional_excluded_platform_file_patterns and marks meeting_data_backup_additional_exclusions_added=true"
+  },
+  "runtime": {
+    "upgrade": "official update flow 0.0.4 -> 0.0.6 completed; admin and web module.properties both version=0.0.6; routes mounted; no new migration history rows; recording column count unchanged 23",
+    "browserRecording": {
+      "recordingId": 8,
+      "initialAuthorization": "anonymous 401, seller 403, nonparticipant 404, ordinary member/nonowner 404, owner 200",
+      "resultBeforeDelete": "COMPLETED mediaId 8, 95300 bytes, duration 28017 ms",
+      "playbackSha256BeforeDelete": "fd0eef7c1220196abc3e78a0900a4d251fddbe61a72a5ca6f9a2ccd165b60b3b",
+      "thenDeletedByCrossAdmin": true
+    },
+    "serverChromeRecording": {
+      "recordingId": 9,
+      "result": "COMPLETED mediaId 9, 70191 bytes, duration 20051 ms",
+      "playbackSha256": "ac569e4dcc703206938e722584f3b16900385fefa11370c5d04612b87bd01510",
+      "postRestartPlaybackSha256": "ac569e4dcc703206938e722584f3b16900385fefa11370c5d04612b87bd01510",
+      "cleanup": "chrome process stopped; profile and log removed"
+    },
+    "failureModes": [
+      {
+        "condition": "LiveKit unavailable",
+        "observed": "browser recorder invoked complete quickly and server marked FAILED no recorded data, hiding the underlying connection cause"
+      },
+      {
+        "condition": "headless browser without autoplay flag",
+        "observed": "FAILED recorder failed: audio is blocked by the browser"
+      }
+    ],
+    "restartPersistence": "recording detail and video hash unchanged after docker compose restart; settings persisted; joined-meetings still returned fixture before cleanup",
+    "authorizationMatrix": {
+      "start": {
+        "anonymous": 401,
+        "sellerWithoutFeature": 403,
+        "nonparticipantOperator": 404,
+        "memberNonowner": 404,
+        "ownerHost": 200
+      },
+      "stop": {
+        "anonymous": 401,
+        "sellerWithoutFeature": 403,
+        "nonparticipantOperator": 404,
+        "memberNonowner": 404,
+        "ownerHost": 200
+      },
+      "detailVideo": {
+        "anonymous": 401,
+        "sellerWithoutFeature": 403,
+        "nonparticipantOperator": 404,
+        "ownerHost": 200,
+        "allowAccessAllMeetingsNonowner": 200
+      }
+    },
+    "moderationRuntime": "not rerun; artifact boundary classes byte-identical, so behavior inferred unchanged"
+  },
+  "cleanup": {
+    "fixtures": "all mtg006 admin/role/feature/meta/meeting/participant/recording rows removed; fixture settings removed; fixture passwords/tokens deleted; manual LiveKit binary/config removed; host Chrome profiles removed",
+    "media": "recording ids 8/9 media rows count 0 after delete/cleanup; no meeting-recordings files found",
+    "residue": [
+      "sandbox remains upgraded to meeting 0.0.6",
+      "platform backup exclusion settings remain because 0.0.6 creates them automatically",
+      "container application logs retain redacted-in-bundle plaintext recorder-token evidence until log rotation",
+      "manual LiveKit runtime was removed, so recording is not currently runnable in sandbox"
+    ],
+    "postCleanupHealth": "admin HTTP 302"
+  },
+  "unverified": [
+    "real interactive host-browser UX inside the actual meeting room iframe (headless browser was used as a stand-in)",
+    "real HTTPS/WSS production LiveKit/nginx path",
+    "full moderation matrix rerun (artifact equivalence used instead)",
+    "built-in GitHub installer execution (intentionally not run; artifact-only)"
+  ],
+  "rawEvidenceFiles": [
+    "access-log-tables.txt",
+    "all-fixture-recordings-before-cleanup.txt",
+    "allowall-meta-setup.txt",
+    "app-recorder-log-tail.txt",
+    "artifact-004-006-file-diff.json",
+    "artifact-006-inventory-hashes.json",
+    "artifact-download.txt",
+    "browser-chrome-launch.txt",
+    "browser-chrome-log-early.txt",
+    "browser-recorder-url-redacted.txt",
+    "browser-recording-after-stop.txt",
+    "browser-recording-after7s.txt",
+    "browser-recording-fifth-after8s.txt",
+    "browser-recording-fourth-after8s.txt",
+    "browser-recording-id5-after8s.txt",
+    "browser-recording-third-after8s.txt",
+    "chrome-version-runtime.txt",
+    "class-byte-diff-004-006.json",
+    "cleanup-delete-recording9.json",
+    "cleanup-result.txt",
+    "core-restart.log",
+    "db-after-upgrade.txt",
+    "db-before-upgrade.txt",
+    "dependencies-admin-004-006.txt",
+    "dependencies-web-004-006.txt",
+    "host-browser-launch.txt",
+    "join-info-analysis.json",
+    "joininfo-probe-summary.txt",
+    "livekit-detached-check.txt",
+    "livekit-log-0440.txt",
+    "livekit-manual-cleanup.txt",
+    "livekit-manual-start.txt",
+    "livekit-mtg006-lines.txt",
+    "livekit-port-check.txt",
+    "livekit-process-check.txt",
+    "livekit-recorder-template.diff",
+    "login-fixture-results.jsonl",
+    "media-tables.txt",
+    "media8-before-matrix.txt",
+    "moderation-class-hashes.json",
+    "module-versions-after-updates.txt",
+    "persistence-after-restart.json",
+    "persistence-db-after-restart.txt",
+    "playback-delete-matrix-summary.json",
+    "playback-delete-matrix.json",
+    "post-cleanup-residue.txt",
+    "postdelete-db-state.txt",
+    "postdelete-file-residue.txt",
+    "provider-settings-check.txt",
+    "recorder-access-log-entries.txt",
+    "recorder-id5-access-log-redacted.txt",
+    "recorder-template.diff",
+    "recorder-token-access-log-count.txt",
+    "recorder-token-access-log-redacted.txt",
+    "recorder-token-callback-probe-summary.json",
+    "routes-after-upgrade.txt",
+    "run-update-web.log",
+    "run-update.log",
+    "secret-file-cleanup-check.txt",
+    "server-chrome-after-stop.txt",
+    "server-chrome-poststop-cleanup.txt",
+    "server-chrome-process-redacted.txt",
+    "server-chrome-recording-after5s.txt",
+    "server-chrome-start-summary.json",
+    "server-chrome-start.json",
+    "server-stop-response.json",
+    "server-video-pre-restart.json",
+    "setup-fixtures-result.txt",
+    "socat7880.log",
+    "sql-script-hashes-004-006.json",
+    "start-auth-matrix-summary.json",
+    "start-auth-matrix.json",
+    "start-second-response-redacted.json",
+    "startup-errors-after-upgrade.txt",
+    "stop-auth-matrix-summary.json",
+    "stop-auth-matrix.json",
+    "targeted-class-javap-diff.txt",
+    "targeted-javap-diff-excerpts.txt",
+    "token-after-delete-probe.json",
+    "update-admin.log",
+    "update-web.log"
+  ]
+}

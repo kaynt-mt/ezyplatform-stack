@@ -105,6 +105,13 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 `data-backup 0.0.9` remains settings-only (no own tables) and confirms separate background loops for realtime scheduling, database snapshots, backup deletion, and backup-worker coordination. This reinforces the operational rule that retention deletion and plaintext snapshot storage are data-loss/confidentiality surfaces; S3 end-to-end upload and backup encryption at rest remain unverified. Existing runtime-verified no-restore and external-CLI findings carry forward unchanged. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#4-data-backup).
 
 
+
+## Release delta 0.1.0 — artifact triage only; RUNTIME VERIFICATION REQUIRED (2026-12-17)
+
+`data-backup-0.1.0.zip` SHA-256 `6a059728c05800c53c162ec75dce16b3237825ae82e7cb94d2081aff10fdb23e` (210,407 bytes). Artifact-only triage, no runtime verification performed. Admin-plugin only, 111 classes. Surface: realtime MySQL+PostgreSQL backup drivers (binlog-style streaming), platform-file journal + realtime file replication, S3 snapshot upload via its **own embedded AwsS3Client SigV4 implementation** (duplicating s3-storage), backup-client registration + long-poll pull model, scheduled deletion of backups and platform files, `AdminGrantDatabasePrivilegesRequest` (mutates DB user privileges). No SQL migrations. Diff vs 0.0.9 is small at zip level (settings.html + jars + messages).
+
+Red flags: the remote backup-client pull model is a **data egress channel with an unverified auth model**; destructive scheduled deletion; DB privilege mutation surface; a second independent S3 implementation to audit. **Recommendation: do not pin or adopt blind — runtime verification required first**, specifically of the client-pull authentication/authorization, the privilege-grant flow, and deletion semantics.
+
 [Back to the plugin index](README.md)
 
 ## Official CLI file-pull/PITR verification — 2026-12-07

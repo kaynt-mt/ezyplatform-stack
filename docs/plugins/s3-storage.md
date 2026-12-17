@@ -46,4 +46,30 @@ S3-compatible object storage backend for the platform media library — public m
 - Whether reverse migration for S3-era uploads exists at all: none was found or verified.
 - Exact least-privilege IAM minimization: inferred starting point only.
 
+## Release delta 1.0.2 — restart-required FIXED, manual migration trigger; most defects unfixed (2026-12-17)
+
+`s3-storage-1.0.2.zip` SHA-256 `439324397f179978` (full hash in evidence; 294,397 bytes; 1.0.1 does not exist on the release endpoint). Full verification: [../research/s3-storage-1.0.2-deep-verification-2026-12-17.md](../research/s3-storage-1.0.2-deep-verification-2026-12-17.md); machine-readable matrix: [../research/s3-storage-1.0.2-deep-verification-2026-12-17.json](../research/s3-storage-1.0.2-deep-verification-2026-12-17.json). **Runtime-verified on disposable MinIO.**
+
+Defect scoreboard vs the 1.0.0 findings:
+
+| 1.0.0 defect | 1.0.2 status |
+|---|---|
+| enable/disable requires restart | **FIXED** — loader hot-swaps both ways without restart, BUT with a 2–15s propagation window (upload at T+2s after re-enable still local, T+15s in S3) |
+| DELETE soft-delete, objects moved to shared `private/` | NOT FIXED — identical behavior; blanket lifecycle on `private/` still forbidden |
+| uninstall purges nothing | NOT FIXED — settings rows, secret ciphertext, migration progress, remote objects all retained; NEW: `ezyplatform_media_up_down_loader_name` keeps dangling `s3-storage` reference after removal |
+| no reverse migration | NOT FIXED — disabling makes S3-era media 404 |
+| migration copies, never moves | NOT FIXED — originals stay in `/upload` |
+
+New in 1.0.2 (positive): migration is now **manual-trigger** (`POST /migration/start`, state NOT_STARTED after enable — a required runbook step), selective/idempotent (skips media already on S3), new `GET /settings/pending` drift-detection endpoint, memoized public-read probe. No SQL migration in the artifact.
+
+NEW HAZARD: after module removal but BEFORE restart, uploads keep writing to S3 through the dangling cached loader — orphan objects nobody manages. Safe uninstall procedure: disable → wait ≥15s → restart → verify local loader → remove. Also: exposure detection only lives in `GET /settings/public-read` — `test-connection` returns success even for a wide-open bucket, so monitoring must use the public-read endpoint.
+
+### 1.0.0 → 1.0.2 upgrade rehearsal runbook additions
+
+1. Still restart core after activate (avoids propagation-window ambiguity) even though hot-swap exists.
+2. **New required step:** `POST /s3-storage/api/v1/migration/start`, poll `/migration/progress` to COMPLETED with `failed=0`; reconcile via `GET /settings/pending` zeros.
+3. After any enable/disable, expect a 2–15s propagation window — restart or pause writes briefly.
+4. Environment caveat for evidence interpretation: verification used `bitnamilegacy/minio` DEVELOPMENT image because public MinIO distribution (dl.min.io) is dead; AWS/virtual-hosted/CDN paths remain UNVERIFIED.
+5. All other 1.0.0 runbook items (private/ lifecycle ban, lossy rollback, per-key reconciliation, no batch local deletes) unchanged.
+
 [Back to the plugin index](README.md)
