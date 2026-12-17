@@ -244,6 +244,9 @@ class AgentKitSyncTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            platform_mock = mock.patch.object(SYNC, "ak_platform_key", return_value="linux/amd64")
+            platform_mock.start()
+            self.addCleanup(platform_mock.stop)
             with mock.patch.object(SYNC, "urlopen", return_value=fake_response(body)):
                 tampered = {"linux/amd64": [good["linux/amd64"][0], "0" * 64, len(body)]}
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
@@ -255,7 +258,6 @@ class AgentKitSyncTests(unittest.TestCase):
                     SYNC.ensure_ak_cli("3.2.0", wrong_size, root=root)
 
             with mock.patch.object(SYNC, "urlopen", return_value=fake_response(body)), \
-                 mock.patch.object(SYNC, "ak_platform_key", return_value="linux/amd64"), \
                  mock.patch.object(SYNC, "ak_version_matches", side_effect=[False, True]):
                 ak_bin = SYNC.ensure_ak_cli("3.2.0", good, root=root)
             self.assertEqual(ak_bin.read_bytes(), script)
