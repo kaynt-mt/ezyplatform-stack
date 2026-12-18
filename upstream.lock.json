@@ -24,9 +24,16 @@
   },
   "agentkit": {
     "cli_version": "3.4.0",
-    "installer_sha256": "7aed9c8b5bb40dbbd968164bb30f7c3929d5247a026df0364739620996fa4142",
     "channel": "stable",
     "target": "portable",
+    "archives": {
+      "linux/amd64": ["https://releases.agentkit.best/binaries/3.4.0/ak_3.4.0_linux_amd64.tar.gz", "cc9c884a8c6010081d3294e090f1fc5fa7c20dc297b1bdff7660eee11bc06d5f", 21796073],
+      "linux/arm64": ["https://releases.agentkit.best/binaries/3.4.0/ak_3.4.0_linux_arm64.tar.gz", "a155b3dfa8cd44f48523d67b038e82c16991bbf572c864a92a5ab1d0b595f83c", 20046576],
+      "darwin/amd64": ["https://releases.agentkit.best/binaries/3.4.0/ak_3.4.0_darwin_amd64.tar.gz", "447f726f759c7622a40a95faf04f536bcd7323d75833ce80673f36d5d0fe52ef", 21924223],
+      "darwin/arm64": ["https://releases.agentkit.best/binaries/3.4.0/ak_3.4.0_darwin_arm64.tar.gz", "da5e010c4eb1ef38d0eac6fc1df966c98353b820ff4a38b4c04b6a9623564e7e", 20615799],
+      "windows/amd64": ["https://releases.agentkit.best/binaries/3.4.0/ak_3.4.0_windows_amd64.zip", "a39a20fe555088e9383446a19c262a73abcae8dda9db027e52d92e7d7c1bdac2", 22480337],
+      "windows/arm64": ["https://releases.agentkit.best/binaries/3.4.0/ak_3.4.0_windows_arm64.zip", "486fc6358cddbae03c393e146f16a102a33ec371c65a3c2fedc439b5a55dfcfa", 20453056]
+    },
     "kits": {
       "engineer": "3.4.0",
       "marketing": "3.4.0"
