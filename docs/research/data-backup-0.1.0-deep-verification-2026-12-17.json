@@ -1,0 +1,314 @@
+{
+  "report": "data-backup-0.1.0 deep artifact + disposable-runtime verification",
+  "date": "2026-12-17",
+  "status": "DONE_WITH_CONCERNS",
+  "scope": {
+    "sandbox": "ezy-data-backup-sandbox",
+    "coreImage": "ezyplatform-stack/core:1.6.3-1.5.8-4cd08df",
+    "productionWrites": false,
+    "repoWrites": false,
+    "marketplaceWrites": false,
+    "internetEgress": "marketplace download/CLI install only"
+  },
+  "artifact": {
+    "zip": "data-backup-0.1.0.zip",
+    "zipSizeBytes": 210407,
+    "zipSha256": "6a059728c05800c53c162ec75dce16b3237825ae82e7cb94d2081aff10fdb23e",
+    "jar": "data-backup-admin-plugin-0.1.0.jar",
+    "jarSha256": "1cfa1a04d8d37d7c0c06ae9c922fef49a5386f02c24df03fb965aead651d4a9c",
+    "moduleType": "admin-plugin",
+    "version": "0.1.0",
+    "package": "org.youngmonkeys.databackup",
+    "classCount": 111,
+    "sqlMigrations": {
+      "status": "VERIFIED",
+      "found": false
+    },
+    "stateModel": {
+      "status": "VERIFIED",
+      "summary": "file-backed JSON settings plus platform settings rows; no plugin tables"
+    }
+  },
+  "findings": [
+    {
+      "id": "auth-not-public",
+      "status": "VERIFIED",
+      "severity": "positive",
+      "summary": "Backup pull is not unauthenticated: missing/wrong bearer returns 401; missing data_backup feature returns 403."
+    },
+    {
+      "id": "client-id-not-standalone",
+      "status": "VERIFIED",
+      "severity": "positive",
+      "summary": "Client UUID is not a standalone credential; pull requires valid admin bearer and same-owner clientId. Fake/cross-owner IDs return 403."
+    },
+    {
+      "id": "role-is-global-egress",
+      "status": "VERIFIED",
+      "severity": "critical",
+      "summary": "Any admin with data_backup can register its own client and pull global DB snapshots and broad platform files; ownership does not partition backup data."
+    },
+    {
+      "id": "platform-secret-egress",
+      "status": "VERIFIED",
+      "severity": "critical",
+      "summary": "Platform file pull can download config/properties files containing password/key/token-like lines."
+    },
+    {
+      "id": "client-cross-admin-management",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "Client list exposes all admins' clients and DELETE has no ownership validation; cross-admin deletion succeeded."
+    },
+    {
+      "id": "client-cap-global",
+      "status": "VERIFIED",
+      "severity": "info",
+      "summary": "maxRealtimeBackupClients is global; sixth registration at cap 5 returned 400."
+    },
+    {
+      "id": "settings-rbac-separate",
+      "status": "VERIFIED",
+      "severity": "positive",
+      "summary": "settings_management separately guards settings mutation; data_backup-only admin got 403 on scheduler/S3 settings PUT."
+    },
+    {
+      "id": "grant-scope",
+      "status": "VERIFIED",
+      "severity": "critical",
+      "summary": "Grant flow mutates application datasource user and persists RELOAD, REPLICATION CLIENT, REPLICATION SLAVE ON *.* in MySQL."
+    },
+    {
+      "id": "grant-no-revoke",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "No revoke path/string/endpoint exists in artifact or runtime."
+    },
+    {
+      "id": "mysqlbinlog-missing",
+      "status": "VERIFIED",
+      "severity": "critical",
+      "summary": "Neither core image nor sibling MySQL image contains mysqlbinlog; runtime retries and fails every ~30 seconds."
+    },
+    {
+      "id": "binlog-streaming",
+      "status": "UNVERIFIED",
+      "severity": "blocker",
+      "summary": "Realtime binlog event streaming/journaling/resume could not be tested without mysqlbinlog."
+    },
+    {
+      "id": "snapshot-create",
+      "status": "VERIFIED",
+      "severity": "positive",
+      "summary": "After grants, mysqldump snapshot creation and exact/ranged snapshot download succeeded."
+    },
+    {
+      "id": "snapshot-retention",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "Realtime snapshot retention permanently deletes older snapshot directories; verified with keepNumberOfVersions=1."
+    },
+    {
+      "id": "manual-file-deletion",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "Manual deletion permanently deletes regular files under configured folders; traversal/symlink attempts return 404 and do not delete."
+    },
+    {
+      "id": "scheduled-retention",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "Scheduled backup retention permanently deletes oldest timestamped backup directories and preserves newest N plus nonmatching directories."
+    },
+    {
+      "id": "s3-secret-storage",
+      "status": "VERIFIED",
+      "severity": "positive",
+      "summary": "S3 secret is transformed/nonplaintext in DB; access key/region/bucket remain plaintext settings."
+    },
+    {
+      "id": "s3-endpoint-hardcoded",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "AwsS3Client hardcodes AWS HTTPS endpoints and has no custom endpoint override; not configurable for MinIO."
+    },
+    {
+      "id": "s3-live-sigv4",
+      "status": "UNVERIFIED",
+      "severity": "high",
+      "summary": "Live SigV4 request/checksum/credential behavior not tested because endpoint cannot be redirected to local MinIO and AWS egress forbidden."
+    },
+    {
+      "id": "background-auto-start",
+      "status": "VERIFIED",
+      "severity": "info",
+      "summary": "Platform watcher/journal and realtime schedulers start automatically after activation/restart; no manual appender start observed."
+    },
+    {
+      "id": "remove-residue",
+      "status": "VERIFIED",
+      "severity": "high",
+      "summary": "remove deletes plugin files but leaves settings, runtime backups, logs, snapshots, generated DB client.cnf, and MySQL grants."
+    }
+  ],
+  "probeMatrix": {
+    "clientAuth": [
+      [
+        "realtime disabled registration/status",
+        400,
+        "realtimeBackup disabled"
+      ],
+      [
+        "no bearer",
+        401,
+        null
+      ],
+      [
+        "wrong bearer",
+        401,
+        null
+      ],
+      [
+        "no data_backup feature",
+        403,
+        "permission denied"
+      ],
+      [
+        "valid owner bearer + own client",
+        200,
+        "pull allowed"
+      ],
+      [
+        "valid bearer + fake clientId",
+        403,
+        "clientId invalid"
+      ],
+      [
+        "valid bearer + other-owner clientId",
+        403,
+        "clientId invalid"
+      ],
+      [
+        "cross-admin client delete",
+        204,
+        "succeeded"
+      ],
+      [
+        "owner use after foreign delete",
+        403,
+        "clientId invalid"
+      ],
+      [
+        "sixth global client at max=5",
+        400,
+        "maxRealtimeBackupClients exceeded"
+      ]
+    ],
+    "snapshotDownload": [
+      [
+        "manual snapshot after grants",
+        "success",
+        null
+      ],
+      [
+        "full download",
+        200,
+        "exact gzip bytes"
+      ],
+      [
+        "range bytes=0-63",
+        206,
+        "exact 64-byte prefix"
+      ],
+      [
+        "invalid/traversal path",
+        404,
+        null
+      ]
+    ],
+    "platformFiles": [
+      [
+        "idle long-poll",
+        "waits",
+        null
+      ],
+      [
+        "file change during long-poll",
+        "wakes with metadata",
+        null
+      ],
+      [
+        "broad config/properties download",
+        "allowed",
+        null
+      ],
+      [
+        "manual regular-file delete correct password",
+        204,
+        "permanent delete"
+      ],
+      [
+        "traversal/symlink/nonexistent delete",
+        404,
+        "no delete"
+      ],
+      [
+        "scheduled retention",
+        "oldest timestamped fixtures deleted",
+        null
+      ]
+    ],
+    "s3Settings": [
+      [
+        "blank save",
+        400,
+        "required fields"
+      ],
+      [
+        "data_backup-only save",
+        403,
+        "permission denied"
+      ],
+      [
+        "settings_management valid fixture save",
+        204,
+        null
+      ]
+    ]
+  },
+  "runbookWarnings": [
+    "Treat data_backup as secret-equivalent/high-privilege role.",
+    "Install mysqlbinlog/mysqldump in the core runtime image before enabling realtime backup.",
+    "Prefer manual least-privilege DB grant management; plugin grant is global and persistent.",
+    "Use restrictive excluded platform-file patterns; backup pull can include secrets.",
+    "Do not claim MinIO compatibility in 0.1.0.",
+    "Rollback requires manual grant revocation and runtime data/client.cnf cleanup."
+  ],
+  "unverified": [
+    "real binlog streaming/event capture/resume",
+    "live AWS SigV4 acceptance/checksum/credential handling",
+    "PostgreSQL replication flow",
+    "time-shifted platform journal retention runtime behavior",
+    "production reverse-proxy registeredIp behavior"
+  ],
+  "cleanup": {
+    "fixtureClientsDeleted": true,
+    "fixtureUsersRolesDeleted": true,
+    "s3SettingsDeleted": true,
+    "fixtureFilesDeleted": true,
+    "mysqlGrantsRevoked": true,
+    "pluginRuntimeDataDeletedAfterDocumentation": true,
+    "postCleanupCounts": {
+      "fixtureAdmins": 0,
+      "fixtureRoles": 0,
+      "dataBackupFeatureRows": 0,
+      "dataBackupSettingsRows": 0
+    },
+    "residual": "Only sandbox platform logs/history outside plugin state may retain redacted request traces; disposable containers/volumes can be destroyed."
+  },
+  "evidenceFiles": {
+    "markdown": "data-backup-010-deep-verification.md",
+    "json": "data-backup-010-evidence.json",
+    "rawBundle": "data-backup-010-raw-evidence.tar.gz"
+  }
+}

@@ -1,0 +1,4534 @@
+{
+  "report": "meeting 0.0.2 artifact and disposable-sandbox runtime verification",
+  "generatedAtEpochMs": 1797386706279,
+  "labels": {
+    "VERIFIED-ARTIFACT": "directly extracted/compared from downloaded marketplace ZIP bytecode/resources",
+    "VERIFIED-RUNTIME": "observed through HTTP/DB/logs in disposable sandbox ezy-meeting-sandbox",
+    "INFERRED": "interpretation derived from verified evidence but not directly runtime-proven",
+    "UNVERIFIED": "not tested in this phase"
+  },
+  "artifactEvidence": {
+    "labels": {
+      "VERIFIED-ARTIFACT": "directly extracted or compared from downloaded signed marketplace zips/classes/resources",
+      "INFERRED": "interpretation from artifact evidence, not runtime-proven",
+      "UNVERIFIED": "not tested"
+    },
+    "artifacts": {
+      "0.0.1": {
+        "path": "<artifact-cache>/meeting-0.0.1.zip",
+        "size": 13751824,
+        "sha256": "bbdffaedbc0150b3344179dc0da39b4540bebfb2aeb1782270618a4d67063884",
+        "nonDirectoryEntryCount": 81,
+        "entries": [
+          {
+            "path": "meeting/info.properties",
+            "size": 47,
+            "sha256": "508659c81d91b05159526ab8612e33f1f6cf8a6c1c343763ae026a80d849ade6"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/module.properties",
+            "size": 793,
+            "sha256": "f24775876664584b23df2c3a6d9fc07be3254e99fcdbcc07608d82a3a98ba14b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/menus.properties",
+            "size": 1303,
+            "sha256": "debfecd7c99620830d85296f99d39132953dbbbb97f10747d8dc4acd75195ec8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/module.properties",
+            "size": 773,
+            "sha256": "460b5d3b69c4d0ca66d4b787819a90527e933f8da026157057b985e970bfe2cc"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/dependencies.xml",
+            "size": 20450,
+            "sha256": "faef382ea21d38efed1f87814592ea77af5f3ee1fc8b568457bb8d9f194a6e9e"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.1.jar",
+            "size": 132684,
+            "sha256": "7ed7d4183522c0159d7ed16166aa36fd3b2ae483bb96492d80405239ee6a0562"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+            "size": 223061,
+            "sha256": "b16a4f4119589ce8cf8699560a3af9e20041159335056aea867fd356a0ffd64d"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.1.jar",
+            "size": 242471,
+            "sha256": "5108c7906b1b9b1e6b134230a83305b08540975af970a028e220458c0c9eafea"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+            "size": 223061,
+            "sha256": "b16a4f4119589ce8cf8699560a3af9e20041159335056aea867fd356a0ffd64d"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/messages/messages_vi.properties",
+            "size": 16215,
+            "sha256": "4413f91ec77bbf06b6671a9be5e0557282c90e2355931e8e4e6a463bea4d4261"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/messages/messages.properties",
+            "size": 10060,
+            "sha256": "80a9b24ec670050aca21c3e16c2a22d04dd63e8c3288a64361bfa7e82fe1b7a6"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/messages/messages_vi.properties",
+            "size": 30694,
+            "sha256": "950b9bfd9290aaba8f44ec4c25ba075399c67163db859d0ea27e3f661b4f96e7"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/messages/messages.properties",
+            "size": 16004,
+            "sha256": "890bd85faeb27496583a3d06ca4ef888b23c8618f7f82ac293e722d8a5de89bc"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/scripts/scripts.sql",
+            "size": 10703,
+            "sha256": "a789b09760aea287e25f7df40dfe531bf09ce46f44a57b6ae589278366474c24"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/room.html",
+            "size": 1157,
+            "sha256": "79b6b48d2efd8d8b206ea531edc4033eac0cc0c79e2557e112a5efdcc3f191b5"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/guest-join.html",
+            "size": 1175,
+            "sha256": "a6f354015e7d195a9918a18edfb7a3a22723ca36dee23d989f7d507575d518e7"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/my-meeting-details.html",
+            "size": 1199,
+            "sha256": "d1b9c29a579c2e009ca777ac17577eaf418081982b589e067737884b4fa62663"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/my-meetings.html",
+            "size": 1178,
+            "sha256": "5e96a79d59877ab774b38ee55eeac6a768ef5a2b8fbd4a5f9e4eef791324656a"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/forest.png",
+            "size": 8580,
+            "sha256": "657a836c387059dbff78dbb59c3daaa0112dd30e5acf4becd8c3613f6f46e4be"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/night-sky.png",
+            "size": 9531,
+            "sha256": "3b015e47c36a91276d1e61473902917f8c7a959adcb565671659ea03deee8fbc"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/aurora.png",
+            "size": 109355,
+            "sha256": "2cb458d2d9daa487b6229c623f93a1c86c31518ad91bba04d8c248f0eedaeef8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/office.png",
+            "size": 18071,
+            "sha256": "976c26a8a3b689eea6ba393c2a86c17d4f23bf63e13c16eb4545ca67376db774"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/ocean.png",
+            "size": 199864,
+            "sha256": "70c7b5ca2246c567607e3304d303fc5516f3e97cf98be89ac19ed5e9fc1f7ed9"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/sunset.png",
+            "size": 8488,
+            "sha256": "0061585a75955e018e85220da649e7c3e73b314084912c3b517781131c02bd69"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/jitsi-docker/install.sh",
+            "size": 2438,
+            "sha256": "f1dfbf04c5ccafe7c4666bb9cba500d8cdce37d931d6efd7b14ed6bb9ee6d1c4"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/jitsi-docker/sync-certificate.sh",
+            "size": 815,
+            "sha256": "9bf016727e8d39c8f7680de2170e617908a06602d29ede1dcd73d4a392b2cbfb"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/jitsi-docker/docker-compose.yml",
+            "size": 2035,
+            "sha256": "26089d10444ee254b52f7dfae7e43e833fa3dff01c3729356b35237ba4abbc15"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/js/livekit-track-processors.min.js",
+            "size": 167363,
+            "sha256": "8438871882ccc7321f45df61dfce81776b0438316a9ef7538226dc4993cdb2a2"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/js/livekit-client.umd.min.js",
+            "size": 625758,
+            "sha256": "2a9c687ae2ec2036f1221f2b664cde6f306a62fd1d153b198bc8eebe2c4c060a"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.wasm",
+            "size": 9294247,
+            "sha256": "38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.js",
+            "size": 209735,
+            "sha256": "abe9b6fbeaf86fcb53a5edce3926c82ccb0619e18fed4d9d9ce561ee7f55e054"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/selfie_segmenter.tflite",
+            "size": 249537,
+            "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.wasm",
+            "size": 9423986,
+            "sha256": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.js",
+            "size": 209826,
+            "sha256": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room-chat.html",
+            "size": 17166,
+            "sha256": "f3d151ee55f2694d3e95b386100cfaa798fb9cd588596c561744f7dd13903d69"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room.html",
+            "size": 31847,
+            "sha256": "4554c1a4e1405122ad800b17589526aed0461ce29667fc5786977102c36a5a1c"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/guest-join.html",
+            "size": 7694,
+            "sha256": "fea9d33643d115c4684468e82789f268846cfd69541f62a536b7748008896a89"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/my-meeting-details.html",
+            "size": 35834,
+            "sha256": "b9103a51d263debe5ba57827d091393e268a502a18bfb4a68e403286e3479026"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/my-meetings.html",
+            "size": 31907,
+            "sha256": "8b1fe483b18b30d0df47e381c3052c75c48d80dfba8806e860d5bac930a02b53"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room-transcript.html",
+            "size": 24074,
+            "sha256": "751c1747456bce8cece19cc34942829e2717cd72a2dc3f3f7c7ef0f7a237c558"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/common.html",
+            "size": 26884,
+            "sha256": "f85b0b1dd515429921d5229f51e0f78b57e63427fd5ef99938315a570604694c"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room-notes.html",
+            "size": 15752,
+            "sha256": "38bb3c6478185063b8f6accddcd42c2f07e794a297d7ba5c88e622b4bd4b49b5"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/css/style.css",
+            "size": 1322,
+            "sha256": "c9f50495a19f832af4fa655cd34cd668da9b0eb9db7c937d09ac7b89c3b69193"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/right-toolbar-create-meeting.js",
+            "size": 696,
+            "sha256": "13c3e351a17decf8fef83a725a026712afaac138e5b85016d4d7ef64f37b39a8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/admin-profile.js",
+            "size": 1534,
+            "sha256": "176e38c2a830194e1d26f0a12aec0f4c112e460d08dc87805320bd5ab76f95b1"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/livekit-track-processors.min.js",
+            "size": 167363,
+            "sha256": "8438871882ccc7321f45df61dfce81776b0438316a9ef7538226dc4993cdb2a2"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/livekit-client.umd.min.js",
+            "size": 625758,
+            "sha256": "2a9c687ae2ec2036f1221f2b664cde6f306a62fd1d153b198bc8eebe2c4c060a"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.wasm",
+            "size": 9294247,
+            "sha256": "38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.js",
+            "size": 209735,
+            "sha256": "abe9b6fbeaf86fcb53a5edce3926c82ccb0619e18fed4d9d9ce561ee7f55e054"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/selfie_segmenter.tflite",
+            "size": 249537,
+            "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.wasm",
+            "size": 9423986,
+            "sha256": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.js",
+            "size": 209826,
+            "sha256": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/list.html",
+            "size": 14174,
+            "sha256": "8d30973a3a1bb62e7f29bfac2fcf82c2b179582d412bdc436dbb8107c3ab3508"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/fragments.html",
+            "size": 8168,
+            "sha256": "11f88862dd8f08267f9a6db3f0eee23f339bd9e372b05de813ee96eb2e838914"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/scripts.html",
+            "size": 8882,
+            "sha256": "6e1dfd03f7e567eb79f52729b1128912f384876a44cc56b088bcedda3b574074"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/list.html",
+            "size": 12990,
+            "sha256": "e9142680c621f5c4d2e84cb5136bc6e0289edbb786c1b72c8fe2f537c5be9836"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/add.html",
+            "size": 12525,
+            "sha256": "0512e643649417e7aab4d4e8049bb0b793e5a2760ee4e11bda4e322b25b4b061"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/scripts.html",
+            "size": 12863,
+            "sha256": "a1df5756505f34af07c685c4832892e03ef72ef86e37247caa13e449624805df"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/details.html",
+            "size": 6340,
+            "sha256": "6c7e7a442b1ae0f1fec46d26533c4b9b051cf2a8fdc7fa3a2e6c36b1eea5816b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/edit.html",
+            "size": 14356,
+            "sha256": "a54f5f8e79c54b8caddea5593cfe55decfbd4cd99680c5d12f9eaad278f6e388"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/room.html",
+            "size": 28276,
+            "sha256": "75af659af92a006410aca19dd31c9e2e1a486a58fedb5e2719a277d445f11119"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/list.html",
+            "size": 15622,
+            "sha256": "6b8fd256800860bd41203d8a60492fe2f5c8d5c8afdfaf5970c4a7ba8919949d"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/scripts.html",
+            "size": 4966,
+            "sha256": "a8fb89177173213491abce70f6920d243f9e1830bd8739c4ef81bbc627b27327"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html",
+            "size": 23732,
+            "sha256": "749acb259665b61cb6bfadcf3cebee6ff92d2ca2820ad6fc4c8d3da4fc96ea0a"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/transcript.html",
+            "size": 20587,
+            "sha256": "f9b5113844e49a4d65d37b62868d295891e1ecaaff48f8c5f25fc369d78af816"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/details.html",
+            "size": 35519,
+            "sha256": "32940b2ad1c490c1caac63f02bbbf29e5d9930da377ee5d258b553eeaaf5af9c"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/notes.html",
+            "size": 14165,
+            "sha256": "7192e8d61115b26639e2ea0a44787260e181c0e5f87d00ee8dfc61e304ddc4e3"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/chat.html",
+            "size": 6777,
+            "sha256": "4c850822a5efc90e4352fe8ca5b63708b9077c5caee6de77ea697d4f7ba86e03"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/setting/index.html",
+            "size": 7947,
+            "sha256": "5b7b0d2ebe2dbe90568a5c83aae98fed95793bf9b35923541161c7deb9cd4f9a"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/room.html",
+            "size": 4943,
+            "sha256": "ec95682bd02aa3a363d4c4453575a8dd8ee9801c4dc7800f9ce6ea5d460d2065"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/room.html",
+            "size": 20160,
+            "sha256": "adf39197b8f5e5b145f99276271e5c07888c339c8d2aa9f4c75c0b05bda39daf"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/virtual-background.html",
+            "size": 23790,
+            "sha256": "a37a6f864e8ad074870dde80d9beb8b27ec144afdf7a33a9416617d7a24a6b50"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/room.html",
+            "size": 4810,
+            "sha256": "1ae4ed74e789773e3b5e66e90c702e9abcef6268a054a560aff35a7b8406f183"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/details.html",
+            "size": 1894,
+            "sha256": "b18326cced55c577e0373e122bef6f818af883466b795d1ffc6d55add567727f"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/edit.html",
+            "size": 3820,
+            "sha256": "4a31f79f48dc00d94fc1d339b2251611e1f4ff990e1383213fca8e2c8a93e8f0"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/docker-setup.html",
+            "size": 16962,
+            "sha256": "a6ccc2c6007d17b68088a73e935f04a57974263b57ddb5b1a2b93c17f29354d1"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/room.html",
+            "size": 17474,
+            "sha256": "5b8eaf45bf07799e928f414cad5477643a55866d7c3ed07a94a346cfb2485aeb"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/scripts.html",
+            "size": 36534,
+            "sha256": "c71aee542760863225d45daf0454e17cd0cf88660709f15fff50d67b770321b8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/details.html",
+            "size": 4871,
+            "sha256": "9a79b7e48bdedf2c992ecba6c9b385fa75d6e5855d0183fde81a9b78d62ab92b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/edit.html",
+            "size": 11388,
+            "sha256": "7084189621ef852287fd4bbddfb1df453711f919a6094f9ce2c84705a8450248"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/virtual-background.html",
+            "size": 21116,
+            "sha256": "cd868d57240f988b850d24130a9a885a4770f838f814c40abe4c603650d07185"
+          }
+        ],
+        "properties": {
+          "meeting/info.properties": {
+            "java.version": "1.8"
+          },
+          "meeting/web/plugins/meeting/module.properties": {
+            "type": "web-plugin",
+            "version": "0.0.1",
+            "package": "org.youngmonkeys.meeting",
+            "project_name": "Meeting",
+            "description": "Provides web APIs for Meeting",
+            "author": "tvd12",
+            "dependencies": "ezyaccount,ezychat,ezylogin"
+          },
+          "meeting/admin/plugins/meeting/module.properties": {
+            "type": "admin-plugin",
+            "version": "0.0.1",
+            "package": "org.youngmonkeys.meeting",
+            "project_name": "Meeting",
+            "description": "Admin for Meeting",
+            "author": "tvd12",
+            "dependencies": "ecommerce,ezychat"
+          }
+        },
+        "dependencyVersions": {
+          "meeting/admin/plugins/meeting/dependencies.xml": {
+            "ecommerce": "1.5.9",
+            "ezy.server.client": "1.3.2",
+            "ezyaccount": "0.2.4",
+            "ezyarticle": "1.5.8",
+            "ezychat": "0.3.9",
+            "ezycrm": "0.6.3",
+            "ezylogin": "0.4.8",
+            "ezymail": "0.3.4",
+            "ezyrating": "0.4.6",
+            "javax.mail": "1.6.2",
+            "jsoup": "1.18.3",
+            "zxing": "3.5.3",
+            "meeting": "0.0.1"
+          }
+        },
+        "sql": {
+          "meeting/admin/plugins/meeting/resources/scripts/scripts.sql": {
+            "sha256": "a789b09760aea287e25f7df40dfe531bf09ce46f44a57b6ae589278366474c24",
+            "size": 10703
+          }
+        }
+      },
+      "0.0.2": {
+        "path": "<artifact-cache>/meeting-0.0.2.zip",
+        "size": 13759542,
+        "sha256": "1b4771b274d148c57798bb7570b4ef93e703cf2728821dcf7697445b079a9fb5",
+        "nonDirectoryEntryCount": 81,
+        "entries": [
+          {
+            "path": "meeting/info.properties",
+            "size": 47,
+            "sha256": "26d107c28699428bfc1e7e55169314f660ada06e075eb23a5e6ceed5a636fd83"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/module.properties",
+            "size": 793,
+            "sha256": "57300621776761b6479c7f52829970037e4866f590f0fefce07a54c5de71c542"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/menus.properties",
+            "size": 1303,
+            "sha256": "debfecd7c99620830d85296f99d39132953dbbbb97f10747d8dc4acd75195ec8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/module.properties",
+            "size": 773,
+            "sha256": "59b80df51b0e3cb8ec57aa3245a1cbf5fe8d1b8cee384d9e98f767d6d70d2e2f"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/dependencies.xml",
+            "size": 20450,
+            "sha256": "0d0240dca7dfb611a7a50d91ccfac0aebd5a1b4023b4b814b15580e6a6d5561b"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.2.jar",
+            "size": 132684,
+            "sha256": "dd1d79d3b29c7be0905a4cc241752df1aea14adf7005deea8304ef21ec5130e9"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/lib/meeting-sdk-0.0.2.jar",
+            "size": 224194,
+            "sha256": "3fd3838937bb7ac5f928e5d220e4688792091fb9b96da72e08186a20bb2eab21"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.2.jar",
+            "size": 246554,
+            "sha256": "3adecd8bb1b01bbbae9ca1ec943eaaff97d463b73e62f1162f3ba19bb5bde9ff"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.2.jar",
+            "size": 224194,
+            "sha256": "3fd3838937bb7ac5f928e5d220e4688792091fb9b96da72e08186a20bb2eab21"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/messages/messages_vi.properties",
+            "size": 16215,
+            "sha256": "4413f91ec77bbf06b6671a9be5e0557282c90e2355931e8e4e6a463bea4d4261"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/messages/messages.properties",
+            "size": 10060,
+            "sha256": "80a9b24ec670050aca21c3e16c2a22d04dd63e8c3288a64361bfa7e82fe1b7a6"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/messages/messages_vi.properties",
+            "size": 30836,
+            "sha256": "038878c5f78b2ba01795cf1f71fa092bb1b04057012cedfa520623399526b865"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/messages/messages.properties",
+            "size": 16061,
+            "sha256": "ad0d4e3c46c88ed8e578e632c30501bb95ae6e1007229b776b014bf45d8c686c"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/scripts/scripts.sql",
+            "size": 10703,
+            "sha256": "a789b09760aea287e25f7df40dfe531bf09ce46f44a57b6ae589278366474c24"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/room.html",
+            "size": 1157,
+            "sha256": "79b6b48d2efd8d8b206ea531edc4033eac0cc0c79e2557e112a5efdcc3f191b5"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/guest-join.html",
+            "size": 1175,
+            "sha256": "a6f354015e7d195a9918a18edfb7a3a22723ca36dee23d989f7d507575d518e7"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/my-meeting-details.html",
+            "size": 1199,
+            "sha256": "d1b9c29a579c2e009ca777ac17577eaf418081982b589e067737884b4fa62663"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/my-meetings.html",
+            "size": 1178,
+            "sha256": "5e96a79d59877ab774b38ee55eeac6a768ef5a2b8fbd4a5f9e4eef791324656a"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/forest.png",
+            "size": 8580,
+            "sha256": "657a836c387059dbff78dbb59c3daaa0112dd30e5acf4becd8c3613f6f46e4be"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/night-sky.png",
+            "size": 9531,
+            "sha256": "3b015e47c36a91276d1e61473902917f8c7a959adcb565671659ea03deee8fbc"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/aurora.png",
+            "size": 109355,
+            "sha256": "2cb458d2d9daa487b6229c623f93a1c86c31518ad91bba04d8c248f0eedaeef8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/office.png",
+            "size": 18071,
+            "sha256": "976c26a8a3b689eea6ba393c2a86c17d4f23bf63e13c16eb4545ca67376db774"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/ocean.png",
+            "size": 199864,
+            "sha256": "70c7b5ca2246c567607e3304d303fc5516f3e97cf98be89ac19ed5e9fc1f7ed9"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/virtual-backgrounds/sunset.png",
+            "size": 8488,
+            "sha256": "0061585a75955e018e85220da649e7c3e73b314084912c3b517781131c02bd69"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/jitsi-docker/install.sh",
+            "size": 2438,
+            "sha256": "f1dfbf04c5ccafe7c4666bb9cba500d8cdce37d931d6efd7b14ed6bb9ee6d1c4"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/jitsi-docker/sync-certificate.sh",
+            "size": 815,
+            "sha256": "9bf016727e8d39c8f7680de2170e617908a06602d29ede1dcd73d4a392b2cbfb"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/meeting/jitsi-docker/docker-compose.yml",
+            "size": 2035,
+            "sha256": "26089d10444ee254b52f7dfae7e43e833fa3dff01c3729356b35237ba4abbc15"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/js/livekit-track-processors.min.js",
+            "size": 167363,
+            "sha256": "8438871882ccc7321f45df61dfce81776b0438316a9ef7538226dc4993cdb2a2"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/js/livekit-client.umd.min.js",
+            "size": 625758,
+            "sha256": "2a9c687ae2ec2036f1221f2b664cde6f306a62fd1d153b198bc8eebe2c4c060a"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.wasm",
+            "size": 9294247,
+            "sha256": "38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.js",
+            "size": 209735,
+            "sha256": "abe9b6fbeaf86fcb53a5edce3926c82ccb0619e18fed4d9d9ce561ee7f55e054"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/selfie_segmenter.tflite",
+            "size": 249537,
+            "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.wasm",
+            "size": 9423986,
+            "sha256": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.js",
+            "size": 209826,
+            "sha256": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room-chat.html",
+            "size": 17166,
+            "sha256": "f3d151ee55f2694d3e95b386100cfaa798fb9cd588596c561744f7dd13903d69"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room.html",
+            "size": 31847,
+            "sha256": "4554c1a4e1405122ad800b17589526aed0461ce29667fc5786977102c36a5a1c"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/guest-join.html",
+            "size": 7694,
+            "sha256": "fea9d33643d115c4684468e82789f268846cfd69541f62a536b7748008896a89"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/my-meeting-details.html",
+            "size": 35834,
+            "sha256": "b9103a51d263debe5ba57827d091393e268a502a18bfb4a68e403286e3479026"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/my-meetings.html",
+            "size": 31907,
+            "sha256": "8b1fe483b18b30d0df47e381c3052c75c48d80dfba8806e860d5bac930a02b53"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room-transcript.html",
+            "size": 24074,
+            "sha256": "751c1747456bce8cece19cc34942829e2717cd72a2dc3f3f7c7ef0f7a237c558"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/common.html",
+            "size": 26884,
+            "sha256": "f85b0b1dd515429921d5229f51e0f78b57e63427fd5ef99938315a570604694c"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/fragments/room-notes.html",
+            "size": 15752,
+            "sha256": "38bb3c6478185063b8f6accddcd42c2f07e794a297d7ba5c88e622b4bd4b49b5"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/css/style.css",
+            "size": 1322,
+            "sha256": "c9f50495a19f832af4fa655cd34cd668da9b0eb9db7c937d09ac7b89c3b69193"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/right-toolbar-create-meeting.js",
+            "size": 696,
+            "sha256": "13c3e351a17decf8fef83a725a026712afaac138e5b85016d4d7ef64f37b39a8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/admin-profile.js",
+            "size": 1534,
+            "sha256": "176e38c2a830194e1d26f0a12aec0f4c112e460d08dc87805320bd5ab76f95b1"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/livekit-track-processors.min.js",
+            "size": 167363,
+            "sha256": "8438871882ccc7321f45df61dfce81776b0438316a9ef7538226dc4993cdb2a2"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/js/livekit-client.umd.min.js",
+            "size": 625758,
+            "sha256": "2a9c687ae2ec2036f1221f2b664cde6f306a62fd1d153b198bc8eebe2c4c060a"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.wasm",
+            "size": 9294247,
+            "sha256": "38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_nosimd_internal.js",
+            "size": 209735,
+            "sha256": "abe9b6fbeaf86fcb53a5edce3926c82ccb0619e18fed4d9d9ce561ee7f55e054"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/selfie_segmenter.tflite",
+            "size": 249537,
+            "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.wasm",
+            "size": 9423986,
+            "sha256": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/static/meeting/mediapipe/vision_wasm_internal.js",
+            "size": 209826,
+            "sha256": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/list.html",
+            "size": 14174,
+            "sha256": "8d30973a3a1bb62e7f29bfac2fcf82c2b179582d412bdc436dbb8107c3ab3508"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/fragments.html",
+            "size": 8168,
+            "sha256": "11f88862dd8f08267f9a6db3f0eee23f339bd9e372b05de813ee96eb2e838914"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/scripts.html",
+            "size": 8882,
+            "sha256": "6e1dfd03f7e567eb79f52729b1128912f384876a44cc56b088bcedda3b574074"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/list.html",
+            "size": 12990,
+            "sha256": "e9142680c621f5c4d2e84cb5136bc6e0289edbb786c1b72c8fe2f537c5be9836"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/add.html",
+            "size": 12525,
+            "sha256": "0512e643649417e7aab4d4e8049bb0b793e5a2760ee4e11bda4e322b25b4b061"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/scripts.html",
+            "size": 12863,
+            "sha256": "a1df5756505f34af07c685c4832892e03ef72ef86e37247caa13e449624805df"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/details.html",
+            "size": 6340,
+            "sha256": "6c7e7a442b1ae0f1fec46d26533c4b9b051cf2a8fdc7fa3a2e6c36b1eea5816b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-room/edit.html",
+            "size": 14356,
+            "sha256": "a54f5f8e79c54b8caddea5593cfe55decfbd4cd99680c5d12f9eaad278f6e388"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/room.html",
+            "size": 28276,
+            "sha256": "75af659af92a006410aca19dd31c9e2e1a486a58fedb5e2719a277d445f11119"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/list.html",
+            "size": 15622,
+            "sha256": "6b8fd256800860bd41203d8a60492fe2f5c8d5c8afdfaf5970c4a7ba8919949d"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/scripts.html",
+            "size": 4966,
+            "sha256": "a8fb89177173213491abce70f6920d243f9e1830bd8739c4ef81bbc627b27327"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html",
+            "size": 34361,
+            "sha256": "6c0ebfc19e87dfb62ec1faee269e6377155b0c8d61496786b66d9a70e8c67326"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/transcript.html",
+            "size": 20587,
+            "sha256": "f9b5113844e49a4d65d37b62868d295891e1ecaaff48f8c5f25fc369d78af816"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/details.html",
+            "size": 35519,
+            "sha256": "32940b2ad1c490c1caac63f02bbbf29e5d9930da377ee5d258b553eeaaf5af9c"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/notes.html",
+            "size": 14165,
+            "sha256": "7192e8d61115b26639e2ea0a44787260e181c0e5f87d00ee8dfc61e304ddc4e3"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/chat.html",
+            "size": 6777,
+            "sha256": "4c850822a5efc90e4352fe8ca5b63708b9077c5caee6de77ea697d4f7ba86e03"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/setting/index.html",
+            "size": 7947,
+            "sha256": "5b7b0d2ebe2dbe90568a5c83aae98fed95793bf9b35923541161c7deb9cd4f9a"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/room.html",
+            "size": 4943,
+            "sha256": "ec95682bd02aa3a363d4c4453575a8dd8ee9801c4dc7800f9ce6ea5d460d2065"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/room.html",
+            "size": 20160,
+            "sha256": "adf39197b8f5e5b145f99276271e5c07888c339c8d2aa9f4c75c0b05bda39daf"
+          },
+          {
+            "path": "meeting/web/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/virtual-background.html",
+            "size": 23790,
+            "sha256": "a37a6f864e8ad074870dde80d9beb8b27ec144afdf7a33a9416617d7a24a6b50"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/room.html",
+            "size": 4810,
+            "sha256": "1ae4ed74e789773e3b5e66e90c702e9abcef6268a054a560aff35a7b8406f183"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/details.html",
+            "size": 1894,
+            "sha256": "b18326cced55c577e0373e122bef6f818af883466b795d1ffc6d55add567727f"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/edit.html",
+            "size": 3820,
+            "sha256": "4a31f79f48dc00d94fc1d339b2251611e1f4ff990e1383213fca8e2c8a93e8f0"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/jitsi/docker-setup.html",
+            "size": 16962,
+            "sha256": "a6ccc2c6007d17b68088a73e935f04a57974263b57ddb5b1a2b93c17f29354d1"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/room.html",
+            "size": 17474,
+            "sha256": "5b8eaf45bf07799e928f414cad5477643a55866d7c3ed07a94a346cfb2485aeb"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/scripts.html",
+            "size": 36534,
+            "sha256": "c71aee542760863225d45daf0454e17cd0cf88660709f15fff50d67b770321b8"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/details.html",
+            "size": 4871,
+            "sha256": "9a79b7e48bdedf2c992ecba6c9b385fa75d6e5855d0183fde81a9b78d62ab92b"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/edit.html",
+            "size": 11388,
+            "sha256": "7084189621ef852287fd4bbddfb1df453711f919a6094f9ce2c84705a8450248"
+          },
+          {
+            "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting-provider/livekit/virtual-background.html",
+            "size": 21116,
+            "sha256": "cd868d57240f988b850d24130a9a885a4770f838f814c40abe4c603650d07185"
+          }
+        ],
+        "properties": {
+          "meeting/info.properties": {
+            "java.version": "1.8"
+          },
+          "meeting/web/plugins/meeting/module.properties": {
+            "type": "web-plugin",
+            "version": "0.0.2",
+            "package": "org.youngmonkeys.meeting",
+            "project_name": "Meeting",
+            "description": "Provides web APIs for Meeting",
+            "author": "tvd12",
+            "dependencies": "ezyaccount,ezychat,ezylogin"
+          },
+          "meeting/admin/plugins/meeting/module.properties": {
+            "type": "admin-plugin",
+            "version": "0.0.2",
+            "package": "org.youngmonkeys.meeting",
+            "project_name": "Meeting",
+            "description": "Admin for Meeting",
+            "author": "tvd12",
+            "dependencies": "ecommerce,ezychat"
+          }
+        },
+        "dependencyVersions": {
+          "meeting/admin/plugins/meeting/dependencies.xml": {
+            "ecommerce": "1.6.4",
+            "ezy.server.client": "1.3.2",
+            "ezyaccount": "0.2.4",
+            "ezyarticle": "1.5.9",
+            "ezychat": "0.4.4",
+            "ezycrm": "0.6.4",
+            "ezylogin": "0.4.9",
+            "ezymail": "0.3.4",
+            "ezyrating": "0.4.6",
+            "javax.mail": "1.6.2",
+            "jsoup": "1.18.3",
+            "zxing": "3.5.3",
+            "meeting": "0.0.2"
+          }
+        },
+        "sql": {
+          "meeting/admin/plugins/meeting/resources/scripts/scripts.sql": {
+            "sha256": "a789b09760aea287e25f7df40dfe531bf09ce46f44a57b6ae589278366474c24",
+            "size": 10703
+          }
+        }
+      }
+    },
+    "outerZipDiff": [
+      {
+        "path": "meeting/admin/plugins/meeting/dependencies.xml",
+        "type": "changed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/dependencies.xml",
+          "size": 20450,
+          "sha256": "faef382ea21d38efed1f87814592ea77af5f3ee1fc8b568457bb8d9f194a6e9e"
+        },
+        "new": {
+          "path": "meeting/admin/plugins/meeting/dependencies.xml",
+          "size": 20450,
+          "sha256": "0d0240dca7dfb611a7a50d91ccfac0aebd5a1b4023b4b814b15580e6a6d5561b"
+        }
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.1.jar",
+        "type": "removed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.1.jar",
+          "size": 242471,
+          "sha256": "5108c7906b1b9b1e6b134230a83305b08540975af970a028e220458c0c9eafea"
+        },
+        "new": null
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.2.jar",
+        "type": "added",
+        "old": null,
+        "new": {
+          "path": "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.2.jar",
+          "size": 246554,
+          "sha256": "3adecd8bb1b01bbbae9ca1ec943eaaff97d463b73e62f1162f3ba19bb5bde9ff"
+        }
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+        "type": "removed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+          "size": 223061,
+          "sha256": "b16a4f4119589ce8cf8699560a3af9e20041159335056aea867fd356a0ffd64d"
+        },
+        "new": null
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.2.jar",
+        "type": "added",
+        "old": null,
+        "new": {
+          "path": "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.2.jar",
+          "size": 224194,
+          "sha256": "3fd3838937bb7ac5f928e5d220e4688792091fb9b96da72e08186a20bb2eab21"
+        }
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/module.properties",
+        "type": "changed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/module.properties",
+          "size": 773,
+          "sha256": "460b5d3b69c4d0ca66d4b787819a90527e933f8da026157057b985e970bfe2cc"
+        },
+        "new": {
+          "path": "meeting/admin/plugins/meeting/module.properties",
+          "size": 773,
+          "sha256": "59b80df51b0e3cb8ec57aa3245a1cbf5fe8d1b8cee384d9e98f767d6d70d2e2f"
+        }
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/resources/messages/messages.properties",
+        "type": "changed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/resources/messages/messages.properties",
+          "size": 16004,
+          "sha256": "890bd85faeb27496583a3d06ca4ef888b23c8618f7f82ac293e722d8a5de89bc"
+        },
+        "new": {
+          "path": "meeting/admin/plugins/meeting/resources/messages/messages.properties",
+          "size": 16061,
+          "sha256": "ad0d4e3c46c88ed8e578e632c30501bb95ae6e1007229b776b014bf45d8c686c"
+        }
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/resources/messages/messages_vi.properties",
+        "type": "changed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/resources/messages/messages_vi.properties",
+          "size": 30694,
+          "sha256": "950b9bfd9290aaba8f44ec4c25ba075399c67163db859d0ea27e3f661b4f96e7"
+        },
+        "new": {
+          "path": "meeting/admin/plugins/meeting/resources/messages/messages_vi.properties",
+          "size": 30836,
+          "sha256": "038878c5f78b2ba01795cf1f71fa092bb1b04057012cedfa520623399526b865"
+        }
+      },
+      {
+        "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html",
+        "type": "changed",
+        "old": {
+          "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html",
+          "size": 23732,
+          "sha256": "749acb259665b61cb6bfadcf3cebee6ff92d2ca2820ad6fc4c8d3da4fc96ea0a"
+        },
+        "new": {
+          "path": "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html",
+          "size": 34361,
+          "sha256": "6c0ebfc19e87dfb62ec1faee269e6377155b0c8d61496786b66d9a70e8c67326"
+        }
+      },
+      {
+        "path": "meeting/info.properties",
+        "type": "changed",
+        "old": {
+          "path": "meeting/info.properties",
+          "size": 47,
+          "sha256": "508659c81d91b05159526ab8612e33f1f6cf8a6c1c343763ae026a80d849ade6"
+        },
+        "new": {
+          "path": "meeting/info.properties",
+          "size": 47,
+          "sha256": "26d107c28699428bfc1e7e55169314f660ada06e075eb23a5e6ceed5a636fd83"
+        }
+      },
+      {
+        "path": "meeting/web/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+        "type": "removed",
+        "old": {
+          "path": "meeting/web/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+          "size": 223061,
+          "sha256": "b16a4f4119589ce8cf8699560a3af9e20041159335056aea867fd356a0ffd64d"
+        },
+        "new": null
+      },
+      {
+        "path": "meeting/web/plugins/meeting/lib/meeting-sdk-0.0.2.jar",
+        "type": "added",
+        "old": null,
+        "new": {
+          "path": "meeting/web/plugins/meeting/lib/meeting-sdk-0.0.2.jar",
+          "size": 224194,
+          "sha256": "3fd3838937bb7ac5f928e5d220e4688792091fb9b96da72e08186a20bb2eab21"
+        }
+      },
+      {
+        "path": "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.1.jar",
+        "type": "removed",
+        "old": {
+          "path": "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.1.jar",
+          "size": 132684,
+          "sha256": "7ed7d4183522c0159d7ed16166aa36fd3b2ae483bb96492d80405239ee6a0562"
+        },
+        "new": null
+      },
+      {
+        "path": "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.2.jar",
+        "type": "added",
+        "old": null,
+        "new": {
+          "path": "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.2.jar",
+          "size": 132684,
+          "sha256": "dd1d79d3b29c7be0905a4cc241752df1aea14adf7005deea8304ef21ec5130e9"
+        }
+      },
+      {
+        "path": "meeting/web/plugins/meeting/module.properties",
+        "type": "changed",
+        "old": {
+          "path": "meeting/web/plugins/meeting/module.properties",
+          "size": 793,
+          "sha256": "f24775876664584b23df2c3a6d9fc07be3254e99fcdbcc07608d82a3a98ba14b"
+        },
+        "new": {
+          "path": "meeting/web/plugins/meeting/module.properties",
+          "size": 793,
+          "sha256": "57300621776761b6479c7f52829970037e4866f590f0fefce07a54c5de71c542"
+        }
+      }
+    ],
+    "coordinatorFindings": {
+      "schemaSqlUnchanged": {
+        "label": "VERIFIED-ARTIFACT",
+        "result": true,
+        "sql001": {
+          "meeting/admin/plugins/meeting/resources/scripts/scripts.sql": {
+            "sha256": "a789b09760aea287e25f7df40dfe531bf09ce46f44a57b6ae589278366474c24",
+            "size": 10703
+          }
+        },
+        "sql002": {
+          "meeting/admin/plugins/meeting/resources/scripts/scripts.sql": {
+            "sha256": "a789b09760aea287e25f7df40dfe531bf09ce46f44a57b6ae589278366474c24",
+            "size": 10703
+          }
+        }
+      },
+      "joinedMeetingClassesChanged": {
+        "label": "VERIFIED-ARTIFACT",
+        "result": true,
+        "evidence": "admin jar adds AdminJoinedMeetingResponse and builder; controller/service/decorator/converter/validator and sdk participant filter/service changed"
+      },
+      "createHtmlAndMessagesChanged": {
+        "label": "VERIFIED-ARTIFACT",
+        "result": true,
+        "diffs": {
+          "meeting/admin/plugins/meeting/resources/messages/messages.properties": "--- meeting-0.0.1/meeting/admin/plugins/meeting/resources/messages/messages.properties\n+++ meeting-0.0.2/meeting/admin/plugins/meeting/resources/messages/messages.properties\n@@ -77,6 +77,7 @@\n meeting_unlocked=The meeting has been unlocked.\n no_enabled_providers=Enable a meeting service in the settings before creating a meeting.\n no_invitations=There are no invitations.\n+no_joined_meetings=You have not joined any meetings yet.\n no_participants_found=No participants found.\n note_deleted=The note has been deleted.\n note_error_not_author=You can only change your own notes.\n",
+          "meeting/admin/plugins/meeting/resources/messages/messages_vi.properties": "--- meeting-0.0.1/meeting/admin/plugins/meeting/resources/messages/messages_vi.properties\n+++ meeting-0.0.2/meeting/admin/plugins/meeting/resources/messages/messages_vi.properties\n@@ -78,6 +78,7 @@\n join_again=V\\u00E0o l\\u1EA1i\n join_by_code_or_link=Tham gia b\\u1EB1ng m\\u00E3 ho\\u1EB7c link\n join_meeting=V\\u00E0o ph\\u00F2ng h\\u1ECDp\n+joined_meetings=C\\u00E1c cu\\u1ED9c h\\u1ECDp \\u0111\\u00E3 tham gia\n kick=M\\u1EDDi ra\n kick_participant=M\\u1EDDi ng\\u01B0\\u1EDDi tham gia ra\n kick_participant_confirm=M\\u1EDDi {0} ra kh\\u1ECFi cu\\u1ED9c h\\u1ECDp n\\u00E0y? Ng\\u01B0\\u1EDDi n\\u00E0y c\\u00F3 th\\u1EC3 v\\u00E0o l\\u1EA1i n\\u1EBFu cu\\u1ED9c h\\u1ECDp cho ph\\u00E9p.\n@@ -117,6 +118,7 @@\n no=Kh\\u00F4ng\n no_enabled_providers=H\\u00E3y b\\u1EADt m\\u1ED9t d\\u1ECBch v\\u1EE5 h\\u1ECDp trong ph\\u1EA7n c\\u00E0i \\u0111\\u1EB7t tr\\u01B0\\u1EDBc khi t\\u1EA1o cu\\u1ED9c h\\u1ECDp.\n no_invitations=Kh\\u00F4ng c\\u00F3 l\\u1EDDi m\\u1EDDi n\\u00E0o.\n+no_joined_meetings=B\\u1EA1n ch\\u01B0a tham gia cu\\u1ED9c h\\u1ECDp n\\u00E0o.\n no_messages_yet=Ch\\u01B0a c\\u00F3 tin nh\\u1EAFn n\\u00E0o.\n no_participants_found=Kh\\u00F4ng t\\u00ECm th\\u1EA5y ng\\u01B0\\u1EDDi tham gia n\\u00E0o.\n no_transcript_yet=Ch\\u01B0a c\\u00F3 b\\u1EA3n ch\\u00E9p l\\u1EDDi.\n",
+          "meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html": "--- meeting-0.0.1/meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html\n+++ meeting-0.0.2/meeting/admin/plugins/meeting/resources/templates/meeting/meeting/create.html\n@@ -64,6 +64,10 @@\n         }\n         .meeting-join-by-code .form-control {\n             flex: 1;\n+        }\n+        .meeting-joined-title {\n+            font-weight: 600;\n+            margin-block-end: 1rem;\n         }\n     </style>\n </head>\n@@ -205,6 +209,82 @@\n             </div>\n         </div>\n     </div>\n+    <div class=\"col-12\">\n+        <hr>\n+        <h3 class=\"meeting-joined-title\">[[#{joined_meetings}]]</h3>\n+        <div class=\"row\">\n+            <div class=\"col-lg-3 d-none d-lg-block\"></div>\n+            <div class=\"col-lg-3 col-md-4 page-search\">\n+                <label for=\"joinedMeetingSearchStatus\" class=\"text-nowrap\">[[#{status}]]: </label>\n+                <select id=\"joinedMeetingSearchStatus\" class=\"form-control\">\n+                    <option value=\"\">[[#{all}]]</option>\n+                    <option th:each=\"meetingStatus : ${meetingStatuses}\"\n+                            th:value=\"${meetingStatus}\"\n+                            th:text=\"#{${'meeting_status_' + meetingStatus.name().toLowerCase()}}\">\n+                    </option>\n+                </select>\n+            </div>\n+            <div class=\"col-lg-3 col-md-4 page-search\">\n+                <label for=\"joinedMeetingSearchJoinedAt\" class=\"text-nowrap\">[[#{joined_at}]]: </label>\n+                <input type=\"text\" class=\"form-control\" id=\"joinedMeetingSearchJoinedAt\" autocomplete=\"off\" dir=\"ltr\">\n+            </div>\n+            <div class=\"col-lg-3 col-md-4 page-search\">\n+                <label for=\"joinedMeetingSearchLimit\" class=\"text-nowrap\">[[#{limit}]]: </label>\n+                <select class=\"form-control\" id=\"joinedMeetingSearchLimit\">\n+                    <option value=\"30\">30 [[#{item_s}]]</option>\n+                    <option value=\"50\">50 [[#{item_s}]]</option>\n+                    <option value=\"100\">100 [[#{item_s}]]</option>\n+                    <option value=\"200\">200 [[#{item_s}]]</option>\n+                </select>\n+            </div>\n+        </div>\n+        <div class=\"card\">\n+            <div class=\"card-body table-responsive p-0\">\n+                <table class=\"table table-bordered table-hover text-nowrap align-middle-cells mb-0\">\n+                    <thead>\n+                    <tr>\n+                        <th class=\"text-center\">[[#{id}]]</th>\n+                        <th>[[#{title}]]</th>\n+                        <th>[[#{room_name}]]</th>\n+                        <th>[[#{owner}]]</th>\n+                        <th class=\"text-center\">[[#{role}]]</th>\n+                        <th class=\"text-center\">[[#{status}]]</th>\n+                        <th class=\"text-center\">[[#{joined_at}]]</th>\n+                        <th class=\"text-center\">[[#{left_at}]]</th>\n+                        <th class=\"text-center\">[[#{actions}]]</th>\n+                    </tr>\n+                    </thead>\n+                    <tbody id=\"joinedMeetingListBody\">\n+                    </tbody>\n+                </table>\n+            </div>\n+            <div class=\"card-footer clearfix\">\n+                <span><span id=\"joinedMeetingCountText\">0</span>\n+                    [[${#strings.toLowerCase(#messages.msg('of'))}]]\n+                    <span id=\"joinedMeetingTotalText\">0</span>\n+                    [[${#strings.toLowerCase(#messages.msg('meetings'))}]]\n+                </span>\n+                <ul class=\"pagination pagination-sm m-0 float-right\">\n+                    <li class=\"page-item\">\n+                        <a class=\"page-link cursor-pointer\" id=\"joinedMeetingFirstPageButton\">\n+                            <i class=\"fas fa-arrow-circle-left pl-1 pr-1\"></i>\n+                        </a>\n+                    </li>\n+                    <li class=\"page-item\">\n+                        <a class=\"page-link cursor-pointer\" id=\"joinedMeetingPrevPageButton\">[[#{prev}]]</a>\n+                    </li>\n+                    <li class=\"page-item\">\n+                        <a class=\"page-link cursor-pointer\" id=\"joinedMeetingNextPageButton\">[[#{next}]]</a>\n+                    </li>\n+                    <li class=\"page-item\">\n+                        <a class=\"page-link cursor-pointer\" id=\"joinedMeetingLastPageButton\">\n+                            <i class=\"fas fa-arrow-circle-right pl-1 pr-1\"></i>\n+                        </a>\n+                    </li>\n+                </ul>\n+            </div>\n+        </div>\n+    </div>\n </div>\n <th:block layout:fragment=\"import-module-scripts\">\n     <th:block th:replace=\"~{scripts/suggestion :: input}\"/>\n@@ -215,15 +295,19 @@\n ezyadmin.messages.copied = /*[[#{copied}]]*/ '';\n ezyadmin.messages.instant_meeting_title = /*[[#{instant_meeting_title}]]*/ '';\n ezyadmin.messages.invalid = /*[[#{invalid}]]*/ '';\n+ezyadmin.messages.join_meeting = /*[[#{join_meeting}]]*/ '';\n+ezyadmin.messages.locked = /*[[#{locked}]]*/ '';\n ezyadmin.messages.meeting_code_error_invalid = /*[[#{meeting_code_error_invalid}]]*/ '';\n ezyadmin.messages.meeting_created = /*[[#{meeting_created}]]*/ '';\n ezyadmin.messages.meeting_error_ended = /*[[#{meeting_error_ended}]]*/ '';\n ezyadmin.messages.meeting_error_not_found = /*[[#{meeting_error_not_found}]]*/ '';\n ezyadmin.messages.meeting_provider_error_not_found = /*[[#{meeting_provider_error_not_found}]]*/ '';\n ezyadmin.messages.meetings = /*[[#{meetings}]]*/ '';\n+ezyadmin.messages.no_joined_meetings = /*[[#{no_joined_meetings}]]*/ '';\n ezyadmin.messages.required = /*[[#{required}]]*/ '';\n ezyadmin.messages.too_long = /*[[#{too_long}]]*/ '';\n ezyadmin.messages.too_short = /*[[#{too_short}]]*/ '';\n+ezyadmin.messages.view = /*[[#{view}]]*/ '';\n /*]]>*/\n \n meeting.creatingMeeting = false;\n@@ -481,6 +565,165 @@\n         meeting.joiningMeetingByCode = false;\n         $('#joinMeetingByCodeButton').prop('disabled', false);\n     });\n+};\n+\n+meeting.JOINED_MEETINGS_API_URL = '/meeting/api/v1/joined-meetings';\n+meeting.joinedMeetingSearch = {\n+    status: '',\n+    joinedAtFrom: 0,\n+    joinedAtTo: 0,\n+    limit: 30\n+};\n+meeting.joinedMeetingPagination = {\n+    lastQueryString: '',\n+    pageToken: {}\n+};\n+\n+meeting.buildJoinedMeetingFilterQuery = function () {\n+    var search = meeting.joinedMeetingSearch;\n+    var query = '';\n+    if (search.status) {\n+        query += '&status=' + encodeURIComponent(search.status);\n+    }\n+    if (search.joinedAtFrom > 0) {\n+        query += '&joinedAtFrom=' + search.joinedAtFrom;\n+    }\n+    if (search.joinedAtTo > 0) {\n+        query += '&joinedAtTo=' + search.joinedAtTo;\n+    }\n+    return query;\n+};\n+\n+meeting.onJoinedMeetingSearchChanged = function () {\n+    meeting.joinedMeetingSearch.status = $('#joinedMeetingSearchStatus').val();\n+    meeting.joinedMeetingSearch.limit = $('#joinedMeetingSearchLimit').val();\n+    meeting.fetchJoinedMeetings();\n+};\n+\n+meeting.registerJoinedAtRangePicker = function () {\n+    var input = $('#joinedMeetingSearchJoinedAt');\n+    ezyadmin.createDateRangePicker(\n+        '#joinedMeetingSearchJoinedAt',\n+        {autoUpdateInput: false},\n+        function (start, end) {\n+            input.val(\n+                start.format(ezyadmin.defaultDateFormat)\n+                    + ' - '\n+                    + end.format(ezyadmin.defaultDateFormat)\n+            );\n+            meeting.joinedMeetingSearch.joinedAtFrom = start.valueOf();\n+            meeting.joinedMeetingSearch.joinedAtTo = end.valueOf();\n+            meeting.fetchJoinedMeetings();\n+        }\n+    );\n+    input.on('cancel.daterangepicker', function () {\n+        input.val('');\n+        meeting.joinedMeetingSearch.joinedAtFrom = 0;\n+        meeting.joinedMeetingSearch.joinedAtTo = 0;\n+        meeting.fetchJoinedMeetings();\n+    });\n+};\n+\n+meeting.fetchJoinedMeetings = function (action) {\n+    var queryString = meeting.buildPaginationQuery(\n+        meeting.joinedMeetingPagination,\n+        action,\n+        meeting.buildJoinedMeetingFilterQuery()\n+    );\n+    if (queryString === null) {\n+        return;\n+    }\n+    $.ajax({\n+        url: meeting.JOINED_MEETINGS_API_URL + '?limit=' + encodeURIComponent(meeting.joinedMeetingSearch.limit) + queryString,\n+        type: 'GET',\n+        dataType: 'json'\n+    })\n+    .done(function (data) {\n+        meeting.joinedMeetingPagination.lastQueryString = queryString;\n+        meeting.joinedMeetingPagination.pageToken = data.pageToken || {};\n+        meeting.updatePaginationView('joinedMeeting', data);\n+        var items = (data.items || []).filter(function (item) {\n+            return item.meeting;\n+        });\n+        $('#joinedMeetingListBody').html(\n+            items.length\n+                ? items.map(meeting.buildJoinedMeetingRowHtml).join('')\n+                : meeting.buildNoJoinedMeetingsRowHtml()\n+        );\n+    })\n+    .fail(function (response) {\n+        meeting.processMeetingError(response);\n+    });\n+};\n+\n+meeting.buildNoJoinedMeetingsRowHtml = function () {\n+    return `\n+        <tr>\n+            <td colspan=\"9\" class=\"text-center text-muted\">${ezyadmin.escapeHtml(ezyadmin.messages.no_joined_meetings)}</td>\n+        </tr>\n+        `;\n+};\n+\n+meeting.buildJoinedMeetingOwnerHtml = function (info) {\n+    var name = info.ownerName\n+        ? `<div class=\"meeting-bidi\">${ezyadmin.escapeHtml(info.ownerName)}</div>`\n+        : '';\n+    return `\n+        ${name}\n+        <div class=\"small text-muted\">\n+            ${ezyadmin.escapeHtml(meeting.enumMessage('actor_type_', info.ownerType))}\n+            <span dir=\"ltr\">#${ezyadmin.escapeHtml(String(info.ownerId))}</span>\n+        </div>\n+        `;\n+};\n+\n+meeting.buildJoinedMeetingRowHtml = function (item) {\n+    var info = item.meeting;\n+    var detailsUrl = meeting.meetingDetailsUrl(info.id);\n+    var viewLabel = ezyadmin.escapeHtml(ezyadmin.messages.view);\n+    var joinLabel = ezyadmin.escapeHtml(ezyadmin.messages.join_meeting);\n+    var lockedLabel = ezyadmin.escapeHtml(ezyadmin.messages.locked);\n+    var title = item.manageable\n+        ? `<a href=\"${detailsUrl}\" class=\"meeting-bidi\">${ezyadmin.escapeHtml(info.title)}</a>`\n+        : `<span class=\"meeting-bidi\">${ezyadmin.escapeHtml(info.title)}</span>`;\n+    var locked = info.locked\n+        ? `<i class=\"fas fa-lock text-warning\" title=\"${lockedLabel}\" aria-label=\"${lockedLabel}\"></i>`\n+        : '';\n+    var viewButton = item.manageable\n+        ? `\n+                <a class=\"btn btn-link text-info px-1\" href=\"${detailsUrl}\" title=\"${viewLabel}\" aria-label=\"${viewLabel}\">\n+                    <i class=\"fas fa-eye\"></i>\n+                </a>\n+            `\n+        : '';\n+    var joinButton = info.status === 'ACTIVE'\n+        ? `\n+                <a class=\"btn btn-link text-success px-1\" href=\"${meeting.meetingRoomUrl(info.roomName)}\" title=\"${joinLabel}\" aria-label=\"${joinLabel}\">\n+                    <i class=\"fas fa-sign-in-alt\"></i>\n+                </a>\n+            `\n+        : '';\n+    return `\n+        <tr>\n+            <td class=\"text-center\">${ezyadmin.escapeHtml(String(info.id))}</td>\n+            <td>${title}</td>\n+            <td><code dir=\"ltr\">${ezyadmin.escapeHtml(info.roomName)}</code></td>\n+            <td>${meeting.buildJoinedMeetingOwnerHtml(info)}</td>\n+            <td class=\"text-center\">\n+                <div>${ezyadmin.escapeHtml(meeting.enumMessage('meeting_role_', item.role))}</div>\n+                <div class=\"small text-muted\">${ezyadmin.escapeHtml(meeting.enumMessage('participant_status_', item.participantStatus))}</div>\n+            </td>\n+            <td class=\"text-center ${meeting.MEETING_STATUS_COLORS[info.status] || ''}\">\n+                ${ezyadmin.escapeHtml(meeting.enumMessage('meeting_status_', info.status))} ${locked}\n+            </td>\n+            <td class=\"text-center\"><span dir=\"ltr\">${ezyadmin.escapeHtml(meeting.formatTime(item.joinedAt))}</span></td>\n+            <td class=\"text-center\"><span dir=\"ltr\">${ezyadmin.escapeHtml(meeting.formatTime(item.leftAt))}</span></td>\n+            <td class=\"text-center\">\n+                ${viewButton}\n+                ${joinButton}\n+            </td>\n+        </tr>\n+        `;\n };\n \n $('#startMeetingNowButton').on('click', function () {\n@@ -503,6 +746,10 @@\n     }\n });\n meeting.registerMeetingRoomAutocomplete();\n+meeting.bindPaginationButtons('joinedMeeting', meeting.fetchJoinedMeetings);\n+$('#joinedMeetingSearchStatus, #joinedMeetingSearchLimit').on('change', meeting.onJoinedMeetingSearchChanged);\n+meeting.registerJoinedAtRangePicker();\n+meeting.fetchJoinedMeetings();\n </script>\n </body>\n </html>\n"
+        }
+      },
+      "noObviousEzychatMembershipOrMediaTokenRevocationAdded": {
+        "label": "VERIFIED-ARTIFACT",
+        "result": true,
+        "termScan": {
+          "0.0.1": {
+            "admin": [],
+            "web": [],
+            "sdk": []
+          },
+          "0.0.2": {
+            "admin": [],
+            "web": [],
+            "sdk": []
+          }
+        },
+        "moderationBytecode": {
+          "removeParticipant": {
+            "normalizedBytecodeEqual": true,
+            "instructionLineCount": 29
+          },
+          "removeParticipantFromRoom": {
+            "normalizedBytecodeEqual": true,
+            "instructionLineCount": 50
+          }
+        },
+        "webJarClassCountDelta": {
+          "added": 0,
+          "removed": 0,
+          "changed": 2,
+          "identical": 97
+        }
+      }
+    },
+    "nestedJars": {
+      "admin-plugin": {
+        "archiveNames": [
+          "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.1.jar",
+          "meeting/admin/plugins/meeting/lib/meeting-admin-plugin-0.0.2.jar"
+        ],
+        "counts": {
+          "added": 2,
+          "removed": 0,
+          "changed": 8,
+          "identical": 142
+        },
+        "changes": [
+          {
+            "entry": "META-INF/maven/org.youngmonkeys/meeting-admin-plugin/pom.properties",
+            "type": "changed",
+            "old": {
+              "size": 71,
+              "sha256": "9c67aeea1693dccb8a31c0e7aaf2466d7c90e128dcafdaeba95d0a8728022343"
+            },
+            "new": {
+              "size": 71,
+              "sha256": "82b3357ec3003bf459c317380a30bfe8a597473a9605d214903953380580d64f"
+            },
+            "kind": "resource-or-metadata"
+          },
+          {
+            "entry": "META-INF/maven/org.youngmonkeys/meeting-admin-plugin/pom.xml",
+            "type": "changed",
+            "old": {
+              "size": 10901,
+              "sha256": "d68e9589df6cfefecd570ed8b8146086ed863c857112eb0b409f878791704edb"
+            },
+            "new": {
+              "size": 10901,
+              "sha256": "8b445f85e7f44c92a5f8a9917aad2aaecca6c69f3b6a69debca75790e7e1d0ea"
+            },
+            "kind": "resource-or-metadata"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/controller/api/AdminApiMeetingController.class",
+            "type": "changed",
+            "old": {
+              "size": 26674,
+              "sha256": "728713837a823c93a288fba3df2a73e8eb814205c51bbe4840130e4d3c3dffa6"
+            },
+            "new": {
+              "size": 27804,
+              "sha256": "2aa75ef9833b3acc147f5a8471bed910eeb3c351837d41eb08cd0cc961a5b2db"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/controller/decorator/AdminMeetingModelDecorator.class",
+            "type": "changed",
+            "old": {
+              "size": 21492,
+              "sha256": "15f3491a9ee0dd32ab4ee15eb97e250406e23b40be0d68f4e7616dc74b585cff"
+            },
+            "new": {
+              "size": 24243,
+              "sha256": "b76a41bd9ba9f4873f8ace186bc8e3c3163ef8adc836e0315cab3e9a85eab32a"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/controller/service/AdminMeetingControllerService.class",
+            "type": "changed",
+            "old": {
+              "size": 13404,
+              "sha256": "5a40ed5c46d06a9ccc442f34b23d8638765c89a87f575f1444ed51667780c8c4"
+            },
+            "new": {
+              "size": 15106,
+              "sha256": "82fe413b783d8d3464c5304dd2a3874a059ace095fe27cffca6ce02015fcd73d"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/controller/view/AdminMeetingsController.class",
+            "type": "changed",
+            "old": {
+              "size": 10310,
+              "sha256": "f97270200c1404835a9410271278837ca307f216c9913f4b8bbdbf8f1fc1940c"
+            },
+            "new": {
+              "size": 10338,
+              "sha256": "3d3c573371b4282bb6b3f163fad6ad2f0b467d4e670cf3fec1e3dc16ffdb88b6"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/converter/AdminMeetingModelToResponseConverter.class",
+            "type": "changed",
+            "old": {
+              "size": 35544,
+              "sha256": "1a0e966c083187722364a79cd53c5b86a1a0aace365af222965e2a969a1108a7"
+            },
+            "new": {
+              "size": 37050,
+              "sha256": "b4401b4799fddc5399edb0823486c6abff88a796f02cd8e67def1c5e3433cc29"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/response/AdminJoinedMeetingResponse$AdminJoinedMeetingResponseBuilder.class",
+            "type": "added",
+            "old": null,
+            "new": {
+              "size": 3110,
+              "sha256": "10bfed3776d31d681d8db48a1972b0f5300efd651202794ffc7d175421c234db"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/response/AdminJoinedMeetingResponse.class",
+            "type": "added",
+            "old": null,
+            "new": {
+              "size": 2042,
+              "sha256": "5edbb5405a22d013a9c925df1e43d220c4850d98d6ab3d9fbc2a7e130c6f6a9e"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/admin/validator/AdminMeetingValidator.class",
+            "type": "changed",
+            "old": {
+              "size": 19519,
+              "sha256": "92c45c719f8e2135102257a4b1ff46375abdb862bec7863c7128da4346102a15"
+            },
+            "new": {
+              "size": 19845,
+              "sha256": "bc1e50b5dca9cb7924153ca43067a5bcc60c1ce1f399de950a5e399e8105377b"
+            },
+            "kind": "class"
+          }
+        ],
+        "classCounts": {
+          "old": 147,
+          "new": 149
+        }
+      },
+      "sdk-admin-copy": {
+        "archiveNames": [
+          "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.1.jar",
+          "meeting/admin/plugins/meeting/lib/meeting-sdk-0.0.2.jar"
+        ],
+        "counts": {
+          "added": 0,
+          "removed": 0,
+          "changed": 5,
+          "identical": 184
+        },
+        "changes": [
+          {
+            "entry": "META-INF/maven/org.youngmonkeys/meeting-sdk/pom.properties",
+            "type": "changed",
+            "old": {
+              "size": 62,
+              "sha256": "0ebbaea73e6dc5ff22b2622862f564d1f46795efdc055c45c274f3020a0d84ac"
+            },
+            "new": {
+              "size": 62,
+              "sha256": "dacedb75b7ccba4728e34e40ac696e310f1aad2c882b2fedc45ac4c648b039a9"
+            },
+            "kind": "resource-or-metadata"
+          },
+          {
+            "entry": "META-INF/maven/org.youngmonkeys/meeting-sdk/pom.xml",
+            "type": "changed",
+            "old": {
+              "size": 1757,
+              "sha256": "4b0f57ac284642f971922b4776783f0914d49ebcbb758ca6eb4ccb823b8cfec0"
+            },
+            "new": {
+              "size": 1757,
+              "sha256": "2515343d034fb484c313cc853c8fdbf5811935bd844a14d13af5fafd7815546a"
+            },
+            "kind": "resource-or-metadata"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/pagination/DefaultMeetingParticipantFilter$DefaultMeetingParticipantFilterBuilder.class",
+            "type": "changed",
+            "old": {
+              "size": 2251,
+              "sha256": "64bab563303acffeb6b6ced076745df6eb07db444aaf4581dc289caa7a5e83ec"
+            },
+            "new": {
+              "size": 3312,
+              "sha256": "48651d6fd9f5750492d3c7c5c59d3096c737c5f54949a94ece460affd437e1fc"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/pagination/DefaultMeetingParticipantFilter.class",
+            "type": "changed",
+            "old": {
+              "size": 2212,
+              "sha256": "eb9090aa2b1c478383a26ebddeb654aa3c97aac4d7b5a698f38c31225df38ec2"
+            },
+            "new": {
+              "size": 3602,
+              "sha256": "7637a9dfce131bb20bf58fbdb60c9748282f972bf11f3fde488ceaadfc0b7dfa"
+            },
+            "kind": "class"
+          },
+          {
+            "entry": "org/youngmonkeys/meeting/service/MeetingService.class",
+            "type": "changed",
+            "old": {
+              "size": 7302,
+              "sha256": "433bfd856ab7aaf36702f8325c33ee05166a1a8eb75375909afed5e09b023caa"
+            },
+            "new": {
+              "size": 8448,
+              "sha256": "4020c780321f17560a9a8fd060549ffe5f6ca2fc6152106d7b81e8904d9f3edb"
+            },
+            "kind": "class"
+          }
+        ],
+        "classCounts": {
+          "old": 186,
+          "new": 186
+        }
+      },
+      "web-plugin": {
+        "archiveNames": [
+          "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.1.jar",
+          "meeting/web/plugins/meeting/lib/meeting-web-plugin-0.0.2.jar"
+        ],
+        "counts": {
+          "added": 0,
+          "removed": 0,
+          "changed": 2,
+          "identical": 97
+        },
+        "changes": [
+          {
+            "entry": "META-INF/maven/org.youngmonkeys/meeting-web-plugin/pom.properties",
+            "type": "changed",
+            "old": {
+              "size": 69,
+              "sha256": "1c2fb3a81b94c678f854942dbf0409dc4b7831242507844e8a7e5494fdfbce4a"
+            },
+            "new": {
+              "size": 69,
+              "sha256": "0bef92ecf8db6300c08fc6863ad13362eb9a6e85eaae6e08fd8f0a6a2842c23e"
+            },
+            "kind": "resource-or-metadata"
+          },
+          {
+            "entry": "META-INF/maven/org.youngmonkeys/meeting-web-plugin/pom.xml",
+            "type": "changed",
+            "old": {
+              "size": 10822,
+              "sha256": "b62f8eec3858acbd23e2e4041a03e66e84b75181755de49dcbf5f28eda8acc73"
+            },
+            "new": {
+              "size": 10822,
+              "sha256": "1fed77a2ae9e4c46962c6189af6caee24cd92c678b9f9c91068b04e4cf74b310"
+            },
+            "kind": "resource-or-metadata"
+          }
+        ],
+        "classCounts": {
+          "old": 96,
+          "new": 96
+        }
+      }
+    },
+    "moderationBytecode": {
+      "removeParticipant": {
+        "normalizedBytecodeEqual": true,
+        "instructionLineCount": 29
+      },
+      "removeParticipantFromRoom": {
+        "normalizedBytecodeEqual": true,
+        "instructionLineCount": 50
+      }
+    },
+    "revocationTermScan": {
+      "0.0.1": {
+        "admin": [],
+        "web": [],
+        "sdk": []
+      },
+      "0.0.2": {
+        "admin": [],
+        "web": [],
+        "sdk": []
+      }
+    },
+    "webJarShaExplanation": {
+      "label": "VERIFIED-ARTIFACT",
+      "result": "all 96 web classes byte-identical; jar SHA drift comes only from Maven pom.properties/pom.xml version metadata"
+    }
+  },
+  "dependencyClosure": {
+    "root": "meeting",
+    "root_version": "0.0.2",
+    "install_order_dependencies_first": [
+      "ecommerce",
+      "ezyarticle",
+      "ezyaccount",
+      "ezychat",
+      "ezymail",
+      "ezylogin",
+      "meeting"
+    ],
+    "projects": {
+      "meeting": {
+        "version": "0.0.2",
+        "direct_dependencies": [
+          "ecommerce",
+          "ezyaccount",
+          "ezychat",
+          "ezylogin"
+        ],
+        "build_dependency_versions": {
+          "ecommerce": "1.6.4",
+          "ezy-server-client": "1.3.2",
+          "ezyaccount": "0.2.4",
+          "ezyarticle": "1.5.9",
+          "ezychat": "0.4.4",
+          "ezycrm": "0.6.4",
+          "ezylogin": "0.4.9",
+          "ezymail": "0.3.4",
+          "ezyrating": "0.4.6",
+          "javax-mail": "1.6.2",
+          "jsoup": "1.18.3",
+          "zxing": "3.5.3",
+          "meeting": "0.0.2"
+        }
+      },
+      "ecommerce": {
+        "version": "1.6.4",
+        "direct_dependencies": [],
+        "build_dependency_versions": {
+          "ezyarticle": "1.5.9",
+          "jsoup": "1.18.3",
+          "zxing": "3.5.3",
+          "ecommerce": "1.6.4"
+        }
+      },
+      "ezyaccount": {
+        "version": "0.2.4",
+        "direct_dependencies": [
+          "ezyarticle"
+        ],
+        "build_dependency_versions": {
+          "ecommerce": "1.5.6",
+          "ezyarticle": "1.5.5",
+          "ezycrm": "0.6.2",
+          "ezylogin": "0.4.5",
+          "ezymail": "0.3.3",
+          "javax-mail": "1.6.2",
+          "jsoup": "1.18.3",
+          "zxing": "3.5.3",
+          "ezyaccount": "0.2.4"
+        }
+      },
+      "ezychat": {
+        "version": "0.4.4",
+        "direct_dependencies": [
+          "ezyarticle"
+        ],
+        "build_dependency_versions": {
+          "ezy-server-client": "1.3.2",
+          "ezyaccount": "0.2.4",
+          "ezyarticle": "1.5.9",
+          "ezylogin": "0.4.9",
+          "ezymail": "0.3.4",
+          "javax-mail": "1.6.2",
+          "jsoup": "1.18.3",
+          "ezychat": "0.4.4"
+        }
+      },
+      "ezyarticle": {
+        "version": "1.5.9",
+        "direct_dependencies": [],
+        "build_dependency_versions": {
+          "jsoup": "1.18.3",
+          "ezyarticle": "1.5.9"
+        }
+      },
+      "ezylogin": {
+        "version": "0.4.9",
+        "direct_dependencies": [
+          "ezyarticle",
+          "ezymail"
+        ],
+        "build_dependency_versions": {
+          "ezyarticle": "1.5.8",
+          "ezymail": "0.3.4",
+          "javax-mail": "1.6.2",
+          "jsoup": "1.18.3",
+          "ezylogin": "0.4.9"
+        }
+      },
+      "ezymail": {
+        "version": "0.3.4",
+        "direct_dependencies": [
+          "ezyarticle"
+        ],
+        "build_dependency_versions": {
+          "ezyarticle": "1.5.8",
+          "javax-mail": "1.6.2",
+          "jsoup": "1.18.3",
+          "ezymail": "0.3.4"
+        }
+      }
+    },
+    "edges": [
+      {
+        "from": "meeting",
+        "to": "ecommerce",
+        "to_version": "1.6.4"
+      },
+      {
+        "from": "meeting",
+        "to": "ezyaccount",
+        "to_version": "0.2.4"
+      },
+      {
+        "from": "ezyaccount",
+        "to": "ezyarticle",
+        "to_version": "1.5.5"
+      },
+      {
+        "from": "meeting",
+        "to": "ezychat",
+        "to_version": "0.4.4"
+      },
+      {
+        "from": "ezychat",
+        "to": "ezyarticle",
+        "to_version": "1.5.9"
+      },
+      {
+        "from": "meeting",
+        "to": "ezylogin",
+        "to_version": "0.4.9"
+      },
+      {
+        "from": "ezylogin",
+        "to": "ezyarticle",
+        "to_version": "1.5.8"
+      },
+      {
+        "from": "ezylogin",
+        "to": "ezymail",
+        "to_version": "0.3.4"
+      },
+      {
+        "from": "ezymail",
+        "to": "ezyarticle",
+        "to_version": "1.5.8"
+      }
+    ],
+    "missing_artifacts": [
+      {
+        "project": "ezyarticle",
+        "version": "1.5.5",
+        "required_by": "ezyaccount"
+      }
+    ]
+  },
+  "runtimeEnvironment": {
+    "label": "VERIFIED-RUNTIME",
+    "sandbox": "<disposable-sandbox> (disposable copy; original public checkout not edited)",
+    "adminBaseUrl": "http://127.0.0.1:9090",
+    "webBaseUrl": "http://127.0.0.1:8080",
+    "coreVersion": "1.6.3",
+    "meetingVersion": "0.0.2",
+    "moduleVersions": [
+      {
+        "lane": "admin",
+        "module": "ecommerce",
+        "version": "1.6.4"
+      },
+      {
+        "lane": "admin",
+        "module": "ezyaccount",
+        "version": "0.2.4"
+      },
+      {
+        "lane": "admin",
+        "module": "ezyarticle",
+        "version": "1.5.9"
+      },
+      {
+        "lane": "admin",
+        "module": "ezychat",
+        "version": "0.4.4"
+      },
+      {
+        "lane": "admin",
+        "module": "ezylogin",
+        "version": "0.4.9"
+      },
+      {
+        "lane": "admin",
+        "module": "ezymail",
+        "version": "0.3.4"
+      },
+      {
+        "lane": "admin",
+        "module": "meeting",
+        "version": "0.0.2"
+      },
+      {
+        "lane": "web",
+        "module": "ecommerce",
+        "version": "1.6.4"
+      },
+      {
+        "lane": "web",
+        "module": "ezyaccount",
+        "version": "0.2.4"
+      },
+      {
+        "lane": "web",
+        "module": "ezyarticle",
+        "version": "1.5.9"
+      },
+      {
+        "lane": "web",
+        "module": "ezychat",
+        "version": "0.4.4"
+      },
+      {
+        "lane": "web",
+        "module": "ezylogin",
+        "version": "0.4.9"
+      },
+      {
+        "lane": "web",
+        "module": "ezymail",
+        "version": "0.3.4"
+      },
+      {
+        "lane": "web",
+        "module": "meeting",
+        "version": "0.0.2"
+      },
+      {
+        "lane": "socket",
+        "module": "ecommerce",
+        "version": "1.6.4"
+      },
+      {
+        "lane": "socket",
+        "module": "ezyarticle",
+        "version": "1.5.9"
+      },
+      {
+        "lane": "socket",
+        "module": "ezychat",
+        "version": "0.4.4"
+      },
+      {
+        "lane": "socket",
+        "module": "socket-monitor",
+        "version": "0.0.3"
+      },
+      {
+        "lane": "socket-app",
+        "module": "ezychat",
+        "version": "0.4.4"
+      }
+    ],
+    "setupManipulations": [
+      "created fixture admin/users and assigned a manually populated meeting_management role because no ready-made role included feature URI mappings",
+      "temporarily set ezylogin_activation_required=false and activated one fixture user row to permit web-user probing; this was fixture setup, not product behavior",
+      "configured Jitsi provider to dead loopback 127.0.0.1:9999 with blank API key and ACTIVATED status; no real media service was installed or controlled",
+      "enabled the three meeting creation/guest booleans during probes and restored them to false during cleanup"
+    ]
+  },
+  "joinedMeetingsProbeMatrix": [
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "unauthenticated",
+      "actor": "anonymous",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings",
+      "status": 401,
+      "body": {
+        "token": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "superadmin_joined_ownerpower",
+      "actor": "superadmin",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=30",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 8,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386141000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 1,
+        "total": 1,
+        "timestamp": 1797386259657
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "admin_owner",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=30",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386259733
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "ordinary_joined_admin",
+      "actor": "mtg_joined_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=30",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 7,
+            "role": "MEMBER",
+            "participantStatus": "JOINED",
+            "manageable": false,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 5,
+            "role": "MEMBER",
+            "participantStatus": "JOINED",
+            "manageable": false,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 2,
+            "role": "MEMBER",
+            "participantStatus": "JOINED",
+            "manageable": false,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386259810
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "ordinary_nonparticipant_admin",
+      "actor": "mtg_nonparticipant_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=30",
+      "status": 200,
+      "body": {
+        "items": [],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 0,
+        "total": 0,
+        "timestamp": 1797386259884
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "seller_no_meeting_feature",
+      "actor": "mtg_seller_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=30",
+      "status": 403,
+      "body": {
+        "permission": "denied"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "status_active",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?status=ACTIVE",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386259969
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "status_ended",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?status=ENDED",
+      "status": 200,
+      "body": {
+        "items": [],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 0,
+        "total": 0,
+        "timestamp": 1797386259975
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "status_bogus",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?status=BOGUS",
+      "status": 400,
+      "body": {
+        "status": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "joined_range_valid",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?joinedAtFrom=1&joinedAtTo=9999999999999",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386259984
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "joined_range_future",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?joinedAtFrom=9999999999999",
+      "status": 200,
+      "body": {
+        "items": [],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 0,
+        "total": 0,
+        "timestamp": 1797386259991
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "joined_range_inverted",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?joinedAtFrom=2000&joinedAtTo=1000",
+      "status": 400,
+      "body": {
+        "joinedAtTo": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_zero",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=0",
+      "status": 400,
+      "body": {
+        "pageSize": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_negative",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=-1",
+      "status": 400,
+      "body": {
+        "pageSize": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_200",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=200",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386260003
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_201",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=201",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386260008
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_1000",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=1000",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386260012
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_nonnumeric",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=abc",
+      "status": 400,
+      "body": {
+        "limit": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "sort_id_desc",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?sortOrder=ID_DESC",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386260021
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "sort_bogus",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?sortOrder=BOGUS",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386260025
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "sort_lower",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?sortOrder=id_desc",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386260030
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "pagination_first_limit2",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=2&sortOrder=ID_DESC",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": "eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjR9fQ==",
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": true,
+          "hasPrevious": false
+        },
+        "count": 2,
+        "total": 3,
+        "timestamp": 1797386260035
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "pagination_next_limit2",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=2&sortOrder=ID_DESC&nextPageToken=eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjR9fQ%3D%3D",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": "eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjF9fQ=="
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": true
+        },
+        "count": 1,
+        "total": 3,
+        "timestamp": 1797386260041
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "pagination_prev_back_limit2",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=2&sortOrder=ID_DESC&prevPageToken=eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjF9fQ%3D%3D",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": "eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjR9fQ==",
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": true,
+          "hasPrevious": false
+        },
+        "count": 2,
+        "total": 3,
+        "timestamp": 1797386260047
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "pagination_last_page",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=2&sortOrder=ID_DESC&lastPage=true",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": "eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjR9fQ=="
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": true
+        },
+        "count": 2,
+        "total": 3,
+        "timestamp": 1797386260053
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "pagination_bogus_next_token",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=2&nextPageToken=bogus",
+      "status": 500,
+      "body": {
+        "error": "java.lang.IllegalArgumentException"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_1001",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=1001",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386282171
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_5000",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=5000",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 6,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 4,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 1,
+            "role": "HOST",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386282177
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_5001",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=5001",
+      "status": 400,
+      "body": {
+        "pageSize": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "limit_10000",
+      "actor": "mtg_owner_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=10000",
+      "status": 400,
+      "body": {
+        "pageSize": "invalid"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "ordinary_joined_admin_allow_all_meetings",
+      "actor": "mtg_joined_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=1",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 7,
+            "role": "MEMBER",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": "eyJzb3J0T3JkZXIiOiJJRF9ERVNDIiwidmFsdWUiOnsiaWQiOjd9fQ==",
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": true,
+          "hasPrevious": false
+        },
+        "count": 1,
+        "total": 3,
+        "timestamp": 1797386318235
+      },
+      "setup": "PUT /meeting/api/v1/admins/mtg_joined_fixture/allow-access-all-meetings {\"allow\":true} returned 200"
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "admin_member_ban",
+      "actor": "mtg_owner_fixture",
+      "method": "POST",
+      "path": "/meeting/api/v1/meetings/2/participants/5/ban",
+      "status": 204,
+      "body": {
+        "nonJsonPrefix": ""
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "admin_member_rejoin_after_ban",
+      "actor": "mtg_joined_fixture",
+      "method": "POST",
+      "path": "/meeting/api/v1/meetings/2/join",
+      "status": 400,
+      "body": {
+        "participant": "banned"
+      },
+      "setup": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "case": "admin_member_joined_list_after_ban",
+      "actor": "mtg_joined_fixture",
+      "method": "GET",
+      "path": "/meeting/api/v1/joined-meetings?limit=10",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "participantId": 7,
+            "role": "MEMBER",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 3,
+              "parentId": 0,
+              "roomName": "rbq-hcxm-jiw",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 3",
+              "description": "pagination secret 3",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 5,
+            "role": "MEMBER",
+            "participantStatus": "BANNED",
+            "manageable": true,
+            "joinedAt": 1797386135000,
+            "leftAt": 1797386356000,
+            "meeting": {
+              "id": 2,
+              "parentId": 0,
+              "roomName": "pzu-bbih-jhi",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C pagination 2",
+              "description": "pagination secret 2",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386135000,
+              "endedAt": 0,
+              "createdAt": 1797386135000,
+              "updatedAt": 1797386135000
+            }
+          },
+          {
+            "participantId": 2,
+            "role": "MEMBER",
+            "participantStatus": "JOINED",
+            "manageable": true,
+            "joinedAt": 1797386108000,
+            "leftAt": 0,
+            "meeting": {
+              "id": 1,
+              "parentId": 0,
+              "roomName": "ste-bvjz-ykx",
+              "provider": "jitsi",
+              "meetingType": "INSTANT",
+              "title": "Lane C joined matrix",
+              "description": "secret description canary",
+              "contentPostId": 0,
+              "roomId": 0,
+              "ownerType": "ezy_admins",
+              "ownerId": 2,
+              "ownerUuid": "749790b50f77793cffdb6e815a6d43fb01b6294f7d0c42ace7402b687e0eed1c",
+              "ownerName": "mtg_owner_fixture",
+              "accessType": "PUBLIC",
+              "allowGuests": false,
+              "lobbyEnabled": false,
+              "transcriptionEnabled": false,
+              "locked": false,
+              "maxParticipants": 10,
+              "status": "ACTIVE",
+              "startedAt": 1797386108000,
+              "endedAt": 0,
+              "createdAt": 1797386097000,
+              "updatedAt": 1797386108000
+            }
+          }
+        ],
+        "pageToken": {
+          "next": null,
+          "prev": null
+        },
+        "continuation": {
+          "hasNext": false,
+          "hasPrevious": false
+        },
+        "count": 3,
+        "total": 3,
+        "timestamp": 1797386356069
+      },
+      "setup": null
+    }
+  ],
+  "moderationProbeMatrix": [
+    {
+      "label": "VERIFIED-RUNTIME",
+      "actor": "owner",
+      "method": "POST",
+      "path": "/api/v1/meeting/meetings/ksj-txcw-dee/participants/10/kick",
+      "status": 204,
+      "body": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "actor": "guest",
+      "method": "POST",
+      "path": "/api/v1/meeting/meetings/ksj-txcw-dee/join",
+      "status": 200,
+      "body": {
+        "meeting": {
+          "id": 4,
+          "parentId": 0,
+          "roomName": "ksj-txcw-dee",
+          "provider": "jitsi",
+          "meetingType": "INSTANT",
+          "title": "Lane C moderation regression",
+          "description": "moderation secret canary",
+          "accessType": "PUBLIC",
+          "allowGuests": true,
+          "lobbyEnabled": false,
+          "transcriptionEnabled": false,
+          "locked": false,
+          "maxParticipants": 10,
+          "status": "ACTIVE",
+          "owner": false,
+          "startedAt": 1797386190000,
+          "endedAt": 0,
+          "createdAt": 1797386183000
+        },
+        "participantId": 10,
+        "role": "MEMBER",
+        "participantStatus": "JOINED",
+        "joinInfo": {
+          "provider": "jitsi",
+          "serverUrl": "http://127.0.0.1:9999",
+          "roomName": "ksj-txcw-dee",
+          "token": null,
+          "joinUrl": "http://127.0.0.1:9999/ksj-txcw-dee",
+          "expiredAt": 0,
+          "options": {
+            "domain": "127.0.0.1:9999",
+            "startWithVideoMuted": false,
+            "startWithAudioMuted": false
+          }
+        },
+        "chatChannelId": 4
+      }
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "actor": "guest",
+      "method": "POST",
+      "path": "/ezychat/api/v1/channels/4/message/stream",
+      "status": 200,
+      "body": "event: message\ndata: {\"id\":2,\"senderId\":3,\"senderType\":\"USER\",\"senderUuid\":\"USER#f81baec79c142ae389730c676024e570767e05952dff43255e82a21df497aa6e\",\"senderDisplayName\":\"Guest Fixture\",\"channelId\":4,\"threadId\":0,\"parentId\":0,\"repliedMessage\":null,\"title\":null,\"message\":\"post kick direct channel canary\",\"type\":\"NORMAL\",\"templateId\":0,\"contentType\":\"TEXT\",\"contentFormat\":\"TEXT\",\"media\":null,\"mediaList\":[],\"mentions\":[],\"status\":\"SENT\",\"createdAt\":1797386207538,\"updatedAt\":1797386207538,\"editedAt\":17"
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "actor": "owner",
+      "method": "POST",
+      "path": "/api/v1/meeting/meetings/ksj-txcw-dee/participants/10/ban",
+      "status": 204,
+      "body": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "actor": "guest",
+      "method": "POST",
+      "path": "/api/v1/meeting/meetings/ksj-txcw-dee/join",
+      "status": 500,
+      "body": null
+    },
+    {
+      "label": "VERIFIED-RUNTIME",
+      "actor": "guest",
+      "method": "POST",
+      "path": "/ezychat/api/v1/channels/4/message/stream",
+      "status": 200,
+      "body": "event: message\ndata: {\"id\":3,\"senderId\":3,\"senderType\":\"USER\",\"senderUuid\":\"USER#f81baec79c142ae389730c676024e570767e05952dff43255e82a21df497aa6e\",\"senderDisplayName\":\"Guest Fixture\",\"channelId\":4,\"threadId\":0,\"parentId\":0,\"repliedMessage\":null,\"title\":null,\"message\":\"post ban direct channel canary\",\"type\":\"NORMAL\",\"templateId\":0,\"contentType\":\"TEXT\",\"contentFormat\":\"TEXT\",\"media\":null,\"mediaList\":[],\"mentions\":[],\"status\":\"SENT\",\"createdAt\":1797386207570,\"updatedAt\":1797386207570,\"editedAt\":179"
+    }
+  ],
+  "databaseEvidenceBeforeCleanup": {
+    "label": "VERIFIED-RUNTIME",
+    "meetings": [
+      {
+        "id": "1",
+        "room_name": "ste-bvjz-ykx",
+        "provider": "jitsi",
+        "title": "Lane C joined matrix",
+        "description": "secret description canary",
+        "owner_type": "ezy_admins",
+        "owner_id": "2",
+        "chat_channel_id": "1",
+        "status": "ACTIVE"
+      },
+      {
+        "id": "2",
+        "room_name": "pzu-bbih-jhi",
+        "provider": "jitsi",
+        "title": "Lane C pagination 2",
+        "description": "pagination secret 2",
+        "owner_type": "ezy_admins",
+        "owner_id": "2",
+        "chat_channel_id": "2",
+        "status": "ACTIVE"
+      },
+      {
+        "id": "3",
+        "room_name": "rbq-hcxm-jiw",
+        "provider": "jitsi",
+        "title": "Lane C pagination 3",
+        "description": "pagination secret 3",
+        "owner_type": "ezy_admins",
+        "owner_id": "2",
+        "chat_channel_id": "3",
+        "status": "ACTIVE"
+      },
+      {
+        "id": "4",
+        "room_name": "ksj-txcw-dee",
+        "provider": "jitsi",
+        "title": "Lane C moderation regression",
+        "description": "moderation secret canary",
+        "owner_type": "ezy_users",
+        "owner_id": "2",
+        "chat_channel_id": "4",
+        "status": "ACTIVE"
+      }
+    ],
+    "meetingParticipants": [
+      {
+        "id": "1",
+        "meeting_id": "1",
+        "participant_type": "ezy_admins",
+        "participant_id": "2",
+        "display_name": "mtg_owner_fixture",
+        "role": "HOST",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:08",
+        "left_at": "NULL"
+      },
+      {
+        "id": "2",
+        "meeting_id": "1",
+        "participant_type": "ezy_admins",
+        "participant_id": "3",
+        "display_name": "mtg_joined_fixture",
+        "role": "MEMBER",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:08",
+        "left_at": "NULL"
+      },
+      {
+        "id": "3",
+        "meeting_id": "1",
+        "participant_type": "ezy_admins",
+        "participant_id": "4",
+        "display_name": "mtg_outside_fixture",
+        "role": "MEMBER",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:08",
+        "left_at": "NULL"
+      },
+      {
+        "id": "4",
+        "meeting_id": "2",
+        "participant_type": "ezy_admins",
+        "participant_id": "2",
+        "display_name": "mtg_owner_fixture",
+        "role": "HOST",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:35",
+        "left_at": "NULL"
+      },
+      {
+        "id": "5",
+        "meeting_id": "2",
+        "participant_type": "ezy_admins",
+        "participant_id": "3",
+        "display_name": "mtg_joined_fixture",
+        "role": "MEMBER",
+        "status": "BANNED",
+        "joined_at": "2026-12-16 01:55:35",
+        "left_at": "2026-12-16 01:59:16"
+      },
+      {
+        "id": "6",
+        "meeting_id": "3",
+        "participant_type": "ezy_admins",
+        "participant_id": "2",
+        "display_name": "mtg_owner_fixture",
+        "role": "HOST",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:35",
+        "left_at": "NULL"
+      },
+      {
+        "id": "7",
+        "meeting_id": "3",
+        "participant_type": "ezy_admins",
+        "participant_id": "3",
+        "display_name": "mtg_joined_fixture",
+        "role": "MEMBER",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:35",
+        "left_at": "NULL"
+      },
+      {
+        "id": "8",
+        "meeting_id": "1",
+        "participant_type": "ezy_admins",
+        "participant_id": "1",
+        "display_name": "admin",
+        "role": "HOST",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:55:41",
+        "left_at": "NULL"
+      },
+      {
+        "id": "9",
+        "meeting_id": "4",
+        "participant_type": "ezy_users",
+        "participant_id": "2",
+        "display_name": "Meeting User Fixture",
+        "role": "HOST",
+        "status": "JOINED",
+        "joined_at": "2026-12-16 01:56:30",
+        "left_at": "NULL"
+      },
+      {
+        "id": "10",
+        "meeting_id": "4",
+        "participant_type": "ezy_users",
+        "participant_id": "3",
+        "display_name": "Guest Fixture",
+        "role": "MEMBER",
+        "status": "BANNED",
+        "joined_at": "2026-12-16 01:56:48",
+        "left_at": "2026-12-16 01:56:48"
+      }
+    ],
+    "ezychatMembersChannel4": [
+      {
+        "id": "9",
+        "channel_id": "4",
+        "member_type": "USER",
+        "member_id": "2",
+        "status": "ADDED",
+        "created_at": "2026-12-16 01:56:30",
+        "updated_at": "2026-12-16 01:56:30"
+      },
+      {
+        "id": "10",
+        "channel_id": "4",
+        "member_type": "USER",
+        "member_id": "3",
+        "status": "ADDED",
+        "created_at": "2026-12-16 01:56:30",
+        "updated_at": "2026-12-16 01:56:30"
+      }
+    ],
+    "ezychatMessagesChannel4": [
+      {
+        "id": "1",
+        "channel_id": "4",
+        "sender_type": "USER",
+        "sender_id": "3",
+        "message": "pre moderation canary",
+        "status": "SENT",
+        "created_at": "2026-12-16 01:56:36"
+      },
+      {
+        "id": "2",
+        "channel_id": "4",
+        "sender_type": "USER",
+        "sender_id": "3",
+        "message": "post kick direct channel canary",
+        "status": "SENT",
+        "created_at": "2026-12-16 01:56:48"
+      },
+      {
+        "id": "3",
+        "channel_id": "4",
+        "sender_type": "USER",
+        "sender_id": "3",
+        "message": "post ban direct channel canary",
+        "status": "SENT",
+        "created_at": "2026-12-16 01:56:48"
+      }
+    ],
+    "providerSettings": [
+      {
+        "id": "1",
+        "provider_code": "jitsi",
+        "provider_name": "Jitsi",
+        "server_url": "http://127.0.0.1:9999",
+        "api_key": "",
+        "token_ttl_seconds": "21600",
+        "priority": "1",
+        "status": "ACTIVATED"
+      },
+      {
+        "id": "2",
+        "provider_code": "livekit",
+        "provider_name": "LiveKit",
+        "server_url": "",
+        "api_key": "",
+        "token_ttl_seconds": "21600",
+        "priority": "0",
+        "status": "INACTIVATED"
+      }
+    ],
+    "webBannedRejoinLogExcerpt": "ezyplatform-1  | ==> logs/web-console.log <==\nezyplatform-1  | 2026-12-16 01:56:47.566 [qtp2067720017-67] WARN  c.t.e.s.jetty.JettyBlockingServlet handle request uri: /api/v1/meeting/meetings/ksj-txcw-dee/join error\nezyplatform-1  | org.youngmonkeys.ezyplatform.exception.BadRequestException: {participant=banned}\nezyplatform-1  | \tat org.youngmonkeys.meeting.web.validator.WebMeetingJoinValidator.validateParticipantNotBanned(WebMeetingJoinValidator.java:49)\nezyplatform-1  | \tat org.youngmonkeys.meeting.web.controller.service.WebMeetingJoinControllerService.decideJoin(WebMeetingJoinControllerService.java:126)\nezyplatform-1  | \tat org.youngmonkeys.meeting.web.controller.service.WebMeetingJoinControllerService.joinMeeting(WebMeetingJoinControllerService.java:80)\nezyplatform-1  | \tat org.youngmonkeys.meeting.web.controller.api.WebMeetingApiController.meetingsRoomNameJoinPost(WebMeetingApiController.java:170)\nezyplatform-1  | \tat com.tvd12.ezyhttp.server.core.handler.WebMeetingApiController$meetingsRoomNameJoinPost$Handler$AutoImpl$73.handleRequest(WebMeetingApiController$meetingsRoomNameJoinPost$Handler$AutoImpl$73.java:9)\nezyplatform-1  | \tat org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1034)\nezyplatform-1  | \tat java.base/java.lang.Thread.run(Unknown Source)\nezyplatform-1  | 2026-12-16 01:56:47.566 [qtp2067720017-67] INFO  o.y.e.w.i.WebLogInterceptor post handle request uri: /api/v1/meeting/meetings/ksj-txcw-dee/join, method: POST, code: 500\nezyplatform-1  | \nezyplatform-1  | ==> logs/web-server.log <==\nezyplatform-1  | 2026-12-16 01:56:47.568 [qtp2067720017-54] INFO  o.y.e.w.i.WebLogInterceptor pre handle request uri: /ezychat/api/v1/channels/4/message/stream, method: POST, parameters: null"
+  },
+  "analysisFindings": [
+    {
+      "id": "artifact-hash",
+      "label": "VERIFIED-ARTIFACT",
+      "finding": "meeting-0.0.2.zip SHA-256 matches coordinator value 1b4771b274d148c57798bb7570b4ef93e703cf2728821dcf7697445b079a9fb5."
+    },
+    {
+      "id": "schema-unchanged",
+      "label": "VERIFIED-ARTIFACT",
+      "finding": "schema SQL is byte-identical between 0.0.1 and 0.0.2; no migration delta."
+    },
+    {
+      "id": "joined-api-scope",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "GET /meeting/api/v1/joined-meetings is self-scoped: nonparticipant gets total=0; seller without meeting_management gets 403; unauthenticated gets 401."
+    },
+    {
+      "id": "joined-historical-not-current",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "joined means joinedAt IS NOT NULL, not still inside: after participant 5 was banned, the same admin still received that meeting with participantStatus=BANNED."
+    },
+    {
+      "id": "manageable-scope",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "owner and superadmin rows are manageable=true; ordinary joined admin rows are manageable=false; setting admin meta allowAccessAllMeetings changes only manageable to true and does not broaden query scope."
+    },
+    {
+      "id": "field-exposure-absent",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "joined-meetings response did not contain passcode, provider API key/secret, media token, or participant list. It did expose roomName, description, provider, ownerType/ownerId/ownerUuid/ownerName, access/guest/lobby/transcription/locked/maxParticipants/status/timestamps."
+    },
+    {
+      "id": "field-exposure-post-revocation",
+      "label": "INFERRED",
+      "finding": "because banned participants remain in the self-history and the query joins the live meeting row, banned/kicked admins can likely continue reading current mutable meeting metadata after revocation. Mutating a meeting after ban was not separately runtime-tested."
+    },
+    {
+      "id": "validation",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "invalid status/date range/limit return 400 field errors; valid maximum limit is 5000 and 5001 is invalid; invalid sortOrder silently falls back to ID_DESC with 200; malformed base64 pagination token returns 500 java.lang.IllegalArgumentException."
+    },
+    {
+      "id": "moderation-bytecode-unchanged",
+      "label": "VERIFIED-ARTIFACT",
+      "finding": "admin removeParticipant/removeParticipantFromRoom normalized bytecode is identical between 0.0.1 and 0.0.2; all web-plugin classes are byte-identical, with jar drift only from Maven metadata."
+    },
+    {
+      "id": "kick-not-durable",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "0.0.2 still allows immediate rejoin after kick: owner kick 204, guest rejoin 200 JOINED."
+    },
+    {
+      "id": "ban-blocks-meeting-rejoin",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "ban still blocks rejoin. Admin-lane banned rejoin returned exact 400 {\"participant\":\"banned\"}. Web guest banned rejoin returned 500 empty body while logs show BadRequestException {participant=banned}; this is an error-mapping discrepancy, not access bypass."
+    },
+    {
+      "id": "ezychat-split-brain",
+      "label": "VERIFIED-RUNTIME",
+      "finding": "after both kick and ban, the same actor could still post directly to the meeting-created ezychat channel; both POSTs returned 200 SSE and rows persisted."
+    },
+    {
+      "id": "media-token-revocation",
+      "label": "INFERRED",
+      "finding": "artifact scan finds no ezychat member removal or media-token revocation machinery. Jitsi lacks REMOVE_PARTICIPANT support entirely; LiveKit calls removeParticipant but minted HS256 join JWTs have no token id/revocation list in the artifact, so already-minted unredeemed tokens are not shown as revoked."
+    }
+  ],
+  "verdict": {
+    "label": "INFERRED",
+    "summary": "0.0.2 does not weaken the moderation boundary relative to 0.0.1, but it also does not fix the decisive split-brain. It is not a safe pin candidate for confidential/moderated meetings. It is acceptable as a feature-incremental pin only for non-confidential deployments that already accept the 0.0.1 moderation boundary.",
+    "upgradeRegression": "No moderation logic regression in artifact; one runtime error-mapping discrepancy (500 vs documented 400 for web banned rejoin) is API correctness/observability degradation, not access bypass.",
+    "blockedBy": [
+      "kick is not durable meeting access control",
+      "ban does not revoke ezychat membership/posting capability",
+      "no artifact evidence of revocation for already-minted provider media tokens",
+      "joined-meetings keeps BANNED historical admins attached to live mutable meeting metadata"
+    ]
+  },
+  "unverified": [
+    "real LiveKit/Jitsi media session behavior and token redemption/expiry",
+    "whether mutating title/description after ban is visible through joined-meetings (query logic strongly implies yes)",
+    "browser UI rendering/end-to-end admin create page interactions",
+    "production marketplace write/install behavior",
+    "ezychat socket connector behavior (socket service not started by compose; HTTP SSE path was verified)"
+  ],
+  "cleanup": {
+    "statementsExecutedCount": 43,
+    "statements": [
+      "DELETE FROM meeting_meeting_invitations WHERE meeting_id IN (1,2,3,4)",
+      "DELETE FROM meeting_meeting_notes WHERE meeting_id IN (1,2,3,4)",
+      "DELETE FROM meeting_meeting_participants WHERE meeting_id IN (1,2,3,4)",
+      "DELETE FROM meeting_meeting_transcript_segments WHERE meeting_id IN (1,2,3,4)",
+      "DELETE FROM meeting_meetings WHERE id IN (1,2,3,4)",
+      "DELETE FROM meeting_rooms WHERE id NOT IN (0) AND created_at >= \"2026-12-16\"",
+      "DELETE FROM ezychat_message_actions WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_message_mentions WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_message_reactions WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_message_statuses WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_chat_message_resources WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_chat_polls WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_chat_reminders WHERE message_id IN (1,2,3)",
+      "DELETE FROM ezychat_channel_members WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_channel_webhooks WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_chat_message_resources WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_chat_polls WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_chat_reminders WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_e2ee_channel_groups WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_e2ee_commits WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_e2ee_epoch_key_backups WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_e2ee_files WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_e2ee_welcomes WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_message_mentions WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_messages WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_thread_followers WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_user_channel_settings WHERE channel_id IN (1,2,3,4)",
+      "DELETE FROM ezychat_channels WHERE id IN (1,2,3,4)",
+      "UPDATE ezy_settings SET setting_value=\"false\" WHERE setting_name IN (\"meeting_allow_administrators_to_create_online_meetings\",\"meeting_allow_users_to_create_online_meetings\",\"meeting_allow_guests_to_join_meetings\")",
+      "DELETE FROM ezy_settings WHERE setting_name=\"ezylogin_activation_required\"",
+      "UPDATE meeting_provider_settings SET server_url=\"\",api_key=\"\",token_ttl_seconds=21600,priority=1,status=\"INACTIVATED\" WHERE provider_code=\"jitsi\"",
+      "DELETE FROM ezy_admin_access_tokens WHERE admin_id IN (2,3,4,5,6)",
+      "DELETE FROM ezy_admin_meta WHERE admin_id IN (2,3,4,5,6)",
+      "DELETE FROM ezy_admin_roles WHERE admin_id IN (2,3,4,5,6) OR role_id=6",
+      "DELETE FROM ezy_role_features WHERE role_id=6",
+      "DELETE FROM ezy_admin_role_names WHERE id=6",
+      "DELETE FROM ezy_admins WHERE id IN (2,3,4,5,6)",
+      "DELETE FROM ezy_user_access_tokens WHERE user_id IN (2,3)",
+      "DELETE FROM ezy_user_meta WHERE user_id IN (2,3)",
+      "DELETE FROM ezy_user_roles WHERE user_id IN (2,3)",
+      "DELETE FROM ezy_user_keywords WHERE user_id IN (2,3)",
+      "DELETE FROM ezy_users WHERE id IN (2,3)",
+      "DELETE FROM ezy_admin_activity_histories"
+    ],
+    "residueCounts": {
+      "meetings_fixture": 0,
+      "participants_fixture": 0,
+      "channels_fixture": 0,
+      "fixture_admins": 0,
+      "fixture_users": 0,
+      "role6": 0,
+      "activity_histories": 0,
+      "activation_setting": 0
+    },
+    "postCleanupMeetingAllowSettings": "meeting_allow_administrators_to_create_online_meetings\tBOOLEAN\tfalse\nmeeting_allow_guests_to_join_meetings\tBOOLEAN\tfalse\nmeeting_allow_users_to_create_online_meetings\tBOOLEAN\tfalse\n",
+    "postCleanupProviderSettings": "jitsi\t\t\t21600\t1\tINACTIVATED\nlivekit\t\t\t21600\t0\tINACTIVATED\n"
+  },
+  "rawEvidenceFiles": {
+    "joinedMeetingsProbes": "joined-meetings-probes.raw.json",
+    "moderationProbes": "moderation-probes.raw.json",
+    "runtimeStateBeforeCleanup": "runtime-state-before-cleanup.json",
+    "artifactEvidence": "meeting-artifact-evidence.json"
+  }
+}

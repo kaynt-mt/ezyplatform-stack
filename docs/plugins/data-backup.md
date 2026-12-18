@@ -105,6 +105,28 @@ All under `/data-backup/api/v1/`. No web-lane routes (admin-only operational sur
 `data-backup 0.0.9` remains settings-only (no own tables) and confirms separate background loops for realtime scheduling, database snapshots, backup deletion, and backup-worker coordination. This reinforces the operational rule that retention deletion and plaintext snapshot storage are data-loss/confidentiality surfaces; S3 end-to-end upload and backup encryption at rest remain unverified. Existing runtime-verified no-restore and external-CLI findings carry forward unchanged. Evidence: [lane-B artifact report](../research/free-plugin-lane-b-platform-infrastructure-2026-12-10.md#4-data-backup).
 
 
+
+## Release delta 0.1.0 — runtime-verified: NOT production-safe without compensating controls (2026-12-17)
+
+`data-backup-0.1.0.zip` SHA-256 `6a059728c05800c53c162ec75dce16b3237825ae82e7cb94d2081aff10fdb23e` (210,407 bytes). Runtime-verified on a disposable sandbox (core 1.6.3): admin-plugin only, 111 classes, no SQL migrations — state is file-backed JSON plus platform settings rows. Full evidence: [data-backup 0.1.0 deep verification](../research/data-backup-0.1.0-deep-verification-2026-12-17.md).
+
+**Verdict: do not deploy as a general backup operator plugin without compensating controls.** The auth model is stronger than tokenless public pull, but the `data_backup` role is effectively a **full backup-egress + destructive operations permission**: any admin holding it can register a client, download global DB snapshots, pull broad platform files (verified: config/properties containing password/key/token-like lines), grant global MySQL replication privileges, permanently delete platform files, and enumerate/delete other admins' backup clients.
+
+Verified findings:
+
+1. **Client pull auth**: no bearer/wrong bearer → 401; no `data_backup` feature → 403. Client UUID is not a standalone bearer credential — same-owner admin bearer required; fake/cross-owner clientId → 403. BUT ownership does not partition data: any `data_backup` admin can register its own client and pull the same global data. Client list visible cross-admin; DELETE has no ownership validation (fixture admin deleted a superadmin-owned client, 204). Max clients cap is global.
+2. **DB privilege grant**: correct DB admin credentials persist `RELOAD, REPLICATION CLIENT, REPLICATION SLAVE ON *.*` on the application's datasource user — global across all databases, survives restarts, **no revoke path in plugin** (manual `REVOKE` required). Wrong password → 400, no mutation.
+3. **Realtime binlog streaming BLOCKED out-of-the-box**: plugin invokes `mysqlbinlog` but neither the stock core image nor the sibling MySQL image contains it — runtime retries/fails every ~30s indefinitely. Runbook must install version-compatible mysql client tools into the core image before enabling realtime backup. Snapshot creation itself verified working post-grant; download enforces path validation, correct 206 ranges, traversal → 404.
+4. **Destructive deletion, no soft-delete anywhere**: snapshot retention (keep-number-of-versions) permanently deletes old snapshot directories; scheduled backup-directory retention permanently recursive-deletes; manual platform file deletion is permanent. Password protection exists by default but can be disabled through correct-password settings mutation. Positive: traversal/symlink delete attempts → 404, no-follow semantics verified.
+5. **S3 is AWS-only**: embedded `AwsS3Client` hardcodes `https://s3.<region>.amazonaws.com` (and `.com.cn` variants), no endpoint override — MinIO/local verification impossible without DNS/TLS interception; live SigV4 behavior UNVERIFIED. Secret stored transformed/nonplaintext in DB; access key/region/bucket plaintext.
+6. **Removal residue**: `remove` deletes plugin files but leaves settings rows, runtime backups/snapshots/logs, generated `client.cnf` (mode 0600, contains datasource credentials), and MySQL grants — manual cleanup required.
+7. **No granular RBAC split**: read/pull, client management, DB privilege mutation, and destructive deletion all sit behind the single `data_backup` feature; only settings mutation is separately gated by `settings_management`.
+
+Positive controls verified: no unauthenticated pull; ownership enforced on clientId use; snapshot path/file validation with exact byte ranges; symlink/traversal deletion refused; schedulers/watchers start automatically (no manual appender start needed, unlike task recurrence generator).
+
+Runbook essentials: treat `data_backup` as secret-equivalent high-privilege role; install mysql client tools (`mysqlbinlog`/`mysqldump` version-compatible) into core image first; record pre-install MySQL grants and revoke manually on uninstall; never plan on MinIO; manual cleanup of residue after removal.
+
+UNVERIFIED remainder: binlog event capture/positioning/resilience (blocked by missing mysqlbinlog), live S3 SigV4 signing, PostgreSQL replication path, journal retention time-shifted behavior, HA/multi-instance coordination.
 [Back to the plugin index](README.md)
 
 ## Official CLI file-pull/PITR verification — 2026-12-07

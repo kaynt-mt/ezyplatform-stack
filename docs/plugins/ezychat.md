@@ -4,7 +4,7 @@ Channels, messages, support profiles, realtime socket chat, polls, reminders, re
 
 > **0.4.2 maturity/security caveat — read before depending on this plugin.** Runtime evidence now proves the socket lane can enforce strict bearer tokens and exact channel membership, but **ezychat is not a proven end-to-end encrypted zero-trust system**. The server accepts opaque fixture keys/group-info/ciphertext and does not validate MLS cryptography. It also has decisive privacy/reliability boundaries: cross-channel E2EE device metadata enumeration, global device-token reassignment when web device registration is enabled, replayable token-only webhook ingress, destructive replacement-style settings writes, and claim-before-send unread-notification loss. Treat it as a powerful but sensitive integration substrate, not a confidential-chat guarantee.
 
-- **Marketplace version on core 1.6.3:** runtime/artifact deep dive `0.4.2`; latest artifact-reviewed release `0.4.3` (runtime not yet verified).
+- **Marketplace version on core 1.6.3:** runtime/artifact deep dive `0.4.2`; latest runtime-verified release `0.4.4` (2026-12-16, security-sensitive — see the delta section before upgrading).
 - **Verified:** 2026-12-10 on the disposable sandbox; artifact/runtime deep dive in [../research/ezychat-deep-dive-2026-12-10.md](../research/ezychat-deep-dive-2026-12-10.md), with [artifact cross-check](../research/ezychat-parent-artifact-crosscheck-2026-12-10.md) and [runtime cross-check](../research/ezychat-0.4.2-runtime-crosscheck-2026-12-10.md).
 - **Independent-lane caveat:** no independent lane evidence exists; decisive claims are parent artifact/runtime evidence.
 
@@ -98,5 +98,35 @@ Status: ✅ live-verified · 🫙 artifact/bytecode verified · ❌ absent/refut
 `ezychat-0.4.3.zip` is 3,937,223 bytes, 162 entries, SHA-256 `1e32bbef3c69b5e2d285940f12e91f281ae99aba12724f1cf3c078b5311216ec`. The release delta is narrow: only `AdminApiChatMessageFeedController` changed in the admin plugin, SDK `MessageFilter` and its builder changed, and a new `/messages/pinned` route string exists. No schema, template, socket-app or socket-plugin changes were found.
 
 Adoption still requires preserving the 0.4.2 realtime/media evidence above and then verifying pinned/unpinned feed responses, filters and permission behavior live. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).
+
+## Release delta 0.4.4 — common entity fetcher + runtime-verified metadata oracle (2026-12-16)
+
+`ezychat-0.4.4.zip` is 3,943,947 bytes, SHA-256 `a52148ebbb19f08dd76f23963c185d145ed244b51b77ea972baa0fffee694616`. Full verification: [../research/ezychat-0.4.4-deep-verification-2026-12-16.md](../research/ezychat-0.4.4-deep-verification-2026-12-16.md); redacted machine-readable matrix: [../research/ezychat-0.4.4-evidence-2026-12-16.json](../research/ezychat-0.4.4-evidence-2026-12-16.json). **This release was runtime-verified on a disposable sandbox, not just artifact-scanned.**
+
+Artifact delta is narrow: the only meaningful new bytecode is SDK `EzyChatMessageEntityFetcher` plus the admin singleton subclass — no schema, template, static-resource, or socket-code changes. The 0.4.3 pinned-message behavior passes its smoke matrix unchanged on 0.4.4 (positive pin/pinned-feed for members, 404 nonmember, 403 no-feature, 401 anonymous).
+
+**The security-relevant runtime finding — cross-feature existence/metadata oracle, VERIFIED:** an admin with `comment_management` but **without** `chat_management` and without channel membership can use entity-discussion surfaces (and equivalently tag/personalization surfaces) as an oracle over `entityType=ezychat_messages`:
+
+| Probe actor/surface | Runtime result |
+|---|---|
+| comment-only admin, existing message id | HTTP 200, entity decorated with `url=/ezychat/chat?channelId=1&messageId=1`, `properties.channelId`, `properties.parentId` |
+| comment-only admin, missing message id | HTTP 200, default sparse entity (`url=null`, empty properties) — response **distinguishes existing from missing ids** |
+| same actor, direct `/ezychat/api/v1/...` reads | 403 `{"permission":"denied"}` — no content leak through direct APIs |
+| anonymous entity-comments | 401 `{"token":"invalid"}` |
+
+**No message content, sender, or timestamps are exposed** through the entity model, and the generated `/ezychat/chat?...` URL does not bypass authentication/feature/membership checks (verified: anonymous 302 to login, no-feature permission-denied HTML, nonmember 404 `{"channel":"notFound"}` on data APIs). The leak is the metadata itself plus object existence. Severity: limited internal-admin information disclosure — it requires an authenticated admin holding an ezyarticle feature, but it contradicts the platform's own integration guidance that object-level access must be considered.
+
+Architectural note: `CommonEntityFetcher.getEntityById(long)` carries **no caller/admin context**, so a correct fix is upstream authorization design (context-aware fetch API, conservative metadata for membership-dependent types, or consumer-side filtering), not a plugin-local patch.
+
+### 0.4.4 upgrade rehearsal runbook
+
+Do **not** treat 0.4.4 as a routine patch bump. Decision first:
+
+1. If the deployment has admins with `comment_management`/`term_management`/`post_management` who must not learn chat message existence/channel structure, either keep the current pin until upstream ships an authorization-design fix, or accept the internal metadata exposure explicitly in writing.
+2. If upgrading anyway (the oracle is acceptable for the team): rehearse on a sandbox copy — backup DB + settings first, upgrade in topological order, restart, then re-run the pinned-message smoke matrix (pin member → 204; pinned feed member/superadmin → 200 includes fixture; nonmember → 404; no-feature → 403; anonymous → 401) and the entity-comment decoration matrix above before touching production.
+3. After upgrade, re-check `GET /api/v1/settings/data-appenders` for ezychat appenders (`chat_reminder`, `online_history`, indexes) — new appenders arrive default-OFF.
+4. Rollback note: no schema migration exists in 0.4.4 (SQL byte-identical), so binary rollback to 0.4.3/0.4.2 is not blocked by migration state; still rehearse because rollback never un-runs applied SQL in general.
+
+Remaining UNVERIFIED for 0.4.4: socket runtime matrix, browser E2E, privileged-nonmember isolation, exhaustive endpoint side channels, private tag semantics, personalized-content creation path, appenders/push.
 
 [Back to the plugin index](README.md)

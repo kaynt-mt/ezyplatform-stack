@@ -20,7 +20,8 @@
     "1626": ["ezyplatform-reset-admin-password", "ed91acafe2611f776205d6755a1546948cb8e3cd2c528cdf3bbcceebbfb63591"],
     "1720": ["ezyplatform-marketplace-docs", "533de7cfb64baf2ebaea92a9a6387391c33675c3a7eca9afc8011828b20edf6c"],
     "1721": ["ezyplatform-consulting-demo", "8ae081a90bb8889ae4382cfd9cca3e659c5c958d110f9a8a23916465c871f62e"],
-    "1730": ["ezyplatform-mail-server-setup", "a0928250b05b63753364cba61bb12f5d797b73497a7f3008bba7f722b634e13c"]
+    "1730": ["ezyplatform-mail-server-setup", "a0928250b05b63753364cba61bb12f5d797b73497a7f3008bba7f722b634e13c"],
+    "1733": ["ezyplatform-operator", "00302514838a1db0f9fb278cb3fee9a7e74faea5ad3843cd05b86baf94b49941"]
   },
   "agentkit": {
     "cli_version": "3.4.0",

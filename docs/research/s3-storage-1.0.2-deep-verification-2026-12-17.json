@@ -1,0 +1,153 @@
+{
+ "artifact": {
+  "s3_storage_1_0_2": {
+   "sha256": "439324397f17997874e907b8ba1b7ef343174e14c3b707a84cc1bb765df061c3",
+   "size": 294397
+  },
+  "s3_storage_1_0_0": {
+   "sha256": "c4e8cf2e970536f041292f307375e8bee89265a16c7ec4fadf24a3f453a9550a",
+   "size": 283613
+  },
+  "data_backup_0_1_0": {
+   "sha256": "6a059728c05800c53c162ec75dce16b3237825ae82e7cb94d2081aff10fdb23e",
+   "size": 210407
+  }
+ },
+ "class_diff_1_0_0_to_1_0_2": {
+  "admin_jar": "byte-identical (37 classes same, 0 changed)",
+  "web_jar": "byte-identical (10 classes same)",
+  "sdk": {
+   "added": [
+    "S3StoragePublicReadMemo",
+    "S3StoragePublicReadMemo$Outcome"
+   ],
+   "changed": [
+    "S3ClientUtils",
+    "S3HttpClient",
+    "S3HttpClient$StringResponseTypes",
+    "S3Request",
+    "S3StorageClient",
+    "S3StorageConstants",
+    "S3StorageMediaUpDownloader",
+    "S3StorageMediaUpDownloader$Dependencies",
+    "S3StorageMediaUpDownloader$UploadContext"
+   ],
+   "notes": "new canServePublicUrl() memoized background probe; timeoutMillis(int) on S3Request; removeObjectQuietly removed from S3StorageClient; migration controller endpoints /migration/start|stop|progress present"
+  },
+  "sql_migrations": "none \u2014 no SQL scripts in artifact; all state in ezy_settings JSON rows"
+ },
+ "defects": {
+  "1_restart_required_enable_disable": {
+   "status": "FIXED_WITH_CAVEAT",
+   "label": "VERIFIED",
+   "evidence": "enable writes settings and uploads hot-swap to S3 without restart (observed propagation window: upload at T+2s stayed local, T+15s hit S3 \u2014 settings cache refresh). disable also hot: +10s upload went local. No restart needed in either direction, but a multi-second propagation window exists after each toggle during which uploads may still use the previous backend."
+  },
+  "2_delete_soft_delete_shared_private_prefix": {
+   "status": "NOT_FIXED",
+   "label": "VERIFIED",
+   "evidence": "DELETE /api/v1/media/1 and /3 returned 204; rows marked REMOVED (soft delete). Formerly-public object dc042... moved to NEW private key fixture/private/images/20261217044042974-7cd8d9b6/ and retained; removed media and active private media share private/ prefix \u2014 blanket lifecycle rule on private/ remains unsafe."
+  },
+  "3_uninstall_no_purge": {
+   "status": "NOT_FIXED",
+   "label": "VERIFIED",
+   "evidence": "after deactivate + remove all s3-storage: 5 ezy_settings rows remain (s3_storage_settings incl endpoint/bucket/accessKey, s3_storage_secret_key ciphertext, migration_progress, previous_loader, last_updated). ezyplatform_media_up_down_loader_name STILL 's3-storage' with plugin absent \u2014 dangling reference. All 8 remote objects retained in bucket."
+  },
+  "4_no_reverse_migration": {
+   "status": "NOT_FIXED",
+   "label": "VERIFIED",
+   "evidence": "after disable+restart, media uploaded during S3-active era (id2, object only in S3) returned 404 on web fetch; no reverse migration exists; migration is strictly local->S3 one-way."
+  },
+  "5_migration_copy_keeps_local": {
+   "status": "NOT_FIXED",
+   "label": "VERIFIED",
+   "evidence": "after COMPLETED migration, original local file dc042dd3...png still present in /app/ezyplatform/upload/images/ inside container; migration copies, never moves."
+  }
+ },
+ "new_behavior_1_0_2": {
+  "manual_migration_trigger": {
+   "label": "VERIFIED",
+   "evidence": "after enable, migration state NOT_STARTED; POST /s3-storage/api/v1/migration/start required. Progress endpoint reports total/processed/migrated/skipped/missing/failed. Migration is selective/idempotent: run1 total=2 migrated=1 skipped=1 (skipped media already on S3); run2 total=8 migrated=3 skipped=5. In 1.0.0 migration auto-ran on enable."
+  },
+  "settings_pending_endpoint": {
+   "label": "VERIFIED",
+   "evidence": "GET /settings/pending returns pendingMedia/pendingObjects/failing/mediaCapped/objectsCapped \u2014 drift detection between DB and object storage."
+  },
+  "hot_loader_swap": {
+   "label": "VERIFIED",
+   "evidence": "enable/disable take effect without restart within a seconds-scale cache window."
+  },
+  "dangling_loader_window": {
+   "label": "VERIFIED",
+   "evidence": "HAZARD: after module removal but BEFORE restart, upload id10 still wrote to S3 (key 20261217044917805-d3043e87/...) because loader name setting dangling 's3-storage' persists in memory; fetch returned 302. After restart the core fell back to local loader gracefully: upload id11 stayed local, fetch 200 exact bytes."
+  }
+ },
+ "standard_matrix": {
+  "public_flow": {
+   "label": "VERIFIED",
+   "evidence": "anon web GET /api/v1/media/<public> -> 302 unsigned public URL (no query string); object fetch 200 exact 73 bytes sha256 match; owner admin 302; unauth admin 401"
+  },
+  "private_flow": {
+   "label": "VERIFIED",
+   "evidence": "owner 302 SigV4 presigned X-Amz-Expires=60; anon web 404; unauth admin 401; second admin (empty role) 403; unsigned object fetch 403; immediate presigned fetch 200 exact bytes; post-expiry (t+63s) fetch 403"
+  },
+  "toggle": {
+   "label": "VERIFIED",
+   "evidence": "PUT /api/v1/media/<n>/public then /unpublic -> 204; object moved between public/ and private/ keys; stale opposite key absent"
+  },
+  "private_exposed_detection": {
+   "label": "VERIFIED",
+   "evidence": "GET /settings/public-read returns READABLE under scoped policy; PRIVATE_EXPOSED under broad anonymous bucket policy (proven exposure: anon fetch of private object 200/73 bytes); returns to READABLE after restore. Detection intact in 1.0.2. NOTE: test-connection itself returns success:true reason:null even under wide-open policy \u2014 detection lives in the public-read status endpoint only."
+  },
+  "secret_handling": {
+   "label": "VERIFIED",
+   "evidence": "s3_storage_secret_key stored as PASSWORD data_type ciphertext (64 chars, not plaintext fixture secret); API never returns secretKey value"
+  },
+  "fail_closed_object_level": {
+   "label": "VERIFIED",
+   "evidence": "private object deleted directly in MinIO: owner fetch still 302 to presigned URL which then fails at S3 (no synchronous object existence check for private). Baseline's mapping-level fault-injection NOT replicated: no s3_* tables exist in 1.0.2 schema and mapping storage location UNVERIFIED."
+  },
+  "restart_persistence": {
+   "label": "VERIFIED",
+   "evidence": "settings, active/disabled state, migration progress all survive restart"
+  }
+ },
+ "environment": {
+  "minio_substitution": "bitnamilegacy/minio:latest DEVELOPMENT.2025-05-24T17-08-30Z \u2014 NOT baseline RELEASE.2024-12-18T13-15-44Z; public MinIO distribution dead (dl.min.io 410, docker.io/quay unauthorized). MinIO-only evidence, not AWS.",
+  "sandbox": "disposable compose project ezyplatform-sandbox, core 1.6.3, admin 127.0.0.1:19090 web 127.0.0.1:18080"
+ },
+ "cleanup": {
+  "done": [
+   "laneb-minio container removed",
+   "laneb-minio-data volume removed",
+   "bucket objects deleted (9)",
+   "media rows soft-deleted",
+   "laneb-admin2 + laneb roles removed",
+   "sandbox compose stopped"
+  ],
+  "residue": [
+   "ezy_settings s3_storage_* rows intentionally preserved as defect-3 evidence inside stopped disposable sandbox DB volume",
+   "media rows are REMOVED not hard-deleted (platform behavior)",
+   "fixture secret ciphertext remains in sandbox DB (disposable volume, fixture credential)"
+  ]
+ },
+ "unverified": [
+  "mapping storage mechanism in 1.0.2 (no s3_* tables; not ezy_medias.url; not ezy_data_mappings)",
+  "mapping-level fault injection replication",
+  "AWS S3 / virtual-hosted style / publicBaseUrl CDN path",
+  "migration interruption/resume at scale, large-file behavior",
+  "exact propagation window length for hot loader swap (bounded 2-15s)",
+  "second-admin-with-media-permission exact 404 vs 403 nuance"
+ ],
+ "data_backup_0_1_0_triage": {
+  "label": "INFERRED_ARTIFACT_ONLY",
+  "summary": "admin-plugin only, 111 classes org.youngmonkeys.databackup. Realtime DB backup (MySQL+PostgreSQL drivers incl binlog-style streaming), platform file journal + realtime file replication, S3 snapshot upload via own embedded AwsS3Client SigV4 implementation (duplicates s3-storage functionality), backup client registration/pull model with long-poll, scheduled deletion of platform files and backups, DB privilege grant requests.",
+  "red_flags": [
+   "remote client registration + long-poll pull = data egress channel whose auth model is unverified",
+   "AdminGrantDatabasePrivilegesRequest mutates database user privileges",
+   "scheduled deletion of platform files/backup deletion is destructive automation",
+   "second independent S3 client implementation",
+   "no SQL migrations \u2014 settings/file-based state"
+  ],
+  "recommendation": "RUNTIME VERIFICATION REQUIRED before any production adoption \u2014 this plugin is a backup/exfiltration surface with destructive schedulers and DB privilege mutation. Do not pin blind."
+ }
+}

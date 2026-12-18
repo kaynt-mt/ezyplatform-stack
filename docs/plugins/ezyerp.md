@@ -2,9 +2,32 @@
 
 A **broad Vietnamese ERP suite** whose current Marketplace version is `0.0.9` (artifact-reviewed only; live deep-dive evidence is through `0.0.6`): contract lifecycle + PDF digital signing, organization/employee records, leave/attendance/overtime, payroll/insurance/PIT, approval workflow, inventory/stock, production/BOM costing, fixed assets, general ledger, e-invoice/e-filing/tax-certificate/bank-payment integration SPI, deadline reminders, and partner payments. Version `0.0.1` was only a contract-lifecycle + PAdES signing layer; `0.0.3` was a major product-scope expansion; `0.0.4` added GL/inventory accounting; `0.0.5` introduced the broad operational asset layer; `0.0.6` adds the first deep production-order/BOM layer and carries that asset layer forward byte-identically.
 
-- **Marketplace version on core 1.6.3:** latest artifact-reviewed `0.0.9`; full live deep-dive baselines `0.0.3` plus targeted GL `0.0.4` and production/statutory `0.0.6` evidence · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys. **Not adopted into the pinned installer manifest** (`scripts/plugin-versions.tsv`) because the 0.0.6 production-costing gate failed.
+- **Marketplace version on core 1.6.3:** latest runtime-verified `0.1.0` (2026-12-16 trial deployment — see below); previously artifact-reviewed `0.0.9`; full live deep-dive baselines `0.0.3` plus targeted GL `0.0.4` and production/statutory `0.0.6` evidence · free ($0) · category `erp` · modules `web-plugin` + `admin-plugin` (NO socket module, NO theme) · package `org.youngmonkeys.ezyerp` · author Young Monkeys. **Not adopted into the pinned installer manifest** (`scripts/plugin-versions.tsv`) because the 0.0.6 production-costing gate failed.
 - **Verified:** first deep-dive `2026-12-03` on `0.0.1`/core 1.6.1; re-researched `2026-12-07` on `0.0.3`/core 1.6.3; GL/statutory follow-up `2026-12-10`; targeted `0.0.6` production/statutory deep-dive `2026-12-13` in the isolated sandbox. **Do not treat marketplace existence or successful installation as compliance.**
 - **0.0.6 method:** exact artifact hashes/diff, decompilation, route inventory, scratch migration probe, disposable runtime production/costing/asset/attendance fixtures, and exact TT99 text comparison. Independent lanes were quota-blocked, so there is no independent cross-check claim.
+## 0.1.0 trial deployment — install/migration/GL-init runtime evidence (2026-12-16)
+
+Full report with both runbooks: [../research/ezyerp-0.1.0-ezyai-0.2.1-deep-verification-2026-12-16.md](../research/ezyerp-0.1.0-ezyai-0.2.1-deep-verification-2026-12-16.md); redacted machine-readable matrix: [../research/ezyerp-0.1.0-ezyai-0.2.1-evidence-2026-12-16.json](../research/ezyerp-0.1.0-ezyai-0.2.1-evidence-2026-12-16.json). Exact artifact: `ezyerp-0.1.0.zip` 41,184,554 bytes, SHA-256 `f116f0843ad12e33e24e3e332f1be15532d54f5363ac9bcf3a8449916c282694`.
+
+Runtime-verified on a disposable sandbox (core 1.6.3, full dependency closure):
+
+- Installs and activates cleanly; migrations create exactly **171 `ezyerp_%` tables** — use that count as the post-install database gate.
+- RBAC boundary verified: anonymous 401, empty-role admin 403 `{"permission":"denied"}`.
+- Master data, organization, attendance/payroll setup, inventory setup, integration sandbox, and GL initialization are usable.
+- GL initialization (`POST /ezyerp/api/v1/gl-initialization`) is a seed-like, effectively one-way bootstrap: it added 123 accounts, 22 detail rules, 145 default accounts, 13 transfer accounts, 10 tax rates, 7 roles (TT133 regime). A repeated call returns zeros rather than duplicating, but it must still be treated as backup-gated one-time production bootstrap — never test it casually on production.
+- ezyerp exposes **82 admin feature groups** — do not hand broad feature grants to ordinary operators.
+
+### 0.1.0 deployment runbook (summary — full version in the research doc §7)
+
+1. **Prereqs:** core 1.6.3 healthy; verified DB+volume backups; exact artifact checksum; dependency artifacts at tested versions (beware marketplace `/latest` drift — ecommerce had already drifted to 1.6.4 during the trial); ecommerce baseline data plan (currency, shop, warehouse); RBAC plan.
+2. **Install order (topological):** `ezyarticle → ecommerce → ezymail → accounting → ezylogin → ezycrm → ezyerp` (add `ezychat → graphql → ezyai` only if also deploying ezyai).
+3. **Post-install gates before business config:** exactly 171 `ezyerp_%` tables; ezyerp active in both `plugins.txt` files; authenticated API smoke returns **JSON** 200 (not merely HTTP 200 — deactivated/fallback APIs can return HTML 200); anonymous 401; empty-role 403.
+4. **Business config order:** currency → shop/warehouse → partner/department/employee master data → attendance/leave/payroll components → inventory units/items → integration services in TEST/SANDBOX mode first → GL initialization last, after backup + business approval.
+5. **Rollback reality:** there is no clean in-place schema rollback for 171 tables. Functional rollback = deactivate modules + restart (data intact); full rollback = restore the pre-deployment backup. Never deactivate dependencies while ezyerp is active; never drop `ezyerp_%` tables manually as a first-line rollback.
+6. **Cross-plugin hazard verified at runtime:** missing dependencies are fail-dangerous — with a dependent plugin active and its dependency deactivated, startup throws `ClassNotFoundException` and cascading bean failure breaks admin. Dependency activation state is a hard production prerequisite.
+
+Remaining UNVERIFIED for 0.1.0: end-to-end approval workflow execution, GL voucher posting/period close, e-invoice issuance beyond sandbox connection test, attendance-device protocol security, guest signing security, external production provider plugins, upgrade/downgrade compatibility beyond fresh install. The earlier 0.0.6 production-costing gate findings above still stand — 0.1.0 was trial-deployed for operability, **not** re-verified for the costing/statutory defects; do not treat this deployment evidence as clearing the 0.0.6 gate.
+
 - **Declared dependencies in 0.0.6:** admin = `ecommerce,accounting,ezyarticle,ezycrm`; web = `ecommerce,accounting,ezyarticle,ezylogin,ezymail,ezycrm`.
 - **Runtime census in 0.0.3:** **701 ezyerp routes on the admin lane** (551 API + 144 views/non-resource + 6 static resources) and **29 on the web lane** (25 API + 4 views/static). **104 `ezyerp_*` tables.** The 0.0.6 artifact route declaration census is much larger: 1,439 admin + 34 web route declarations, 246 admin + 6 web controllers.
 

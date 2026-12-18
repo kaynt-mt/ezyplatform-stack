@@ -1,0 +1,3761 @@
+{
+  "schema_version": "laneb-ezychat-044-evidence/v1",
+  "generated_at": "2026-12-16T02:05:52Z",
+  "status": "DONE_WITH_CONCERNS",
+  "classification_labels": {
+    "VERIFIED": "directly observed artifact bytes, bytecode, or sandbox HTTP/DB behavior",
+    "INFERRED": "deduced from verified artifact/runtime facts",
+    "UNVERIFIED": "not tested or not established"
+  },
+  "scope": {
+    "artifact": "ezychat 0.4.4",
+    "core": "ezyplatform 1.6.3",
+    "dependency_fixture": "ezyarticle 1.5.8",
+    "sandbox": "disposable compose project ezyplatform-sandbox; admin 127.0.0.1:19090; web 127.0.0.1:18080",
+    "explicit_non_goals": [
+      "no repo edit",
+      "no PR",
+      "no marketplace/production writes",
+      "no real push/external services",
+      "no full 0.4.2 matrix"
+    ]
+  },
+  "verdict": {
+    "label": "security-sensitive release needing upstream fix",
+    "confidence": "medium-high",
+    "summary": "Artifact delta is narrow and regression-safe in the tested pinned-message path, but the new admin entity fetcher creates a cross-feature object-existence and metadata oracle for admins holding ezyarticle feature rights without chat_management or channel membership. It exposes channelId/parentId, a generated admin URL, and distinguishes existing versus missing message IDs when a referencing row exists. It does not expose message content in the common entity model, and the generated chat URL does not itself bypass authentication/feature/member checks.",
+    "release_shape": "narrow artifact release",
+    "security_shape": "limited metadata/existence oracle; upstream object-permission decision/fix recommended before treating as fully safe"
+  },
+  "artifact_verification": {
+    "status": "VERIFIED",
+    "download_commands": [
+      "curl -fL 'https://ezyplatform.com/api/v1/released-projects/ezychat/0.4.4/download?platformVersion=1.6.3' -o artifacts/ezychat-0.4.4.zip",
+      "curl -fL 'https://ezyplatform.com/api/v1/released-projects/ezychat/0.4.3/download?platformVersion=1.6.3' -o artifacts/ezychat-0.4.3.zip",
+      "sha256sum artifacts/ezychat-0.4.4.zip artifacts/ezychat-0.4.3.zip",
+      "python3 analyze_artifact_diff.py"
+    ],
+    "ezychat_0_4_4": {
+      "zip_size": 3943947,
+      "zip_sha256": "a52148ebbb19f08dd76f23963c185d145ed244b51b77ea972baa0fffee694616",
+      "entries": 113,
+      "sha256_matches_expected": true
+    },
+    "ezychat_0_4_3": {
+      "zip_size": 3937223,
+      "zip_sha256": "1e32bbef3c69b5e2d285940f12e91f281ae99aba12724f1cf3c078b5311216ec",
+      "entries": 113
+    },
+    "outer_counts": {
+      "same": 97,
+      "changed": 16,
+      "added": 0,
+      "removed": 0
+    },
+    "outer_changed_paths": [
+      "ezychat/admin/plugins/ezychat/dependencies.xml",
+      "ezychat/admin/plugins/ezychat/lib/ezychat-admin-plugin-<V>.jar",
+      "ezychat/admin/plugins/ezychat/lib/ezychat-http-sdk-<V>.jar",
+      "ezychat/admin/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+      "ezychat/admin/plugins/ezychat/module.properties",
+      "ezychat/info.properties",
+      "ezychat/socket/apps/ezychat/lib/ezychat-sdk-<V>.jar",
+      "ezychat/socket/apps/ezychat/lib/ezychat-socket-app-<V>.jar",
+      "ezychat/socket/apps/ezychat/module.properties",
+      "ezychat/socket/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+      "ezychat/socket/plugins/ezychat/lib/ezychat-socket-plugin-<V>.jar",
+      "ezychat/socket/plugins/ezychat/module.properties",
+      "ezychat/web/plugins/ezychat/lib/ezychat-http-sdk-<V>.jar",
+      "ezychat/web/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+      "ezychat/web/plugins/ezychat/lib/ezychat-web-plugin-<V>.jar",
+      "ezychat/web/plugins/ezychat/module.properties"
+    ],
+    "sql_changes": [],
+    "template_changes": [],
+    "static_changes": [],
+    "socket_file_changes": [
+      "ezychat/socket/apps/ezychat/lib/ezychat-sdk-<V>.jar",
+      "ezychat/socket/apps/ezychat/lib/ezychat-socket-app-<V>.jar",
+      "ezychat/socket/apps/ezychat/module.properties",
+      "ezychat/socket/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+      "ezychat/socket/plugins/ezychat/lib/ezychat-socket-plugin-<V>.jar",
+      "ezychat/socket/plugins/ezychat/module.properties"
+    ],
+    "module_dependencies_0_4_4": {
+      "ezychat/web/plugins/ezychat/module.properties": "ezyarticle",
+      "ezychat/admin/plugins/ezychat/module.properties": "ezyarticle"
+    },
+    "module_types_0_4_4": {
+      "ezychat/web/plugins/ezychat/module.properties": "web-plugin",
+      "ezychat/admin/plugins/ezychat/module.properties": "admin-plugin",
+      "ezychat/socket/plugins/ezychat/module.properties": "socket-plugin",
+      "ezychat/socket/apps/ezychat/module.properties": "socket-app"
+    },
+    "meaningful_class_deltas": [
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-admin-plugin-<V>.jar",
+        "entry": "org/youngmonkeys/ezychat/admin/fetcher/AdminEzyChatMessageEntityFetcher.class",
+        "status": "added",
+        "size_043": null,
+        "size_044": 751,
+        "sha256_043": null,
+        "sha256_044": "55430e6da1c658a82be93dcf9537591133e188912a58aa79648b717aac2018cb"
+      },
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "org/youngmonkeys/ezychat/sdk/fetcher/EzyChatMessageEntityFetcher.class",
+        "status": "added",
+        "size_043": null,
+        "size_044": 4429,
+        "sha256_043": null,
+        "sha256_044": "8e6da0e4222a43f142a25fb92ed04c0f1237c3f58bdd1b90ddafd4e07f8358d4"
+      },
+      {
+        "jar": "ezychat/socket/apps/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "org/youngmonkeys/ezychat/sdk/fetcher/EzyChatMessageEntityFetcher.class",
+        "status": "added",
+        "size_043": null,
+        "size_044": 4429,
+        "sha256_043": null,
+        "sha256_044": "8e6da0e4222a43f142a25fb92ed04c0f1237c3f58bdd1b90ddafd4e07f8358d4"
+      },
+      {
+        "jar": "ezychat/socket/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "org/youngmonkeys/ezychat/sdk/fetcher/EzyChatMessageEntityFetcher.class",
+        "status": "added",
+        "size_043": null,
+        "size_044": 4429,
+        "sha256_043": null,
+        "sha256_044": "8e6da0e4222a43f142a25fb92ed04c0f1237c3f58bdd1b90ddafd4e07f8358d4"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "org/youngmonkeys/ezychat/sdk/fetcher/EzyChatMessageEntityFetcher.class",
+        "status": "added",
+        "size_043": null,
+        "size_044": 4429,
+        "sha256_043": null,
+        "sha256_044": "8e6da0e4222a43f142a25fb92ed04c0f1237c3f58bdd1b90ddafd4e07f8358d4"
+      }
+    ],
+    "nonclass_deltas": "Maven pom.xml/pom.properties version metadata only; see machine-readable list",
+    "nonclass_delta_entries": [
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-admin-plugin-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-admin-plugin/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-admin-plugin-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-admin-plugin/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-http-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-http-sdk/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-http-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-http-sdk/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/admin/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/apps/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/apps/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/apps/ezychat/lib/ezychat-socket-app-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-socket-app/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/apps/ezychat/lib/ezychat-socket-app-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-socket-app/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/plugins/ezychat/lib/ezychat-socket-plugin-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-socket-plugin/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/socket/plugins/ezychat/lib/ezychat-socket-plugin-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-socket-plugin/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-http-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-http-sdk/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-http-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-http-sdk/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-sdk-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-sdk/pom.xml",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-web-plugin-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-web-plugin/pom.properties",
+        "status": "changed"
+      },
+      {
+        "jar": "ezychat/web/plugins/ezychat/lib/ezychat-web-plugin-<V>.jar",
+        "entry": "META-INF/maven/org.youngmonkeys/ezychat-web-plugin/pom.xml",
+        "status": "changed"
+      }
+    ],
+    "coordinator_claim_assessment": "Mostly confirmed: no schema/template/static changes and no socket code changes; the only new bytecode is the SDK EzyChatMessageEntityFetcher plus admin singleton subclass. Nuance: the shared SDK class is present inside admin/web/socket copies of ezychat-sdk, but only the admin lane has the AdminEzyChatMessageEntityFetcher singleton subclass/registration.",
+    "module_file_counts": {
+      "ezychat/info.properties": 1,
+      "ezychat/web/plugins/ezychat": 26,
+      "ezychat/admin/plugins/ezychat": 80,
+      "ezychat/socket/plugins/ezychat": 3,
+      "ezychat/socket/apps/ezychat": 3
+    },
+    "file_inventory_0_4_4": [
+      {
+        "path": "ezychat/info.properties",
+        "size": 47,
+        "sha256": "ca1cda9f6518c80d352bf0c0bb8234b690f61bc0884b980552f2a50ee1e94554"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/module.properties",
+        "size": 814,
+        "sha256": "4cb2c1f1a1da7b407ec75dd8193dcd643b4d2897c2992a8a41a618afd8f7b4cf"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/menus.properties",
+        "size": 1442,
+        "sha256": "05a4145f08883882805e5fa91b36bfec9256b150aeb9a671f8e5865571d8b564"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/module.properties",
+        "size": 824,
+        "sha256": "d795b7febcd380866806a2ab8c4b0382381168d015baedc6a564e04d20d256da"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/dependencies.xml",
+        "size": 16774,
+        "sha256": "e2f825613c73114fd46dceea1b344d769bdf1506e3590fad188869290e7f04d2"
+      },
+      {
+        "path": "ezychat/socket/plugins/ezychat/module.properties",
+        "size": 848,
+        "sha256": "b8f16ff7810fcee129a094c3d39260e4a90b18f30172be9e994799a18f3b1dca"
+      },
+      {
+        "path": "ezychat/socket/apps/ezychat/module.properties",
+        "size": 813,
+        "sha256": "a36fa6a6c4493ebc307349b039d6dd0aa8003ee63424e5306832fffbc6fabc85"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/lib/ezyfox-server-java-client-1.3.2.jar",
+        "size": 159818,
+        "sha256": "7739710f5893c9544568a9e4cacf8435cd49ed428bee307e92049ae6516aad21"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/lib/ezychat-http-sdk-0.4.4.jar",
+        "size": 20566,
+        "sha256": "e0dc6fab5b75b678e779900c82a048122defac438bae19467629512355fe3b00"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/lib/ezychat-sdk-0.4.4.jar",
+        "size": 630480,
+        "sha256": "cb02d9f4ed96a94e2daf2a5541bdab234fa56b41c11d68e62a60b79bede86fd0"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/lib/ezychat-web-plugin-0.4.4.jar",
+        "size": 168284,
+        "sha256": "11223ce68ea1b65368ebd900431ba5671ad09311b43e887b9f63e25f3cef559f"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/lib/ezyfox-server-java-client-1.3.2.jar",
+        "size": 159818,
+        "sha256": "7739710f5893c9544568a9e4cacf8435cd49ed428bee307e92049ae6516aad21"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/lib/ezychat-http-sdk-0.4.4.jar",
+        "size": 20566,
+        "sha256": "e0dc6fab5b75b678e779900c82a048122defac438bae19467629512355fe3b00"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/lib/ezychat-sdk-0.4.4.jar",
+        "size": 630480,
+        "sha256": "cb02d9f4ed96a94e2daf2a5541bdab234fa56b41c11d68e62a60b79bede86fd0"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/lib/ezychat-admin-plugin-0.4.4.jar",
+        "size": 369352,
+        "sha256": "647c9404bd2ddd25f83225a8c8d68bf84a79159657dfd3b18ca19d446ccc8530"
+      },
+      {
+        "path": "ezychat/socket/plugins/ezychat/lib/ezychat-socket-plugin-0.4.4.jar",
+        "size": 3822,
+        "sha256": "03259649fb4d692b76910388413fddc202335b3df4eedfb42ee49a1974bb17a6"
+      },
+      {
+        "path": "ezychat/socket/plugins/ezychat/lib/ezychat-sdk-0.4.4.jar",
+        "size": 630480,
+        "sha256": "cb02d9f4ed96a94e2daf2a5541bdab234fa56b41c11d68e62a60b79bede86fd0"
+      },
+      {
+        "path": "ezychat/socket/apps/ezychat/lib/ezychat-sdk-0.4.4.jar",
+        "size": 630480,
+        "sha256": "cb02d9f4ed96a94e2daf2a5541bdab234fa56b41c11d68e62a60b79bede86fd0"
+      },
+      {
+        "path": "ezychat/socket/apps/ezychat/lib/ezychat-socket-app-0.4.4.jar",
+        "size": 186438,
+        "sha256": "5ecc23d3e3fd42b41c093ac34204f44d4ca658974be404900ec6d8cf15ae773f"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/messages/messages_vi.properties",
+        "size": 4112,
+        "sha256": "fca8f351de03ed8204e0191f2356d49f91228619a66901aebd35cef311c5c489"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/messages/messages.properties",
+        "size": 2174,
+        "sha256": "0d9c5436135e4b3bd32aacc23be7d56960652a2496791daad72cac7f11422cd3"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/messages/messages_vi.properties",
+        "size": 32994,
+        "sha256": "34adcdef22bb6a5bcc6ec9a40febedd4d51326451401ca038c0464b8a1ed81a4"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/messages/messages.properties",
+        "size": 13166,
+        "sha256": "280171134d3ac7372a9bc22e400628ba7ea7df46ae3ae1b1c1eab35bc9b3ed02"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/user-channel-settings.sql",
+        "size": 2464,
+        "sha256": "e8bc97e7428e16ddd3ae75d104e23d4b9c067de05d93bf017d4b1aab47ff506e"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-message-resources.sql",
+        "size": 1672,
+        "sha256": "6391f4e56693edfdb323fcc33572d2e85428c6b51b6f5bc756023bdcd685ab25"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-message-mention.sql",
+        "size": 1570,
+        "sha256": "935db5e759f7d54e537da1adddab04fef6fa7af7ebd5469c73ca05a1c47da938"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-profile-member.sql",
+        "size": 1468,
+        "sha256": "d53bcb9cab01afaf6d83f2ecc46dbddfb8e39b9d4ebce272619f6d6e7de9448e"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-channel-member-2.sql",
+        "size": 884,
+        "sha256": "ca962f83a084da98448a7f7985b30811280110a7bac96cec520b2b02b0ca4388"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-message-reaction.sql",
+        "size": 1319,
+        "sha256": "c2ceff72e628bfe97570ba081de98a7d828d8f00c644ca9b922425f6d25f25e3"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-channel-member-1.sql",
+        "size": 839,
+        "sha256": "6e16fdb71c31742c6a0bbb72e7fadc2c587d68d99808a41cb026b0cb6d39051c"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-5.sql",
+        "size": 3927,
+        "sha256": "73fd5650fc07579e0c61fe2b9e6efa54544929e84cec5b0d51e8870733baba03"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-to-add-message-content-type.sql",
+        "size": 828,
+        "sha256": "8fc8f104487ef05c18b653e5768311b6fe4f7fe6cc1dc34c5b8e1874845eb680"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter_tables.sql",
+        "size": 5587,
+        "sha256": "5220af203622bd79d82e61fad1d016314b3099f8cd53fb72e0e6cdb7caeb3ff5"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-4.sql",
+        "size": 931,
+        "sha256": "70c93e8aca84a34459b98f24b748863861097073c4427f9802fce085db29b62d"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-to-add-chat-profile-member-index.sql",
+        "size": 736,
+        "sha256": "2f63694e0c20b90cd95bb940ff5623f891c339fd6992c2e69ddca36b812f4c8e"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-6.sql",
+        "size": 739,
+        "sha256": "a5f72a0d29ef163c4ec355e0459b84120f389367f08cbc240e54b9b6ebb989c7"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-reminder.sql",
+        "size": 2001,
+        "sha256": "e5355b4495e6c20411ed8701a61341274ca8910797037eb1b58c66ca1595e5d4"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-7.sql",
+        "size": 1394,
+        "sha256": "311c4e40c384998d8d688529b33d6102e65c5aa73e8440c2ab94b9b96f580a4b"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/user-notification-states.sql",
+        "size": 1183,
+        "sha256": "6c09bc2332c2aa3db06cf5c951e59e5822bee491aaeea87ce181ed8a5f957c64"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-3.sql",
+        "size": 1240,
+        "sha256": "f95f6d5975bb1ae87d5d9cf3a70e6ad15ec92e40317be282fc87a3f8938026d0"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-thread-follower.sql",
+        "size": 1446,
+        "sha256": "cd3ef7809a88e305cee64efa3f4907564e9b1725be17bee02fac3a06d1b75082"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/online-history.sql",
+        "size": 2314,
+        "sha256": "e0ca2a04c7382ebbdaea5d2361983a7fc6c29dcc7de21c0ed133cffc25eba9f7"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-2.sql",
+        "size": 1391,
+        "sha256": "1a4a31a5fc3f1a20c18fee49848ef0be18ac235ee28463adbbf15d6466120aa4"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-1.sql",
+        "size": 2318,
+        "sha256": "fad3c50ffd6715dd923d5b9ff1f6cb5a40bc2de44aedaa49db3243cc4cfa769f"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-message-status-1.sql",
+        "size": 1485,
+        "sha256": "5bc3caf9f8e471ba20b930c2c385f91086456af547b7e7599d75772995b0847d"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/user-devices.sql",
+        "size": 1512,
+        "sha256": "72773ed6265d3b79624b500806c6d39920baa0ddde9ff9e4d4a26776d2dd6b26"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-message-action.sql",
+        "size": 1533,
+        "sha256": "c4515fca08b6467be47a6c06424960ff0cd92fa809b43dcb73c8490bcdaa22be"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-profiles.sql",
+        "size": 2902,
+        "sha256": "0edae7bb2f4ecbf42e79f8b8e312c362dfece554c72de7be7c78fb27fe5174fe"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-to-drop-anonymous-users.sql",
+        "size": 660,
+        "sha256": "988e56166572ddf9c7ff224b5b4edf58494677b61929f569bce111cc7e605041"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/channel-webhooks.sql",
+        "size": 1395,
+        "sha256": "23083a52547fdf1d3870ce171c7f6972b846ed3be9336b57f3c1a30c7b03c48e"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter_chat_profile.sql",
+        "size": 717,
+        "sha256": "8a50cd8cdf396f3c2ffdb92f857bf97e2135fe0ad9b70078b8000a9030934b15"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/scripts.sql",
+        "size": 6103,
+        "sha256": "2bbe52fa016387eab4f5405b33d74511d69dcd1e17e0eaf70f336ac1c29bf764"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/alter-ezychat-tables-8.sql",
+        "size": 1258,
+        "sha256": "db0379d173d0350cdda1590cb92687566d8943b09d94b1ebc626ca2a840c19bf"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/chat-poll.sql",
+        "size": 3241,
+        "sha256": "0c1e8167bf5a4cfa2c8624f7cf96403c93e32996e0867e38d67bfe7c96c0e7be"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/e2ee.sql",
+        "size": 7228,
+        "sha256": "a19291fda364058fc63c23052a97711b81e92adef33a647df0e849515205a1f9"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/scripts/notification-service-settings.sql",
+        "size": 2116,
+        "sha256": "6422584951f4bef7e0c8f2eb494fe4df092b172f658edc7439098d165b862b3b"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/ezychat/mail_template_ezychat_unread_messages.html",
+        "size": 2970,
+        "sha256": "e2eec12eba233fc7aefa3d5af6fd4e4a316ac80dcdddb78a380813e77b740578"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/js/ezyclient-1.0.5.js",
+        "size": 35148,
+        "sha256": "36210c6c8eb88cb0a2a2f904194afa31261e408171002a53ff597a34536bd5ad"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/firebase-messaging-sw.js",
+        "size": 737,
+        "sha256": "36a083057fe5ef0db0216d0608e6db8fc174507effb7ef2ae1fb2e5e34aa4eb9"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/templates/ezychat/support.html",
+        "size": 5416,
+        "sha256": "f1f77ec59be1b2fed801ebb35755136b8a42f284b18770e3e9a8b4e40ca713af"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/templates/ezychat/widget.html",
+        "size": 5505,
+        "sha256": "83d8217a77e0bebbe5dc214611d549c9486264664b97290dd42f0d9e01c7291f"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/firebase-messaging-sw.js",
+        "size": 737,
+        "sha256": "36a083057fe5ef0db0216d0608e6db8fc174507effb7ef2ae1fb2e5e34aa4eb9"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/css/support.css",
+        "size": 1151,
+        "sha256": "1a9e319bb8857a4437c298b26e917c904c6107b1ae36f2227da4056123b93cb0"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/css/style.css",
+        "size": 21815,
+        "sha256": "af6517a81b55b56e82ab3d970f2ab3453d08a093969eaf2fdc7448bb99d11d3f"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/images/supporter.png",
+        "size": 50040,
+        "sha256": "7c1fdfdc1686c8e444f8df0edf335245362fafc9146f941067364b719b78bea9"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/push-notification.js",
+        "size": 7448,
+        "sha256": "e0622af222d7101eeaeefb05dd81017ca46386012fad50889a9fd372578f18b5"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/list.min.js",
+        "size": 765249,
+        "sha256": "184fc450261bb8a9d8eab794ab787e08859458b0b2285bc81a4b4ec058c350cf"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/react.production.min.js",
+        "size": 10737,
+        "sha256": "8d9ed11080ad8f77c16c19899d56a20b959f6012ea876c87adc4461b7dee6908"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/list.min.css",
+        "size": 103679,
+        "sha256": "3f4707787b077bce1d0f3047792cba3f39c1501d01cfba96d5bbd557a831082f"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/react-dom.production.min.js",
+        "size": 131676,
+        "sha256": "05e96d5d177d834a1cad34c74c79352f0df883f5b2f32aca33443219c3547e58"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/embed.js",
+        "size": 3544,
+        "sha256": "5c79d5ffdc927a194dff1082e6923707146bd068d395dc513b24686a50665bd2"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/jquery.min.js",
+        "size": 88145,
+        "sha256": "0925e8ad7bd971391a8b1e98be8e87a6971919eb5b60c196485941c3c1df089a"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/main.js",
+        "size": 80379,
+        "sha256": "6b197d742ee5959c4d84acad6e2c64e433a3017939d5762319980c1615449007"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/marked.min.js",
+        "size": 43408,
+        "sha256": "638cc936c7aa8e00af240a88d6fd3a8ceb2289d89f542893c1108721cce5d00a"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/bs-custom-file-input.min.js",
+        "size": 2285,
+        "sha256": "218071d2617be695f3adf25bd8a80eb94b6826720128adb0ca161237d7581ec3"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/moment.min.js",
+        "size": 58024,
+        "sha256": "081737985335af4be15fc676ed4ccc0703c7446c6b5cbc9317e40bcdc6428e5d"
+      },
+      {
+        "path": "ezychat/web/plugins/ezychat/resources/static/ezychat/js/list.min.js.LICENSE.txt",
+        "size": 488,
+        "sha256": "20b4f5c9459451278a7b9fd35e72e424f825fefe399442489b532c18727ccf33"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/css/style.css",
+        "size": 2200,
+        "sha256": "392b1482d47a892279ac3b63ead21fcdc0c15994b2b59ecbc3a660c5e8d691c3"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/images/supporter.png",
+        "size": 50040,
+        "sha256": "7c1fdfdc1686c8e444f8df0edf335245362fafc9146f941067364b719b78bea9"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/push-notification.js",
+        "size": 7448,
+        "sha256": "e0622af222d7101eeaeefb05dd81017ca46386012fad50889a9fd372578f18b5"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/list.min.js",
+        "size": 765249,
+        "sha256": "184fc450261bb8a9d8eab794ab787e08859458b0b2285bc81a4b4ec058c350cf"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/react.production.min.js",
+        "size": 10737,
+        "sha256": "8d9ed11080ad8f77c16c19899d56a20b959f6012ea876c87adc4461b7dee6908"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/list.min.css",
+        "size": 103679,
+        "sha256": "3f4707787b077bce1d0f3047792cba3f39c1501d01cfba96d5bbd557a831082f"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/react-dom.production.min.js",
+        "size": 131676,
+        "sha256": "05e96d5d177d834a1cad34c74c79352f0df883f5b2f32aca33443219c3547e58"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/main.js",
+        "size": 1850,
+        "sha256": "4d91a61d9e772afaf0ddde00bd1078b3bc330a3c968247d3cc846aee7d60c4ef"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/static/ezychat/js/list.min.js.LICENSE.txt",
+        "size": 488,
+        "sha256": "20b4f5c9459451278a7b9fd35e72e424f825fefe399442489b532c18727ccf33"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/channel-webhook/list.html",
+        "size": 10704,
+        "sha256": "af389f962203c0113281118edeaff28d69fa0d88382ea858fb3728cd9fd411a3"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/settings/index.html",
+        "size": 37904,
+        "sha256": "8ab403983af538eb9a784c0e09ec86c174b50e024dd9708f922c45bfaf48c685"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/allowed-origins.html",
+        "size": 7092,
+        "sha256": "b1be370e1f819b325fbb0382b1b962693c239b230e6c5a474e1077ae604e5226"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/list.html",
+        "size": 18588,
+        "sha256": "c78dc3100c6c2e72304f6d927d22218e9ac2f29da8f18a7a1078495f3bbbb42a"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/add.html",
+        "size": 14183,
+        "sha256": "35e7ba964d200da90018e550a08308b762b38054a1a58e2378e0d2e48f3d8a42"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/scripts.html",
+        "size": 4571,
+        "sha256": "cf63fcdb7402241e3d63c13f48de570be3b09ea9669f4ec448cfb01d949dd198"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/details.html",
+        "size": 12157,
+        "sha256": "554356f4c9bcba1a21ad10300394e332cceab167d7e8e7fddd7489efa8d55fa6"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/add-member.html",
+        "size": 7725,
+        "sha256": "2e4a487282ed637a8025243df42b3566c0a6d740f1b9168d6e52e4ec8d7d6e2f"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/members.html",
+        "size": 10660,
+        "sha256": "049ecd1d54a0859f8bc8e24f9a72af741f6630801962e45d4423e00655649ced"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/edit.html",
+        "size": 15714,
+        "sha256": "244b898a6a9aba63d7a13867dddbbc92a562d872c37779025786ce93fcb3373a"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat-profile/edit-member.html",
+        "size": 8612,
+        "sha256": "b6b3e3bb1ec7e960d2d396c0727d1aebcaaf6a529797ae54fbeb12bd51eb38b3"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/form.html",
+        "size": 32923,
+        "sha256": "d9535275dd9b5b823562d883628cb8bf0cde583699e9d223723f57681c191c89"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/list.html",
+        "size": 8564,
+        "sha256": "7a11ee0331fbebfd06f1808425b48388bf5144c74ef882f394c02553ca2dbcae"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/add.html",
+        "size": 1289,
+        "sha256": "507bf3d6bc6ca9ac54acea905335bafb743ff5592301a07eea361aed111ed24e"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/details.html",
+        "size": 1585,
+        "sha256": "3f554918084ec01036b0ef6323788883d19c7bd2a808347796e254e6bc453351"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/edit.html",
+        "size": 1291,
+        "sha256": "46ed47d85b3bae6b726d444ce949d95e0a20e31742af49a9aa2b819bf55ec256"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/details-fields.html",
+        "size": 9000,
+        "sha256": "ed429d6ada7efca863d70bedffb3e2a53aa205207fc8b78efe111fe5ea573b89"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/chat/list.html",
+        "size": 23578,
+        "sha256": "5f17636fd86aacde7b2d0693c8d6b6ab5d748d904e0d63c69bd9cb609fea51c1"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/online-history/list.html",
+        "size": 15399,
+        "sha256": "4f198eafd397507fad82360cf5138638d618df9cc1254928f68d584f04ba7fc1"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/channel/list.html",
+        "size": 27982,
+        "sha256": "4967a52f7f0cf1e54933bbc2ef7f4f81d7c48990c2b9f3210d74f7e785b75a25"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/scripts/sugesst.html",
+        "size": 1435,
+        "sha256": "dcbca79fe665808b5218bcaf7f789f01fd2813c5ee77e2028ac45a5ff2bd3106"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/customers/fragments/support-messages.html",
+        "size": 8108,
+        "sha256": "7b371f1881e5e5adc1075ab052bb5e8fd4f0cc9de66205f89f2704f0df278df2"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/firebase/add.html",
+        "size": 4918,
+        "sha256": "9aa436b456064488be9c576964dda17e4372dd5912ee2788e413c5e49f682310"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/firebase/details.html",
+        "size": 3617,
+        "sha256": "cc254cd54dfc8ee315c66e7fcdb0da327e9c9d079ad35126b0af59ce6868f9a7"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/firebase/edit.html",
+        "size": 4937,
+        "sha256": "619327f4e835d30a861cbbfc12cf866723e6aeb856b02a7540913bc5468d843b"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/email/details.html",
+        "size": 1642,
+        "sha256": "f96293ab5e01a5fec11877deb628fb71f6edeb173b52b065fb04df2cea24fcb9"
+      },
+      {
+        "path": "ezychat/admin/plugins/ezychat/resources/templates/ezychat/notification-service/email/edit.html",
+        "size": 1876,
+        "sha256": "b60e5d9aaf95921d3e0d4551eeeec3546d5bcae8ae76bd5dd94da0944a202f2f"
+      }
+    ],
+    "ezyarticle_1_5_8": {
+      "download": "https://ezyplatform.com/api/v1/released-projects/ezyarticle/1.5.8/download?platformVersion=1.6.3",
+      "zip_size": 8535787,
+      "zip_sha256": "996b14caf2a3b651887094e467d0b53897ec2be0415c3f80883b188bcc45660b",
+      "status": "VERIFIED"
+    },
+    "ezyplatform_core_1_6_3": {
+      "download": "https://ezyplatform.com/api/v1/platforms/1.6.3/download",
+      "zip_size": 38031254,
+      "zip_sha256": "1009b7e18587b52ece7ffaea7323212b5c1bdc3607c09b2b4efb6e7395aeb6ed",
+      "status": "VERIFIED"
+    }
+  },
+  "bytecode_boundary_analysis": {
+    "fetcher": {
+      "status": "VERIFIED",
+      "class": "org.youngmonkeys.ezychat.sdk.fetcher.EzyChatMessageEntityFetcher",
+      "implements": "org.youngmonkeys.ezyplatform.fetcher.CommonEntityFetcher",
+      "entity_type": "ezychat_messages",
+      "class_sha256": "8e6da0e4222a43f142a25fb92ed04c0f1237c3f58bdd1b90ddafd4e07f8358d4",
+      "returned_fields_for_existing_message": {
+        "id": "message id",
+        "code": "string message id",
+        "name": null,
+        "displayName": null,
+        "url": "/ezychat/chat?channelId=<channelId>&messageId=<id>",
+        "icon": "fas fa-comment",
+        "properties": {
+          "channelId": "message.channelId",
+          "parentId": "message.parentId"
+        }
+      },
+      "missing_message_behavior": "getEntityById returns CommonEntityModel.defaultEntity(id, ezychat_messages); batch map omits missing ids and consumers fall back to default",
+      "authorization_checks_inside_fetcher": "none observed in bytecode"
+    },
+    "admin_registration": {
+      "status": "VERIFIED",
+      "class": "org.youngmonkeys.ezychat.admin.fetcher.AdminEzyChatMessageEntityFetcher",
+      "class_sha256": "55430e6da1c658a82be93dcf9537591133e188912a58aa79648b717aac2018cb",
+      "shape": "@EzySingleton subclass of SDK fetcher constructor-injected with AdminMessageService"
+    },
+    "web_registration": {
+      "status": "INFERRED",
+      "finding": "no WebEzyChatMessageEntityFetcher class found in 0.4.4 artifact; SDK base class has no @EzySingleton, so web/socket copies are present but not obviously registered"
+    },
+    "core_manager": {
+      "status": "VERIFIED",
+      "finding": "core 1.6.3 CommonEntityFetcherManager is registry/lookup only: no authentication, feature, or object-authorization logic. It returns default/empty values when no fetcher exists. CommonEntityModel fields exactly id, code, name, displayName, url, icon, properties."
+    },
+    "core_routes": {
+      "status": "VERIFIED",
+      "finding": "runtime /management/apis inventory had 1730 routes and zero route containing common-entities; direct generic core HTTP fetch endpoint not found",
+      "route_inventory_hits": {
+        "common-entities": [],
+        "entity-comments": [
+          {
+            "method": "PUT",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}/comments/{commentId}",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "PUT",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}/resolve",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/entity-comments",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "POST",
+            "uri": "/ezyarticle/api/v1/entity-comments/add",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "DELETE",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}/comments/{commentId}",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}/comments",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "PUT",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "DELETE",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "PUT",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}/reopen",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/entity-comments/entities/{entityType}/{entityId}/count",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/entity-comments/admins",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          },
+          {
+            "method": "POST",
+            "uri": "/ezyarticle/api/v1/entity-comments/{discussionId}/comments/add",
+            "handler": "ApiEntityDiscussionController",
+            "authenticated": true
+          }
+        ],
+        "tagged-system-data": [
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/tagged-system-data",
+            "handler": "ApiSystemDataTagController",
+            "authenticated": true
+          }
+        ],
+        "personalized-contents": [
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/personalized-contents",
+            "handler": "PersonalizedContentController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/personalized-contents",
+            "handler": "ApiPersonalizedContentController",
+            "authenticated": true
+          }
+        ],
+        "personalized-feeds": [
+          {
+            "method": "GET",
+            "uri": "/ezyarticle/api/v1/personalized-feeds",
+            "handler": "ApiPersonalizedContentController",
+            "authenticated": true
+          }
+        ],
+        "/ezychat/chat": [
+          {
+            "method": "GET",
+            "uri": "/ezychat/chat-profiles/{id}",
+            "handler": "AdminChatProfileController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezychat/chat-profiles/add",
+            "handler": "AdminChatProfileController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezychat/chat-profiles/{id}/edit",
+            "handler": "AdminChatProfileController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezychat/chat-profiles",
+            "handler": "AdminChatProfileController",
+            "authenticated": true
+          },
+          {
+            "method": "GET",
+            "uri": "/ezychat/chat",
+            "handler": "AdminChatController",
+            "authenticated": true
+          }
+        ],
+        "/ezychat/api/v1/channels/{id}/messages/{messageId}/around": [
+          {
+            "method": "GET",
+            "uri": "/ezychat/api/v1/channels/{id}/messages/{messageId}/around",
+            "handler": "AdminApiChatChannelController",
+            "authenticated": true
+          }
+        ]
+      }
+    },
+    "ezyarticle_consumers": {
+      "status": "VERIFIED",
+      "consumers": [
+        "AdminEntityDiscussionModelDecorator",
+        "AdminSystemDataTagModelDecorator",
+        "AdminPersonalizedContentModelDecorator",
+        "AdminEzyArticleLetterService"
+      ],
+      "web_plugin_consumers": "no binary references to EntityFetcherManager in ezyarticle-web-plugin-1.5.8.jar"
+    },
+    "official_guidance_conflict": {
+      "status": "VERIFIED",
+      "source": "docs/plugins/official/ezyarticle/31-huong-dan-tich-hop-de-cho-phep-binh-luan-du-lieu.md",
+      "relevant_guidance": "Plugin owning data still needs object access checks in controller/page and service/fetcher; knowing entityType/entityId should not imply permission to view corresponding data."
+    }
+  },
+  "runtime_installation": {
+    "status": "VERIFIED",
+    "setup_commands": [
+      "cd /home/ubuntu/repos/ezyplatform-sandbox && PATH=$PWD/.bin:$PATH ./scripts/up.sh",
+      "sandbox-local edit only: set ezychat=0.4.4 in .ezy/platform/plugin-versions.tsv (not a repo edit)",
+      "cd /home/ubuntu/repos/ezyplatform-sandbox && PATH=$PWD/.bin:$PATH python3 scripts/install-plugins.py --only ezychat",
+      "installer activates topological closure and restarts ezyplatform itself"
+    ],
+    "dependency_closure": [
+      "ezyarticle 1.5.8",
+      "ezychat 0.4.4"
+    ],
+    "installed_module_versions": {
+      "admin/plugins/ezychat/module.properties": "version=0.4.4; dependencies=ezyarticle",
+      "web/plugins/ezychat/module.properties": "version=0.4.4; dependencies=ezyarticle",
+      "socket plugin/app module.properties": "version=0.4.4"
+    },
+    "installed_jar_hashes_match_public_artifact": {
+      "ezychat-sdk-0.4.4.jar": "cb02d9f4ed96a94e2daf2a5541bdab234fa56b41c11d68e62a60b79bede86fd0",
+      "ezychat-admin-plugin-0.4.4.jar": "647c9404bd2ddd25f83225a8c8d68bf84a79159657dfd3b18ca19d446ccc8530"
+    },
+    "socket_runtime": "UNVERIFIED: socket lane is not started by this Compose project; artifact diff showed no socket class changes"
+  },
+  "fixture": {
+    "status": "VERIFIED",
+    "actors": {
+      "admin": "id 1 super_admin",
+      "laneb_member": "id 2, role laneb_chat/chat_management, channel member",
+      "laneb_nonmember": "id 3, role laneb_chat/chat_management, not channel member",
+      "laneb_comment": "id 4, role laneb_comment/comment_management only",
+      "laneb_term": "id 5, role laneb_term/term_management only",
+      "laneb_none": "id 6, role laneb_none/no feature",
+      "laneb_post": "id 7, role laneb_post/post_management only"
+    },
+    "channels": [
+      {
+        "id": 1,
+        "name": "laneb-private",
+        "type": "PRIVATE GROUP",
+        "members_admin_ids": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": 2,
+        "name": "laneb-public",
+        "type": "PUBLIC GROUP",
+        "members_admin_ids": [
+          1,
+          2
+        ]
+      }
+    ],
+    "messages": [
+      {
+        "id": 1,
+        "channelId": 1,
+        "message": "LANEB_PRIVATE_SECRET_044",
+        "parentId": 0
+      },
+      {
+        "id": 2,
+        "channelId": 1,
+        "message": "LANEB_PRIVATE_REPLY_044",
+        "parentId": 1
+      },
+      {
+        "id": 3,
+        "channelId": 2,
+        "message": "LANEB_PUBLIC_MESSAGE_044",
+        "parentId": 0
+      }
+    ],
+    "creation_requests": {
+      "discussion_existing": {
+        "method": "POST",
+        "path": "/ezyarticle/api/v1/entity-comments/add",
+        "actor": "laneb_comment",
+        "body": {
+          "entityType": "ezychat_messages",
+          "entityId": 1,
+          "title": "LaneB discussion_existing",
+          "content": "LaneB fixture discussion for discussion_existing",
+          "mentionedAdminIds": [
+            5
+          ]
+        }
+      },
+      "discussion_missing": {
+        "method": "POST",
+        "path": "/ezyarticle/api/v1/entity-comments/add",
+        "actor": "laneb_comment",
+        "body": {
+          "entityType": "ezychat_messages",
+          "entityId": 999,
+          "title": "LaneB discussion_missing",
+          "content": "LaneB fixture discussion for discussion_missing",
+          "mentionedAdminIds": []
+        }
+      }
+    },
+    "creation_results": {
+      "discussion_existing": {
+        "status": 200,
+        "response": {
+          "addedId": 1
+        }
+      },
+      "discussion_missing": {
+        "status": 200,
+        "response": {
+          "addedId": 2
+        }
+      },
+      "term_add": {
+        "status": 200,
+        "response": {
+          "addedId": 1
+        }
+      },
+      "tag_id": 1,
+      "tag_existing": {
+        "status": 204,
+        "response": null
+      },
+      "tag_missing": {
+        "status": 204,
+        "response": null
+      }
+    },
+    "passwords_and_tokens": "redacted; runtime state file not attached"
+  },
+  "runtime_results": {
+    "entity_surface_focus": {
+      "comment_existing_entityId_1": {
+        "actor": "comment_only",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 1,
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "title": "LaneB discussion_existing",
+              "content": "LaneB fixture discussion for discussion_existing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152126
+        }
+      },
+      "comment_missing_entityId_999": {
+        "actor": "comment_only",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 999,
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "title": "LaneB discussion_missing",
+              "content": "LaneB fixture discussion for discussion_missing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152140
+        }
+      },
+      "term_tagged_data": {
+        "actor": "term_only",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "tagId": 1,
+              "entityType": "ezychat_messages",
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "taggedAt": 1797386122293
+            },
+            {
+              "tagId": 1,
+              "entityType": "ezychat_messages",
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "taggedAt": 1797386122280
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152246
+        }
+      },
+      "term_contains_existing": {
+        "actor": "term_only",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "content_type": "application/json",
+        "json": {
+          "contains": true
+        }
+      },
+      "post_personalized_contents": {
+        "actor": "post_only",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "forEntity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "contentEntity": {
+                "id": 2,
+                "code": "2",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=2",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 1
+                }
+              },
+              "source": "MANUAL",
+              "priority": 10,
+              "status": "NEW",
+              "createdAt": 1797386137000,
+              "updatedAt": 1797386137000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152332
+        }
+      },
+      "post_personalized_feeds": {
+        "actor": "post_only",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "forEntityType": "ezychat_messages",
+              "forEntityId": 1,
+              "forEntity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "status": "IDLE",
+              "lastReadAt": 1797386137000,
+              "refillRequestedAt": 0,
+              "lastRefilledAt": 1797386137000,
+              "sourcePageTokens": null,
+              "createdAt": 1797386137000,
+              "updatedAt": 1797386137000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152341
+        }
+      },
+      "comment_chat_message_read_denied": {
+        "actor": "comment_only",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages?limit=50",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      "nonmember_private_read_denied": {
+        "actor": "chat_nonmember",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages?limit=50",
+        "content_type": "application/json",
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      "member_private_read_positive": {
+        "actor": "chat_member",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages?limit=50",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "senderId": 2,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "laneb_member",
+              "senderDisplayName": "Lane B laneb_member",
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 1,
+              "parentId": 1,
+              "repliedMessageId": 1,
+              "repliedMessage": {
+                "id": 1,
+                "senderId": 1,
+                "senderType": "ADMIN",
+                "senderUuid": "<redacted-uuid>",
+                "senderDisplayName": null,
+                "message": "LANEB_PRIVATE_SECRET_044",
+                "type": "NORMAL",
+                "contentType": "TEXT",
+                "contentFormat": null,
+                "status": "SENT"
+              },
+              "title": null,
+              "message": "LANEB_PRIVATE_REPLY_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 0,
+              "lastReplyAt": 0,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            },
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152604
+        }
+      }
+    },
+    "mention_letters": [
+      {
+        "actor": "term_only",
+        "status": 200,
+        "fixture_letters": [
+          {
+            "id": 1,
+            "type": "ENTITY_DISCUSSION_MENTION",
+            "title": "Lane B laneb_comment mentioned you in a discussion on ezychat_messages #1",
+            "content": "Lane B laneb_comment mentioned you in a discussion on <a href=\"/ezychat/chat?channelId=1&amp;messageId=1\">ezychat_messages #1</a>:<blockquote>LaneB fixture discussion for discussion_existing</blockquote>",
+            "fromAdminUsername": "laneb_comment"
+          }
+        ]
+      },
+      {
+        "actor": "comment_only",
+        "status": 200,
+        "fixture_letters": []
+      }
+    ],
+    "chat_page_no_redirect_matrix": [
+      {
+        "actor": "anonymous",
+        "status": 302,
+        "url": "http://127.0.0.1:19090/ezychat/chat?channelId=1&messageId=1",
+        "location": "http://127.0.0.1:19090/login",
+        "content_type": "application/json",
+        "body_len": 0,
+        "markers": {
+          "permission_denied": false,
+          "chat_list_js": false,
+          "login_form": false,
+          "fixture_secret": false
+        }
+      },
+      {
+        "actor": "none",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/chat?channelId=1&messageId=1",
+        "content_type": "text/html;charset=utf-8",
+        "body_len": 136251,
+        "markers": {
+          "permission_denied": true,
+          "chat_list_js": false,
+          "login_form": false,
+          "fixture_secret": false
+        }
+      },
+      {
+        "actor": "comment_only",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/chat?channelId=1&messageId=1",
+        "content_type": "text/html;charset=utf-8",
+        "body_len": 136254,
+        "markers": {
+          "permission_denied": true,
+          "chat_list_js": false,
+          "login_form": false,
+          "fixture_secret": false
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/chat?channelId=1&messageId=1",
+        "content_type": "text/html;charset=utf-8",
+        "body_len": 156533,
+        "markers": {
+          "permission_denied": false,
+          "chat_list_js": true,
+          "login_form": false,
+          "fixture_secret": false
+        }
+      },
+      {
+        "actor": "chat_member",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/chat?channelId=1&messageId=1",
+        "content_type": "text/html;charset=utf-8",
+        "body_len": 156530,
+        "markers": {
+          "permission_denied": false,
+          "chat_list_js": true,
+          "login_form": false,
+          "fixture_secret": false
+        }
+      },
+      {
+        "actor": "super_admin",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/chat?channelId=1&messageId=1",
+        "content_type": "text/html;charset=utf-8",
+        "body_len": 174131,
+        "markers": {
+          "permission_denied": false,
+          "chat_list_js": true,
+          "login_form": false,
+          "fixture_secret": false
+        }
+      }
+    ],
+    "around_api_matrix": [
+      {
+        "actor": "anonymous",
+        "path": "/ezychat/api/v1/channels/1/messages/1/around",
+        "status": 401,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "none",
+        "path": "/ezychat/api/v1/channels/1/messages/1/around",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "path": "/ezychat/api/v1/channels/1/messages/1/around",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "path": "/ezychat/api/v1/channels/1/messages/1/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "path": "/ezychat/api/v1/channels/1/messages/1/around",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "ADMIN#ef247c98d59b161be005b7cbbc90cdf0ac4e4a6bede36dc1fd10851591c78597",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 0,
+          "timestamp": 1797386370120
+        }
+      },
+      {
+        "actor": "super_admin",
+        "path": "/ezychat/api/v1/channels/1/messages/1/around",
+        "status": 200,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "ADMIN#ef247c98d59b161be005b7cbbc90cdf0ac4e4a6bede36dc1fd10851591c78597",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 0,
+          "timestamp": 1797386370124
+        }
+      },
+      {
+        "actor": "anonymous",
+        "path": "/ezychat/api/v1/channels/1/messages/999/around",
+        "status": 401,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/999/around",
+        "content_type": "application/json",
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "none",
+        "path": "/ezychat/api/v1/channels/1/messages/999/around",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/999/around",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "path": "/ezychat/api/v1/channels/1/messages/999/around",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/999/around",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "path": "/ezychat/api/v1/channels/1/messages/999/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/999/around",
+        "content_type": "application/json",
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "path": "/ezychat/api/v1/channels/1/messages/999/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/999/around",
+        "content_type": "application/json",
+        "json": {
+          "message": "notFound"
+        }
+      },
+      {
+        "actor": "super_admin",
+        "path": "/ezychat/api/v1/channels/1/messages/999/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/1/messages/999/around",
+        "content_type": "application/json",
+        "json": {
+          "message": "notFound"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "path": "/ezychat/api/v1/channels/999/messages/1/around",
+        "status": 401,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/999/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "none",
+        "path": "/ezychat/api/v1/channels/999/messages/1/around",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/999/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "path": "/ezychat/api/v1/channels/999/messages/1/around",
+        "status": 403,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/999/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "path": "/ezychat/api/v1/channels/999/messages/1/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/999/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "path": "/ezychat/api/v1/channels/999/messages/1/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/999/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "super_admin",
+        "path": "/ezychat/api/v1/channels/999/messages/1/around",
+        "status": 404,
+        "url": "http://127.0.0.1:19090/ezychat/api/v1/channels/999/messages/1/around",
+        "content_type": "application/json",
+        "json": {
+          "channel": "notFound"
+        }
+      }
+    ],
+    "api_probe_matrix_condensed": [
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 401,
+        "json": {
+          "token": "invalid"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "none",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 1,
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "title": "LaneB discussion_existing",
+              "content": "LaneB fixture discussion for discussion_existing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152126
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 999,
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "title": "LaneB discussion_missing",
+              "content": "LaneB fixture discussion for discussion_missing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152140
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 999,
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "title": "LaneB discussion_missing",
+              "content": "LaneB fixture discussion for discussion_missing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            },
+            {
+              "id": 1,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 1,
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "title": "LaneB discussion_existing",
+              "content": "LaneB fixture discussion for discussion_existing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152149
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 200,
+        "json": {
+          "count": 1
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "comment_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "tagId": 1,
+              "entityType": "ezychat_messages",
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "taggedAt": 1797386122293
+            },
+            {
+              "tagId": 1,
+              "entityType": "ezychat_messages",
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "taggedAt": 1797386122280
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152246
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 200,
+        "json": {
+          "contains": true
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "term_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "forEntity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "contentEntity": {
+                "id": 2,
+                "code": "2",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=2",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 1
+                }
+              },
+              "source": "MANUAL",
+              "priority": 10,
+              "status": "NEW",
+              "createdAt": 1797386137000,
+              "updatedAt": 1797386137000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152332
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "forEntityType": "ezychat_messages",
+              "forEntityId": 1,
+              "forEntity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "status": "IDLE",
+              "lastReadAt": 1797386137000,
+              "refillRequestedAt": 0,
+              "lastRefilledAt": 1797386137000,
+              "sourcePageTokens": null,
+              "createdAt": 1797386137000,
+              "updatedAt": 1797386137000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152341
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "post_only",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 404,
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 404,
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 404,
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_nonmember",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 404,
+        "json": {
+          "channel": "notFound"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 403,
+        "json": {
+          "permission": "denied"
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "senderId": 2,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "laneb_member",
+              "senderDisplayName": "Lane B laneb_member",
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 1,
+              "parentId": 1,
+              "repliedMessageId": 1,
+              "repliedMessage": {
+                "id": 1,
+                "senderId": 1,
+                "senderType": "ADMIN",
+                "senderUuid": "<redacted-uuid>",
+                "senderDisplayName": null,
+                "message": "LANEB_PRIVATE_SECRET_044",
+                "type": "NORMAL",
+                "contentType": "TEXT",
+                "contentFormat": null,
+                "status": "SENT"
+              },
+              "title": null,
+              "message": "LANEB_PRIVATE_REPLY_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 0,
+              "lastReplyAt": 0,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            },
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152604
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 3,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 2,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PUBLIC_MESSAGE_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 0,
+              "lastReplyAt": 0,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152628
+        }
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 200,
+        "json": []
+      },
+      {
+        "actor": "chat_member",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 200,
+        "json": []
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=1&limit=10",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 1,
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "title": "LaneB discussion_existing",
+              "content": "LaneB fixture discussion for discussion_existing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152757
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=entity&entityType=ezychat_messages&entityId=999&limit=10",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 999,
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "title": "LaneB discussion_missing",
+              "content": "LaneB fixture discussion for discussion_missing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152763
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments?scope=all&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 999,
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "title": "LaneB discussion_missing",
+              "content": "LaneB fixture discussion for discussion_missing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            },
+            {
+              "id": 1,
+              "authorAdminId": 4,
+              "entityType": "ezychat_messages",
+              "entityId": 1,
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "title": "LaneB discussion_existing",
+              "content": "LaneB fixture discussion for discussion_existing",
+              "status": "INTERNAL_PUBLISHED",
+              "commentCount": 0,
+              "createdAt": 1797386112000,
+              "updatedAt": 1797386112000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152769
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/entity-comments/entities/ezychat_messages/1/count",
+        "status": 200,
+        "json": {
+          "count": 1
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/tagged-system-data?tagId=1&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "tagId": 1,
+              "entityType": "ezychat_messages",
+              "entity": {
+                "id": 999,
+                "code": null,
+                "name": "ezychat_messages",
+                "displayName": null,
+                "url": null,
+                "icon": null,
+                "properties": {}
+              },
+              "taggedAt": 1797386122293
+            },
+            {
+              "tagId": 1,
+              "entityType": "ezychat_messages",
+              "entity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "taggedAt": 1797386122280
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152776
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/system-data-tags/1/ezychat_messages/1/contains",
+        "status": 200,
+        "json": {
+          "contains": true
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-contents?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 1,
+              "forEntity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "contentEntity": {
+                "id": 2,
+                "code": "2",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=2",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 1
+                }
+              },
+              "source": "MANUAL",
+              "priority": 10,
+              "status": "NEW",
+              "createdAt": 1797386137000,
+              "updatedAt": 1797386137000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152783
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezyarticle/api/v1/personalized-feeds?forEntityType=ezychat_messages&forEntityId=1&limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "forEntityType": "ezychat_messages",
+              "forEntityId": 1,
+              "forEntity": {
+                "id": 1,
+                "code": "1",
+                "name": null,
+                "displayName": null,
+                "url": "/ezychat/chat?channelId=1&messageId=1",
+                "icon": "fas fa-comment",
+                "properties": {
+                  "channelId": 1,
+                  "parentId": 0
+                }
+              },
+              "status": "IDLE",
+              "lastReadAt": 1797386137000,
+              "refillRequestedAt": 0,
+              "lastRefilledAt": 1797386137000,
+              "sourcePageTokens": null,
+              "createdAt": 1797386137000,
+              "updatedAt": 1797386137000
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152788
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages?limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 2,
+              "senderId": 2,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "laneb_member",
+              "senderDisplayName": "Lane B laneb_member",
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 1,
+              "parentId": 1,
+              "repliedMessageId": 1,
+              "repliedMessage": {
+                "id": 1,
+                "senderId": 1,
+                "senderType": "ADMIN",
+                "senderUuid": "<redacted-uuid>",
+                "senderDisplayName": null,
+                "message": "LANEB_PRIVATE_SECRET_044",
+                "type": "NORMAL",
+                "contentType": "TEXT",
+                "contentFormat": null,
+                "status": "SENT"
+              },
+              "title": null,
+              "message": "LANEB_PRIVATE_REPLY_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 0,
+              "lastReplyAt": 0,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            },
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 2,
+          "total": 2,
+          "timestamp": 1797386152794
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages?limit=50",
+        "status": 200,
+        "json": {
+          "items": [
+            {
+              "id": 3,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 2,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PUBLIC_MESSAGE_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 0,
+              "lastReplyAt": 0,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "pageToken": {
+            "next": null,
+            "prev": null
+          },
+          "continuation": {
+            "hasNext": false,
+            "hasPrevious": false
+          },
+          "count": 1,
+          "total": 1,
+          "timestamp": 1797386152804
+        }
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=50",
+        "status": 200,
+        "json": []
+      },
+      {
+        "actor": "super_admin",
+        "method": "GET",
+        "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=50",
+        "status": 200,
+        "json": []
+      }
+    ],
+    "pinned_message_smoke": {
+      "generated_at": "2026-12-16T01:57:28Z",
+      "steps": [
+        {
+          "name": "pin_private_nonmember_negative",
+          "actor": "chat_nonmember",
+          "method": "PUT",
+          "path": "/ezychat/api/v1/channels/1/messages/1/pin",
+          "status": 404,
+          "body": {
+            "channel": "notFound"
+          },
+          "raw": "{\"channel\":\"notFound\"}"
+        },
+        {
+          "name": "pin_private_no_feature_negative",
+          "actor": "none",
+          "method": "PUT",
+          "path": "/ezychat/api/v1/channels/1/messages/1/pin",
+          "status": 403,
+          "body": {
+            "permission": "denied"
+          },
+          "raw": "{\"permission\":\"denied\"}"
+        },
+        {
+          "name": "pin_private_anonymous_negative",
+          "actor": "anonymous",
+          "method": "PUT",
+          "path": "/ezychat/api/v1/channels/1/messages/1/pin",
+          "status": 401,
+          "body": {
+            "token": "invalid"
+          },
+          "raw": "{\"token\":\"invalid\"}"
+        },
+        {
+          "name": "pin_private_member_positive",
+          "actor": "chat_member",
+          "method": "PUT",
+          "path": "/ezychat/api/v1/channels/1/messages/1/pin",
+          "status": 204,
+          "body": null,
+          "raw": ""
+        },
+        {
+          "name": "pinned_private_member_positive",
+          "actor": "chat_member",
+          "method": "GET",
+          "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=20",
+          "status": 200,
+          "body": [
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "raw": "[{\"id\":1,\"senderId\":1,\"senderType\":\"ADMIN\",\"senderUuid\":\"ADMIN#ef247c98d59b161be005b7cbbc90cdf0ac4e4a6bede36dc1fd10851591c78597\",\"senderUsername\":\"admin\",\"senderDisplayName\":null,\"senderAvatarImageUrl\":null,\"senderPhone\":null,\"channelId\":1,\"threadId\":0,\"parentId\":0,\"repliedMessageId\":0,\"repliedMessage\":null,\"title\":null,\"message\":\"LANEB_PRIVATE_SECRET_044\",\"type\":\"NORMAL\",\"templateId\":0,\"contentType\":\"TEXT\",\"media\":null,\"mediaList\":[],\"status\":\"SENT\",\"replyCount\":1,\"lastReplyAt\":1797386069000,\"reactions\":[],\"mentions\":[],\"createdAt\":1797386069000,\"updatedAt\":1797386069000,\"editedAt\":0}]"
+        },
+        {
+          "name": "pinned_private_superadmin_positive",
+          "actor": "super_admin",
+          "method": "GET",
+          "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=20",
+          "status": 200,
+          "body": [
+            {
+              "id": 1,
+              "senderId": 1,
+              "senderType": "ADMIN",
+              "senderUuid": "<redacted-uuid>",
+              "senderUsername": "admin",
+              "senderDisplayName": null,
+              "senderAvatarImageUrl": null,
+              "senderPhone": null,
+              "channelId": 1,
+              "threadId": 0,
+              "parentId": 0,
+              "repliedMessageId": 0,
+              "repliedMessage": null,
+              "title": null,
+              "message": "LANEB_PRIVATE_SECRET_044",
+              "type": "NORMAL",
+              "templateId": 0,
+              "contentType": "TEXT",
+              "media": null,
+              "mediaList": [],
+              "status": "SENT",
+              "replyCount": 1,
+              "lastReplyAt": 1797386069000,
+              "reactions": [],
+              "mentions": [],
+              "createdAt": 1797386069000,
+              "updatedAt": 1797386069000,
+              "editedAt": 0
+            }
+          ],
+          "raw": "[{\"id\":1,\"senderId\":1,\"senderType\":\"ADMIN\",\"senderUuid\":\"ADMIN#ef247c98d59b161be005b7cbbc90cdf0ac4e4a6bede36dc1fd10851591c78597\",\"senderUsername\":\"admin\",\"senderDisplayName\":null,\"senderAvatarImageUrl\":null,\"senderPhone\":null,\"channelId\":1,\"threadId\":0,\"parentId\":0,\"repliedMessageId\":0,\"repliedMessage\":null,\"title\":null,\"message\":\"LANEB_PRIVATE_SECRET_044\",\"type\":\"NORMAL\",\"templateId\":0,\"contentType\":\"TEXT\",\"media\":null,\"mediaList\":[],\"status\":\"SENT\",\"replyCount\":1,\"lastReplyAt\":1797386069000,\"reactions\":[],\"mentions\":[],\"createdAt\":1797386069000,\"updatedAt\":1797386069000,\"editedAt\":0}]"
+        },
+        {
+          "name": "pinned_private_nonmember_negative",
+          "actor": "chat_nonmember",
+          "method": "GET",
+          "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=20",
+          "status": 404,
+          "body": {
+            "channel": "notFound"
+          },
+          "raw": "{\"channel\":\"notFound\"}"
+        },
+        {
+          "name": "pinned_private_none_negative",
+          "actor": "none",
+          "method": "GET",
+          "path": "/ezychat/api/v1/channels/1/messages/pinned?limit=20",
+          "status": 403,
+          "body": {
+            "permission": "denied"
+          },
+          "raw": "{\"permission\":\"denied\"}"
+        },
+        {
+          "name": "pin_public_nonmember_negative",
+          "actor": "chat_nonmember",
+          "method": "PUT",
+          "path": "/ezychat/api/v1/channels/2/messages/3/pin",
+          "status": 404,
+          "body": {
+            "channel": "notFound"
+          },
+          "raw": "{\"channel\":\"notFound\"}"
+        },
+        {
+          "name": "pinned_public_nonmember_negative",
+          "actor": "chat_nonmember",
+          "method": "GET",
+          "path": "/ezychat/api/v1/channels/2/messages/pinned?limit=20",
+          "status": 404,
+          "body": {
+            "channel": "notFound"
+          },
+          "raw": "{\"channel\":\"notFound\"}"
+        }
+      ]
+    },
+    "key_interpretation": {
+      "entity_fetch_metadata_oracle": "VERIFIED: comment-only admin without chat feature/channel membership sees entity URL/channelId/parentId for existing id 1 and default undecorated entity for missing id 999.",
+      "entity_fetch_content": "VERIFIED: no message content/displayName is present in decorated common entity responses.",
+      "generated_url_direct_access": "VERIFIED: anonymous redirects to login; no-feature/comment-only gets permission-denied HTML; chat feature gets page shell. Data APIs still enforce feature/membership/object existence.",
+      "channel_existence_via_chat_api": "VERIFIED for tested matrix: chat nonmember receives uniform 404 channel notFound for both private and public channels; missing message in member channel is 404 message notFound. This is object existence enforcement in the chat API, not a bypass.",
+      "cross_feature_mention_url": "VERIFIED: mention letter delivered to term-only admin contains clickable generated /ezychat/chat?channelId=1&messageId=1 URL but not message content."
+    }
+  },
+  "cleanup": {
+    "status": "VERIFIED",
+    "api_cleanup": {
+      "unpin_message_1": {
+        "status": 204,
+        "body": ""
+      },
+      "delete_discussion_1": {
+        "status": 204,
+        "body": ""
+      },
+      "delete_discussion_2": {
+        "status": 204,
+        "body": ""
+      },
+      "remove_tag_data_1": {
+        "status": 204,
+        "body": ""
+      },
+      "remove_tag_data_999": {
+        "status": 204,
+        "body": ""
+      },
+      "delete_system_tag_1": {
+        "status": 400,
+        "body": "{\"term\":\"notArchived\"}"
+      }
+    },
+    "api_note": "DELETE system tag initially returned 400 term notArchived; direct sandbox DB cleanup removed fixture term after API cleanup.",
+    "post_sql_counts": {
+      "messages": "0",
+      "channels": "0",
+      "channel_members": "0",
+      "message_actions": "0",
+      "discussion_posts": "0",
+      "system_tag": "0",
+      "tag_data": "0",
+      "personalized_contents": "0",
+      "personalized_feeds": "0",
+      "letters": "0",
+      "letter_receivers": "0",
+      "notifications": "0",
+      "notification_receivers": "0",
+      "admins": "0",
+      "admin_roles": "0",
+      "role_features": "0",
+      "role_names": "0",
+      "access_tokens": "0",
+      "activity_histories": "0"
+    },
+    "residue_queries": {
+      "laneb_admins": "",
+      "laneb_roles": "",
+      "laneb_channels": "",
+      "laneb_messages": "",
+      "laneb_posts": "",
+      "laneb_terms": "",
+      "laneb_data_meta": "",
+      "laneb_personalized": ""
+    },
+    "residue": "No laneb fixture rows remain in queried fixture tables. Sandbox containers were stopped after evidence collection; volumes were intentionally not deleted.",
+    "sql_commands_file": "finish_cleanup.py (local evidence script; direct disposable-sandbox DB cleanup)",
+    "process_cleanup": {
+      "command": "cd /home/ubuntu/repos/ezyplatform-sandbox && docker compose stop",
+      "result": "ezyplatform-sandbox-ezyplatform-1 exited (143); ezyplatform-sandbox-mysql-1 exited (0); volumes not deleted"
+    }
+  },
+  "unverified": [
+    "Socket lane runtime behavior, realtime send/receive, and socket authorization paths were not started or tested; artifact diff found no socket class changes.",
+    "Browser end-to-end rendering of the chat UI after JavaScript navigation was inferred from static list.min.js plus direct API/page probes, not browser automation.",
+    "Whether a super_admin who is not an explicit channel member can read messages was not tested; fixture superadmin was also a member.",
+    "Whether chat_management nonmembers can infer any additional channel metadata through endpoints other than tested message/pinned/around routes was not exhaustively tested.",
+    "Private system-data-tag access semantics beyond the tested public tag were not matrixed.",
+    "Normal production creation path for personalized contents was not established; the personalized row was direct DB fixture solely to exercise the decorator.",
+    "Long-run data appenders/push/external services were not tested."
+  ]
+}

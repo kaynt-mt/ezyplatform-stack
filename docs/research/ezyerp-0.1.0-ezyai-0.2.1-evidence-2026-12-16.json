@@ -1,0 +1,355 @@
+{
+  "schemaVersion": "laneb-erp-ai-evidence-v1",
+  "generatedAt": "2026-12-16T04:45:00+07:00",
+  "scope": {
+    "plugins": [
+      "ezyerp 0.1.0",
+      "ezyai 0.2.1"
+    ],
+    "core": "1.6.3",
+    "sandbox": "/home/ubuntu/repos/ezyplatform-sandbox disposable compose project",
+    "constraints": [
+      "no repo edit",
+      "no PR",
+      "no production/marketplace writes"
+    ]
+  },
+  "artifacts": {
+    "ezyerp-0.1.0.zip": {
+      "size": 41184554,
+      "sha256": "f116f0843ad12e33e24e3e332f1be15532d54f5363ac9bcf3a8449916c282694",
+      "zipEntries": 592,
+      "status": "VERIFIED"
+    },
+    "ezyai-0.2.1.zip": {
+      "size": 1338936,
+      "sha256": "4ff24bb978c3a477e1a8f8de74f6ad0e53dadd0b73e660a75ebd357e39fb8284",
+      "zipEntries": 93,
+      "status": "VERIFIED"
+    },
+    "ezyai-0.2.0.zip": {
+      "size": 1339032,
+      "sha256": "112b02262fffc6573b2f6eb922de3478b970a64513cb2e82f87477e3871d6189",
+      "zipEntries": 93,
+      "status": "VERIFIED"
+    },
+    "ecommerce-1.6.4.zip": {
+      "size": 11036304,
+      "sha256": "5af9f1a42bd73fb956b6de0c47a8760ae8ec9ac8652546d250309c9eeb43f2d7",
+      "zipEntries": 521,
+      "status": "VERIFIED"
+    }
+  },
+  "dependencyClosure": {
+    "status": "VERIFIED",
+    "moduleProperties": {
+      "ezyerp": {
+        "admin": "ecommerce,accounting,ezyarticle,ezycrm",
+        "web": "ecommerce,accounting,ezyarticle,ezylogin,ezymail,ezycrm"
+      },
+      "ezyai": {
+        "admin": "graphql,ezychat",
+        "web": "graphql,ezychat",
+        "socket": "graphql,ezychat"
+      },
+      "accounting": "ecommerce",
+      "ezycrm": "admin=ecommerce,ezyarticle,ezymail; web=ecommerce,ezyarticle",
+      "ezylogin": "ezyarticle,ezymail",
+      "ezymail": "ezyarticle",
+      "ezychat": "ezyarticle",
+      "graphql": "ezyarticle,ecommerce"
+    },
+    "validTopologicalOrder": [
+      "ezyarticle",
+      "ecommerce",
+      "ezymail",
+      "accounting",
+      "ezylogin",
+      "ezycrm",
+      "ezychat",
+      "graphql",
+      "ezyerp",
+      "ezyai"
+    ],
+    "deployedPins": {
+      "ecommerce": "1.6.4",
+      "accounting": "0.3.9",
+      "ezycrm": "0.6.4",
+      "ezyarticle": "1.5.8",
+      "ezylogin": "0.4.9",
+      "ezymail": "0.3.4",
+      "graphql": "0.3.3",
+      "ezychat": "0.4.4",
+      "ezyerp": "0.1.0",
+      "ezyai": "0.2.1"
+    },
+    "marketplaceDrift": "installer initially failed because accounting latest had moved 0.3.8 -> 0.3.9; sandbox-local pins were adjusted for the trial only"
+  },
+  "artifactAnalysis": {
+    "ezyerp": {
+      "sql": {
+        "status": "VERIFIED",
+        "files": 35,
+        "createTableCount": 171,
+        "alterTableCount": 38,
+        "largestFiles": {
+          "general-ledger.sql": 40,
+          "inventory.sql": 18,
+          "asset.sql": 17,
+          "scripts.sql": 14,
+          "workflow.sql": 10,
+          "attendance.sql": 8,
+          "tax.sql": 7,
+          "production.sql": 5
+        }
+      },
+      "surface": {
+        "status": "VERIFIED",
+        "adminControllers": 250,
+        "adminRoutes": 1474,
+        "adminFeatures": 82,
+        "webControllers": 6,
+        "webRoutes": 36,
+        "webFeatures": 0
+      },
+      "featureGroups": [
+        "contracts/signing",
+        "organization/HR",
+        "attendance/leave/payroll",
+        "inventory/production",
+        "general ledger/accounting",
+        "tax/insurance/e-invoice",
+        "assets/workflow/approval"
+      ],
+      "integrationTypes": [
+        "E_FILING_PROVIDER",
+        "E_FILING_SIGNER",
+        "TAX_CERTIFICATE",
+        "CONTRACT_SIGNER",
+        "MESSAGE_CHANNEL",
+        "BANK_PAYMENT",
+        "E_INVOICE"
+      ],
+      "bundledIntegrationCodes": [
+        "MANUAL",
+        "SANDBOX"
+      ],
+      "notableWebSurface": [
+        "/iclock/cdata",
+        "/iclock/getrequest",
+        "/iclock/devicecmd",
+        "/iclock/querydata",
+        "/api/v1/ezyerp/attendance-devices/{protocol}/{action}",
+        "/ezyerp/sign-requests",
+        "/api/v1/ezyerp/guest-sign"
+      ]
+    },
+    "ezyai": {
+      "surface": {
+        "status": "VERIFIED",
+        "adminControllers": 11,
+        "adminRoutes": 52,
+        "adminFeatures": 4,
+        "webControllers": 4,
+        "webRoutes": 16,
+        "socketControllers": 1,
+        "socketHttpRoutes": 0
+      },
+      "providers": {
+        "CHATGPT": [
+          "https://api.openai.com",
+          "gpt-4o"
+        ],
+        "CLAUDE": [
+          "https://api.anthropic.com",
+          "claude-opus-5"
+        ],
+        "DEEPSEEK": [
+          "https://api.deepseek.com",
+          "deepseek-chat"
+        ],
+        "GEMINI": [
+          "https://generativelanguage.googleapis.com/v1beta/openai",
+          "gemini-2.5-flash"
+        ],
+        "GROK": [
+          "https://api.x.ai",
+          "grok-4.6"
+        ],
+        "QWEN": [
+          "https://dashscope-intl.aliyuncs.com/compatible-mode",
+          "qwen-plus"
+        ]
+      },
+      "tablesCreated": 0,
+      "settingsModel": "per-profile API keys persisted through settingService.setPasswordValue under ezyai_<service>_profile_<id>_api_key; runtime row had data_type PASSWORD and length 44 for the fixture key"
+    },
+    "ezyai020to021Diff": {
+      "status": "VERIFIED",
+      "outerSame": 45,
+      "outerChanged": 13,
+      "added": 0,
+      "removed": 0,
+      "normalizedClassChanges": [
+        "EzyAIConstants.class",
+        "EzyAIPostKnowledgeDataFetcher.class"
+      ],
+      "pluginJarClassChanges": 0,
+      "uiChange": "skill modal now renders skill.descriptionText in #skillModalDescription",
+      "interpretation": "narrow maintenance release; no schema or plugin controller behavioral diff detected"
+    }
+  },
+  "runtimeVerification": [
+    {
+      "id": "install-activation",
+      "status": "VERIFIED",
+      "evidence": "runtime/install-plugins.log: all closure plugins verified and Applied 19 activation changes; final active admin/web lists include both targets"
+    },
+    {
+      "id": "migration-counts",
+      "status": "VERIFIED",
+      "evidence": "runtime/migration-counts.txt: ezyerp_tables=171, ezyai_tables=0; matches artifact inventory"
+    },
+    {
+      "id": "admin-html-smoke",
+      "status": "VERIFIED",
+      "evidence": "runtime/admin-ui-html-smoke.json: /ezyerp/partners, /ezyerp/employees, /ezyai/ai-chat-services, /ezyai/ai-skills all HTTP 200 with plugin-specific API route markers"
+    },
+    {
+      "id": "authentication-boundary",
+      "status": "VERIFIED",
+      "evidence": "raw-probes.jsonl: unauthenticated /ezyerp/api/v1/partners and /ezyai/api/v1/ai-chat-services/CHATGPT/models return 401 {\"token\":\"invalid\"}"
+    },
+    {
+      "id": "rbac-negative",
+      "status": "VERIFIED",
+      "evidence": "laneb-noerp admin with empty laneb_noop role received 403 {\"permission\":\"denied\"} for ERP partners, EzyAI models, and EzyAI skills"
+    },
+    {
+      "id": "erp-partner",
+      "status": "VERIFIED_WITH_LIMITATION",
+      "evidence": "create/update/list/suggest succeeded; DELETE /partners/{id} returned 404 because no delete route is exposed; fixture required manual disposable DB cleanup"
+    },
+    {
+      "id": "erp-organization",
+      "status": "VERIFIED_WITH_LIMITATION",
+      "evidence": "department create/update/delete and employee create/update succeeded; DELETE /employees/{id} returned 404 because no delete route is exposed"
+    },
+    {
+      "id": "erp-attendance-payroll-crud",
+      "status": "VERIFIED_WITH_CONCERNS",
+      "evidence": "work-shift and holiday create/update/delete succeeded; salary component create/update succeeded but delete stayed blocked with {\"salaryComponent\":\"referencedByFormulas\"} even after formula removal; required manual disposable DB cleanup"
+    },
+    {
+      "id": "erp-inventory",
+      "status": "VERIFIED",
+      "evidence": "after creating ecommerce currency/shop/product fixtures, inventory item and unit create/update/delete all succeeded; ecommerce product delete is soft-delete (status DELETED)"
+    },
+    {
+      "id": "erp-integration",
+      "status": "VERIFIED",
+      "evidence": "E_INVOICE/SANDBOX configure/activate/test-connection/deactivate succeeded; test result SUCCESS / \"SANDBOX: connected\"; MANUAL restored as default"
+    },
+    {
+      "id": "erp-gl-initialization",
+      "status": "VERIFIED",
+      "evidence": "POST /ezyerp/api/v1/gl-initialization TT133 returned addedAccounts=123, addedDetailRules=22, addedDefaultAccounts=145, addedTransferAccounts=13, addedTaxRates=10, addedRoles=7; repeat returned zeros"
+    },
+    {
+      "id": "ezyai-profile-models",
+      "status": "VERIFIED",
+      "evidence": "laneb-mock profile endpoint http://172.18.0.1:18099 model mock-model; GET models returned [\"mock-model\"]; mock log shows GET /v1/models with authorization redacted"
+    },
+    {
+      "id": "ezyai-profile-crud-secret",
+      "status": "VERIFIED",
+      "evidence": "profile update/delete 204; fixture key row removed after delete; before deletion it was data_type PASSWORD, not plaintext"
+    },
+    {
+      "id": "ezyai-chat-stream",
+      "status": "VERIFIED_DEFECT",
+      "evidence": "POST chat/stream returned HTTP 200 text/event-stream with empty body; mock provider received no POST; logs show NPE in AdminEzyAIModelToResponseConverter.toErrorChatResponse after original failure"
+    },
+    {
+      "id": "ezyai-chat-stream-root-cause",
+      "status": "INFERRED_HIGH_CONFIDENCE",
+      "evidence": "bytecode: controller passes aconst_null as ChatProfileModel to toChatBotRequestModel; converter copies it to ChatBotRequestModel.profile; AbstractAIChatService dereferences getProfile().getId() before provider call"
+    },
+    {
+      "id": "restart-persistence",
+      "status": "VERIFIED",
+      "evidence": "after docker compose restart, ERP partner/employee data and EzyAI profile-backed models endpoint still worked; migration counts unchanged"
+    },
+    {
+      "id": "deactivation-behavior",
+      "status": "VERIFIED_WITH_WARNING",
+      "evidence": "deactivating ezyai admin/web and restarting unmounted JSON API behavior; /ezyai/api/v1/ai-skills became HTML fallback rather than a reliable API 404. Reactivation plus restart restored JSON 200"
+    },
+    {
+      "id": "missing-dependency",
+      "status": "VERIFIED",
+      "evidence": "with ezyai active and ezychat deactivated, startup logs show ClassNotFoundException org.youngmonkeys.ezychat.sdk.handler.ChatBotStreamHandler / ChatBotService and cascading bean failure; admin APIs/UI errored. Reactivating ezychat and restarting restored ERP/EzyAI JSON 200"
+    },
+    {
+      "id": "socket-runtime",
+      "status": "UNVERIFIED",
+      "evidence": "Compose service explicitly says Socket is not started by this Compose service; socket-plugin activation metadata exists but no socket runtime was exercised"
+    },
+    {
+      "id": "external-llm-providers",
+      "status": "UNVERIFIED",
+      "evidence": "no real OpenAI/Claude/DeepSeek/Gemini/Grok/Qwen keys were used; local mock only"
+    },
+    {
+      "id": "approval-workflows",
+      "status": "UNVERIFIED",
+      "evidence": "artifact surface identified but no end-to-end approval definition/task execution was run"
+    },
+    {
+      "id": "gl-posting-and-period-close",
+      "status": "UNVERIFIED",
+      "evidence": "GL initialization verified, but voucher create/post/unpost and period close were not run"
+    },
+    {
+      "id": "attendance-device-and-guest-signing-security",
+      "status": "UNVERIFIED",
+      "evidence": "routes and HTML 200 fallback observed; no positive/negative device protocol or signed-document flow was executed"
+    }
+  ],
+  "cleanup": {
+    "processes": "mock OpenAI server stopped; sandbox compose project stopped (not down -v)",
+    "removed": [
+      "EzyAI laneb-mock profile and its stored key setting",
+      "laneb-noerp admin",
+      "laneb_noop role",
+      "work-shift fixture",
+      "holiday fixture",
+      "department fixtures soft-deleted",
+      "inventory item/unit fixtures",
+      "ecommerce shop/currency rows",
+      "ecommerce product soft-deleted",
+      "salary component and orphan formula rows removed by manual disposable-sandbox SQL after API delete remained blocked",
+      "employee and partner id1 fixture rows removed by manual disposable-sandbox SQL"
+    ],
+    "residue": [
+      "GL initialization is intentionally one-way/seed-like in the sandbox: generated chart/default accounts/detail rules/tax rates/roles/head-office branch remain",
+      "GL-generated LaneB Retail Customer partner id2 remains active",
+      "sandbox E_INVOICE/SANDBOX integration configuration remains inactive but configured with fixture display name/values",
+      "soft-deleted product/department rows remain with status DELETED",
+      "database volume was not deleted because only containers were stopped"
+    ],
+    "manualDbCleanupNote": "manual SQL was used only inside the disposable sandbox because several fixture entities have no API delete route or API delete is blocked; this is not a production rollback procedure"
+  },
+  "rawEvidenceFiles": {
+    "probes": "runtime/raw-probes.jsonl",
+    "install": "runtime/install-plugins.log",
+    "migrationCounts": "runtime/migration-counts.txt",
+    "adminUi": "runtime/admin-ui-html-smoke.json",
+    "restart": "runtime/restart-persistence.json",
+    "deactivation": "runtime/deactivation-probe.json",
+    "missingDependency": "runtime/missing-dependency-root-cause.log",
+    "restore": "runtime/restore-probe.json",
+    "mockProvider": "runtime/mock-openai-requests.jsonl",
+    "cleanup": "runtime/cleanup-final-db-check.txt"
+  }
+}

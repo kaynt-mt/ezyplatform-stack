@@ -129,4 +129,40 @@ Detailed evidence: [../research/task-0.0.3-deep-dive-2026-12-13.md](../research/
 
 This is a strong security-bump candidate because it directly addresses the owner-control weakness above, but artifact presence is not coverage proof. Before adopting 0.0.4, run a live matrix with two non-super admins plus one all-plan role across self/other/parent/previous plan cases and every changed KPI route. Full delta: [../research/marketplace-release-delta-2026-12-15.md](../research/marketplace-release-delta-2026-12-15.md).
 
+## Release delta 0.0.5 — calendar/events/recurrence engine, runtime-verified (2026-12-17)
+
+`task-0.0.5.zip` SHA-256 `1e0f127daa0009fe2bef9c367e8b17d8b5c8fd8fd4f4c4b4f8f5dd40c4a40d0e` (2,357,299 bytes; 0.0.4 re-verified `b2572077...`). Full verification: [../research/task-0.0.5-deep-verification-2026-12-17.md](../research/task-0.0.5-deep-verification-2026-12-17.md); machine-readable matrix: [../research/task-0.0.5-deep-verification-2026-12-17.json](../research/task-0.0.5-deep-verification-2026-12-17.json). **Runtime-verified on a disposable sandbox.**
+
+Artifact delta: 0.0.3→0.0.4 was KPI-only (9 admin + 2 sdk classes, zero web). 0.0.4→0.0.5 adds the whole recurrence engine (sdk +218, admin +117, web +62 purely additive token-based iCal feed) — 9 new tables + 1 additive index, all `CREATE TABLE IF NOT EXISTS`. Dependency closure: `task → ecommerce, ezymarketing`; install order `ezysupport → ezymarketing → task`.
+
+Runtime-verified engine quality is high: DST-correct (NY 9:00 wall-clock preserved across spring-forward), monthly Jan 31 → Feb 28 clamped → Mar 31 returns to 31, weekly MO/WE/FR exact, dynamic EXPAND_ONLY expansion bounded by a 62-day query window, series edit THIS/THIS_AND_FOLLOWING/ALL semantics fully mapped (exception overrides + time-segmented revision chain), delete semantics mapped. Recurring issue materialization verified end-to-end (occurrence → real issue row; reminder log SENT). iCal feed: per-admin 64-hex bearer-token URL, valid VCALENDAR unauthenticated, invalid token 404; never-ending series expand exactly a 1-year horizon.
+
+**Two operational traps (runbook-critical):**
+
+1. `task_recurrence_generator` appender is **`started:false` after install** — recurring issues never materialize and reminders never fire until manually started (`PUT /api/v1/settings/data-appenders/task_recurrence_generator/start`). Started state survives restarts. VERIFIED.
+2. Deactivated/missing `ezymarketing` degrades partially and silently: startup `ClassNotFoundException` (MarketingCampaignFilter/AdvertisementFilter), campaign API dead while calendar/events keep working — superficial smoke passes. VERIFIED.
+
+RBAC note: **no separate calendar/event/recurrence feature** — everything rides on existing `task_management`; roles with task management auto-gain calendar after upgrade. Also: deactivated task endpoints return HTTP 200 **HTML fallback** — smoke checks must assert JSON content-type, not just status.
+
+### 0.0.3/0.0.4 → 0.0.5 upgrade rehearsal runbook
+
+**Verdict: safe to upgrade in additive terms (schema purely additive, rollback-safe by design), contingent on the two operational traps above being handled deliberately.**
+
+1. Backup DB; confirm closure active before task (ecommerce, ezyarticle, ezymail, ezysupport ≥ 0.6.x, ezymarketing ≥ 0.3.x) in topological order.
+2. Install exact-pin 0.0.5; restart; verify the 9 new tables (`task_events`, `task_event_revisions`, `task_event_reminder_logs`, `task_event_attendees`, `task_event_attachments`, `task_recurrence_rules`, `task_recurrence_exceptions`, `task_recurrence_occurrences`, `task_recurring_issues`) plus `index_project_id_due_date_id`.
+3. **Critical:** start the recurrence appender and verify `started:true` — without this, recurrence is silently dead.
+4. Smoke with JSON content-type assertions (`/task/api/v1/calendar/sources`), not bare HTTP 200.
+5. RBAC review: every `task_management` role now has calendar/events/recurring-issues; adjust role composition if calendar should be restricted.
+6. iCal feeds off by default; feed URL is a secret bearer link — regenerate/delete if leaked.
+7. Validation gotchas: weekday codes are iCal `MO,TU,WE,TH,FR,SA,SU` (`MONDAY` rejected); projectType is SOFTWARE/BUSINESS (SCRUM/KANBAN are templates); past startAt shifts forward with **no backfill**.
+8. Rollback: additive schema means no DROP needed — 0.0.3 ignores the new tables, generated recurring issues persist as normal issues, event/rule data becomes invisible orphans that reappear on re-upgrade. Never deactivate ezymarketing/ezysupport/ecommerce while task is active.
+9. UNVERIFIED boundaries to treat with care in production: yearly/weekday-of-month/interval>1 expansion, reminder fan-out to non-organizers, feed project-permission filtering, occurrence retry path, HA/multi-node generator behavior.
+
+## Evidence log — 2026-12-17 (0.0.5)
+
+1. Exact artifact SHAs for 0.0.3/0.0.4/0.0.5 verified; class-byte diffs inventoried.
+2. Recurrence engine matrix (DST, clamp, series edit/delete scopes, reschedule, expansion bounds) runtime-verified.
+3. Appender default-off trap, dependency partial degradation, iCal feed bearer model all runtime-verified.
+4. Fixtures cleaned in disposable sandbox; soft-deleted rows remain per platform design; no production/marketplace writes.
+
 [Back to the plugin index](README.md)

@@ -51,7 +51,7 @@ So: to read a skill's name, use `title`/`slug` (there is no `name`); to tell fre
 
 ## Catalog
 
-The skill library holds 17 skills (2026-12-15). Sixteen are vendored in `skills/upstream/`; the CapCut video bundle (`1705`) is deliberately catalog-only because it is not EzyPlatform tooling. Skills through `1680` already have an evidence-layer deep-dive or are covered within one; `1699`/`1700` are covered together in the WordPress-migration deep-dive.
+The skill library holds 19 skills (2026-12-16). Seventeen are vendored in `skills/upstream/`; the CapCut video bundle (`1705`) is deliberately catalog-only because it is not EzyPlatform tooling, and the learning harness (`1734`) is deliberately catalog-only as opt-in isolated-environment tooling (see its deep-dive). Skills through `1680` already have an evidence-layer deep-dive or are covered within one; `1699`/`1700` are covered together in the WordPress-migration deep-dive.
 
 | Skill | Library id | Deep-dive | Verification status |
 |---|---|---|---|
@@ -72,6 +72,8 @@ The skill library holds 17 skills (2026-12-15). Sixteen are vendored in `skills/
 | `ezyplatform-marketplace-docs` | `1720` | [../research/upstream-release-recheck-2026-12-13.md](../research/upstream-release-recheck-2026-12-13.md) | **PINNED-ARTIFACT** — package/static review only; marketplace-write workflow not runtime-reviewed |
 | `ezyplatform-consulting-demo` | `1721` | [../research/upstream-release-recheck-2026-12-13.md](../research/upstream-release-recheck-2026-12-13.md) | **PINNED-ARTIFACT** — package/static review only; powerful demo-site automation not runtime-reviewed |
 | `ezyplatform-mail-server-setup` | `1730` | [ezyplatform-mail-server-setup.md](ezyplatform-mail-server-setup.md) — live-site Mail Server setup workflow | **PINNED-ARTIFACT + bounded dry-run** — package/static/API-shape evidence only; live certbot/DNS/socket/mail flow not runtime-reviewed; notable hostname-validation and backup-permission hardening gaps |
+| `ezyplatform-operator` | `1733` | [ezyplatform-operator.md](ezyplatform-operator.md) — live-site operator harness on the EzyLogin CLI token | **VERIFIED-DEV-TRIAL** (real login/discover/features/write-restore on disposable sandbox) — **notable: bearer token forwarded across cross-origin redirects; write safety is documentation-only; conditional supervised-use pin** |
+| `ezyplatform-learn` | `1734` | [ezyplatform-learn.md](ezyplatform-learn.md) — guided site-learning capture/scenario/db-diff harness | catalog-only, deliberately not vendored — opt-in isolated-environment tooling; VERIFIED-DEV-TRIAL but unpinned recursive skill installs, global token storage, and arbitrary scenario `eval` |
 
 ## Detection note
 
@@ -79,6 +81,6 @@ The skill library is a public unauthenticated JSON API: `GET
 https://ezyplatform.com/api/v1/skill-library/skills?limit=100` (send a `User-Agent`). Diff the `id`s /
 skill names against the `skill_library` pins in `upstream.lock.json` to detect what is NEW — the same
 diff technique as the plugin marketplace (see [verification-playbook.md](../verification-playbook.md)
-§1b). On 2026-12-03 the library held 11 skills; ids `1679`/`1680` were the two not yet vendored. On 2026-12-10 it held 14; ids `1699`/`1700` were vendored, while `1705` is recorded but excluded. On 2026-12-13 it held 16; ids `1720`/`1721` were vendored after static package review, while `1705` remains excluded. On 2026-12-15 it held 17; id `1730` was vendored after package/static/bounded dry-run review, while `1705` remains excluded.
+§1b). On 2026-12-03 the library held 11 skills; ids `1679`/`1680` were the two not yet vendored. On 2026-12-10 it held 14; ids `1699`/`1700` were vendored, while `1705` is recorded but excluded. On 2026-12-13 it held 16; ids `1720`/`1721` were vendored after static package review, while `1705` remains excluded. On 2026-12-15 it held 17; id `1730` was vendored after package/static/bounded dry-run review, while `1705` remains excluded. On 2026-12-16 it held 19; id `1733` was vendored after a full disposable-sandbox runtime trial with a conditional supervised-use profile, id `1734` is documented but deliberately catalog-only as opt-in isolated-environment tooling, while `1705` remains excluded.
 
 [Back to the docs index](../README.md) · [Plugin catalog](../plugins/README.md) · [Skill catalog](../../skills/README.md)

@@ -1,0 +1,144 @@
+{
+ "meta": {
+  "lane": "B",
+  "subject": "task 0.0.5 deep-dive + trial deployment",
+  "status": "DONE_WITH_CONCERNS",
+  "date": "2026-12-17",
+  "coordinator": "73d93ae98c32403f8c41c9be9b03d856"
+ },
+ "artifacts": {
+  "task-0.0.3.zip": {
+   "bytes": 1596137,
+   "sha256": "137240698b59a4c812dbe8620062f3dfd8f9b3090b0f4921aea936740a2d7e21"
+  },
+  "task-0.0.4.zip": {
+   "bytes": 1599801,
+   "sha256": "b2572077458627bedc6286cb6d939322c69c8e49367a4766eba8c1193c084355"
+  },
+  "task-0.0.5.zip": {
+   "bytes": 2357299,
+   "sha256": "1e0f127daa0009fe2bef9c367e8b17d8b5c8fd8fd4f4c4b4f8f5dd40c4a40d0e"
+  },
+  "ezymarketing-0.3.8.zip": {
+   "sha256": "512fd843695959b2c70d487b7f1d9fdee1c3c3f7c79467c199ba5ef786da3a64"
+  }
+ },
+ "dependencies": {
+  "task": [
+   "ecommerce",
+   "ezymarketing"
+  ],
+  "ezymarketing": [
+   "ecommerce",
+   "ezyarticle",
+   "ezymail",
+   "ezysupport"
+  ],
+  "ezysupport": [
+   "ezyarticle",
+   "ezymail"
+  ],
+  "installOrder": [
+   "ezysupport",
+   "ezymarketing",
+   "task"
+  ]
+ },
+ "diffs": {
+  "003->004": {
+   "admin": {
+    "added": 0,
+    "changed": 9,
+    "removed": 0
+   },
+   "sdk": {
+    "added": 0,
+    "changed": 2,
+    "removed": 0
+   },
+   "web": {
+    "added": 0,
+    "changed": 0,
+    "removed": 0
+   },
+   "summary": "KPI-only bugfix/feature release; zero web changes"
+  },
+  "004->005": {
+   "admin": {
+    "added": 117,
+    "changed": 44,
+    "removed": 0
+   },
+   "sdk": {
+    "added": 218,
+    "changed": 36,
+    "removed": 0
+   },
+   "web": {
+    "added": 62,
+    "changed": 0,
+    "removed": 0
+   },
+   "summary": "calendar/event/recurrence engine; web purely additive (iCal feed)"
+  }
+ },
+ "schema": {
+  "newTables": [
+   "task_events",
+   "task_event_revisions",
+   "task_event_reminder_logs",
+   "task_event_attendees",
+   "task_event_attachments",
+   "task_recurrence_rules",
+   "task_recurrence_exceptions",
+   "task_recurrence_occurrences",
+   "task_recurring_issues"
+  ],
+  "additiveOnly": true,
+  "newIndex": "task_issues(project_id,due_date,id)"
+ },
+ "rbac": {
+  "features": [
+   "task_management",
+   "kpi_management",
+   "settings_management"
+  ],
+  "calendarEventRecurrenceSeparateFeature": false,
+  "unauthenticated": 401,
+  "emptyRoleAdmin": 403
+ },
+ "runtime": {
+  "migration": "VERIFIED 9/9 tables",
+  "eventCrud": "VERIFIED incl validation negatives",
+  "expansion": "VERIFIED dynamic, no instance rows for events; bounded 62d window; >62d 400",
+  "weekly": "VERIFIED MO/WE/FR exact weekdays (iCal codes MO..SU required)",
+  "monthlyClamp": "VERIFIED Jan31->Feb28 clamp->Mar31 returns to 31",
+  "dst": "VERIFIED America/New_York wall-clock preserved across spring-forward",
+  "seriesEdit": {
+   "THIS": "MODIFIED exception with override_data",
+   "THIS_AND_FOLLOWING": "new revision segment, no series split",
+   "ALL": "revision chain collapsed",
+   "deleteTHIS": "SKIPPED exception",
+   "deleteALL": "soft-delete event; rule+exceptions hard-deleted; revisions persist"
+  },
+  "recurringIssues": "VERIFIED materialization into task_issues via appender; LANEB-1 generated; past startAt shifted forward no backfill",
+  "reminders": "VERIFIED reminder log SENT recipient_count 1 within one appender cycle",
+  "feed": "VERIFIED per-admin 64-hex token URL, text/calendar, invalid token 404, 366 occurrences/1y horizon per never-ending daily series",
+  "performance": "VERIFIED 62d window query ~20ms with 62 expansions",
+  "appenderDefault": "VERIFIED_CONCERN task_recurrence_generator started=false after install; manual start required; state persists across restart",
+  "deactivation": "VERIFIED_WARNING HTML 200 fallback; assert JSON content-type in smoke checks",
+  "missingDependency": "VERIFIED_CONCERN ezymarketing deactivated -> ClassNotFoundException MarketingCampaignFilter/AdvertisementFilter; campaign API dead, calendar/events survive (partial degradation); restore verified"
+ },
+ "unverified": [
+  "reminder fan-out to non-organizer attendees",
+  "YEARLY/WEEKDAY_OF_MONTH/interval>1/ON_DATE expansion",
+  "feed project-permission filtering",
+  "campaign-ezymarketing integration flows",
+  "occurrence retry/noHandler path",
+  "HA behavior"
+ ],
+ "cleanup": {
+  "activeFixturesRemaining": 0,
+  "residue": "soft-deleted rows by platform design; generator left started; plugins remain installed in disposable sandbox"
+ }
+}
