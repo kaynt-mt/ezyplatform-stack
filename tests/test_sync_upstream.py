@@ -5,6 +5,7 @@ import json
 import os
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -26,6 +27,12 @@ def package(*entries):
             archive.writestr(name, data)
     body = buffer.getvalue()
     return body, hashlib.sha256(body).hexdigest()
+
+
+def good_archives():
+    return {
+        "linux/amd64": ["https://releases.agentkit.best/binaries/3.2.0/ak_3.2.0_linux_amd64.tar.gz", "a" * 64, 1024],
+    }
 
 
 def make_skill(root, name, content="skill body"):
@@ -198,45 +205,103 @@ class AgentKitSyncTests(unittest.TestCase):
                 SYNC.sync_skills(plugins, {}, agentkit_skill_dirs=[eng], root=root)
 
     def test_rejects_invalid_agentkit_lock_tokens(self):
-        good_sha = "a" * 64
         with tempfile.TemporaryDirectory() as temp:
             for bad in (
-                {"cli_version": "../bad", "installer_sha256": good_sha, "kits": {"engineer": "3.2.0"}},
-                {"cli_version": "3.2.0", "installer_sha256": "not-a-sha", "kits": {"engineer": "3.2.0"}},
-                {"cli_version": "3.2.0", "installer_sha256": good_sha, "kits": {"../eng": "3.2.0"}},
-                {"cli_version": "3.2.0", "installer_sha256": good_sha, "kits": {"engineer": "3.2.0;rm"}},
+                {"cli_version": "../bad", "archives": good_archives(), "kits": {"engineer": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": None, "kits": {"engineer": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": {"linux/amd64": ["http://insecure/x", "a" * 64, 1024]}, "kits": {"engineer": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": {"linux/amd64": ["https://x/y", "not-a-sha", 1024]}, "kits": {"engineer": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": {"linux/amd64": ["https://x/y", "a" * 64, 0]}, "kits": {"engineer": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": {"freebsd/amd64": ["https://x/y", "a" * 64, 1024]}, "kits": {"engineer": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": good_archives(), "kits": {"../eng": "3.2.0"}},
+                {"cli_version": "3.2.0", "archives": good_archives(), "kits": {"engineer": "3.2.0;rm"}},
             ):
                 with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Invalid"):
                     SYNC.sync_agentkit(bad, root=Path(temp))
 
-    def test_installer_verifies_sha256_and_strips_api_key(self):
-        script = b"#!/bin/sh\nexit 0\n"
-        good_sha = hashlib.sha256(script).hexdigest()
+    def test_archive_download_verifies_size_and_sha256(self):
+        # Build a tiny in-memory tar.gz carrying a fake `ak` shell script that
+        # reports the expected version, then exercise the real download path
+        # with urlopen mocked out.
+        script = b"#!/bin/sh\necho 'ak 3.2.0'\n"
+        buffer = io.BytesIO()
+        import tarfile as tarfile_module
+        with tarfile_module.open(fileobj=buffer, mode="w:gz") as archive:
+            info = tarfile_module.TarInfo("ak")
+            info.size = len(script)
+            info.mode = 0o755
+            archive.addfile(info, io.BytesIO(script))
+        body = buffer.getvalue()
+        good = {
+            "linux/amd64": ["https://releases.agentkit.best/binaries/3.2.0/ak.tar.gz",
+                            hashlib.sha256(body).hexdigest(), len(body)],
+        }
+
+        def fake_response(payload):
+            resp = mock.MagicMock()
+            resp.__enter__.return_value = io.BytesIO(payload)
+            return resp
+
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            fake_resp = mock.MagicMock()
-            fake_resp.__enter__.return_value = io.BytesIO(script)
-            with mock.patch.object(SYNC, "urlopen", return_value=fake_resp):
+            platform_mock = mock.patch.object(SYNC, "ak_platform_key", return_value="linux/amd64")
+            platform_mock.start()
+            self.addCleanup(platform_mock.stop)
+            with mock.patch.object(SYNC, "urlopen", return_value=fake_response(body)):
+                tampered = {"linux/amd64": [good["linux/amd64"][0], "0" * 64, len(body)]}
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
-                    SYNC.ensure_ak_cli("3.2.0", "0" * 64, root=root)
+                    SYNC.ensure_ak_cli("3.2.0", tampered, root=root)
 
-            fake_resp2 = mock.MagicMock()
-            fake_resp2.__enter__.return_value = io.BytesIO(script)
-            captured_env = {}
+            with mock.patch.object(SYNC, "urlopen", return_value=fake_response(body)):
+                wrong_size = {"linux/amd64": [good["linux/amd64"][0], good["linux/amd64"][1], len(body) + 1]}
+                with self.assertRaisesRegex(ValueError, "size mismatch"):
+                    SYNC.ensure_ak_cli("3.2.0", wrong_size, root=root)
 
-            def fake_run(cmd, input=None, env=None, check=False):
-                captured_env.update(env or {})
-                ak_bin = root / ".upstream" / "agentkit" / "bin" / "ak"
-                ak_bin.write_text("#!/bin/sh\necho 'ak 3.2.0'\n")
-                ak_bin.chmod(0o755)
+            with mock.patch.object(SYNC, "urlopen", return_value=fake_response(body)), \
+                 mock.patch.object(SYNC, "ak_version_matches", side_effect=[False, True]):
+                ak_bin = SYNC.ensure_ak_cli("3.2.0", good, root=root)
+            self.assertEqual(ak_bin.read_bytes(), script)
+            self.assertTrue(os.access(ak_bin, os.X_OK))
 
-            with mock.patch.dict("os.environ", {"AGENTKIT_API_KEY": "secret-val"}), \
-                 mock.patch.object(SYNC, "urlopen", return_value=fake_resp2), \
-                 mock.patch.object(SYNC.subprocess, "run", side_effect=fake_run):
-                with mock.patch.object(SYNC, "ak_version_matches", side_effect=[False, True]):
-                    SYNC.ensure_ak_cli("3.2.0", good_sha, root=root)
-            self.assertNotIn("AGENTKIT_API_KEY", captured_env)
-            self.assertEqual(captured_env["AK_VERSION"], "3.2.0")
+    def test_corrupted_existing_ak_is_replaced_not_fatal(self):
+        # A truncated binary left by an interrupted upgrade must not crash the
+        # version probe with an exec format error; it is treated as absent and
+        # ensure_ak_cli reinstalls.
+        script = b"#!/bin/sh\necho 'ak 3.2.0'\n"
+        buffer = io.BytesIO()
+        import tarfile as tarfile_module
+        with tarfile_module.open(fileobj=buffer, mode="w:gz") as archive:
+            info = tarfile_module.TarInfo("ak")
+            info.size = len(script)
+            info.mode = 0o755
+            archive.addfile(info, io.BytesIO(script))
+        body = buffer.getvalue()
+        good = {
+            "linux/amd64": ["https://releases.agentkit.best/binaries/3.2.0/ak.tar.gz",
+                            hashlib.sha256(body).hexdigest(), len(body)],
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            ak_bin = root / ".upstream" / "agentkit" / "bin" / "ak"
+            ak_bin.parent.mkdir(parents=True)
+            ak_bin.write_bytes(b"\x7fELF truncated")
+            ak_bin.chmod(0o755)
+            if sys.platform != "win32":
+                self.assertFalse(SYNC.ak_version_matches(ak_bin, "3.2.0"))
+            resp = mock.MagicMock()
+            resp.__enter__.return_value = io.BytesIO(body)
+            with mock.patch.object(SYNC, "urlopen", return_value=resp), \
+                 mock.patch.object(SYNC, "ak_platform_key", return_value="linux/amd64"):
+                if sys.platform == "win32":
+                    self.skipTest("ak probe is never executable on Windows")
+                installed = SYNC.ensure_ak_cli("3.2.0", good, root=root)
+            self.assertEqual(installed.read_bytes(), script)
+
+    def test_archive_unsupported_platform_raises_clear_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with mock.patch.object(SYNC, "ak_platform_key", return_value="freebsd/amd64"):
+                with self.assertRaisesRegex(ValueError, "no pinned AgentKit archive"):
+                    SYNC.ensure_ak_cli("3.2.0", good_archives(), root=Path(temp))
 
     def test_keyed_agentkit_auth_uses_temporary_home(self):
         calls = []
@@ -269,7 +334,7 @@ class AgentKitSyncTests(unittest.TestCase):
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
@@ -298,7 +363,7 @@ class AgentKitSyncTests(unittest.TestCase):
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
@@ -316,7 +381,7 @@ class AgentKitSyncTests(unittest.TestCase):
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
@@ -346,7 +411,7 @@ class AgentKitSyncTests(unittest.TestCase):
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
@@ -369,12 +434,12 @@ class AgentKitSyncTests(unittest.TestCase):
                     SYNC.sync_agentkit(config, require=True, root=root)
 
     @posixbash.requires_posix_native
-    def test_installer_network_error_skips_in_default_mode_only(self):
+    def test_archive_network_error_skips_in_default_mode_only(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
@@ -385,17 +450,17 @@ class AgentKitSyncTests(unittest.TestCase):
                     SYNC.sync_agentkit(config, require=True, root=root)
 
     @posixbash.requires_posix_native
-    def test_installer_hash_mismatch_skips_in_default_mode_only(self):
+    def test_archive_hash_mismatch_skips_in_default_mode_only(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0"},
             }
-            with mock.patch.object(SYNC, "ensure_ak_cli", side_effect=ValueError("AgentKit installer SHA-256 mismatch")):
+            with mock.patch.object(SYNC, "ensure_ak_cli", side_effect=ValueError("AgentKit archive SHA-256 mismatch")):
                 self.assertEqual(SYNC.sync_agentkit(config, require=False, root=root), [])
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     SYNC.sync_agentkit(config, require=True, root=root)
@@ -406,7 +471,7 @@ class AgentKitSyncTests(unittest.TestCase):
             root = Path(temp)
             config = {
                 "cli_version": "3.2.0",
-                "installer_sha256": "a" * 64,
+                "archives": good_archives(),
                 "channel": "stable",
                 "target": "portable",
                 "kits": {"engineer": "3.2.0", "marketing": "3.2.0"},

@@ -4,11 +4,13 @@ import hashlib
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import stat
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from contextlib import contextmanager
@@ -19,8 +21,8 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 MANAGED = ".generated-by-sync-upstream"
 MAX_PACKAGE_SIZE = 16 * 1024 * 1024
-MAX_INSTALLER_SIZE = 2 * 1024 * 1024
-AGENTKIT_INSTALL_URL = "https://agentkit.best/install.sh"
+MAX_ARCHIVE_SIZE = 32 * 1024 * 1024
+MAX_BINARY_SIZE = 128 * 1024 * 1024
 SAFE_TOKEN = re.compile(r"^[A-Za-z0-9._-]+$")
 SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
 
@@ -133,30 +135,107 @@ def ak_version_matches(ak_bin, expected_version):
         return False
     if not ak_bin.is_file() or not os.access(ak_bin, os.X_OK):
         return False
-    probe = subprocess.run([str(ak_bin), "--version"], capture_output=True, text=True)
+    try:
+        probe = subprocess.run([str(ak_bin), "--version"], capture_output=True, text=True)
+    except OSError:
+        return False
     return probe.returncode == 0 and probe.stdout.strip() == f"ak {expected_version}"
 
 
-def ensure_ak_cli(cli_version, installer_sha256, root=ROOT):
+def ak_platform_key():
+    if sys.platform.startswith("linux"):
+        os_name = "linux"
+    elif sys.platform == "darwin":
+        os_name = "darwin"
+    elif sys.platform == "win32":
+        os_name = "windows"
+    else:
+        return None
+    machine = platform.machine().lower()
+    if machine in ("x86_64", "amd64"):
+        arch = "amd64"
+    elif machine in ("arm64", "aarch64"):
+        arch = "arm64"
+    else:
+        return None
+    return f"{os_name}/{arch}"
+
+
+def validate_agentkit_archives(archives):
+    if not isinstance(archives, dict) or not archives:
+        raise ValueError("Invalid agentkit.archives: must be a non-empty map")
+    validated = {}
+    for key, entry in archives.items():
+        parts = str(key).split("/")
+        if len(parts) != 2 or parts[0] not in {"linux", "darwin", "windows"} or parts[1] not in {"amd64", "arm64"}:
+            raise ValueError(f"Invalid agentkit archive platform key: {key!r}")
+        if isinstance(entry, dict):
+            url, sha256, size = entry.get("url"), entry.get("sha256"), entry.get("size")
+        elif isinstance(entry, (list, tuple)) and len(entry) == 3:
+            url, sha256, size = entry
+        else:
+            raise ValueError(f"Invalid agentkit archive entry for {key!r}")
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise ValueError(f"Invalid agentkit archive url for {key!r}")
+        if not isinstance(sha256, str) or not SHA256_HEX.match(sha256):
+            raise ValueError(f"Invalid agentkit archive sha256 for {key!r}")
+        if not isinstance(size, int) or isinstance(size, bool) or size <= 0 or size > MAX_ARCHIVE_SIZE:
+            raise ValueError(f"Invalid agentkit archive size for {key!r}")
+        validated[key] = {"url": url, "sha256": sha256, "size": size}
+    return validated
+
+
+def extract_ak_binary(body, member_name):
+    binary = None
+    if member_name.endswith(".exe"):
+        with ZipFile(io.BytesIO(body)) as archive:
+            for entry in archive.infolist():
+                if entry.filename == member_name:
+                    if entry.file_size > MAX_BINARY_SIZE:
+                        raise ValueError("AgentKit binary member too large")
+                    binary = archive.read(entry)
+                    break
+    else:
+        with tarfile.open(fileobj=io.BytesIO(body), mode="r:gz") as archive:
+            for entry in archive.getmembers():
+                if entry.name in (member_name, f"./{member_name}"):
+                    if not entry.isfile() or entry.issym() or entry.islnk():
+                        raise ValueError(f"AgentKit binary member {entry.name!r} is not a regular file")
+                    if entry.size > MAX_BINARY_SIZE:
+                        raise ValueError("AgentKit binary member too large")
+                    binary = archive.extractfile(entry).read()
+                    break
+    if binary is None:
+        raise ValueError(f"AgentKit archive has no {member_name} binary member")
+    return binary
+
+
+def ensure_ak_cli(cli_version, archives, root=ROOT):
     validate_token("agentkit.cli_version", cli_version)
-    if not isinstance(installer_sha256, str) or not SHA256_HEX.match(installer_sha256):
-        raise ValueError(f"Invalid agentkit.installer_sha256: {installer_sha256!r}")
+    archives = validate_agentkit_archives(archives)
     bin_dir = root / ".upstream" / "agentkit" / "bin"
     ak_bin = bin_dir / "ak"
     if ak_version_matches(ak_bin, cli_version):
         return ak_bin
+    key = ak_platform_key()
+    if key is None or key not in archives:
+        raise ValueError(f"no pinned AgentKit archive for platform {key or 'unknown'}")
+    entry = archives[key]
+    request = Request(entry["url"], headers={"User-Agent": "curl/8.0"})
+    with urlopen(request, timeout=60) as response:
+        body = response.read(MAX_ARCHIVE_SIZE + 1)
+    if len(body) != entry["size"]:
+        raise ValueError("AgentKit archive size mismatch")
+    if hashlib.sha256(body).hexdigest() != entry["sha256"]:
+        raise ValueError("AgentKit archive SHA-256 mismatch")
+    member_name = "ak.exe" if key.startswith("windows/") else "ak"
+    binary = extract_ak_binary(body, member_name)
     bin_dir.mkdir(parents=True, exist_ok=True)
-    request = Request(AGENTKIT_INSTALL_URL, headers={"User-Agent": "curl/8.0"})
-    with urlopen(request, timeout=30) as response:
-        installer = response.read(MAX_INSTALLER_SIZE + 1)
-    if len(installer) > MAX_INSTALLER_SIZE:
-        raise ValueError("AgentKit installer script too large")
-    if hashlib.sha256(installer).hexdigest() != installer_sha256:
-        raise ValueError("AgentKit installer SHA-256 mismatch")
-    env = {k: v for k, v in os.environ.items() if k != "AGENTKIT_API_KEY"}
-    env["AK_VERSION"] = cli_version
-    env["AK_INSTALL_DIR"] = str(bin_dir)
-    subprocess.run(["sh"], input=installer, env=env, check=True)
+    with tempfile.NamedTemporaryFile(dir=bin_dir, delete=False) as staged:
+        staged.write(binary)
+        staged_path = Path(staged.name)
+    staged_path.chmod(0o755)
+    os.replace(staged_path, ak_bin)
     if not ak_version_matches(ak_bin, cli_version):
         raise ValueError(f"Installed ak binary does not match pinned version {cli_version}")
     return ak_bin
@@ -207,9 +286,7 @@ def sync_agentkit(config, require=False, root=ROOT):
     if not config:
         return []
     cli_version = validate_token("agentkit.cli_version", config.get("cli_version"))
-    installer_sha256 = config.get("installer_sha256")
-    if not isinstance(installer_sha256, str) or not SHA256_HEX.match(installer_sha256):
-        raise ValueError(f"Invalid agentkit.installer_sha256: {installer_sha256!r}")
+    archives = validate_agentkit_archives(config.get("archives"))
     channel = validate_token("agentkit.channel", config.get("channel", "stable"))
     target = validate_token("agentkit.target", config.get("target", "portable"))
     kits = config.get("kits") or {}
@@ -236,14 +313,14 @@ def sync_agentkit(config, require=False, root=ROOT):
         return [kits_root / name / "skills" for name, _ in validated_kits]
 
     if not has_ak and sys.platform == "win32":
-        message = "AgentKit POSIX installer is unsupported on Windows"
+        message = "AgentKit CLI sync is unsupported on Windows"
         if require:
             raise ValueError(message)
         print(f"Notice: {message}; skipping AgentKit skills.", file=sys.stderr)
         return []
 
     try:
-        ak_bin = ensure_ak_cli(cli_version, installer_sha256, root=root)
+        ak_bin = ensure_ak_cli(cli_version, archives, root=root)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if require:
             raise
