@@ -317,16 +317,60 @@ When starting a frontend task, ask these in order:
 These are the frontend-relevant unknowns the corpus itself flags. They are
 registered in [open-questions.md](open-questions.md); the most consequential:
 
-- **OQ-80/81/82** — CLI-login PKCE round-trip end-to-end: the agentic-web auth
-  foundation is route-verified but never exercised end-to-end.
+- ~~OQ-80/81/82~~ — **SETTLED 2026-12-18 (runtime):** full CLI PKCE round-trip
+  verified end-to-end on both lanes; see §8 and open-questions.md.
 - ~~OQ-65/OQ-88 conflict~~ — **SETTLED 2026-12-04 (bytecode):** language resolution is
   cookie-only server-side; `?lang=` is cosmetic; the bridge is core `/js/ezyweb.js`.
   See §override layer above + [open-questions.md](open-questions.md) OQ-88.
 - **OQ-73/76** — media-type ceiling (JPEG/PNG only) configurability; whether
   document/asset hosting beyond raster images is ever possible.
-- **Socket JS client API** — `ezyclient` surface never extracted.
+- ~~Socket JS client API~~ — **SETTLED 2026-12-18 (runtime):** es6-client 1.2.1
+  extracted and round-trip-verified live; see §8 evidence links.
 - **freestyle template surface** — exact `ezyfunctions.call` name strings and
   `AdditionalPostSettingsModel` fields unextracted.
+
+---
+
+---
+
+## 8. Runtime-verified framework integration (2026-12-18)
+
+The three framework questions this document previously left to judgment are now
+runtime-verified on a disposable sandbox with a real fixture plugin — full
+evidence: [frontend-integration-deep-verification-2026-12-18.md](research/frontend-integration-deep-verification-2026-12-18.md).
+
+- **Vue widget: VERIFIED viable.** Vue 3.5.13 global build runs inside a
+  Thymeleaf shell with authenticated CRUD browser-verified. `{{ }}`, `v-for`,
+  `v-model`, `v-on` survive Thymeleaf in the HTML body — no delimiter conflict
+  in this pattern. Upstream active usage was NOT verified: `semi-theme 1.0.2`
+  ships a Vue bundle but nothing references it (dead asset, and it is a bare
+  ESM import that needs a bundler anyway).
+- **React island: VERIFIED viable and upstream-proven.** `ezychat 0.4.4` itself
+  embeds React/ReactDOM + precompiled bundles via `ezy:vsrc` — but note the
+  upstream ReactDOM is `18.1.0-next` (a pre-release build), not stable 18/19.
+  A fixture `createRoot` island mounts correctly in a server-rendered shell.
+- **Three.js: VERIFIED as a self-hosted plugin-static island** (r149 renders
+  live). Do not host executable JS through the media library — it requires
+  loosening the MIME wildcard plus a restart; keep JS in plugin/theme static.
+- **Full external SPA: not ready against stock plugin APIs.** Same-origin
+  cookies and normal ezylogin user bearer tokens authenticate custom
+  `@Authenticated` plugin APIs, but **OIDC/SSO tokens from `/ezylogin/sso/user`
+  are NOT accepted by stock plugin authentication** (authorize/token/userinfo/
+  introspect all work; plugin APIs still 401). The browser SSO controller has
+  no PKCE. A pure external SPA needs a BFF/resource-server design or upstream
+  changes — do not bet on it as the default architecture.
+- **SPA routing vs the 200 catch-all:** explicit `/spa` and `/spa/{section}`
+  serve the shell byte-identical, but deeper paths fall into the themed
+  not-found HTML 200. Use hash routing or explicit-depth routes; smoke tests
+  must assert content/title, never status.
+
+**Standing recommendation (unchanged, now evidence-backed):** server-rendered
+Thymeleaf shell + API-driven islands is the default architecture. Vue global
+build for no-build widgets; React + TypeScript when a build pipeline is
+justified; Three.js only as a scoped island. Reverse-proxy CORS strictness is
+mandatory for any browser client — the platform reflects arbitrary origins
+with `credentials: true` (verified, see
+[app-integration-deep-verification-2026-12-18.md](research/app-integration-deep-verification-2026-12-18.md)).
 
 ---
 
