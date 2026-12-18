@@ -1,0 +1,148 @@
+{
+ "lane": "socket-realtime-roundtrip",
+ "date": "2026-12-18",
+ "status": "DONE_WITH_CONCERNS",
+ "startup": {
+  "status": "VERIFIED",
+  "procedure": "manual classpath lib/*+socket/lib/*+socket/settings+plugins+apps lib/resources from /app/ezyplatform",
+  "critical_trap": "stock socket/settings/config.properties lacks datasource config \u2014 HikariCP failure silently degrades lane (no app loading, no identity binding) though ws port binds; must copy datasource.* from settings/setup.properties",
+  "evidence": "logs: start apps: [ezychat]; zones [game,chat,admin,user]; plugins [ezychat,ezyai,ecommerce,graphql,ezyarticle]"
+ },
+ "wire_roundtrip": {
+  "status": "VERIFIED",
+  "frames": [
+   [
+    "out",
+    "[11,[\"3cf56f2c-12b6-e28a-de6d-f95d7f0057b3\",\"\",\"JSEMACS6\",\"1.2.1\",false,\"\"]]"
+   ],
+   [
+    "in",
+    "[11,[null,\"b7f9687216245dfaba76d5f36e0a442937c85fcc44a490d160a999a24c7e5593\",3,null,false]]"
+   ],
+   [
+    "out",
+    "[20,[\"chat\",\"useAccessToken\",\"useAccessToken\",{\"accessToken\":\"74615ae1eff2b7ad794fb043e39a73a3183c06299e1834345c59ea7e977463246675ad3bb2075fc521ce743d9d5ca5838025d5b0e2b68db809830397a9e09986\"}]]"
+   ],
+   [
+    "in",
+    "[20,[2,\"chat\",2,\"USER#3\",{\"socketUserUuid\":\"068963f6d641e29f9b89a8d0f97377dc7ce56841f74b60346973442b0b54430f\",\"socketUserType\":\"USER\"}]]"
+   ],
+   [
+    "out",
+    "[30,[\"ezychat\"]]"
+   ],
+   [
+    "in",
+    "[30,[2,\"ezychat\",[]]]"
+   ],
+   [
+    "out",
+    "[31,[2,[\"getChannels\",{}]]]"
+   ],
+   [
+    "out",
+    "[12,[]]"
+   ],
+   [
+    "in",
+    "[13]"
+   ],
+   [
+    "out",
+    "[31,[2,[\"message\",{\"channelId\":3,\"message\":\"laneb socket roundtrip probe\",\"repliedMessageId\":0}]]]"
+   ],
+   [
+    "in",
+    "[31,[2,[\"message\",{\"senderUuid\":\"USER#068963f6d641e29f9b89a8d0f97377dc7ce56841f74b60346973442b0b54430f\",\"contentFormat\":\"TEXT\",\"media\":null,\"title\":null,\"message\":\"laneb socket roundtrip probe\",\"type\":\"NORMAL\",\"templateId\":0,\"parentId\":0,\"repliedMessage\":null,\"senderDisplayName\":\"LaneB AppUser\",\"threadId\":0,\"createdAt\":1797604482500,\"senderId\":3,\"mediaList\":[],\"mentions\":[],\"editedAt\":1797604482500,\"senderType\":\"USER\",\"id\":4,\"contentType\":\"TEXT\",\"channelId\":3,\"status\":\"SENT\",\"updatedAt\":1797604482500}]]]"
+   ]
+  ]
+ },
+ "wrong_token": {
+  "status": "VERIFIED",
+  "frames": [
+   [
+    "out",
+    "[11,[\"fbd82b57-2311-2dd7-dcf6-bee858578b82\",\"\",\"JSEMACS6\",\"1.2.1\",false,\"\"]]"
+   ],
+   [
+    "in",
+    "[11,[null,\"71ea79d52cd95b1df075b234d68bd15570c49131de7e48b673bba0434fa3fea4\",4,null,false]]"
+   ],
+   [
+    "out",
+    "[20,[\"chat\",\"useAccessToken\",\"useAccessToken\",{\"accessToken\":\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"}]]"
+   ],
+   [
+    "in",
+    "[21,[4,\"invalid token\"]]"
+   ]
+  ],
+  "result": "in [21,[4,\"invalid token\"]]"
+ },
+ "identity_binding": {
+  "status": "VERIFIED",
+  "evidence": "server rewrote placeholder identity to USER#3 with socketUserType USER + socketUserUuid in responseData; message events server-attributed"
+ },
+ "sdk_surface": {
+  "es6-client-1.2.1": {
+   "commands": {
+    "ERROR": 10,
+    "HANDSHAKE": 11,
+    "PING": 12,
+    "PONG": 13,
+    "DISCONNECT": 14,
+    "LOGIN": 20,
+    "LOGIN_ERROR": 21,
+    "LOGOUT": 22,
+    "APP_ACCESS": 30,
+    "APP_REQUEST": 31,
+    "APP_EXIT": 33,
+    "APP_ACCESS_ERROR": 34,
+    "APP_REQUEST_ERROR": 35,
+    "PLUGIN_INFO": 40,
+    "PLUGIN_REQUEST": 41
+   },
+   "events": [
+    "CONNECTION_SUCCESS",
+    "CONNECTION_FAILURE",
+    "DISCONNECTION",
+    "LOST_PING",
+    "TRY_CONNECT"
+   ],
+   "deps": 0,
+   "note": "bare ES modules need bundler"
+  },
+  "react-native-1.0.3": {
+   "note": "same API surface, NativeModules.EzyClientProxy bridge \u2014 native transport"
+  },
+  "java": {
+   "ezyfox-server-java-client": "1.2.7",
+   "ezyfox-server-android-client": "1.0.5",
+   "ezyfox-server-netty-client": "1.2.3"
+  }
+ },
+ "reconnect": {
+  "status": "INFERRED_FROM_CODE",
+  "evidence": "maxReconnectCount+reconnectPeriod config, ping timeout SERVER_NOT_RESPONDING, TRY_CONNECT events; not exercised live"
+ },
+ "unverified": [
+  "live reconnect under kill",
+  "second-user broadcast fanout",
+  "tcp/udp lanes",
+  "wss",
+  "ios client",
+  "load/idle limits",
+  "encryption-enabled handshake"
+ ],
+ "cleanup": {
+  "done": [
+   "socket lane stopped",
+   "fixtures zeroed",
+   "socket-token setting reverted"
+  ],
+  "residue": [
+   "datasource lines in socket config (inside disposable volume)",
+   "lane logs"
+  ]
+ }
+}

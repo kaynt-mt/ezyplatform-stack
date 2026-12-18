@@ -1,0 +1,215 @@
+{
+  "status": "DONE_WITH_CONCERNS",
+  "generated_at": "2026-12-18T15:00:00+07:00",
+  "scope": "Disposable hands-on frontend framework integration verification on EzyPlatform core 1.6.3; no repo/PR/production/marketplace writes.",
+  "environment": {
+    "core_image": "ezyplatform-stack/core:1.6.3-1.5.8-4cd08df",
+    "web_url": "http://127.0.0.1:18087",
+    "admin_url": "http://127.0.0.1:19097",
+    "fixture_plugin_zip_sha256": "f0ec8ef13a87d9e8c184cb43c4c52c276d61be3509075e36d118ba18d2bb7bbd",
+    "fixture_plugin_jar_sha256": "4d9c58513d2a1e39228da0506ffcc76ca86c0e2bbc9c214b11d208abac6be301"
+  },
+  "findings": [
+    {
+      "id": "VUE-RUNTIME",
+      "label": "VERIFIED",
+      "result": "Vue 3.5.13 global-production browser build mounts inside a server-rendered Thymeleaf page and performs authenticated CRUD through plugin @Api endpoints."
+    },
+    {
+      "id": "VUE-THYMELEAF-DELIMITERS",
+      "label": "VERIFIED",
+      "result": "Vue interpolation and directives in HTML body content survive Thymeleaf unchanged; no delimiter conflict observed for {{ message }}, {{ authLabel }}, v-for, v-model, v-on in the tested template."
+    },
+    {
+      "id": "VUE-UPSTREAM",
+      "label": "VERIFIED_NEGATIVE_WITH_SCOPE_LIMIT",
+      "result": "Across 45 valid free marketplace artifacts scanned, no active upstream Vue runtime integration was found. semi-theme 1.0.2 ships semi-ui-vue.js/sourcemap, but no template references it and the ESM bundle imports bare vue; ezyarticle mermaid only contains an unrelated internal function name. Paid artifacts were inaccessible."
+    },
+    {
+      "id": "REACT-RUNTIME",
+      "label": "VERIFIED",
+      "result": "React island mounts exactly once via ReactDOM.createRoot on a server-rendered page and authenticates as user 1."
+    },
+    {
+      "id": "REACT-UPSTREAM",
+      "label": "VERIFIED",
+      "result": "ezychat 0.4.4 actively embeds react.production.min.js, react-dom.production.min.js and precompiled list.min.js via ezy:vsrc in web and admin templates. React reports 18.1.0; ReactDOM reports 18.1.0-next-22edb9f77-20220426. GraphQL Swagger UI also embeds React 18.3.1 internally but is vendor UI rather than an integration pattern."
+    },
+    {
+      "id": "THREE-RUNTIME",
+      "label": "VERIFIED",
+      "result": "Self-hosted three.min.js revision 149 renders a WebGL cube in the fixture page; no upstream marketplace artifact use of Three.js was found in scanned free artifacts."
+    },
+    {
+      "id": "AUTH-COOKIE",
+      "label": "VERIFIED",
+      "result": "Same-origin web session cookie authenticates custom @Authenticated APIs; anonymous requests return 401 {\"token\":\"invalid\"}."
+    },
+    {
+      "id": "AUTH-USER-BEARER",
+      "label": "VERIFIED",
+      "result": "A normal ezylogin user access token sent as Authorization: Bearer authenticates custom @Authenticated APIs."
+    },
+    {
+      "id": "AUTH-OIDC-BOUNDARY",
+      "label": "VERIFIED",
+      "result": "ezylogin SSO authorization-code/token/userinfo/introspection work, but the resulting OIDC bearer token is not accepted by custom web-lane @Authenticated APIs: whoami returns authenticated:false/userId:null and secure API returns 401."
+    },
+    {
+      "id": "OIDC-PKCE",
+      "label": "VERIFIED_ARTIFACT",
+      "result": "User SSO authorize/token controller parameters contain no code_challenge/code_verifier; browser SSO is not public-client PKCE. Existing ezylogin deep-dive independently documents this."
+    },
+    {
+      "id": "CORS",
+      "label": "VERIFIED",
+      "result": "Arbitrary Origin is reflected with Access-Control-Allow-Credentials:true and authorization/content-type preflight allowed. With a cookie manually supplied, credentialed cross-origin-shaped request returns authenticated:true. Browser exploitability depends on SameSite/browser behavior; this confirms prior platform hardening findings rather than a new defect."
+    },
+    {
+      "id": "COOKIE-FLAGS",
+      "label": "VERIFIED",
+      "result": "Login response sets accessToken/accessTokenExpiredAt cookies without SameSite or Secure and returns accessToken in the JSON body. In this runtime accessToken lacked HttpOnly, consistent with prior configuration-dependent evidence."
+    },
+    {
+      "id": "CSRF",
+      "label": "VERIFIED_IN_FIXTURE",
+      "result": "Cookie-authenticated POST/PUT/DELETE mutations succeeded with no CSRF header in the fixture API."
+    },
+    {
+      "id": "SPA-ROUTING",
+      "label": "VERIFIED",
+      "result": "Explicit controller routes /frontlab/spa and /frontlab/spa/{section} serve byte-identical SPA shells. /frontlab/spa/a/b does not match and returns the platform HTTP-200 HTML not-found page."
+    },
+    {
+      "id": "CATCHALL",
+      "label": "VERIFIED",
+      "result": "Bogus static paths return HTTP 200 text/html not-found pages, so smoke tests must assert content/hash/title rather than status."
+    },
+    {
+      "id": "CACHE-BUSTING",
+      "label": "VERIFIED",
+      "result": "ezy:vsrc rewrites plugin static script URLs to src with ?v=<timestamp>; responses observed no Cache-Control/ETag headers."
+    },
+    {
+      "id": "MEDIA-JS",
+      "label": "VERIFIED",
+      "result": "Media library rejects JS under default accepted MIME image/png,image/jpeg,image/vnd.microsoft.icon; wildcard * plus restart permits upload and same-origin executable application/javascript serving at /api/v1/media/<content-hash>.js. This is possible but unsafe/not recommended."
+    },
+    {
+      "id": "TYPESCRIPT",
+      "label": "DOCUMENTED_NOT_RUNTIME_VERIFIED",
+      "result": "TypeScript is compile-time only. Suitable pattern is external type-check/bundling to plain JS before packaging into plugin static assets; no TypeScript compiler runs inside EzyPlatform."
+    }
+  ],
+  "probe_matrix": [
+    {
+      "probe": "GET /frontlab anonymous",
+      "result": "200 text/html 11900 bytes; server marker present; raw Vue template syntax present"
+    },
+    {
+      "probe": "GET /frontlab/api/v1/secure/items anonymous",
+      "result": "401 {\"token\":\"invalid\"}"
+    },
+    {
+      "probe": "GET /frontlab/api/v1/whoami with web cookie",
+      "result": "200 {\"fixture\":\"frontlab\",\"authenticated\":true,\"userId\":1}"
+    },
+    {
+      "probe": "browser Vue CRUD",
+      "result": "create item ui-crud-921 #3 v1; rename to v2; delete removed; server logs show GET 200, POST 200/400, PUT 200, DELETE 204"
+    },
+    {
+      "probe": "POST /frontlab/api/v1/secure/items bearer normal user access token",
+      "result": "200 {\"id\":2,\"ownerId\":1,\"name\":\"bearer-item\",\"version\":1}"
+    },
+    {
+      "probe": "POST invalid blank item",
+      "result": "400 {\"name\":\"invalid\"}"
+    },
+    {
+      "probe": "OIDC authorize",
+      "result": "302 redirect to registered callback with code and state"
+    },
+    {
+      "probe": "OIDC token exchange",
+      "result": "200 Bearer access_token + refresh_token + id_token, expires_in 300"
+    },
+    {
+      "probe": "OIDC userinfo",
+      "result": "200 sub/email/name claims"
+    },
+    {
+      "probe": "OIDC introspect",
+      "result": "200 active:true, scope openid profile email"
+    },
+    {
+      "probe": "OIDC bearer against /frontlab/api/v1/whoami",
+      "result": "200 {\"authenticated\":false,\"userId\":null}"
+    },
+    {
+      "probe": "OIDC bearer against /frontlab/api/v1/secure/items",
+      "result": "401 {\"token\":\"invalid\"}"
+    },
+    {
+      "probe": "OPTIONS preflight Origin https://evil.example",
+      "result": "200 reflected origin; credentials true; methods GET,HEAD,POST,PUT,DELETE,CONNECT,TRACE,PATCH,OPTIONS; headers content-type,authorization"
+    },
+    {
+      "probe": "GET whoami Origin evil + cookie",
+      "result": "200 reflected origin/credentials true; body authenticated:true userId:1"
+    },
+    {
+      "probe": "GET /frontlab/spa and /frontlab/spa/callback",
+      "result": "both 200, byte-identical sha256 ef85a79a00ca1fb151559773e35e0d3660c8db7459661b9e356a0cb646856d81"
+    },
+    {
+      "probe": "GET /frontlab/spa/a/b",
+      "result": "200 themed HTML not-found, not SPA shell"
+    },
+    {
+      "probe": "GET /frontlab/definitely-missing.js",
+      "result": "200 text/html themed not-found, not JS 404"
+    },
+    {
+      "probe": "HEAD plugin static JS",
+      "result": "200 text/javascript; no Cache-Control/ETag headers observed"
+    },
+    {
+      "probe": "media JS default settings",
+      "result": "400 {\"fileType\":\"invalid\"} before and after settings write until restart"
+    },
+    {
+      "probe": "media JS wildcard after restart",
+      "result": "upload 200 id2 name c36db4bd78100a12077f91216307a899c55c94e82afee4925b211d06159144da.js; served as text/javascript"
+    }
+  ],
+  "artifact_scan": {
+    "valid_free_zips_scanned": 45,
+    "paid_artifacts": "not accessible; not scanned",
+    "active_vue_use": "none found",
+    "semi_theme_vue_asset": "present but unreferenced; ESM bare import vue; exact Vue version absent",
+    "active_react_use": "ezychat 0.4.4; swagger-ui vendor bundles also contain React",
+    "three_use": "none found"
+  },
+  "recommendation": {
+    "default": "Use server-rendered Thymeleaf shell + small API-driven Vue or React islands for same-origin platform-integrated projects.",
+    "vue_widget": "Lowest-friction no-build path; viable with Vue global build self-hosted in plugin static assets.",
+    "react_island": "Viable and upstream-proven by ezychat, but requires an external build step for realistic TypeScript/JSX applications.",
+    "full_spa": "Not recommended as the first architecture on-platform. Auth/CORS/catch-all/routing impose substantial boundary work; use external static hosting plus a backend/BFF/resource-server design if required.",
+    "threejs": "Embed as a scoped island with self-hosted pinned assets inside the plugin; do not use media library for executable JS."
+  },
+  "cleanup": {
+    "frontlab_plugin": "deactivated, removed, plugin directory absent",
+    "fixture_user_tokens_oauth_media": "deleted; verification counts zero",
+    "media_mime_settings": "restored to image/png,image/jpeg,image/vnd.microsoft.icon",
+    "media_files": "fixture PNG/JS deleted from upload directories",
+    "residue": "sandbox installation still has ezymail/ezylogin/ezyarticle dependencies and ordinary database/log residue; scratch credential files and unredacted token captures were deleted after redacted evidence capture"
+  },
+  "unverified_or_open": [
+    "Paid marketplace artifacts/themes may contain Vue or Three integrations inaccessible to this scan.",
+    "No production-grade React+TypeScript build was executed; only the no-build React island and upstream prebuilt artifact pattern were verified.",
+    "No deep wildcard route syntax was verified; fixture proves only explicit one-segment mapping. Hash routing or explicit depth routes are the safe options.",
+    "Browser cross-site cookie behavior was not replayed in a real multi-site browser matrix; server acceptance and reflection are verified, exploitability depends on browser SameSite/token custody.",
+    "Whether a custom resource-server/filter can accept ezylogin OIDC tokens for plugin APIs was not implemented; stock @Authenticated does not."
+  ]
+}

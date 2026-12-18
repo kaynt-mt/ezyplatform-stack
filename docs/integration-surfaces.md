@@ -185,6 +185,8 @@ System endpoints are outbound webhook targets, not configurable inbound APIs.
 - Exact snake_case fetcher names matter. `get_user_unread_notification_count` works; camelCase names 404.
 - Script/event content is stored in generic ezyarticle post/meta/term machinery and persists independently of `graphql_webhooks`; backup/review it as code.
 - Socket plugin `allowRequest=false`; it contributes shared commerce/MCP handlers but no external socket request surface. Socket-host runtime behavior is unproven.
+- **Realtime socket VERIFIED end-to-end 2026-12-18** (browser es6-client 1.2.1 live round-trip; react-native client is a native bridge — TCP lane real on mobile). Critical startup trap: stock socket `config.properties` lacks datasource config — the lane half-boots (ws binds, login "succeeds", apps never load). Copy `datasource.*` from `settings/setup.properties` into the socket config. Full evidence: [socket-roundtrip-verification-2026-12-18](research/socket-roundtrip-verification-2026-12-18.md).
+- **CORS verified misconfigured 2026-12-18**: both lanes reflect arbitrary Origin (and `null`) with `credentials: true` and the `authorization` header — browser clients MUST be fronted by a reverse proxy that overrides CORS. Cookies are plaintext bearer without SameSite/Secure. See [app-integration-deep-verification-2026-12-18](research/app-integration-deep-verification-2026-12-18.md).
 - Compile metadata lags the current release wave (ecommerce 1.6.0/ezylogin 0.4.8/ezysupport 0.6.3 pins); tested paths worked on newer runtime artifacts but this is not a broad compatibility guarantee.
 
 ---

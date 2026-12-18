@@ -1,0 +1,327 @@
+{
+ "lane": "app-integration-foundation",
+ "date": "2026-12-18",
+ "status": "DONE_WITH_CONCERNS",
+ "oq_80": {
+  "status": "VERIFIED",
+  "evidence": "empty POST /cli/me/token: enabled=400 field-required json, disabled=403 cliLogin:notAllowed, not-installed=404 \u2014 discriminator exact"
+ },
+ "oq_81": {
+  "status": "VERIFIED",
+  "evidence": "full round-trip admin+user lanes: authorize\u2192approve\u2192loopback code\u2192exchange\u2192working token; negative matrix all-pass (wrong verifier/replay/remove-before-validate/non-loopback/no-port/userinfo/fragment/plain/missing-state/redirect-mismatch all rejected 400)"
+ },
+ "oq_82": {
+  "status": "VERIFIED",
+  "evidence": "#allowAdminCliLogin #allowUserCliLogin #saveLoginRegularSettingsButton exist; used them to enable/disable CLI login"
+ },
+ "token_facts": {
+  "shape": "128-char bearer",
+  "ttl": "~7 days",
+  "renewal_route": "PUT /ezylogin/api/v1/access-token/renew",
+  "reuse": "default repeated logins reuse same token",
+  "cli_flow_refresh": "none \u2014 re-run device flow"
+ },
+ "cors": {
+  "status": "VERIFIED_MISCONFIGURED",
+  "evidence": "both lanes reflect arbitrary Origin and null + ACAC:true + authorization header allowed; fix at reverse proxy"
+ },
+ "socket": {
+  "client_sdks": {
+   "npm": {
+    "ezyfox-es6-client": "1.2.1",
+    "ezyfox-server-react-native-client": "1.0.3"
+   },
+   "maven": {
+    "ezyfox-server-java-client": "1.2.7",
+    "ezyfox-server-android-client": "1.0.5",
+    "ezyfox-server-netty-client": "1.2.3"
+   }
+  },
+  "roundtrip": "UNVERIFIED \u2014 no socket server in standard compose"
+ },
+ "graphql": {
+  "status": "VERIFIED_SMOKE",
+  "latency_ms": "6-10",
+  "model": "named snake_case data-fetcher RPC, no introspection",
+  "auth": "anon 401 / user 200",
+  "dynamic_rest": "GET /api/v1/products 200 pagination envelope",
+  "caution": "documented MCP privesc + mismapped checks in deep-dive"
+ },
+ "cookies": {
+  "status": "VERIFIED",
+  "evidence": "accessToken cookie plaintext bearer, no HttpOnly/Secure/SameSite observed"
+ },
+ "probes": [
+  {
+   "name": "exchange never-issued code",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"code\":\"invalid\"}",
+   "extra": {},
+   "ts": 1797603241.656873
+  },
+  {
+   "name": "authorize unauthenticated",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 302,
+   "contentType": "application/json",
+   "body": "",
+   "extra": {
+    "redirectLocation": "http://127.0.0.1:19090/login"
+   },
+   "ts": 1797603241.6604123
+  },
+  {
+   "name": "authorize valid params control",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 200,
+   "contentType": "text/html;charset=utf-8",
+   "body": "APPROVAL-PAGE",
+   "extra": {
+    "redirectLocation": null
+   },
+   "ts": 1797603259.213621
+  },
+  {
+   "name": "authorize evil redirect_uri",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"redirectUri\":\"invalid\"}",
+   "extra": {
+    "redirectLocation": null
+   },
+   "ts": 1797603259.2170334
+  },
+  {
+   "name": "authorize loopback no port",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"redirectUri\":\"invalid\"}",
+   "extra": {
+    "redirectLocation": null
+   },
+   "ts": 1797603259.2195632
+  },
+  {
+   "name": "authorize userinfo uri",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"redirectUri\":\"invalid\"}",
+   "extra": {
+    "redirectLocation": null
+   },
+   "ts": 1797603259.22188
+  },
+  {
+   "name": "authorize plain method",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"codeChallengeMethod\":\"invalid\"}",
+   "extra": {
+    "redirectLocation": null
+   },
+   "ts": 1797603259.2241447
+  },
+  {
+   "name": "authorize missing state",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"state\":\"required\"}",
+   "extra": {},
+   "ts": 1797603259.2266428
+  },
+  {
+   "name": "authorize fragment uri",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"redirectUri\":\"invalid\"}",
+   "extra": {
+    "redirectLocation": null
+   },
+   "ts": 1797603259.2293983
+  },
+  {
+   "name": "approve POST redirect",
+   "method": "POST",
+   "url": "/cli/authorize/approve",
+   "status": 302,
+   "contentType": "",
+   "body": "",
+   "extra": {
+    "redirectLocation": "http://127.0.0.1:45678/callback?code=63f226dd18354d8e9db68957b0712779bc6d20c4fce4a2b4b4006",
+    "hasState": true
+   },
+   "ts": 1797603287.516537
+  },
+  {
+   "name": "exchange wrong-verifier",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"code\":\"invalid\"}",
+   "extra": {},
+   "ts": 1797603287.523402
+  },
+  {
+   "name": "approve POST redirect",
+   "method": "POST",
+   "url": "/cli/authorize/approve",
+   "status": 302,
+   "contentType": "",
+   "body": "",
+   "extra": {
+    "redirectLocation": "http://127.0.0.1:45678/callback?code=6e8f5bbf2d4fb9a90cd8205ab1ff6b31fda7733f7ea3fc7fd9583",
+    "hasState": true
+   },
+   "ts": 1797603287.559102
+  },
+  {
+   "name": "exchange correct",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 200,
+   "contentType": "application/json",
+   "body": "{\"accessToken\":\"6fa6d9ad63a7aa3ca4f6f7d999dbfd043632932dfe0083ad4b3363cb228c84f7363d7e212850b8ad3cfd987214268f18644ee2833760c465820c7be2fbf10363\",\"accessTokenExpiredAt\":1798208088000,\"accessTokenStatus\":\"ACTIVATED\"}",
+   "extra": {},
+   "ts": 1797603287.5671854
+  },
+  {
+   "name": "replay consumed code",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"code\":\"invalid\"}",
+   "extra": {},
+   "ts": 1797603287.5695777
+  },
+  {
+   "name": "approve POST redirect",
+   "method": "POST",
+   "url": "/cli/authorize/approve",
+   "status": 302,
+   "contentType": "",
+   "body": "",
+   "extra": {
+    "redirectLocation": "http://127.0.0.1:45678/callback?code=2e3399205763710796dba8b31d06540c1419c538e45de01b13a43",
+    "hasState": true
+   },
+   "ts": 1797603287.602638
+  },
+  {
+   "name": "exchange wrong-redirect",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"code\":\"invalid\"}",
+   "extra": {},
+   "ts": 1797603287.6066892
+  },
+  {
+   "name": "cli-issued token api use",
+   "method": "GET",
+   "url": "/api/v1/admins/me",
+   "status": 200,
+   "contentType": "application/json",
+   "body": "{\"id\":1,\"uuid\":\"ef247c98d59b161be005b7cbbc90cdf0ac4e4a6bede36dc1fd10851591c78597\",\"username\":\"admin\",\"displayName\":null,\"avatar\":null,\"email\":\"admin@s",
+   "extra": {},
+   "ts": 1797603287.6095014
+  },
+  {
+   "name": "remove-before-validate step1 wrong verifier",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 400,
+   "contentType": "",
+   "body": "{\"code\":\"invalid\"}",
+   "extra": {},
+   "ts": 1797603304.4023855
+  },
+  {
+   "name": "remove-before-validate step2 correct verifier same code",
+   "method": "POST",
+   "url": "/cli/me/token",
+   "status": 400,
+   "contentType": "",
+   "body": "{\"code\":\"invalid\"}",
+   "extra": {},
+   "ts": 1797603304.4047632
+  },
+  {
+   "name": "user lane authorize valid",
+   "method": "GET",
+   "url": "/cli/authorize",
+   "status": 200,
+   "contentType": "text/html;charset=utf-8",
+   "body": "<!--\n ~ Copyright 2026 youngmonkeys.org\n ~\n ~ Licensed under the ezyplatform, Version 1.0.0 (the \"License\");\n ~ you may not use this file except in co",
+   "extra": {},
+   "ts": 1797603506.3823667
+  },
+  {
+   "name": "user lane approve",
+   "method": "POST",
+   "url": "/cli/authorize/approve",
+   "status": 302,
+   "contentType": "",
+   "body": "",
+   "extra": {
+    "redirectLocation": "http://127.0.0.1:45679/callback?code=70eed529ca706edcd3973be3e774828187cb54b1e0f89b9569826"
+   },
+   "ts": 1797603506.3904734
+  },
+  {
+   "name": "user lane exchange correct",
+   "method": "POST",
+   "url": "/cli/token",
+   "status": 200,
+   "contentType": "application/json",
+   "body": "{\"accessToken\":\"<redacted>\",\"accessTokenExpiredAt\":1798208306414,\"accessTokenStatus\":\"ACTIVATED\"}",
+   "extra": {},
+   "ts": 1797603506.4216645
+  },
+  {
+   "name": "user cli token api use",
+   "method": "GET",
+   "url": "/login/settings",
+   "status": 200,
+   "contentType": "",
+   "body": "{\"allowAnonymousUser\":false,\"anonymousUser\":false,\"activationRequired\":true,\"allowLogoutOtherDevicesOnLogin\":true,\"revok",
+   "extra": {},
+   "ts": 1797603506.429235
+  }
+ ],
+ "cleanup": {
+  "done": [
+   "cli login reverted disabled",
+   "fixture user+tokens deleted"
+  ],
+  "residue": [
+   "admin cli tokens in disposable sandbox db"
+  ]
+ },
+ "unverified": [
+  "live socket round-trip",
+  "token renewal end-to-end",
+  "mobile loopback on real devices",
+  "oidc discovery endpoints 404 despite artifact routes",
+  "activation without mailer"
+ ]
+}
