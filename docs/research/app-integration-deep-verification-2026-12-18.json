@@ -164,7 +164,7 @@
    "contentType": "",
    "body": "",
    "extra": {
-    "redirectLocation": "http://127.0.0.1:45678/callback?code=63f226dd18354d8e9db68957b0712779bc6d20c4fce4a2b4b4006",
+    "redirectLocation": "http://127.0.0.1:45678/callback?code=<redacted>",
     "hasState": true
    },
    "ts": 1797603287.516537
@@ -187,7 +187,7 @@
    "contentType": "",
    "body": "",
    "extra": {
-    "redirectLocation": "http://127.0.0.1:45678/callback?code=6e8f5bbf2d4fb9a90cd8205ab1ff6b31fda7733f7ea3fc7fd9583",
+    "redirectLocation": "http://127.0.0.1:45678/callback?code=<redacted>",
     "hasState": true
    },
    "ts": 1797603287.559102
@@ -198,7 +198,7 @@
    "url": "/cli/me/token",
    "status": 200,
    "contentType": "application/json",
-   "body": "{\"accessToken\":\"6fa6d9ad63a7aa3ca4f6f7d999dbfd043632932dfe0083ad4b3363cb228c84f7363d7e212850b8ad3cfd987214268f18644ee2833760c465820c7be2fbf10363\",\"accessTokenExpiredAt\":1798208088000,\"accessTokenStatus\":\"ACTIVATED\"}",
+   "body": "{\"accessToken\":\"<redacted>\",\"accessTokenExpiredAt\":1798208088000,\"accessTokenStatus\":\"ACTIVATED\"}",
    "extra": {},
    "ts": 1797603287.5671854
   },
@@ -220,7 +220,7 @@
    "contentType": "",
    "body": "",
    "extra": {
-    "redirectLocation": "http://127.0.0.1:45678/callback?code=2e3399205763710796dba8b31d06540c1419c538e45de01b13a43",
+    "redirectLocation": "http://127.0.0.1:45678/callback?code=<redacted>",
     "hasState": true
    },
    "ts": 1797603287.602638
@@ -283,7 +283,7 @@
    "contentType": "",
    "body": "",
    "extra": {
-    "redirectLocation": "http://127.0.0.1:45679/callback?code=70eed529ca706edcd3973be3e774828187cb54b1e0f89b9569826"
+    "redirectLocation": "http://127.0.0.1:45679/callback?code=<redacted>"
    },
    "ts": 1797603506.3904734
   },

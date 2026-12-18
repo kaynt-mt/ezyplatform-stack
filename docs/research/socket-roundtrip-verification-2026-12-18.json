@@ -17,11 +17,11 @@
    ],
    [
     "in",
-    "[11,[null,\"b7f9687216245dfaba76d5f36e0a442937c85fcc44a490d160a999a24c7e5593\",3,null,false]]"
+    "[11,[null,\"<redacted>\",3,null,false]]"
    ],
    [
     "out",
-    "[20,[\"chat\",\"useAccessToken\",\"useAccessToken\",{\"accessToken\":\"74615ae1eff2b7ad794fb043e39a73a3183c06299e1834345c59ea7e977463246675ad3bb2075fc521ce743d9d5ca5838025d5b0e2b68db809830397a9e09986\"}]]"
+    "[20,[\"chat\",\"useAccessToken\",\"useAccessToken\",{\"accessToken\":\"<redacted>\"}]]"
    ],
    [
     "in",
@@ -66,11 +66,11 @@
    ],
    [
     "in",
-    "[11,[null,\"71ea79d52cd95b1df075b234d68bd15570c49131de7e48b673bba0434fa3fea4\",4,null,false]]"
+    "[11,[null,\"<redacted>\",4,null,false]]"
    ],
    [
     "out",
-    "[20,[\"chat\",\"useAccessToken\",\"useAccessToken\",{\"accessToken\":\"abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab\"}]]"
+    "[20,[\"chat\",\"useAccessToken\",\"useAccessToken\",{\"accessToken\":\"<redacted>\"}]]"
    ],
    [
     "in",
